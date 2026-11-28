@@ -135,7 +135,7 @@ describe('Referee: recorded by the scorer', () => {
     const column = (team) => [...popup().querySelectorAll(`[data-side="${team}"] li`)].map(li => li.textContent)
     expect(column('away')).toEqual([
       expect.stringContaining('Time-out'),
-      expect.stringContaining('Exceptional substitution#4 in for #2')
+      expect.stringContaining('Exceptional substitution4 IN – 2 OUT')
     ])
     expect(column('home')).toEqual([expect.stringContaining('PenaltyPlayer #3 · +1 point to Volley Talberg')])
     expect(within(popup().querySelector('[data-side="home"]')).getByText('VC Seehafen (A)')).toBeTruthy()

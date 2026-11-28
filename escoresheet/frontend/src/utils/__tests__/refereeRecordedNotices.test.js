@@ -89,7 +89,7 @@ describe('describeNotice', () => {
 
   it('an exceptional substitution, from a relay event or a live-state one', () => {
     const relay = describeNotice('k', ev(4, 'substitution', { team: 'home', playerIn: 9, playerOut: 3, isExceptional: true }), base, ctx)
-    expect(relay).toMatchObject({ title: 'Exceptional substitution', detail: '#9 in for #3', exceptional: true, tone: 'exceptional' })
+    expect(relay).toMatchObject({ title: 'Exceptional substitution', detail: '9 IN – 3 OUT', exceptional: true, tone: 'exceptional' })
     const row = describeNotice('k', { type: 'substitution', setIndex: 2, payload: { team: 'home', playerIn: 9, playerOut: 3, exceptional: true } }, [], { ...ctx, score: { home: 4, away: 2 } })
     expect(row).toMatchObject({ title: 'Exceptional substitution', setLabel: 'Set 2', score: 'A 4:2 B' })
   })

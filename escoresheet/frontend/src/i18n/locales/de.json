@@ -2177,6 +2177,7 @@
     "recorded": {
       "title": "Vom Schreiber erfasst",
       "closesIn": "Schliesst in {{s}} s",
+      "subInOut": "{{in}} REIN – {{out}} RAUS",
       "timeoutLeft": "Auszeit: noch {{s}} s"
     },
     "linkDown": "Offline: keine Verbindung zum Matchblatt. Spielstand und Aufschlag sind evtl. nicht aktuell.",

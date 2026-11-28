@@ -2449,6 +2449,7 @@
     "recorded": {
       "title": "Recorded by the scorer",
       "closesIn": "Closes in {{s}} s",
+      "subInOut": "{{in}} IN – {{out}} OUT",
       "timeoutLeft": "Time-out: {{s}} s left"
     },
     "linkDown": "Offline: no connection to the scoresheet. Score and server may be out of date.",
