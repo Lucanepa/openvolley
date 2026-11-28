@@ -16,7 +16,9 @@
  *   for every page has the scoresheet in the app's precache already:
  *   scoresheetState finds it there and installs nothing;
  * - once per release (this build's version and commit, kept in localStorage
- *   once the page and its files were found in the cache);
+ *   once the page and its files were found in the cache; not while its worker
+ *   could not be brought to the release: the copy installed before still
+ *   works offline, and the next Match setup tries the update again);
  * - a few seconds after Match setup is on screen, when the page is idle (the
  *   install itself runs in the browser's worker, not on the page). Started
  *   once, it goes on when Match setup closes: the match end needs it;
@@ -81,6 +83,10 @@ export function warmUpScoresheet ({
   running = (async () => {
     try {
       const r = await state({ win, nav, cachesApi, timeoutMs })
+      if (r?.state === 'ok' && r.stale) {
+        log('the copy of an earlier release stays, the next Match setup brings it to this one')
+        return 'failed'
+      }
       if (r?.state === 'ok') {
         try { storage?.setItem(SCORESHEET_WARM_KEY, release) } catch { /* private mode: checked again next time */ }
         log('ready for offline use')

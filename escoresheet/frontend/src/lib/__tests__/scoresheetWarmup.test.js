@@ -129,6 +129,22 @@ describe('the scoresheet\'s offline copy at Match setup', () => {
     expect(storage.map.get(SCORESHEET_WARM_KEY)).toBe(RELEASE)
   })
 
+  it('its worker not brought to this release (update not reached): the earlier copy stays, the release is not noted', async () => {
+    const cachesApi = fakeCaches([...filesOf('/'), ...filesOf('/scoresheet/')])
+    const own = { scope: SCOPE, installing: null, waiting: null, active: {}, update: vi.fn(async () => { throw new Error('Failed to fetch') }) }
+    const sw = container(cachesApi, { own })
+    const storage = memory({ [SCORESHEET_WARM_KEY]: '26.11.9+0ff1ce0' })
+    const nav = { serviceWorker: sw, onLine: true }
+    expect(await warmUpScoresheet({ win: WIN, nav, cachesApi, storage, release: RELEASE, log: () => {} })).toBe('failed')
+    expect(storage.map.get(SCORESHEET_WARM_KEY)).toBe('26.11.9+0ff1ce0')
+    expect(sw.register).not.toHaveBeenCalled()
+    // so the next Match setup tries again, and once update() is reached the release is noted
+    expect(scoresheetWarmUpBlocker({ win: WIN, nav, storage, localServer: () => false, release: RELEASE })).toBeNull()
+    own.update.mockResolvedValue(undefined)
+    expect(await warmUpScoresheet({ win: WIN, nav, cachesApi, storage, release: RELEASE, log: () => {} })).toBe('ready')
+    expect(storage.map.get(SCORESHEET_WARM_KEY)).toBe(RELEASE)
+  })
+
   it('one service worker for every page: the scoresheet is in the app\'s precache, nothing installed', async () => {
     const cachesApi = fakeCaches([...filesOf('/'), ...filesOf('/scoresheet/')])
     const sw = container(cachesApi)
