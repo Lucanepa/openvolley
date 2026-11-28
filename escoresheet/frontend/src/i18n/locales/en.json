@@ -2448,7 +2448,6 @@
     "scorerAway": "The scorer's device is not connected: the score may be out of date. Check that it is on and online.",
     "recorded": {
       "title": "Recorded by the scorer",
-      "closesIn": "Closes in {{s}} s",
       "timeoutLeft": "Time-out: {{s}} s left"
     },
     "linkDown": "Offline: no connection to the scoresheet. Score and server may be out of date.",
@@ -3530,7 +3529,7 @@
       "q_shows": "What does the referee tablet show?",
       "a_shows": "The score and the sets, the serving team, both line-ups with the rotation, the time-outs (TO) and substitutions (SUB), the sanctions of a team once it has one, and the last action. Time-outs and intervals show their countdown. “Scoresheet” and “Rosters” are in the header.",
       "q_recorded": "What is the “Recorded by the scorer” popup?",
-      "a_recorded": "When the scorer records a time-out, a substitution or a sanction, every referee tablet shows it in a popup, with the team, the set and the score. Tap “OK”, or it closes by itself after 10 seconds. What is recorded while it is open is added to it. During a time-out the countdown shows in the popup and moves to the court when it closes.",
+      "a_recorded": "When the scorer records a time-out, a substitution or a sanction, every referee tablet shows it in a popup, with the team, the set and the score. Tap “OK”, or it closes by itself after 10 seconds. Everything recorded before the next rally is one summary: a new entry shows it again with all the others, even after it closed. Each team has its own column, on the side you see it on the court; a long list scrolls. During a time-out the countdown shows in the popup and moves to the court when it closes.",
       "q_offline": "It says “Offline: no connection to the scoresheet”?",
       "a_offline": "This tablet has lost its connection (Wi-Fi or server) for a few seconds, so the score may be out of date. It reconnects by itself when the network is back; if not, tap “Refresh” in the menu. A yellow “The scorer's device is not connected” means this tablet is fine but the scorer's device is off, asleep or offline: tell the scorer.",
       "q_screen": "How do I keep the screen on?",

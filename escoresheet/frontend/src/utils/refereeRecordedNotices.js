@@ -1,21 +1,35 @@
 // The referee tablets' "Recorded by the scorer" popup: every time-out,
 // substitution (exceptional ones included) and sanction the scorer records
 // opens it on every referee tablet, with an OK button; it closes by itself
-// 10 s after the last entry came in. Entries recorded while it is open are
-// added to it, so the referee reads one summary of everything.
+// 10 s after the last entry came in. It sums up one interruption: an entry
+// recorded before the next rally joins the earlier ones, even after the popup
+// closed, so the referee reads one summary of everything since the last rally.
 //
 // The entries come from the event list the referee already loads (a relay
 // bundle's events, or the ones built from a match_live_state row), not from
 // the relay's actions: a tablet on the database alone gets them too, and a
 // reconnect's refetch shows what was recorded while it was offline.
 
-import { compareBySeq, displaySetNumber, formatScore, otherTeam, sanctionLabel, sanctionTarget, scoreBeforeEvent, teamLabel, tr } from '../domain/describe.js'
+import { compareBySeq, displaySetNumber, formatScore, sanctionLabel, sanctionTarget, scoreBeforeEvent, teamLabel, tr } from '../domain/describe.js'
 
 /** The event types the popup announces. */
 export const NOTICE_TYPES = Object.freeze(['timeout', 'substitution', 'sanction'])
 
 /** The popup closes by itself this long after its last entry came in. */
 export const NOTICE_AUTO_DISMISS_MS = 10000
+
+/**
+ * Which pause between rallies a list is in: it changes when a rally point is
+ * added or undone (a penalty's point is part of the interruption).
+ */
+export function pauseKey(events, currentSet) {
+  const rallies = Array.isArray(events)
+    ? events.filter(e => e?.type === 'point' && e.payload?.penaltySeq == null && !e.payload?.penaltyPoint).length
+    : 0
+  if (rallies) return `r${rallies}`
+  // shortcut: a live-state row's list holds no points, so its score stands in and a penalty's point starts a new summary there; count its penalties if that matters
+  return `s${currentSet?.index ?? ''}|${(currentSet?.homePoints || 0) + (currentSet?.awayPoints || 0)}`
+}
 
 const toMs = (ts) => {
   if (ts == null || ts === '') return ''
@@ -93,15 +107,16 @@ export function createRecordedNoticeTracker() {
   }
 }
 
-// The badge of a sanction: the card it is shown with
+// The badge of a sanction: the card for misconduct, letters for the rest
+// (S, IR, DW, DP, T: the same in every language)
 const SANCTION_TONE = {
   warning: 'yellow',
-  delay_warning: 'yellow',
+  delay_warning: 'delayWarning',
   penalty: 'red',
-  delay_penalty: 'red',
+  delay_penalty: 'delayPenalty',
   expulsion: 'redYellow',
   disqualification: 'redYellowApart',
-  improper_request: 'neutral'
+  improper_request: 'improper'
 }
 
 /**
@@ -113,7 +128,8 @@ const SANCTION_TONE = {
  *   score?: {home:number, away:number}|null }} ctx `score` is the current
  *   one, used when the list holds no points (a live-state row's list)
  * @returns {{ key: string, kind: string, title: string, detail: string,
- *   team: object|null, setLabel: string, score: string, tone: string, exceptional: boolean }}
+ *   sub: {in: number|string, out: number|string}|null, team: object|null, setLabel: string, score: string,
+ *   tone: string, exceptional: boolean }}
  */
 export function describeNotice(key, event, events, ctx = {}) {
   const { t } = ctx
@@ -131,6 +147,7 @@ export function describeNotice(key, event, events, ctx = {}) {
   let detail = ''
   let tone = 'neutral'
   let exceptional = false
+  let sub = null
   switch (event?.type) {
     case 'timeout':
       title = tr(t, 'corrections.term.timeout', 'Time-out')
@@ -142,24 +159,22 @@ export function describeNotice(key, event, events, ctx = {}) {
       title = exceptional
         ? tr(t, 'corrections.term.exceptionalSubstitution', 'Exceptional substitution')
         : tr(t, 'corrections.term.substitution', 'Substitution')
-      detail = tr(t, 'corrections.describe.subInFor', '#{{in}} in for #{{out}}', { in: num(p.playerIn), out: num(p.playerOut) })
+      // "7 IN – 1 OUT" in every language; the popup puts each number in a filled circle (IN green, OUT red)
+      sub = { in: num(p.playerIn), out: num(p.playerOut) }
+      detail = `${sub.in}\u00a0IN – ${sub.out}\u00a0OUT`
       tone = exceptional ? 'exceptional' : 'substitution'
       break
     case 'sanction': {
       const type = p.type || p.sanctionType
       title = sanctionLabel(type, t)
       const target = sanctionTarget(p, t)
-      const parts = target.kind === 'team' ? [] : [target.label]
-      if ((type === 'penalty' || type === 'delay_penalty') && concerned) {
-        const opp = teamLabel(otherTeam(concerned), ctx)
-        parts.push(tr(t, 'corrections.describe.pointTo', '+1 point to {{team}}', { team: opp?.name || '?' }))
-      }
-      detail = parts.join(' · ')
+      // who got it; the penalty's point already shows in the score of what follows
+      detail = target.kind === 'team' ? '' : target.label
       tone = SANCTION_TONE[type] || 'neutral'
       break
     }
     default:
       return null
   }
-  return { key, kind: event.type, title, detail, team, setLabel, score, tone, exceptional }
+  return { key, kind: event.type, title, detail, sub, team, setLabel, score, tone, exceptional }
 }
