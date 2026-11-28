@@ -68,6 +68,7 @@ import RosterPhotoImport from './rosterPhoto/RosterPhotoImport'
 import { carryPhotoTokens, marksLeft, officialMarkOf, photoMarksOf, photoRowsIn, playerMarkOf } from '../utils/rosterPhoto/photoMarks'
 import { appVersionWithBuild } from '../utils/identity'
 import { scheduleOcrWarmUp } from '../utils/rosterPhoto/ocrWarmup'
+import { scheduleScoresheetWarmUp } from '../lib/scoresheetWarmup'
 import { buildPlayerPool, poolToRoster, ROSTER_MAX } from '../domain/playerPool'
 import { officialsFromSchedule, teamContactEmail, withTeamContacts } from '../domain/officials'
 import { rememberedRosters } from '../db/rememberedPlayers'
@@ -653,6 +654,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // the web: the photo import's recognition files loaded while the page is
   // idle, so a later photo import works offline (ocrWarmup.js; the apps carry them)
   useEffect(() => scheduleOcrWarmUp(), [])
+  // and the match-end scoresheet's own service worker, so its Save PDF works
+  // offline also where nobody tapped Prepare for offline (scoresheetWarmup.js)
+  useEffect(() => { scheduleScoresheetWarmUp() }, [])
   // The libero select: no libero, Libero 1, Libero 2 (domain/liberoChoices
   // says which a row offers). Landscape: the empty option is blank under the
   // Libero column head. Portrait (the head is hidden there): "No libero",

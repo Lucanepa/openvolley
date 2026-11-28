@@ -391,9 +391,9 @@ describe('the items on their own', () => {
       expect(await scoresheetState({ ...web, cachesApi, nav: { serviceWorker: sw({}, { register, getRegistration: vi.fn(async () => own) }) } })).toEqual({ state: 'ok' })
       expect(own.update).toHaveBeenCalled()
       expect(register).not.toHaveBeenCalled()
-      // not reached (offline): the installed one stays and counts
+      // not reached (offline): the installed one stays and counts, marked stale (Match setup's warm-up tries again)
       own.update.mockRejectedValue(new Error('offline'))
-      expect(await scoresheetState({ ...web, cachesApi, nav: { serviceWorker: sw({}, { register, getRegistration: vi.fn(async () => own) }) } })).toEqual({ state: 'ok' })
+      expect(await scoresheetState({ ...web, cachesApi, nav: { serviceWorker: sw({}, { register, getRegistration: vi.fn(async () => own) }) } })).toEqual({ state: 'ok', stale: true })
     })
 
     it('the install fails, or the worker cannot be registered: not ready', async () => {

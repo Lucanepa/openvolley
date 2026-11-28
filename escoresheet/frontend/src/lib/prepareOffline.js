@@ -279,7 +279,9 @@ export async function appCacheState({
  * made one online. Here its worker is installed (or brought to this release)
  * and waited for; a build with one worker for every page has it in the app's
  * precache. Checked in the cache: the page, its scripts and styles.
- * @returns {Promise<{ state: 'ok'|'na'|'failed'|'cancelled', reason?: string }>}
+ * `stale`: its worker could not be brought to the release online (update()
+ * not reached); the installed copy still counts.
+ * @returns {Promise<{ state: 'ok'|'na'|'failed'|'cancelled', reason?: string, stale?: true }>}
  */
 export async function scoresheetState({
   win = typeof window !== 'undefined' ? window : undefined,
@@ -296,10 +298,11 @@ export async function scoresheetState({
   const scope = pageUrl(win, 'scoresheet/')
   const page = `${scope}index.html`
   let reg = null
+  let stale = false
   try { reg = (await sw.getRegistration?.(scope)) || null } catch { reg = null }
   if (reg && reg.scope === scope) {
     // its own worker already: the release of today (a newer one installs now)
-    try { await reg.update() } catch { /* not reached: the installed one stays */ }
+    try { await reg.update() } catch { stale = true /* not reached: the installed one stays */ }
   } else if (!(await htmlFilesCached(page, { cachesApi })).ok) {
     try {
       reg = await sw.register(`${scope}sw.js`, { scope })
@@ -309,7 +312,8 @@ export async function scoresheetState({
   }
   if (reg && reg.scope === scope) await waitForInstalled(reg, timeoutMs, signal)
   if (aborted(signal)) return { state: 'cancelled' }
-  return (await htmlFilesCached(page, { cachesApi })).ok ? { state: 'ok' } : { state: 'failed', reason: 'notReady' }
+  if (!(await htmlFilesCached(page, { cachesApi })).ok) return { state: 'failed', reason: 'notReady' }
+  return stale ? { state: 'ok', stale: true } : { state: 'ok' }
 }
 
 /**
