@@ -1,9 +1,9 @@
 // The referee tablets' "Recorded by the scorer" popup: every time-out,
 // substitution (exceptional ones included) and sanction the scorer records
-// opens it on every referee tablet, with an OK button. It is the summary of
-// one interruption: everything recorded since the last rally stays in it, OK
-// only hides it (the next entry shows it again, with all of them), and the
-// next rally point closes and empties it.
+// opens it on every referee tablet, with an OK button; it closes by itself
+// 10 s after the last entry came in. It sums up one interruption: an entry
+// recorded before the next rally joins the earlier ones, even after the popup
+// closed, so the referee reads one summary of everything since the last rally.
 //
 // The entries come from the event list the referee already loads (a relay
 // bundle's events, or the ones built from a match_live_state row), not from
@@ -14,6 +14,9 @@ import { compareBySeq, displaySetNumber, formatScore, otherTeam, sanctionLabel, 
 
 /** The event types the popup announces. */
 export const NOTICE_TYPES = Object.freeze(['timeout', 'substitution', 'sanction'])
+
+/** The popup closes by itself this long after its last entry came in. */
+export const NOTICE_AUTO_DISMISS_MS = 10000
 
 /**
  * Which pause between rallies a list is in: it changes when a rally point is

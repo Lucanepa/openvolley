@@ -2447,6 +2447,7 @@
     "scorerAway": "Il dispositivo del segnapunti non è collegato: il punteggio potrebbe non essere aggiornato. Controlla che sia acceso e online.",
     "recorded": {
       "title": "Registrato dal segnapunti",
+      "closesIn": "Si chiude tra {{s}} s",
       "timeoutLeft": "Tempo di riposo: ancora {{s}} s"
     },
     "linkDown": "Offline: nessuna connessione al referto. Punteggio e servizio potrebbero non essere aggiornati.",
@@ -3528,7 +3529,7 @@
       "q_shows": "Cosa mostra il tablet dell'arbitro?",
       "a_shows": "Il punteggio e i set, la squadra al servizio, le due formazioni con la rotazione, i timeout (TO) e le sostituzioni (SOS), le sanzioni di una squadra appena ne ha una, e l'ultima azione. Timeout e intervalli mostrano il loro conto alla rovescia. «Referto» e «Rose» sono nell'intestazione.",
       "q_recorded": "Cos'è la finestra «Registrato dal segnapunti»?",
-      "a_recorded": "Quando il segnapunti registra un tempo di riposo, una sostituzione o una sanzione, ogni tablet dell'arbitro la mostra in una finestra, con la squadra, il set e il punteggio. Riassume tutta l'interruzione tra due scambi: tocca «OK» per chiuderla, e la voce successiva la riapre con tutto ciò che è stato registrato dall'ultimo scambio. Lo scambio successivo la chiude e inizia un nuovo riassunto. Durante un tempo di riposo mostra il conto alla rovescia, che passa sul campo alla chiusura.",
+      "a_recorded": "Quando il segnapunti registra un tempo di riposo, una sostituzione o una sanzione, ogni tablet dell'arbitro la mostra in una finestra, con la squadra, il set e il punteggio. Tocca «OK», oppure si chiude da sola dopo 10 secondi. Tutto ciò che viene registrato prima dello scambio successivo è un unico riepilogo: una nuova voce lo riapre con tutte le altre, anche dopo la chiusura. Ogni squadra ha la sua colonna, dal lato in cui la vedi in campo; una lista lunga scorre. Durante un tempo di riposo mostra il conto alla rovescia, che passa sul campo alla chiusura.",
       "q_offline": "C'è scritto «Offline: nessuna connessione al referto»?",
       "a_offline": "Questo tablet ha perso la connessione (Wi-Fi o server) per qualche secondo, quindi il punteggio può non essere aggiornato. Si ricollega da solo quando torna la rete; se non succede, tocca «Aggiorna» nel menu. Un avviso giallo «Il dispositivo del segnapunti non è collegato» vuol dire che questo tablet va bene, ma il dispositivo del segnapunti è spento, in standby o offline: avvisa il segnapunti.",
       "q_screen": "Come tengo acceso lo schermo?",
