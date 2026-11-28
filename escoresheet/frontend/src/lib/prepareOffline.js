@@ -144,7 +144,7 @@ export async function rosterCoverage(games, userId, matches = new Map()) {
 /** A bundled app (Android, iOS, desktop): the app's and the photo reading's files come with it. */
 export function isBundledApp(win = typeof window !== 'undefined' ? window : undefined) {
   if (!win) return false
-  return isNativeApp() || isDesktopApp(win) || !!win.electronAPI || !!win.__TAURI__
+  return isNativeApp() || isDesktopApp(win) || !!win.electronAPI || !!win.__TAURI_INTERNALS__
 }
 
 function waitForController(sw, timeoutMs, signal) {
