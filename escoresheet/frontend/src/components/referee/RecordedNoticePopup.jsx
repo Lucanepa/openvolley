@@ -108,7 +108,7 @@ export default function RecordedNoticePopup({ notices, deadline, leftTeam = 'hom
             {[left, right].map(col => (
               <section key={col.side} data-side={col.side} className="min-w-0">
                 {col.team && (
-                  <div className="mb-1.5 flex min-w-0 items-center gap-1.5 text-sm font-semibold text-stone-800">
+                  <div className="sticky top-0 z-10 mb-1.5 flex min-w-0 items-center gap-1.5 bg-white py-0.5 text-sm font-semibold text-stone-800">
                     <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: col.team.color }} />
                     <span className="truncate">{col.team.name}{col.team.letter ? ` (${col.team.letter})` : ''}</span>
                   </div>
