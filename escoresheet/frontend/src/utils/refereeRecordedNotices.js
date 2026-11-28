@@ -158,10 +158,10 @@ export function describeNotice(key, event, events, ctx = {}) {
       title = exceptional
         ? tr(t, 'corrections.term.exceptionalSubstitution', 'Exceptional substitution')
         : tr(t, 'corrections.term.substitution', 'Substitution')
-      // "7 IN – 1 OUT" (the popup colours IN green, OUT red); a number stays with its word
+      // "7 IN – 1 OUT" in every language (the popup colours IN green, OUT red); a number stays with its word
       sub = {
-        in: `${num(p.playerIn)}\u00a0${tr(t, 'scoreboard.liberoMove.in', 'IN')}`,
-        out: `${num(p.playerOut)}\u00a0${tr(t, 'scoreboard.liberoMove.out', 'OUT')}`
+        in: `${num(p.playerIn)}\u00a0IN`,
+        out: `${num(p.playerOut)}\u00a0OUT`
       }
       detail = `${sub.in} – ${sub.out}`
       tone = exceptional ? 'exceptional' : 'substitution'
