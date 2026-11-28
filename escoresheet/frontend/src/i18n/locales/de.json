@@ -345,7 +345,10 @@
       "newVersion": "Eine neue Version des Kaders ist da",
       "uploadFound": "{{team}} hat einen Kader hochgeladen: Er steht unten.",
       "newVersionFound": "Eine neue Version des Kaders von {{team}} ist da.",
-      "upToDate": "Kein neuer Kader auf dem Server: Du hast schon den neuesten."
+      "upToDate": "Kein neuer Kader auf dem Server: Du hast schon den neuesten.",
+      "offlinePrepared": "Offline: aus der Kopie, vorbereitet um {{time}}",
+      "offlineNone": "Keine Verbindung, und auf diesem Gerät ist kein Kader dieses Teams. Nimm PDF oder Foto, oder frag nochmals, sobald du online bist.",
+      "offlineNonePrepared": "Keine Verbindung. Die Kopie, vorbereitet um {{time}}, hat keinen Kader dieses Teams: Nimm PDF oder Foto, oder frag nochmals, sobald du online bist."
     },
     "previewRoster": "Vorschau",
     "rosterPreviewTitle": "Kadervorschau",
@@ -1604,7 +1607,8 @@
       "taken": "Von einem anderen Konto begonnen",
       "closed": "Abgeschlossen",
       "notListed": "Nicht in der Liste?",
-      "manual": "Spiel selbst eingeben"
+      "manual": "Spiel selbst eingeben",
+      "offlinePrepared": "Keine Verbindung: die Liste, vorbereitet um {{time}}."
     }
   },
   "backupTargets": {
@@ -3343,7 +3347,10 @@
       "q_testMatch": "Geht ein Testspiel online?",
       "a_testMatch": "Ein Testspiel wird nie in der Cloud gespeichert: kein Cloud-Backup, kein Online-Livescore. Sein Spielstand erreicht Schiedsrichter- und Bank-Tablets trotzdem über das Internet: Tippe auf dem Tablet auf «Zu Testspielen wechseln».",
       "q_onlineSwitch": "Warum ist der Online-Schalter grau?",
-      "a_onlineSwitch": "„Online“ ist an, aber nichts antwortet: kein Netz, oder der Server ist nicht erreichbar. Die Änderungen warten auf diesem Gerät (daneben steht „Offline (n ausstehend)“) und werden gesendet, sobald die Verbindung wieder da ist; der Schalter wird von selbst wieder grün. Ausgeschaltet ist es der Offline-Modus: Die App versucht es dann gar nicht."
+      "a_onlineSwitch": "„Online“ ist an, aber nichts antwortet: kein Netz, oder der Server ist nicht erreichbar. Die Änderungen warten auf diesem Gerät (daneben steht „Offline (n ausstehend)“) und werden gesendet, sobald die Verbindung wieder da ist; der Schalter wird von selbst wieder grün. Ausgeschaltet ist es der Offline-Modus: Die App versucht es dann gar nicht.",
+      "q_prepare": "Wie bereite ich mich auf eine Halle ohne Internet vor?",
+      "a_prepare": "Tippe auf der Startseite auf «Für offline vorbereiten», solange du Internet hast (auch unter «SV-Spiel»). Es lädt die Spiele von heute, die Kader, die Teams dafür geschickt haben (und einen Upload für ein schon eingerichtetes Spiel), die gespeicherten Teams und Lizenzlisten deines Vereins und im Web die App und die Texterkennung für Fotos (beim ersten Mal etwa 40 MB). Danach zeigt eine Liste «Bereit für offline» oder was fehlt, zum Beispiel einen Kader, der noch nicht geschickt wurde. Offline nimmt die Spieleinrichtung diese Kopien. Alles bleibt nur für dein Konto und geht beim Abmelden weg.",
+      "tip_prepare": "Lädt, was die Spiele von heute brauchen, solange du Internet hast."
     },
     "installUpdates": {
       "q_appOrBrowser": "Browser oder App?",
@@ -5285,7 +5292,8 @@
     "pickerShowAll_other": "Alle gespeicherten Teams zeigen ({{count}} anderer Vereine)",
     "pickerOnlyClub": "Nur die gespeicherten Teams von {{club}}",
     "pickerOtherClub": "Anderer Verein",
-    "pickerAllClubs": "Die gespeicherten Teams aller Vereine: Die der anderen Vereine sind markiert."
+    "pickerAllClubs": "Die gespeicherten Teams aller Vereine: Die der anderen Vereine sind markiert.",
+    "pickerOfflinePrepared": "Offline – gespeicherte Teams aus der Kopie, vorbereitet um {{time}}."
   },
   "cloudBlock": {
     "scorerRequired": "Nicht synchronisiert: Dein Konto wartet auf Freigabe. Das Spiel ist auf diesem Gerät sicher.",
@@ -7310,5 +7318,6 @@
     },
     "applied": {"summary_one": "Vom Foto: {{count}} Spieler", "summary_other": "Vom Foto: {{count}} Spieler", "undo": "Import rückgängig", "undone": "Der Kader ist wieder wie vor dem Foto."},
     "lang": {"label": "Sprache der Liste", "other": "Andere", "hint": "Wähle zuerst die Sprache der Liste: So kennt das Lesen ihre Wörter und ist schneller."}
-  }
+  },
+  "offlinePrep": {"button": "Für offline vorbereiten", "title": "Für offline vorbereiten", "intro": "Lädt, was die Spiele von heute brauchen, damit die Spieleinrichtung auch in einer Halle ohne Internet geht.", "needsConnection": "Offline: Bereite vor, solange du Internet hast.", "offlineWithCopy": "Keine Verbindung: So wurde um {{time}} vorbereitet.", "lineReady": "Bereit für offline · vorbereitet um {{time}}", "lineMissing_one": "Vorbereitet um {{time}} · {{count}} Sache fehlt", "lineMissing_other": "Vorbereitet um {{time}} · {{count}} Sachen fehlen", "running": "Wird vorbereitet…", "cancelled": "Abgebrochen. Was schon geladen ist, bleibt auf diesem Gerät.", "again": "Nochmals vorbereiten", "done": "Fertig", "ready": "Bereit für offline", "notReady_one": "{{count}} Sache fehlt noch", "notReady_other": "{{count}} Sachen fehlen noch", "preparedAt": "vorbereitet um {{time}}", "rostersHint": "Ein Team kann seinen Kader noch schicken, solange du online bist: Bereite dann nochmals vor. Ohne Kader nimmst du in der Spieleinrichtung PDF oder Foto.", "againHint": "Bereite nochmals vor, sobald die Verbindung besser ist.", "fromCopy": "Aus der Kopie, vorbereitet um {{time}}", "summary": {"games_one": "{{count}} Spiel", "games_other": "{{count}} Spiele", "rosters_one": "{{count}} Kader", "rosters_other": "{{count}} Kader", "savedTeams_one": "{{count}} gespeichertes Team", "savedTeams_other": "{{count}} gespeicherte Teams", "photo": "Texterkennung bereit"}, "item": {"games": "Spiele von heute", "rosters": "Kader der Spiele von heute", "savedTeams": "Gespeicherte Teams", "clubLists": "Lizenzlisten des Vereins", "app": "Die App auf diesem Gerät", "photo": "Texterkennung für Fotos"}, "state": {"ok": "erledigt", "na": "erledigt", "missing": "etwas fehlt", "failed": "nicht erledigt", "cancelled": "abgebrochen", "running": "läuft", "waiting": "wartet"}, "detail": {"running": "Wird geladen…", "files": "{{done}} von {{total}} Dateien", "cancelled": "Abgebrochen", "native": "Teil der App", "local": "Kommt vom Server der Halle", "notForAccount": "Nicht für dieses Konto", "offline": "Nicht geladen: keine Verbindung zum Server", "forbidden": "Nicht geladen: Dieses Konto darf sie nicht lesen", "failed": "Nicht geladen: Der Server hat nicht geantwortet", "gamesFromCopy_one": "Nicht geladen: Die Liste von vorhin ({{count}} Spiel) bleibt", "gamesFromCopy_other": "Nicht geladen: Die Liste von vorhin ({{count}} Spiele) bleibt", "noGames": "Heute kein Heimspiel deines Vereins", "noRosters": "Heute kein Spiel vorzubereiten", "rosters": "{{have}} von {{expected}} auf diesem Gerät", "people_one": "{{count}} Person auf den Listen", "people_other": "{{count}} Personen auf den Listen", "appSaved": "Auf diesem Gerät gespeichert: Sie öffnet auch ohne Internet", "appNotReady": "Noch nicht gespeichert: Lass die Seite kurz offen und bereite dann nochmals vor", "noWorker": "Dieser Browser kann sie nicht behalten: Installiere die App oder nimm Chrome, Edge, Firefox oder Safari", "photoReady": "Bereit: Die Dateien sind auf diesem Gerät", "photoFailed": "Nicht geladen: Bereite nochmals vor"}, "missing": {"home": "Heimkader von Spiel {{game}} ({{team}}) noch nicht geschickt", "away": "Gastkader von Spiel {{game}} ({{team}}) noch nicht geschickt"}}
 }

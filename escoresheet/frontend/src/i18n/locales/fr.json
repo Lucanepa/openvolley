@@ -351,7 +351,10 @@
       "newVersion": "Une nouvelle version de l'effectif est disponible",
       "uploadFound": "{{team}} a téléversé un effectif : il est affiché plus bas.",
       "newVersionFound": "Une nouvelle version de l'effectif de {{team}} est disponible.",
-      "upToDate": "Pas de nouvel effectif sur le serveur : tu as déjà le plus récent."
+      "upToDate": "Pas de nouvel effectif sur le serveur : tu as déjà le plus récent.",
+      "offlinePrepared": "Hors ligne : depuis la copie préparée à {{time}}",
+      "offlineNone": "Pas de connexion, et aucun effectif de cette équipe sur cet appareil. Utilise le PDF ou la photo, ou vérifie à nouveau une fois en ligne.",
+      "offlineNonePrepared": "Pas de connexion. La copie préparée à {{time}} n'a pas d'effectif de cette équipe : utilise le PDF ou la photo, ou vérifie à nouveau une fois en ligne."
     },
     "previewRoster": "Aperçu",
     "rosterPreviewTitle": "Aperçu de l'effectif",
@@ -1610,7 +1613,8 @@
       "taken": "Commencé sur un autre compte",
       "closed": "Clôturé",
       "notListed": "Pas dans la liste ?",
-      "manual": "Saisir le match moi-même"
+      "manual": "Saisir le match moi-même",
+      "offlinePrepared": "Pas de connexion : la liste préparée à {{time}}."
     }
   },
   "backupTargets": {
@@ -3613,7 +3617,10 @@
       "q_testMatch": "Un match test va-t-il en ligne ?",
       "a_testMatch": "Un match test n'est jamais enregistré dans le cloud : pas de sauvegarde cloud, pas de livescore en ligne. Son score arrive quand même aux tablettes de l'arbitre et des bancs par internet : sur la tablette, appuie sur « Passer aux matchs de test ».",
       "q_onlineSwitch": "Pourquoi l'interrupteur En ligne est-il gris ?",
-      "a_onlineSwitch": "« En ligne » est activé, mais rien ne répond : pas de réseau, ou le serveur est injoignable. Les modifications attendent sur cet appareil (à côté s'affiche « Hors ligne (n en attente) ») et partent dès que la connexion revient ; l'interrupteur redevient vert tout seul. Désactivé, c'est le mode hors ligne : l'app n'essaie pas du tout."
+      "a_onlineSwitch": "« En ligne » est activé, mais rien ne répond : pas de réseau, ou le serveur est injoignable. Les modifications attendent sur cet appareil (à côté s'affiche « Hors ligne (n en attente) ») et partent dès que la connexion revient ; l'interrupteur redevient vert tout seul. Désactivé, c'est le mode hors ligne : l'app n'essaie pas du tout.",
+      "q_prepare": "Comment me préparer pour une salle sans internet ?",
+      "a_prepare": "Sur l'accueil, appuie sur « Préparer pour hors ligne » tant que tu as internet (aussi dans « Match SV »). Cela charge les matchs du jour, les effectifs que les équipes ont envoyés pour eux (et un téléversement pour un match déjà configuré), les équipes enregistrées et les listes de licences de ton club, et sur le web l'app et la lecture de photo (environ 40 Mo la première fois). Ensuite une liste indique « Prêt pour hors ligne » ou ce qui manque, par exemple un effectif pas encore envoyé. Hors ligne, la configuration du match utilise ces copies. Tout reste pour ton compte seulement et part quand tu te déconnectes.",
+      "tip_prepare": "Charge ce dont les matchs du jour ont besoin, tant que tu as internet."
     },
     "installUpdates": {
       "q_appOrBrowser": "Navigateur ou app ?",
@@ -5300,7 +5307,8 @@
     "pickerShowAll_other": "Afficher toutes les équipes enregistrées ({{count}} d'autres clubs)",
     "pickerOnlyClub": "Seulement les équipes enregistrées de {{club}}",
     "pickerOtherClub": "Autre club",
-    "pickerAllClubs": "Les équipes enregistrées de tous les clubs : celles des autres clubs sont signalées."
+    "pickerAllClubs": "Les équipes enregistrées de tous les clubs : celles des autres clubs sont signalées.",
+    "pickerOfflinePrepared": "Hors ligne – équipes enregistrées de la copie préparée à {{time}}."
   },
   "cloudBlock": {
     "scorerRequired": "Non synchronisé : ton compte attend une validation. Le match est en sécurité sur cet appareil.",
@@ -7321,5 +7329,6 @@
     },
     "applied": {"summary_one": "Depuis la photo : {{count}} joueur", "summary_other": "Depuis la photo : {{count}} joueurs", "undo": "Annuler l'import", "undone": "L'effectif est revenu à ce qu'il était avant la photo."},
     "lang": {"label": "Langue de la liste", "other": "Autre", "hint": "Choisis d'abord la langue de la liste : la lecture connaît alors ses mots et va plus vite."}
-  }
+  },
+  "offlinePrep": {"button": "Préparer pour hors ligne", "title": "Préparer pour hors ligne", "intro": "Charge ce dont les matchs du jour ont besoin, pour que la configuration du match marche aussi dans une salle sans internet.", "needsConnection": "Hors ligne : prépare tant que tu as internet.", "offlineWithCopy": "Pas de connexion : voici ce qui a été préparé à {{time}}.", "lineReady": "Prêt pour hors ligne · préparé à {{time}}", "lineMissing_one": "Préparé à {{time}} · {{count}} élément manque", "lineMissing_other": "Préparé à {{time}} · {{count}} éléments manquent", "running": "Préparation…", "cancelled": "Arrêté. Ce qui a déjà été chargé reste sur cet appareil.", "again": "Préparer à nouveau", "done": "Terminé", "ready": "Prêt pour hors ligne", "notReady_one": "{{count}} élément manque encore", "notReady_other": "{{count}} éléments manquent encore", "preparedAt": "préparé à {{time}}", "rostersHint": "Une équipe peut encore envoyer son effectif tant que tu es en ligne : prépare alors à nouveau. Sans effectif, utilise le PDF ou la photo dans la configuration du match.", "againHint": "Prépare à nouveau quand la connexion est meilleure.", "fromCopy": "Depuis la copie préparée à {{time}}", "summary": {"games_one": "{{count}} match", "games_other": "{{count}} matchs", "rosters_one": "{{count}} effectif", "rosters_other": "{{count}} effectifs", "savedTeams_one": "{{count}} équipe enregistrée", "savedTeams_other": "{{count}} équipes enregistrées", "photo": "lecture de photo prête"}, "item": {"games": "Matchs du jour", "rosters": "Effectifs des matchs du jour", "savedTeams": "Équipes enregistrées", "clubLists": "Listes de licences du club", "app": "L'app sur cet appareil", "photo": "Lecture de photo"}, "state": {"ok": "fait", "na": "fait", "missing": "il manque quelque chose", "failed": "pas fait", "cancelled": "arrêté", "running": "en cours", "waiting": "en attente"}, "detail": {"running": "Chargement…", "files": "{{done}} fichiers sur {{total}}", "cancelled": "Arrêté", "native": "Fait partie de l'app", "local": "Fourni par le serveur de la salle", "notForAccount": "Pas pour ce compte", "offline": "Pas chargé : pas de connexion au serveur", "forbidden": "Pas chargé : ce compte ne peut pas les lire", "failed": "Pas chargé : le serveur n'a pas répondu", "gamesFromCopy_one": "Pas chargé : la liste de tout à l'heure ({{count}} match) est gardée", "gamesFromCopy_other": "Pas chargé : la liste de tout à l'heure ({{count}} matchs) est gardée", "noGames": "Aucun match à domicile de ton club aujourd'hui", "noRosters": "Aucun match à préparer aujourd'hui", "rosters": "{{have}} sur {{expected}} sur cet appareil", "people_one": "{{count}} personne sur les listes", "people_other": "{{count}} personnes sur les listes", "appSaved": "Enregistrée sur cet appareil : elle s'ouvre aussi sans internet", "appNotReady": "Pas encore enregistrée : laisse la page ouverte un moment, puis prépare à nouveau", "noWorker": "Ce navigateur ne peut pas la garder : installe l'app, ou utilise Chrome, Edge, Firefox ou Safari", "photoReady": "Prête : les fichiers sont sur cet appareil", "photoFailed": "Pas chargée : prépare à nouveau"}, "missing": {"home": "Effectif à domicile du match {{game}} ({{team}}) pas encore envoyé", "away": "Effectif visiteur du match {{game}} ({{team}}) pas encore envoyé"}}
 }

@@ -54,6 +54,16 @@ describe('Home by sign-in', () => {
     expect(screen.queryByTestId('home-sign-in-note')).toBeNull()
   })
 
+  it('"Prepare for offline" sits under SV match when App offers it (signed in), never signed out', () => {
+    const prep = <div data-testid="prep-entry" />
+    const { unmount } = home({ signInAvailable: true, signedIn: true, prepareOffline: prep })
+    const sv = screen.getByTestId('home-sv-match')
+    expect(sv.nextElementSibling).toBe(screen.getByTestId('prep-entry'))
+    unmount()
+    home({ signInAvailable: true, signedIn: false, onGuestMatch: noop, prepareOffline: prep })
+    expect(screen.queryByTestId('prep-entry')).toBeNull()
+  })
+
   it('signed out, a match on the device still continues', () => {
     const continueMatch = vi.fn()
     home({ signInAvailable: true, signedIn: false, currentOfficialMatch: { id: 7 }, continueMatch })
@@ -130,6 +140,35 @@ describe('TodayGamesModal', () => {
     expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ home: 'VBC Musterdorf H1', referee1First: 'Rita', referee2First: 'Rolf', referee2Last: 'Zweit' }))
     expect(onPick.mock.lastCall[0].referee1Dob).toBeFalsy()
     expect(onPick.mock.lastCall[0].referee2Dob).toBeFalsy()
+  })
+
+  it('"Prepare for offline" for these games, when App offers it', async () => {
+    api.fetchTodayGames.mockResolvedValue(answer({ day: TODAY, clubs: ['VBC Musterdorf'], games: [GAME] }))
+    const onPrepare = vi.fn()
+    const first = render(<TodayGamesModal open userId="u1" onPick={noop} onManual={noop} onClose={noop} onPrepare={onPrepare} />)
+    await screen.findAllByTestId('today-game')
+    fireEvent.click(screen.getByTestId('offline-prep-open'))
+    expect(onPrepare).toHaveBeenCalled()
+    first.unmount()
+    render(<TodayGamesModal open userId="u1" onPick={noop} onManual={noop} onClose={noop} />)
+    await screen.findAllByTestId('today-game')
+    expect(screen.queryByTestId('offline-prep-open')).toBeNull()
+  })
+
+  it('offline after "Prepare for offline": the list is the one prepared then', async () => {
+    api.fetchTodayGames.mockResolvedValue(answer({ day: TODAY, clubs: ['VBC Musterdorf'], games: [GAME] }))
+    const first = render(<TodayGamesModal open userId="u1" onPick={noop} onManual={noop} onClose={noop} />)
+    await screen.findAllByTestId('today-game')
+    first.unmount()
+    localStorage.setItem('ov:offlinePrep', JSON.stringify({ userId: 'u1', day: TODAY, at: `${TODAY}T13:05:00.000Z`, games: ['930001'], items: { games: { state: 'ok', count: 1 } }, ready: true }))
+    try {
+      api.fetchTodayGames.mockResolvedValue({ data: null, error: { network: true, status: 0 }, status: 0 })
+      render(<TodayGamesModal open userId="u1" onPick={noop} onManual={noop} onClose={noop} />)
+      await waitFor(() => expect(screen.getByText('home.todayGames.offlinePrepared')).toBeInTheDocument())
+      expect(screen.getAllByTestId('today-game')).toHaveLength(1)
+    } finally {
+      localStorage.removeItem('ov:offlinePrep')
+    }
   })
 
   it('offline: the day\'s last list of this account, else only the manual way', async () => {

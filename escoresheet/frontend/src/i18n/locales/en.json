@@ -352,7 +352,10 @@
       "newVersion": "A new version of the roster is available",
       "uploadFound": "{{team}} uploaded a roster: it is shown below.",
       "newVersionFound": "A new version of the roster of {{team}} is available.",
-      "upToDate": "No new roster on the server: you already have the latest one."
+      "upToDate": "No new roster on the server: you already have the latest one.",
+      "offlinePrepared": "Offline: from the copy prepared at {{time}}",
+      "offlineNone": "No connection, and no roster of this team on this device. Use PDF or photo, or check again once you are online.",
+      "offlineNonePrepared": "No connection. The copy prepared at {{time}} has no roster of this team: use PDF or photo, or check again once you are online."
     },
     "previewRoster": "Preview",
     "rosterPreviewTitle": "Roster preview",
@@ -1612,7 +1615,8 @@
       "taken": "Started on another account",
       "closed": "Closed",
       "notListed": "Not in the list?",
-      "manual": "Enter the game yourself"
+      "manual": "Enter the game yourself",
+      "offlinePrepared": "No connection: the list prepared at {{time}}."
     }
   },
   "backupTargets": {
@@ -3620,7 +3624,10 @@
       "q_testMatch": "Does a test match go online?",
       "a_testMatch": "A test match is never saved to the cloud: no cloud backup, no online livescore. Its score does reach referee and bench tablets over the internet: on the tablet, tap “Switch to test matches”.",
       "q_onlineSwitch": "Why is the Online switch grey?",
-      "a_onlineSwitch": "“Online” is on, but nothing answers: no network, or the server cannot be reached. The changes wait on this device (the status beside it says “Offline (n waiting)”) and are sent once the connection is back; the switch turns green again by itself. Switched off, it is offline mode: the app does not try at all."
+      "a_onlineSwitch": "“Online” is on, but nothing answers: no network, or the server cannot be reached. The changes wait on this device (the status beside it says “Offline (n waiting)”) and are sent once the connection is back; the switch turns green again by itself. Switched off, it is offline mode: the app does not try at all.",
+      "q_prepare": "How do I get ready for a hall without internet?",
+      "a_prepare": "On Home, tap “Prepare for offline” while you have internet (also in “SV match”). It fetches today's games, the rosters teams sent for them (and an upload for a match already set up), your club's saved teams and licence lists, and on the web the app and the photo reading (about 40 MB the first time). Then a checklist says “Ready for offline” or what is missing, for example a roster not sent yet. Offline, match setup uses these copies. Everything stays for your account only and goes when you sign out.",
+      "tip_prepare": "Fetches what today's matches need, while you have internet."
     },
     "installUpdates": {
       "q_appOrBrowser": "Browser or app?",
@@ -5307,7 +5314,8 @@
     "pickerShowAll_other": "Show all saved teams ({{count}} of other clubs)",
     "pickerOnlyClub": "Only the saved teams of {{club}}",
     "pickerOtherClub": "Other club",
-    "pickerAllClubs": "The saved teams of every club: the other clubs' are marked."
+    "pickerAllClubs": "The saved teams of every club: the other clubs' are marked.",
+    "pickerOfflinePrepared": "Offline – saved teams from the copy prepared at {{time}}."
   },
   "cloudBlock": {
     "scorerRequired": "Not synced: your account is waiting for approval. The match is safe on this device.",
@@ -7328,5 +7336,6 @@
     },
     "applied": {"summary_one": "From the photo: {{count}} player", "summary_other": "From the photo: {{count}} players", "undo": "Undo import", "undone": "The roster is back as it was before the photo."},
     "lang": {"label": "Language of the list", "other": "Other", "hint": "Choose the list's language first: the reading then knows its words, and is faster."}
-  }
+  },
+  "offlinePrep": {"button": "Prepare for offline", "title": "Prepare for offline", "intro": "Fetches what today's matches need, so match setup also works in a hall without internet.", "needsConnection": "Offline: prepare while you have internet.", "offlineWithCopy": "No connection: this is what was prepared at {{time}}.", "lineReady": "Ready for offline · prepared at {{time}}", "lineMissing_one": "Prepared at {{time}} · {{count}} thing missing", "lineMissing_other": "Prepared at {{time}} · {{count}} things missing", "running": "Preparing…", "cancelled": "Stopped. What was fetched before stays on this device.", "again": "Prepare again", "done": "Done", "ready": "Ready for offline", "notReady_one": "{{count}} thing missing", "notReady_other": "{{count}} things missing", "preparedAt": "prepared at {{time}}", "rostersHint": "A team can still send its roster while you are online: then prepare again. Without it, use PDF or photo in match setup.", "againHint": "Prepare again once the connection is better.", "fromCopy": "From the copy prepared at {{time}}", "summary": {"games_one": "{{count}} game", "games_other": "{{count}} games", "rosters_one": "{{count}} roster", "rosters_other": "{{count}} rosters", "savedTeams_one": "{{count}} saved team", "savedTeams_other": "{{count}} saved teams", "photo": "photo reading ready"}, "item": {"games": "Today's games", "rosters": "Rosters of today's games", "savedTeams": "Saved teams", "clubLists": "Club licence lists", "app": "The app on this device", "photo": "Photo reading"}, "state": {"ok": "done", "na": "done", "missing": "something missing", "failed": "not done", "cancelled": "stopped", "running": "in progress", "waiting": "waiting"}, "detail": {"running": "Loading…", "files": "{{done}} of {{total}} files", "cancelled": "Stopped", "native": "Part of the app", "local": "Served by the hall's server", "notForAccount": "Not for this account", "offline": "Not loaded: no connection to the server", "forbidden": "Not loaded: this account may not read them", "failed": "Not loaded: the server did not answer", "gamesFromCopy_one": "Not loaded: the list from earlier today ({{count}} game) is kept", "gamesFromCopy_other": "Not loaded: the list from earlier today ({{count}} games) is kept", "noGames": "No home game of your club today", "noRosters": "No game to prepare today", "rosters": "{{have}} of {{expected}} on this device", "people_one": "{{count}} person on the lists", "people_other": "{{count}} people on the lists", "appSaved": "Saved on this device: it opens without internet", "appNotReady": "Not saved yet: keep this page open a moment, then prepare again", "noWorker": "This browser cannot keep it: install the app, or use Chrome, Edge, Firefox or Safari", "photoReady": "Ready: the files are on this device", "photoFailed": "Not loaded: prepare again"}, "missing": {"home": "Home roster of game {{game}} ({{team}}) not sent yet", "away": "Away roster of game {{game}} ({{team}}) not sent yet"}}
 }

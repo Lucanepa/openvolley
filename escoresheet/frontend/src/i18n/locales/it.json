@@ -352,7 +352,10 @@
       "newVersion": "È disponibile una nuova versione della rosa",
       "uploadFound": "{{team}} ha caricato una rosa: è qui sotto.",
       "newVersionFound": "È disponibile una nuova versione della rosa di {{team}}.",
-      "upToDate": "Nessuna nuova rosa sul server: hai già la più recente."
+      "upToDate": "Nessuna nuova rosa sul server: hai già la più recente.",
+      "offlinePrepared": "Offline: dalla copia preparata alle {{time}}",
+      "offlineNone": "Nessuna connessione, e su questo dispositivo non c'è nessuna rosa di questa squadra. Usa PDF o foto, o controlla di nuovo quando sei online.",
+      "offlineNonePrepared": "Nessuna connessione. La copia preparata alle {{time}} non ha nessuna rosa di questa squadra: usa PDF o foto, o controlla di nuovo quando sei online."
     },
     "previewRoster": "Anteprima",
     "rosterPreviewTitle": "Anteprima rosa",
@@ -1611,7 +1614,8 @@
       "taken": "Iniziata da un altro account",
       "closed": "Chiusa",
       "notListed": "Non è nella lista?",
-      "manual": "Inserisci tu la partita"
+      "manual": "Inserisci tu la partita",
+      "offlinePrepared": "Nessuna connessione: la lista preparata alle {{time}}."
     }
   },
   "backupTargets": {
@@ -3619,7 +3623,10 @@
       "q_testMatch": "Una partita test va online?",
       "a_testMatch": "Una partita test non viene mai salvata nel cloud: niente backup nel cloud, niente livescore online. Il suo punteggio arriva comunque ai tablet dell'arbitro e delle panchine via internet: sul tablet, tocca «Passa alle partite di prova».",
       "q_onlineSwitch": "Perché l'interruttore Online è grigio?",
-      "a_onlineSwitch": "«Online» è attivo, ma niente risponde: niente rete, o il server non è raggiungibile. Le modifiche aspettano su questo dispositivo (accanto c'è «Offline (n in attesa)») e partono appena torna la connessione; l'interruttore ridiventa verde da solo. Disattivato è la modalità offline: l'app non ci prova nemmeno."
+      "a_onlineSwitch": "«Online» è attivo, ma niente risponde: niente rete, o il server non è raggiungibile. Le modifiche aspettano su questo dispositivo (accanto c'è «Offline (n in attesa)») e partono appena torna la connessione; l'interruttore ridiventa verde da solo. Disattivato è la modalità offline: l'app non ci prova nemmeno.",
+      "q_prepare": "Come mi preparo per una palestra senza internet?",
+      "a_prepare": "Nella home tocca «Prepara per offline» finché hai internet (anche in «Partita SV»). Carica le partite di oggi, le rose che le squadre hanno inviato per esse (e un caricamento per una partita già configurata), le squadre salvate e gli elenchi di licenze della tua società, e sul web l'app e la lettura della foto (circa 40 MB la prima volta). Poi una lista dice «Pronto per offline» o cosa manca, per esempio una rosa non ancora inviata. Offline, la configurazione partita usa queste copie. Tutto resta solo per il tuo account e se ne va quando esci.",
+      "tip_prepare": "Carica ciò che serve alle partite di oggi, finché hai internet."
     },
     "installUpdates": {
       "q_appOrBrowser": "Browser o app?",
@@ -5306,7 +5313,8 @@
     "pickerShowAll_other": "Mostra tutte le squadre salvate ({{count}} di altre società)",
     "pickerOnlyClub": "Solo le squadre salvate di {{club}}",
     "pickerOtherClub": "Altra società",
-    "pickerAllClubs": "Le squadre salvate di tutte le società: quelle delle altre società sono segnalate."
+    "pickerAllClubs": "Le squadre salvate di tutte le società: quelle delle altre società sono segnalate.",
+    "pickerOfflinePrepared": "Offline – squadre salvate dalla copia preparata alle {{time}}."
   },
   "cloudBlock": {
     "scorerRequired": "Non sincronizzata: il tuo account è in attesa di approvazione. La partita è al sicuro su questo dispositivo.",
@@ -7327,5 +7335,6 @@
     },
     "applied": {"summary_one": "Dalla foto: {{count}} giocatore", "summary_other": "Dalla foto: {{count}} giocatori", "undo": "Annulla importazione", "undone": "La rosa è tornata com'era prima della foto."},
     "lang": {"label": "Lingua della lista", "other": "Altra", "hint": "Scegli prima la lingua della lista: così la lettura ne conosce le parole ed è più veloce."}
-  }
+  },
+  "offlinePrep": {"button": "Prepara per offline", "title": "Prepara per offline", "intro": "Carica ciò che serve alle partite di oggi, così la configurazione partita funziona anche in una palestra senza internet.", "needsConnection": "Offline: prepara finché hai internet.", "offlineWithCopy": "Nessuna connessione: ecco cosa è stato preparato alle {{time}}.", "lineReady": "Pronto per offline · preparato alle {{time}}", "lineMissing_one": "Preparato alle {{time}} · manca {{count}} elemento", "lineMissing_other": "Preparato alle {{time}} · mancano {{count}} elementi", "running": "Preparazione…", "cancelled": "Interrotto. Ciò che è già stato caricato resta su questo dispositivo.", "again": "Prepara di nuovo", "done": "Fatto", "ready": "Pronto per offline", "notReady_one": "Manca ancora {{count}} elemento", "notReady_other": "Mancano ancora {{count}} elementi", "preparedAt": "preparato alle {{time}}", "rostersHint": "Una squadra può ancora inviare la sua rosa finché sei online: poi prepara di nuovo. Senza rosa, usa PDF o foto nella configurazione partita.", "againHint": "Prepara di nuovo quando la connessione è migliore.", "fromCopy": "Dalla copia preparata alle {{time}}", "summary": {"games_one": "{{count}} partita", "games_other": "{{count}} partite", "rosters_one": "{{count}} rosa", "rosters_other": "{{count}} rose", "savedTeams_one": "{{count}} squadra salvata", "savedTeams_other": "{{count}} squadre salvate", "photo": "lettura della foto pronta"}, "item": {"games": "Partite di oggi", "rosters": "Rose delle partite di oggi", "savedTeams": "Squadre salvate", "clubLists": "Elenchi di licenze della società", "app": "L'app su questo dispositivo", "photo": "Lettura della foto"}, "state": {"ok": "fatto", "na": "fatto", "missing": "manca qualcosa", "failed": "non fatto", "cancelled": "interrotto", "running": "in corso", "waiting": "in attesa"}, "detail": {"running": "Caricamento…", "files": "{{done}} di {{total}} file", "cancelled": "Interrotto", "native": "Parte dell'app", "local": "Fornito dal server della palestra", "notForAccount": "Non per questo account", "offline": "Non caricato: nessuna connessione al server", "forbidden": "Non caricato: questo account non può leggerli", "failed": "Non caricato: il server non ha risposto", "gamesFromCopy_one": "Non caricato: resta la lista di prima ({{count}} partita)", "gamesFromCopy_other": "Non caricato: resta la lista di prima ({{count}} partite)", "noGames": "Oggi nessuna partita in casa della tua società", "noRosters": "Nessuna partita da preparare oggi", "rosters": "{{have}} di {{expected}} su questo dispositivo", "people_one": "{{count}} persona negli elenchi", "people_other": "{{count}} persone negli elenchi", "appSaved": "Salvata su questo dispositivo: si apre anche senza internet", "appNotReady": "Non ancora salvata: lascia la pagina aperta un momento, poi prepara di nuovo", "noWorker": "Questo browser non può conservarla: installa l'app, o usa Chrome, Edge, Firefox o Safari", "photoReady": "Pronta: i file sono su questo dispositivo", "photoFailed": "Non caricata: prepara di nuovo"}, "missing": {"home": "Rosa di casa della partita {{game}} ({{team}}) non ancora inviata", "away": "Rosa ospite della partita {{game}} ({{team}}) non ancora inviata"}}
 }
