@@ -1,7 +1,9 @@
-// "Prepare for offline" (owner 28.11.2026): one run fetches what today's
-// matches need into the device's own copies, and says what is there. Against
-// the real app database (Dexie 4 on fake-indexeddb); the server is mocked.
-// Made-up clubs, teams and people.
+// "Prepare for offline" (owner 28.11.2026): "Ready for offline" = the tools a
+// new match needs with no connection are on the device (the app, the
+// scoresheet PDF, the PDF import, the photo reading); today's games, rosters,
+// saved teams and licence lists are refreshed by the same run as extras,
+// never counted. Against the real app database (Dexie 4 on fake-indexeddb);
+// the server and the caches are mocked. Made-up clubs, teams and people.
 import 'fake-indexeddb/auto'
 import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest'
 
@@ -27,9 +29,12 @@ import { accessFromRoles } from '../access'
 import { cacheTodayGames, TODAY_GAMES_CACHE_KEY } from '../todayGamesCache'
 import { OFFLINE_PREP_KEY, preparedGame, readOfflinePrep } from '../offlinePrep'
 import { resetClubPlayersThrottle } from '../../db/clubPlayers'
-import { PREP_ITEMS, appCacheState, gamesToPrepare, photoFilesState, prepareForOffline } from '../prepareOffline'
+import { PREP_EXTRAS, PREP_ITEMS, PREP_TOOLS, appCacheState, filesOfHtml, gamesToPrepare, htmlFilesCached, pdfImportState, photoFilesState, prepareForOffline, scoresheetState, waitForInstalled } from '../prepareOffline'
 
 const scorer = accessFromRoles(['scorer'])
+// the app, the scoresheet and the PDF import on the device (their own tests below); the photo files through ocrWarmup (mocked)
+const toolOk = vi.fn(async () => ({ state: 'ok' }))
+const TOOLS = { app: toolOk, scoresheet: toolOk, pdfImport: toolOk }
 const NOW = new Date('2026-11-28T13:05:00.000Z') // 14:05 in Zürich
 const now = () => NOW
 const DAY = '2026-11-28'
@@ -116,11 +121,11 @@ beforeEach(async () => {
 })
 
 describe('Prepare for offline', () => {
-  it('one tap: today\'s games, their rosters (sent and uploaded), saved teams, licence lists, app and photo files: Ready for offline', async () => {
+  it('one tap: the tools first (app, scoresheet, PDF import, photo files), then today\'s games, their rosters (sent and uploaded), saved teams, licence lists: Ready for offline', async () => {
     await deviceMatch940003()
     fetchPendingRoster.mockImplementation(async (_from, seedKey, side) => ({ roster: seedKey === 'match_940003' && side === 'away' ? UPLOAD : null, error: null }))
     const seen = []
-    const { cancelled, record } = await prepareForOffline({ userId: 'u1', access: scorer, now, onProgress: (p) => seen.push(p) })
+    const { cancelled, record } = await prepareForOffline({ userId: 'u1', access: scorer, now, onProgress: (p) => seen.push(p), tools: TOOLS })
 
     expect(cancelled).toBe(false)
     expect(record.ready).toBe(true)
@@ -129,11 +134,16 @@ describe('Prepare for offline', () => {
     expect(record.items.savedTeams).toMatchObject({ state: 'ok', count: 4 })
     expect(record.items.clubLists).toMatchObject({ state: 'ok', clubs: 1, people: 2 })
     expect(record.items.app).toEqual({ state: 'ok' })
+    expect(record.items.scoresheet).toEqual({ state: 'ok' })
+    expect(record.items.pdfImport).toEqual({ state: 'ok' })
     expect(record.items.photo).toEqual({ state: 'ok' })
+    expect(toolOk).toHaveBeenCalledTimes(3)
     // the games another account started are not asked for
     expect(fetchGameRosters).toHaveBeenCalledWith(expect.objectContaining({ games: ['940001', '940003'] }))
     expect(record.games).toEqual(['940001', '940003'])
-    // each item reported as it started and as it ended, in order, with the photo files counted
+    // each item reported as it started and as it ended, in order (the tools first), with the photo files counted
+    expect(PREP_ITEMS).toEqual([...PREP_TOOLS, ...PREP_EXTRAS])
+    expect(PREP_TOOLS).toEqual(['app', 'scoresheet', 'pdfImport', 'photo'])
     expect(seen.filter((p) => !p.result && !p.files).map((p) => p.item)).toEqual(PREP_ITEMS)
     expect(seen.filter((p) => p.files).map((p) => p.files)).toEqual([{ done: 1, total: 2 }, { done: 2, total: 2 }])
 
@@ -154,19 +164,31 @@ describe('Prepare for offline', () => {
     for (const personal of ['Anna', 'Muster', 'Chris', 'Bea', 'Rita', '9000']) expect(raw).not.toContain(personal)
   })
 
-  it('names a roster not sent yet ("Away roster of game 940003"): not ready', async () => {
+  it('a roster not sent yet is named ("Away roster of game 940003"), as information: still Ready for offline', async () => {
     await deviceMatch940003()
-    const { record } = await prepareForOffline({ userId: 'u1', access: scorer, now })
-    expect(record.ready).toBe(false)
-    expect(record.items.rosters).toMatchObject({ state: 'missing', have: 3, expected: 4 })
+    const { record } = await prepareForOffline({ userId: 'u1', access: scorer, now, tools: TOOLS })
+    expect(record.ready).toBe(true)
+    expect(record.items.rosters).toMatchObject({ state: 'ok', have: 3, expected: 4 })
     expect(record.items.rosters.missing).toEqual([{ game: '940003', side: 'away', team: 'VC Nirgendwo H2' }])
+  })
+
+  it('a tool not on the device: not ready, whatever the extras say', async () => {
+    const { record } = await prepareForOffline({ userId: 'u1', access: scorer, now, tools: { ...TOOLS, scoresheet: async () => ({ state: 'failed', reason: 'notReady' }) } })
+    expect(record.ready).toBe(false)
+    expect(record.items.scoresheet).toEqual({ state: 'failed', reason: 'notReady' })
+    expect(record.items.games.state).toBe('ok')
+    // a tool that throws counts as failed, the run goes on
+    const thrown = await prepareForOffline({ userId: 'u1', access: scorer, now, tools: { ...TOOLS, pdfImport: async () => { throw new Error('boom') } } })
+    expect(thrown.record.items.pdfImport).toEqual({ state: 'failed', reason: 'failed' })
+    expect(thrown.record.ready).toBe(false)
+    expect(thrown.record.items.clubLists.state).toBe('ok')
   })
 
   it('a side the match on this device already has players for counts as there', async () => {
     const id = await deviceMatch940003()
     const match = await db.matches.get(id)
     await db.players.add({ teamId: match.awayTeamId, number: 5, name: 'Player', createdAt: '2026-11-28T09:00:00Z' })
-    const { record } = await prepareForOffline({ userId: 'u1', access: scorer, now })
+    const { record } = await prepareForOffline({ userId: 'u1', access: scorer, now, tools: TOOLS })
     expect(record.items.rosters).toMatchObject({ state: 'ok', have: 4, filled: 1, missing: [] })
   })
 
@@ -174,10 +196,10 @@ describe('Prepare for offline', () => {
     // (the saved teams' own freshness reads the clock)
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(NOW)
-    await prepareForOffline({ userId: 'u1', access: scorer, now })
+    await prepareForOffline({ userId: 'u1', access: scorer, now, tools: TOOLS })
     vi.setSystemTime(new Date(NOW.getTime() + 5 * 60 * 1000))
     const later = () => new Date(NOW.getTime() + 5 * 60 * 1000)
-    const { record } = await prepareForOffline({ userId: 'u1', access: scorer, now: later })
+    const { record } = await prepareForOffline({ userId: 'u1', access: scorer, now: later, tools: TOOLS })
     vi.useRealTimers()
     expect(fetchTodayGames).toHaveBeenCalledTimes(2)
     expect(fetchGameRosters).toHaveBeenCalledTimes(2)
@@ -194,29 +216,47 @@ describe('Prepare for offline', () => {
       access: scorer,
       now,
       signal: controller.signal,
+      tools: TOOLS,
       onProgress: ({ item, result }) => { if (item === 'savedTeams' && !result) controller.abort() }
     })
     expect(res.cancelled).toBe(true)
     expect(res.record).toBeNull()
     expect(res.results.savedTeams.state).toBe('cancelled')
     expect(readOfflinePrep('u1', DAY)).toBeNull()
-    // what came before stays: today's games and the rosters
+    // what came before stays: the tools, today's games and the rosters
+    expect(res.results.photo.state).toBe('ok')
     expect(localStorage.getItem(TODAY_GAMES_CACHE_KEY)).toContain('940001')
     expect(await db.game_rosters.count()).toBe(3)
     // what was cancelled is not stored, the rest not asked
     expect(await db.saved_teams.count()).toBe(0)
     expect(fetchClubLicences).not.toHaveBeenCalled()
-    expect(warmUpOcrFiles).not.toHaveBeenCalled()
   })
 
-  it('the server not reached: the list from earlier today, rosters not loaded, never "Ready"', async () => {
+  it('Cancel during a tool: the extras are not asked', async () => {
+    const controller = new AbortController()
+    const res = await prepareForOffline({
+      userId: 'u1',
+      access: scorer,
+      now,
+      signal: controller.signal,
+      tools: { ...TOOLS, scoresheet: async () => { controller.abort(); return { state: 'cancelled' } } }
+    })
+    expect(res.cancelled).toBe(true)
+    expect(res.results.app.state).toBe('ok')
+    expect(res.results.scoresheet.state).toBe('cancelled')
+    expect(fetchTodayGames).not.toHaveBeenCalled()
+    expect(warmUpOcrFiles).not.toHaveBeenCalled()
+    expect(readOfflinePrep('u1', DAY)).toBeNull()
+  })
+
+  it('the server not reached: the list from earlier today, rosters not loaded; the tools on the device: still "Ready"', async () => {
     cacheTodayGames('u1', TODAY)
     fetchTodayGames.mockResolvedValue(offline())
     fetchGameRosters.mockResolvedValue(offline())
     savedTeamsApi.fetchBundle.mockResolvedValue(offline())
     fetchClubLicences.mockResolvedValue(offline())
-    const { record } = await prepareForOffline({ userId: 'u1', access: scorer, now })
-    expect(record.ready).toBe(false)
+    const { record } = await prepareForOffline({ userId: 'u1', access: scorer, now, tools: TOOLS })
+    expect(record.ready).toBe(true)
     expect(record.items.games).toMatchObject({ state: 'failed', reason: 'offline', fromCopy: true, count: 3 })
     expect(record.items.rosters).toMatchObject({ state: 'failed', reason: 'offline' })
     expect(record.items.savedTeams).toMatchObject({ state: 'failed', reason: 'offline' })
@@ -227,16 +267,17 @@ describe('Prepare for offline', () => {
 
   it('no game today: nothing to ask for the rosters, still ready', async () => {
     fetchTodayGames.mockResolvedValue(ok({ day: DAY, clubs: ['VBC Musterdorf'], games: [] }))
-    const { record } = await prepareForOffline({ userId: 'u1', access: scorer, now })
+    const { record } = await prepareForOffline({ userId: 'u1', access: scorer, now, tools: TOOLS })
     expect(fetchGameRosters).not.toHaveBeenCalled()
     expect(record.items.rosters).toMatchObject({ state: 'ok', expected: 0 })
     expect(record.ready).toBe(true)
   })
 
   it('only for an account that scores: a pending one asks nothing', async () => {
-    const res = await prepareForOffline({ userId: 'u1', access: accessFromRoles([]), now })
+    const res = await prepareForOffline({ userId: 'u1', access: accessFromRoles([]), now, tools: TOOLS })
     expect(res.record).toBeNull()
     expect(fetchTodayGames).not.toHaveBeenCalled()
+    expect(toolOk).not.toHaveBeenCalled()
     expect(localStorage.getItem(OFFLINE_PREP_KEY)).toBeNull()
   })
 })
@@ -248,17 +289,166 @@ describe('the items on their own', () => {
     expect(gamesToPrepare(null)).toEqual([])
   })
 
-  it('the app: part of a native app, served by the hall\'s server, kept by the service worker, or not', async () => {
-    const sw = (controller) => ({ controller, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+  // a page of the build with its files, and the device's caches (what the service workers hold)
+  const ORIGIN = 'https://app.example.org'
+  const WIN = { location: { href: `${ORIGIN}/` } }
+  const page = (dir) => `<!doctype html><html><head>
+    <link rel="manifest" href="${dir}manifest.webmanifest"><link rel="icon" href="${dir}favicon.svg">
+    <script type="module" crossorigin src="${dir}assets/index-abc.js"></script>
+    <link rel="modulepreload" crossorigin href="${dir}assets/react-vendor-def.js">
+    <link rel="stylesheet" crossorigin href="${dir}assets/index-ghi.css">
+    <script id="vite-plugin-pwa:register-sw" src="${dir}registerSW.js"></script>
+    <script src="https://cdn.example.net/other.js"></script></head><body></body></html>`
+  const filesOf = (dir) => [`${dir}index.html`, `${dir}assets/index-abc.js`, `${dir}assets/react-vendor-def.js`, `${dir}assets/index-ghi.css`, `${dir}registerSW.js`]
+  const fakeCaches = (paths = []) => {
+    const held = new Set(paths.map((p) => `${ORIGIN}${p}`))
+    return {
+      held,
+      add: (ps) => ps.forEach((p) => held.add(`${ORIGIN}${p}`)),
+      match: vi.fn(async (url, opts) => {
+        const key = opts?.ignoreSearch ? String(url).replace(/[?#].*$/, '') : String(url)
+        if (!held.has(key)) return undefined
+        return { text: async () => page(key.endsWith('/scoresheet/index.html') ? '/scoresheet/' : '/') }
+      })
+    }
+  }
+  const sw = (controller, extra = {}) => ({ controller, addEventListener: vi.fn(), removeEventListener: vi.fn(), ...extra })
+
+  it('the files a page loads: its scripts, module preloads and stylesheets, from its own origin', () => {
+    expect(filesOfHtml(page('/'), `${ORIGIN}/index.html`)).toEqual([
+      `${ORIGIN}/assets/index-abc.js`, `${ORIGIN}/registerSW.js`, `${ORIGIN}/assets/react-vendor-def.js`, `${ORIGIN}/assets/index-ghi.css`
+    ])
+    expect(filesOfHtml('', `${ORIGIN}/index.html`)).toEqual([])
+  })
+
+  it('a page with its files in the cache, or what is missing (read from the cache only)', async () => {
+    expect(await htmlFilesCached(`${ORIGIN}/index.html`, { cachesApi: fakeCaches(filesOf('/')) })).toEqual({ ok: true, total: 5, missing: [] })
+    const partly = fakeCaches(filesOf('/').filter((f) => !f.endsWith('.css')))
+    expect(await htmlFilesCached(`${ORIGIN}/index.html`, { cachesApi: partly })).toEqual({ ok: false, total: 5, missing: [`${ORIGIN}/assets/index-ghi.css`] })
+    expect(await htmlFilesCached(`${ORIGIN}/index.html`, { cachesApi: fakeCaches([]) })).toMatchObject({ ok: false, missing: [`${ORIGIN}/index.html`] })
+    expect(await htmlFilesCached(`${ORIGIN}/index.html`, { cachesApi: null })).toMatchObject({ ok: false })
+  })
+
+  it('the app: part of a native app, served by the hall\'s server, kept by the service worker with its files, or not', async () => {
+    const all = fakeCaches(filesOf('/'))
+    const web = { win: WIN, localServer: () => false, persist: null }
     expect(await appCacheState({ win: { __TAURI_INTERNALS__: { invoke () {} } }, nav: { serviceWorker: sw({}) } })).toEqual({ state: 'na', reason: 'native' })
-    expect(await appCacheState({ win: {}, nav: { serviceWorker: sw({}) }, localServer: () => true })).toEqual({ state: 'na', reason: 'local' })
-    expect(await appCacheState({ win: {}, nav: {}, localServer: () => false })).toEqual({ state: 'failed', reason: 'noWorker' })
-    expect(await appCacheState({ win: {}, nav: { serviceWorker: sw({}) }, localServer: () => false, persist: null })).toEqual({ state: 'ok' })
+    expect(await appCacheState({ win: WIN, nav: { serviceWorker: sw({}) }, cachesApi: all, localServer: () => true })).toEqual({ state: 'na', reason: 'local' })
+    expect(await appCacheState({ ...web, nav: {}, cachesApi: all })).toEqual({ state: 'failed', reason: 'noWorker' })
+    expect(await appCacheState({ ...web, nav: { serviceWorker: sw({}) }, cachesApi: null })).toEqual({ state: 'failed', reason: 'noWorker' })
+    expect(await appCacheState({ ...web, nav: { serviceWorker: sw({}) }, cachesApi: all })).toEqual({ state: 'ok', files: 5 })
+    // a worker in charge whose cache lost the page's files: not ready
+    expect(await appCacheState({ ...web, nav: { serviceWorker: sw({}) }, cachesApi: fakeCaches(['/index.html']) })).toEqual({ state: 'failed', reason: 'notReady' })
     // a first visit: the worker installs and takes over (or does not in time)
     const first = sw(null)
     first.addEventListener.mockImplementation((ev, fn) => { if (ev === 'controllerchange') setTimeout(() => { first.controller = {}; fn() }, 5) })
-    expect(await appCacheState({ win: {}, nav: { serviceWorker: first }, localServer: () => false, persist: null, timeoutMs: 1000 })).toEqual({ state: 'ok' })
-    expect(await appCacheState({ win: {}, nav: { serviceWorker: sw(null) }, localServer: () => false, persist: null, timeoutMs: 10 })).toEqual({ state: 'failed', reason: 'notReady' })
+    expect(await appCacheState({ ...web, nav: { serviceWorker: first }, cachesApi: all, timeoutMs: 1000 })).toEqual({ state: 'ok', files: 5 })
+    expect(await appCacheState({ ...web, nav: { serviceWorker: sw(null) }, cachesApi: all, timeoutMs: 10 })).toEqual({ state: 'failed', reason: 'notReady' })
+  })
+
+  describe('the scoresheet PDF (the page /scoresheet/ makes it at the match end)', () => {
+    const SCOPE = `${ORIGIN}/scoresheet/`
+    // a registration whose worker installs (its precache arrives) after a moment
+    const installingReg = (cachesApi, { fail = false } = {}) => {
+      const reg = { scope: SCOPE, installing: {}, waiting: null, active: null, update: vi.fn(async () => {}) }
+      setTimeout(() => {
+        reg.installing = null
+        if (!fail) { cachesApi.add(filesOf('/scoresheet/')); reg.active = {} }
+      }, 20)
+      return reg
+    }
+    const web = { win: WIN, localServer: () => false }
+
+    it('part of a native app or the hall\'s server; no service worker: not possible', async () => {
+      expect(await scoresheetState({ win: { electronAPI: {} }, nav: {} })).toEqual({ state: 'na', reason: 'native' })
+      expect(await scoresheetState({ win: WIN, nav: {}, localServer: () => true })).toEqual({ state: 'na', reason: 'local' })
+      expect(await scoresheetState({ ...web, nav: {}, cachesApi: fakeCaches() })).toEqual({ state: 'failed', reason: 'noWorker' })
+    })
+
+    it('one build for every page: in the app\'s own precache already, nothing installed', async () => {
+      const cachesApi = fakeCaches([...filesOf('/'), ...filesOf('/scoresheet/')])
+      const register = vi.fn()
+      const rootReg = { scope: `${ORIGIN}/`, installing: null, active: {}, update: vi.fn() }
+      const res = await scoresheetState({ ...web, cachesApi, nav: { serviceWorker: sw({}, { register, getRegistration: vi.fn(async () => rootReg) }) } })
+      expect(res).toEqual({ state: 'ok' })
+      expect(register).not.toHaveBeenCalled()
+      expect(rootReg.update).not.toHaveBeenCalled()
+    })
+
+    it('app.openvolley.app (its own build and worker), never opened online: its worker is installed and waited for', async () => {
+      const cachesApi = fakeCaches(filesOf('/'))
+      const register = vi.fn(async () => installingReg(cachesApi))
+      const res = await scoresheetState({ ...web, cachesApi, nav: { serviceWorker: sw({}, { register, getRegistration: vi.fn(async () => ({ scope: `${ORIGIN}/` })) }) } })
+      expect(register).toHaveBeenCalledWith(`${SCOPE}sw.js`, { scope: SCOPE })
+      expect(res).toEqual({ state: 'ok' })
+      expect(cachesApi.held.has(`${SCOPE}index.html`)).toBe(true)
+    })
+
+    it('its worker there already: brought to today\'s release (update), then checked', async () => {
+      const cachesApi = fakeCaches([...filesOf('/'), ...filesOf('/scoresheet/')])
+      const own = { scope: SCOPE, installing: null, waiting: null, active: {}, update: vi.fn(async () => {}) }
+      const register = vi.fn()
+      expect(await scoresheetState({ ...web, cachesApi, nav: { serviceWorker: sw({}, { register, getRegistration: vi.fn(async () => own) }) } })).toEqual({ state: 'ok' })
+      expect(own.update).toHaveBeenCalled()
+      expect(register).not.toHaveBeenCalled()
+      // not reached (offline): the installed one stays and counts
+      own.update.mockRejectedValue(new Error('offline'))
+      expect(await scoresheetState({ ...web, cachesApi, nav: { serviceWorker: sw({}, { register, getRegistration: vi.fn(async () => own) }) } })).toEqual({ state: 'ok' })
+    })
+
+    it('the install fails, or the worker cannot be registered: not ready', async () => {
+      const cachesApi = fakeCaches(filesOf('/'))
+      const failing = vi.fn(async () => installingReg(cachesApi, { fail: true }))
+      expect(await scoresheetState({ ...web, cachesApi, timeoutMs: 5000, nav: { serviceWorker: sw({}, { register: failing, getRegistration: vi.fn(async () => null) }) } })).toEqual({ state: 'failed', reason: 'notReady' })
+      const refused = vi.fn(async () => { throw new Error('404') })
+      expect(await scoresheetState({ ...web, cachesApi, nav: { serviceWorker: sw({}, { register: refused, getRegistration: vi.fn(async () => null) }) } })).toEqual({ state: 'failed', reason: 'notReady' })
+    })
+
+    it('Cancel while its worker installs', async () => {
+      const cachesApi = fakeCaches(filesOf('/'))
+      const controller = new AbortController()
+      const register = vi.fn(async () => { setTimeout(() => controller.abort(), 5); return { scope: SCOPE, installing: {}, active: null, waiting: null } })
+      expect(await scoresheetState({ ...web, cachesApi, signal: controller.signal, nav: { serviceWorker: sw({}, { register, getRegistration: vi.fn(async () => null) }) } })).toEqual({ state: 'cancelled' })
+    })
+
+    it('waiting for an install: done, failed, or out of time', async () => {
+      expect(await waitForInstalled({ installing: null, active: {} }, 1000)).toBe(true)
+      expect(await waitForInstalled({ installing: null, waiting: {}, active: null }, 1000)).toBe(true)
+      expect(await waitForInstalled({ installing: {}, active: null }, 30, undefined, 5)).toBe(false)
+    })
+  })
+
+  describe('the PDF import', () => {
+    const WORKER = '/assets/pdf.worker.min-abc.mjs'
+    const web = { win: WIN, localServer: () => false, load: async () => ({ workerUrl: WORKER }) }
+
+    it('part of a native app or the hall\'s server; no service worker in charge: not possible', async () => {
+      expect(await pdfImportState({ win: { __TAURI_INTERNALS__: {} }, nav: {} })).toEqual({ state: 'na', reason: 'native' })
+      expect(await pdfImportState({ ...web, localServer: () => true, nav: {} })).toEqual({ state: 'na', reason: 'local' })
+      expect(await pdfImportState({ ...web, nav: { serviceWorker: sw(null) }, cachesApi: fakeCaches() })).toEqual({ state: 'failed', reason: 'noWorker' })
+    })
+
+    it('the reader loaded and its worker in the cache: ready, nothing fetched', async () => {
+      const load = vi.fn(async () => ({ workerUrl: WORKER }))
+      const fetchFn = vi.fn()
+      expect(await pdfImportState({ ...web, load, fetchFn, nav: { serviceWorker: sw({}) }, cachesApi: fakeCaches([WORKER]) })).toEqual({ state: 'ok' })
+      expect(load).toHaveBeenCalled()
+      expect(fetchFn).not.toHaveBeenCalled()
+    })
+
+    it('its worker not in the cache: fetched through the service worker, which keeps it', async () => {
+      const cachesApi = fakeCaches()
+      const fetchFn = vi.fn(async () => { cachesApi.add([WORKER]); return { ok: true, blob: async () => new Blob(['x']) } })
+      expect(await pdfImportState({ ...web, fetchFn, nav: { serviceWorker: sw({}) }, cachesApi })).toEqual({ state: 'ok' })
+      expect(fetchFn).toHaveBeenCalledWith(`${ORIGIN}${WORKER}`, expect.objectContaining({ credentials: 'same-origin' }))
+    })
+
+    it('the reader not loading, or its worker not arriving: not ready', async () => {
+      expect(await pdfImportState({ ...web, load: async () => { throw new Error('chunk') }, nav: { serviceWorker: sw({}) }, cachesApi: fakeCaches() })).toEqual({ state: 'failed', reason: 'failed' })
+      expect(await pdfImportState({ ...web, fetchFn: async () => ({ ok: false, status: 404 }), nav: { serviceWorker: sw({}) }, cachesApi: fakeCaches() })).toEqual({ state: 'failed', reason: 'failed' })
+      // fetched but not kept (no worker route): not ready either
+      expect(await pdfImportState({ ...web, fetchFn: async () => ({ ok: true, blob: async () => new Blob(['x']) }), nav: { serviceWorker: sw({}) }, cachesApi: fakeCaches() })).toEqual({ state: 'failed', reason: 'failed' })
+    })
   })
 
   it('the photo files: part of a native app; loaded (or found in the cache) on the web; not without a service worker', async () => {

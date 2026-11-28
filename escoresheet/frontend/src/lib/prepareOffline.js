@@ -1,25 +1,30 @@
 /**
- * "Prepare for offline" (owner 28.11.2026): one tap while there is internet
- * fetches what today's matches need in a hall without it, then says per item
- * what the device now holds ("Ready for offline" or what is missing).
+ * "Prepare for offline" (owner 28.11.2026): one tap while there is internet,
+ * then a checklist says whether this device is "Ready for offline".
  *
- * Every item goes where the app keeps it anyway, so the screens that read it
- * offline need nothing new: today's games (lib/todayGamesCache.js), the
- * rosters teams sent ahead for those games (db/gameRosters.js) and, for a
- * game already set up on this device, the roster a team uploaded with the
- * upload PIN (the match's pending roster, as Match setup's Remote check
- * stores it), the saved teams (db/savedTeams.js), the clubs' licence lists
- * (db/clubPlayers.js), on the web the app itself (the service worker's
- * precache) and the photo reading's files (utils/rosterPhoto/ocrWarmup.js).
- * What it found is kept for the day (lib/offlinePrep.js), without personal
- * data.
+ * Ready for offline (owner 28.11.2026, redefined the same day) = everything
+ * needed to START AND SCORE A NEW MATCH with no connection is on the device:
+ * the app's code, the PDF import (pdf.js and its worker), the photo
+ * reading's files (Tesseract, the handwriting reader) and the match-end
+ * scoresheet PDF. Rosters are not part of it: a scorer can still take a photo
+ * of the list or type the match in. Only these tools (PREP_TOOLS) make the
+ * verdict and "N things missing". In the Android, iOS and desktop apps they
+ * are part of the app; on a venue's local server its own.
  *
- * Light: today's games and the rosters are small answers and asked every
- * time (a team may send its roster minutes before); the saved teams and
- * licence lists only when the device's copy is older than
- * PREP_FRESH_MS; the photo reading's ~40 MB and the app's files only when
- * they are not on the device yet. Cancel (`signal`) stops between and inside
- * the downloads; what came before stays.
+ * The same tap also refreshes, as extras (PREP_EXTRAS, never counted, never a
+ * "missing"): today's games (lib/todayGamesCache.js), the rosters teams sent
+ * ahead for them (db/gameRosters.js) and, for a game already set up on this
+ * device, the roster a team uploaded with the upload PIN (the match's pending
+ * roster, as Match setup's Remote check stores it), the saved teams
+ * (db/savedTeams.js) and the clubs' licence lists (db/clubPlayers.js). What
+ * it found is kept for the day (lib/offlinePrep.js), without personal data.
+ *
+ * Light: the tools are checked in the cache first and loaded only when they
+ * are not on the device (the photo reading's ~40 MB once per version); today's
+ * games and the rosters are small answers and asked every time; the saved
+ * teams and licence lists only when the device's copy is older than
+ * PREP_FRESH_MS. Cancel (`signal`) stops between and inside the downloads;
+ * what came before stays.
  */
 
 import { fetchTodayGames } from './accountApi'
@@ -32,16 +37,21 @@ import { getSavedTeams, getSavedTeamsMeta, refreshSavedTeams } from '../db/saved
 import { refreshClubPlayers } from '../db/clubPlayers'
 import { fetchPendingRoster } from '../utils/remoteRoster'
 import { warmUpBlocker, warmUpOcrFiles } from '../utils/rosterPhoto/ocrWarmup'
+import { loadPdfReader } from '../utils/parseRosterPdf'
 import { isNativeApp, isServedFromLocalServer } from '../utils/backendConfig'
 import { isDesktopApp } from '../diagnostics/popupForward'
 import { matchGameNumber } from '../utils/deviceMatches'
 import { isLocalOnly } from '../domain/matchKind'
 
+/** What a new match needs with no connection: the verdict ("Ready for offline", "N things missing"). */
+export const PREP_TOOLS = ['app', 'scoresheet', 'pdfImport', 'photo']
+/** Refreshed by the same tap, shown as "Also prepared": never counted, never missing. */
+export const PREP_EXTRAS = ['games', 'rosters', 'savedTeams', 'clubLists']
 /** The checklist's items, in the order they run. */
-export const PREP_ITEMS = ['games', 'rosters', 'savedTeams', 'clubLists', 'app', 'photo']
+export const PREP_ITEMS = [...PREP_TOOLS, ...PREP_EXTRAS]
 // The saved teams and licence lists are not asked again while the device's copy is this fresh
 export const PREP_FRESH_MS = 10 * 60 * 1000
-// The first visit's service worker: how long the app's files may take to arrive
+// A service worker installing (the app's on a first visit, the scoresheet's): how long its files may take to arrive
 export const APP_CACHE_WAIT_MS = 30 * 1000
 // GET /api/game-rosters?games= takes at most this many (backend MAX_GAMES_PER_READ)
 const MAX_GAMES = 50
@@ -141,10 +151,54 @@ export async function rosterCoverage(games, userId, matches = new Map()) {
   return out
 }
 
-/** A bundled app (Android, iOS, desktop): the app's and the photo reading's files come with it. */
+/** A bundled app (Android, iOS, desktop): the app's code and every tool's files come with it. */
 export function isBundledApp(win = typeof window !== 'undefined' ? window : undefined) {
   if (!win) return false
   return isNativeApp() || isDesktopApp(win) || !!win.electronAPI || !!win.__TAURI_INTERNALS__
+}
+
+const BASE = (() => { try { return import.meta.env?.BASE_URL || '/' } catch { return '/' } })()
+const pageUrl = (win, path) => new URL(`${BASE}${path}`, win?.location?.href || 'http://localhost/').href
+
+/**
+ * The scripts, module preloads and stylesheets a page loads from its own
+ * origin, as absolute addresses (what the service worker must hold for the
+ * page to open with no connection).
+ */
+export function filesOfHtml(html, url) {
+  const out = new Set()
+  const origin = new URL(url).origin
+  const add = (src) => {
+    try {
+      const abs = new URL(src, url)
+      if (abs.origin === origin) out.add(abs.href.replace(/[?#].*$/, ''))
+    } catch { /* not an address */ }
+  }
+  for (const m of String(html || '').matchAll(/<script\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']/gi)) add(m[1])
+  for (const m of String(html || '').matchAll(/<link\b[^>]*>/gi)) {
+    if (!/\brel\s*=\s*["']?(?:stylesheet|modulepreload)\b/i.test(m[0])) continue
+    const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(m[0])
+    if (href) add(href[1])
+  }
+  return [...out]
+}
+
+/**
+ * Whether a page and the files it loads are in the device's caches (the
+ * service workers' precaches): { ok, total, missing }. Read from the cache
+ * only, never from the network.
+ */
+export async function htmlFilesCached(url, { cachesApi = typeof caches !== 'undefined' ? caches : null } = {}) {
+  if (!cachesApi) return { ok: false, total: 0, missing: [url] }
+  const match = (u) => Promise.resolve(cachesApi.match(u, { ignoreSearch: true })).catch(() => undefined)
+  const page = await match(url)
+  if (!page) return { ok: false, total: 1, missing: [url] }
+  let html = ''
+  try { html = await page.text() } catch { return { ok: false, total: 1, missing: [url] } }
+  const files = filesOfHtml(html, url)
+  const missing = []
+  for (const f of files) if (!(await match(f))) missing.push(f)
+  return { ok: missing.length === 0, total: files.length + 1, missing }
 }
 
 function waitForController(sw, timeoutMs, signal) {
@@ -165,17 +219,40 @@ function waitForController(sw, timeoutMs, signal) {
 }
 
 /**
- * The app itself for offline use. Bundled apps carry it ('na', 'native'); a
+ * A registration's worker done installing (Workbox installs only once its
+ * whole precache is in): true once none installs and one is active or
+ * waiting; false when the install failed, on Cancel or after `timeoutMs`.
+ */
+export function waitForInstalled(reg, timeoutMs, signal, pollMs = 100) {
+  const t0 = Date.now()
+  return new Promise((resolve) => {
+    const check = () => {
+      if (aborted(signal)) return resolve(false)
+      if (!reg.installing && (reg.active || reg.waiting)) return resolve(true)
+      // nothing installing and nothing installed: the install failed
+      if (!reg.installing && Date.now() - t0 > 2000) return resolve(false)
+      if (Date.now() - t0 > timeoutMs) return resolve(false)
+      setTimeout(check, pollMs)
+    }
+    check()
+  })
+}
+
+/**
+ * The app's code for offline use. Bundled apps carry it ('na', 'native'); a
  * page from a venue's local server needs no internet ('na', 'local'). On the
- * web the service worker in charge of the page has every file of the build
- * (Workbox installs only once the whole precache is in): on a first visit it
- * is waited for (APP_CACHE_WAIT_MS). Also asks the browser to keep the
- * device's data (persistent storage).
+ * web: the service worker in charge of the page (Workbox installs only once
+ * the whole precache is in: every code chunk Match setup, the scoreboard and
+ * the match end load later, the fonts, the images), on a first visit waited
+ * for (APP_CACHE_WAIT_MS), and the page itself with its scripts and styles
+ * checked in the cache. Also asks the browser to keep the device's data
+ * (persistent storage).
  * @returns {Promise<{ state: 'ok'|'na'|'failed'|'cancelled', reason?: string }>}
  */
 export async function appCacheState({
   win = typeof window !== 'undefined' ? window : undefined,
   nav = typeof navigator !== 'undefined' ? navigator : undefined,
+  cachesApi = typeof caches !== 'undefined' ? caches : null,
   localServer = isServedFromLocalServer,
   persist = requestPersistentStorage,
   timeoutMs = APP_CACHE_WAIT_MS,
@@ -184,12 +261,95 @@ export async function appCacheState({
   if (isBundledApp(win)) return { state: 'na', reason: 'native' }
   if (localServer()) return { state: 'na', reason: 'local' }
   const sw = nav?.serviceWorker
-  if (!sw) return { state: 'failed', reason: 'noWorker' }
+  if (!sw || !cachesApi) return { state: 'failed', reason: 'noWorker' }
   try { await persist?.() } catch { /* the app still works */ }
-  if (sw.controller) return { state: 'ok' }
-  const ok = await waitForController(sw, timeoutMs, signal)
+  const ok = sw.controller ? true : await waitForController(sw, timeoutMs, signal)
   if (aborted(signal)) return { state: 'cancelled' }
-  return ok ? { state: 'ok' } : { state: 'failed', reason: 'notReady' }
+  if (!ok) return { state: 'failed', reason: 'notReady' }
+  const files = await htmlFilesCached(pageUrl(win, 'index.html'), { cachesApi })
+  return files.ok ? { state: 'ok', files: files.total } : { state: 'failed', reason: 'notReady' }
+}
+
+/**
+ * The match-end scoresheet PDF: the scoresheet page (/scoresheet/, opened by
+ * the match end, the scoreboard and Match setup) makes it on the device. On
+ * app.openvolley.app it is a build of its own with its own service worker
+ * (scripts/build-subdomains.js), installed only when the page was opened
+ * with internet: so the match end's PDF failed offline on a device that never
+ * made one online. Here its worker is installed (or brought to this release)
+ * and waited for; a build with one worker for every page has it in the app's
+ * precache. Checked in the cache: the page, its scripts and styles.
+ * @returns {Promise<{ state: 'ok'|'na'|'failed'|'cancelled', reason?: string }>}
+ */
+export async function scoresheetState({
+  win = typeof window !== 'undefined' ? window : undefined,
+  nav = typeof navigator !== 'undefined' ? navigator : undefined,
+  cachesApi = typeof caches !== 'undefined' ? caches : null,
+  localServer = isServedFromLocalServer,
+  timeoutMs = APP_CACHE_WAIT_MS,
+  signal
+} = {}) {
+  if (isBundledApp(win)) return { state: 'na', reason: 'native' }
+  if (localServer()) return { state: 'na', reason: 'local' }
+  const sw = nav?.serviceWorker
+  if (!sw || !cachesApi) return { state: 'failed', reason: 'noWorker' }
+  const scope = pageUrl(win, 'scoresheet/')
+  const page = `${scope}index.html`
+  let reg = null
+  try { reg = (await sw.getRegistration?.(scope)) || null } catch { reg = null }
+  if (reg && reg.scope === scope) {
+    // its own worker already: the release of today (a newer one installs now)
+    try { await reg.update() } catch { /* not reached: the installed one stays */ }
+  } else if (!(await htmlFilesCached(page, { cachesApi })).ok) {
+    try {
+      reg = await sw.register(`${scope}sw.js`, { scope })
+    } catch {
+      return aborted(signal) ? { state: 'cancelled' } : { state: 'failed', reason: 'notReady' }
+    }
+  }
+  if (reg && reg.scope === scope) await waitForInstalled(reg, timeoutMs, signal)
+  if (aborted(signal)) return { state: 'cancelled' }
+  return (await htmlFilesCached(page, { cachesApi })).ok ? { state: 'ok' } : { state: 'failed', reason: 'notReady' }
+}
+
+/**
+ * The PDF import (Match setup › Roster import › PDF): the reader this device
+ * runs (pdf.js, modern or legacy build) loaded once, so the service worker
+ * holds its code, and its worker checked in the cache (fetched into it when
+ * not there).
+ * @returns {Promise<{ state: 'ok'|'na'|'failed'|'cancelled', reason?: string }>}
+ */
+export async function pdfImportState({
+  win = typeof window !== 'undefined' ? window : undefined,
+  nav = typeof navigator !== 'undefined' ? navigator : undefined,
+  cachesApi = typeof caches !== 'undefined' ? caches : null,
+  localServer = isServedFromLocalServer,
+  load = loadPdfReader,
+  fetchFn = typeof fetch === 'function' ? fetch : null,
+  signal
+} = {}) {
+  if (isBundledApp(win)) return { state: 'na', reason: 'native' }
+  if (localServer()) return { state: 'na', reason: 'local' }
+  if (!nav?.serviceWorker?.controller || !cachesApi) return { state: 'failed', reason: 'noWorker' }
+  let worker
+  try {
+    worker = new URL((await load()).workerUrl, win?.location?.href || 'http://localhost/').href
+  } catch {
+    return aborted(signal) ? { state: 'cancelled' } : { state: 'failed', reason: 'failed' }
+  }
+  const cached = async () => !!(await Promise.resolve(cachesApi.match(worker, { ignoreSearch: true })).catch(() => undefined))
+  if (!(await cached())) {
+    try {
+      // through the service worker, which keeps it (pwa-workbox.js STATIC_ASSETS_ROUTE)
+      const res = await fetchFn(worker, { credentials: 'same-origin', ...(signal ? { signal } : {}) })
+      if (!res?.ok) throw new Error(String(res?.status))
+      await res.blob()
+    } catch {
+      return aborted(signal) ? { state: 'cancelled' } : { state: 'failed', reason: 'failed' }
+    }
+  }
+  if (aborted(signal)) return { state: 'cancelled' }
+  return (await cached()) ? { state: 'ok' } : { state: 'failed', reason: 'failed' }
 }
 
 /**
@@ -225,10 +385,12 @@ async function clubListsOnDevice(userId) {
  * Run every item and keep the record of the day. Never throws.
  * `onProgress({ item, result? , files? })`: an item starts (no result), a
  * photo file came (files: { done, total }), an item is done (result).
- * @param {{ userId: string, access: object, signal?: AbortSignal, onProgress?: Function, now?: () => Date }} opts
+ * The tools first (PREP_TOOLS: the verdict), then the extras (PREP_EXTRAS).
+ * `tools`: the tools' checks, replaced in tests.
+ * @param {{ userId: string, access: object, signal?: AbortSignal, onProgress?: Function, now?: () => Date, tools?: object }} opts
  * @returns {Promise<{ cancelled: boolean, record: object|null, results: object }>}
  */
-export async function prepareForOffline({ userId, access, signal, onProgress, now = () => new Date() } = {}) {
+export async function prepareForOffline({ userId, access, signal, onProgress, now = () => new Date(), tools = {} } = {}) {
   const results = {}
   const step = async (item, run) => {
     onProgress?.({ item })
@@ -245,8 +407,21 @@ export async function prepareForOffline({ userId, access, signal, onProgress, no
   const cancelled = () => ({ cancelled: true, record: null, results })
   if (!userId || !access?.canScore || access.isPending) return { cancelled: false, record: null, results }
   const day = zurichToday(now())
+  const check = { app: appCacheState, scoresheet: scoresheetState, pdfImport: pdfImportState, photo: photoFilesState, ...tools }
 
-  // 1. today's games, into their cache (the device's list of the day when the server is not reached)
+  // The tools a new match needs with no connection (web: checked in the
+  // cache, loaded when not there; bundled apps carry them)
+  // 1. the app's code, 2. the match-end scoresheet PDF, 3. the PDF import
+  for (const item of ['app', 'scoresheet', 'pdfImport']) {
+    await step(item, () => check[item]({ signal }))
+    if (aborted(signal)) return cancelled()
+  }
+  // 4. the photo reading's files
+  await step('photo', () => check.photo({ signal, onProgress: (done, total) => onProgress?.({ item: 'photo', files: { done, total } }) }))
+  if (aborted(signal)) return cancelled()
+
+  // The extras: refreshed, never counted ("Also prepared")
+  // 5. today's games, into their cache (the device's list of the day when the server is not reached)
   let list = null
   await step('games', async () => {
     const res = await fetchTodayGames({ timeoutMs: 8000, signal })
@@ -262,7 +437,8 @@ export async function prepareForOffline({ userId, access, signal, onProgress, no
   const games = gamesToPrepare(list)
   const numbers = games.map((g) => String(g.game_number).trim())
 
-  // 2. the rosters of those games: sent ahead, and uploaded for a match on this device
+  // 6. the rosters of those games: sent ahead, and uploaded for a match on
+  // this device (what is not there is named, as information only)
   let rostersAsked = false
   await step('rosters', async () => {
     if (!access.canReadTeams) return { state: 'na' }
@@ -275,11 +451,11 @@ export async function prepareForOffline({ userId, access, signal, onProgress, no
     const cover = await rosterCoverage(games, userId, await deviceMatchesFor(numbers))
     rostersAsked = status === 'refreshed'
     if (!rostersAsked) return { state: 'failed', reason: status === 'forbidden' ? 'forbidden' : status === 'offline' ? 'offline' : 'failed', ...cover, newUploads: 0 }
-    return { state: cover.missing.length ? 'missing' : 'ok', ...cover, newUploads: uploads }
+    return { state: 'ok', ...cover, newUploads: uploads }
   })
   if (aborted(signal)) return cancelled()
 
-  // 3. the saved teams ("Load saved team"), unless the device's copy is fresh
+  // 7. the saved teams ("Load saved team"), unless the device's copy is fresh
   await step('savedTeams', async () => {
     if (!access.canReadTeams) return { state: 'na' }
     const r = await refreshSavedTeams({ access, userId, signal })
@@ -293,7 +469,7 @@ export async function prepareForOffline({ userId, access, signal, onProgress, no
   })
   if (aborted(signal)) return cancelled()
 
-  // 4. the clubs' licence lists ("Add from club"), unless the device's copy is fresh
+  // 8. the clubs' licence lists ("Add from club"), unless the device's copy is fresh
   await step('clubLists', async () => {
     if (!access.canReadTeams) return { state: 'na' }
     const before = await clubListsOnDevice(userId)
@@ -307,13 +483,8 @@ export async function prepareForOffline({ userId, access, signal, onProgress, no
   })
   if (aborted(signal)) return cancelled()
 
-  // 5. the app itself (web), then 6. the photo reading's files (web)
-  await step('app', () => appCacheState({ signal }))
-  if (aborted(signal)) return cancelled()
-  await step('photo', () => photoFilesState({ signal, onProgress: (done, total) => onProgress?.({ item: 'photo', files: { done, total } }) }))
-  if (aborted(signal)) return cancelled()
-
-  const ready = PREP_ITEMS.every((k) => ['ok', 'na'].includes(results[k]?.state))
+  // Ready for offline: the tools only (owner 28.11.2026)
+  const ready = PREP_TOOLS.every((k) => ['ok', 'na'].includes(results[k]?.state))
   const record = {
     userId,
     day,
