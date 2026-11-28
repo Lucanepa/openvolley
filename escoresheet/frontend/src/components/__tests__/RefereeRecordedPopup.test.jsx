@@ -135,7 +135,7 @@ describe('Referee: recorded by the scorer', () => {
     const column = (team) => [...popup().querySelectorAll(`[data-side="${team}"] li`)].map(li => li.textContent)
     expect(column('away')).toEqual([
       expect.stringContaining('Time-out'),
-      expect.stringContaining('Exceptional substitution4 IN – 2 OUT')
+      expect.stringContaining('Exceptional substitution4\u00a0IN – 2\u00a0OUT')
     ])
     expect(column('home')).toEqual([expect.stringContaining('PenaltyPlayer #3 · +1 point to Volley Talberg')])
     expect(within(popup().querySelector('[data-side="home"]')).getByText('VC Seehafen (A)')).toBeTruthy()
@@ -174,7 +174,7 @@ describe('Referee: recorded by the scorer', () => {
     const many = Array.from({ length: 14 }, (_, i) => ev(3 + i, 'substitution', { team: i % 2 ? 'away' : 'home', playerIn: 10 + i, playerOut: 1 }))
     await scorerRecorded([...BASE, ...many])
     expect(within(popup()).getAllByRole('listitem')).toHaveLength(14)
-    expect(screen.getByTestId('referee-recorded-list').className).toMatch(/max-h-\[55vh\].*overflow-y-auto/)
+    expect(screen.getByTestId('referee-recorded-list').className).toMatch(/max-h-\[min\(55dvh.*overflow-y-auto/)
   })
 
   it('a running time-out shows its countdown in the popup, which moves to the court on OK', async () => {

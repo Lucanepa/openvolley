@@ -156,7 +156,7 @@ export function describeNotice(key, event, events, ctx = {}) {
       title = exceptional
         ? tr(t, 'corrections.term.exceptionalSubstitution', 'Exceptional substitution')
         : tr(t, 'corrections.term.substitution', 'Substitution')
-      detail = tr(t, 'refereeDashboard.recorded.subInOut', '{{in}} IN – {{out}} OUT', { in: num(p.playerIn), out: num(p.playerOut) })
+      detail = tr(t, 'refereeDashboard.recorded.subInOut', '{{in}}\u00a0IN – {{out}}\u00a0OUT', { in: num(p.playerIn), out: num(p.playerOut) })
       tone = exceptional ? 'exceptional' : 'substitution'
       break
     case 'sanction': {

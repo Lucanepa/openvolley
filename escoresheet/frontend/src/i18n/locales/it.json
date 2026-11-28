@@ -2448,7 +2448,7 @@
     "recorded": {
       "title": "Registrato dal segnapunti",
       "closesIn": "Si chiude tra {{s}} s",
-      "subInOut": "{{in}} ENTRA – {{out}} ESCE",
+      "subInOut": "{{in}}\u00a0ENTRA – {{out}}\u00a0ESCE",
       "timeoutLeft": "Tempo di riposo: ancora {{s}} s"
     },
     "linkDown": "Offline: nessuna connessione al referto. Punteggio e servizio potrebbero non essere aggiornati.",
