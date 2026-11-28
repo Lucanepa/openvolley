@@ -178,7 +178,7 @@ describe('Referee: recorded by the scorer', () => {
     const many = Array.from({ length: 14 }, (_, i) => ev(3 + i, 'substitution', { team: i % 2 ? 'away' : 'home', playerIn: 10 + i, playerOut: 1 }))
     await scorerRecorded([...BASE, ...many])
     expect(within(popup()).getAllByRole('listitem')).toHaveLength(14)
-    expect(screen.getByTestId('referee-recorded-list').className).toMatch(/max-h-\[min\(55dvh.*overflow-y-auto/)
+    expect(screen.getByTestId('referee-recorded-list').className).toMatch(/max-h-\[min\(calc\(var\(--ov-vh100\).*overflow-y-auto/)
   })
 
   it('a running time-out shows its countdown in the popup, which moves to the court on OK', async () => {

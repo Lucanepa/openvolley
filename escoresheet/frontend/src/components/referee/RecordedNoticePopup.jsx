@@ -125,7 +125,7 @@ export default function RecordedNoticePopup({ notices, deadline, leftTeam = 'hom
             </div>
           </div>
         )}
-        <div aria-live="polite" className="mb-4 max-h-[min(55dvh,calc(85dvh-13rem))] overflow-y-auto overscroll-contain" data-testid="referee-recorded-list">
+        <div aria-live="polite" className="mb-4 max-h-[min(calc(var(--ov-vh100)*0.55),calc(var(--ov-vh100)*0.85-13rem))] overflow-y-auto overscroll-contain" data-testid="referee-recorded-list">
           {noTeam.length > 0 && <NoticeList notices={noTeam} className="mb-2" />}
           <div className="grid grid-cols-2 gap-3">
             {[left, right].map(col => (
