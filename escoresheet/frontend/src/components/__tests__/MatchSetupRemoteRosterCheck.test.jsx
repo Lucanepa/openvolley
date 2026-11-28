@@ -445,3 +445,75 @@ describe('a roster sent again from the manager page after it was used', () => {
     expect(screen.queryByTestId('sent-roster-home')).toBeNull()
   })
 })
+
+// Home's "Prepare for offline" (owner 28.11.2026) asked for this game's
+// rosters today: offline, the Remote panel works from the device's copies and
+// says they are the ones prepared at 14:05; a tap asks no server
+describe('offline after "Prepare for offline"', () => {
+  const sentRow = {
+    key: '991701|home', gameNumber: '991701', season: 2026, side: 'home', teamName: 'Home V', kickoff: '2026-11-21T19:30:00.000Z',
+    players: [{ number: 2, first_name: 'Fia', last_name: 'Sent', license_number: '100001', is_captain: true }],
+    staff: [{ role: 'Coach', first_name: 'Cora', last_name: 'Coach', license_number: '200000' }],
+    updatedAt: '2026-11-21T12:00:00.000Z', updatedByName: 'Manager M', userId: 'u-scorer-1'
+  }
+  // 13:05 UTC = 14:05 in Zürich
+  const prepared = (games = ['991701']) => localStorage.setItem('ov:offlinePrep', JSON.stringify({
+    userId: 'u-scorer-1', day: '2026-11-21', at: '2026-11-21T13:05:00.000Z', games, items: {}, ready: true
+  }))
+  afterEach(() => localStorage.removeItem('ov:offlinePrep'))
+
+  it('the panel and the sent roster\'s card name the copy prepared at 14:05; a tap finds it without the server', async () => {
+    storeMatch()
+    store.tables.game_rosters = new Map([['991701|home', sentRow]])
+    prepared()
+    setOnline(false)
+    render(<Setup matchId={1} />)
+    const button = await openRemote()
+    await waitFor(() => expect(screen.getByTestId('roster-check-status-home')).toHaveTextContent('matchSetup.rosterCheck.offlinePrepared 14:05'))
+    expect(await screen.findByTestId('sent-roster-prepared-home')).toHaveTextContent('offlinePrep.fromCopy 14:05')
+    fireEvent.click(button)
+    await waitFor(() => expect(toasts.info).toHaveBeenCalledWith('matchSetup.sentRosterFound Home V'))
+    expect(server.asks).toBe(0)
+    expect(refresh.calls).toEqual([])
+    expect(screen.queryByText(/errorSearchingRoster/)).toBeNull()
+  })
+
+  it('no roster of this team on the device: the tap says so with the copy\'s time, and asks no server', async () => {
+    storeMatch()
+    prepared()
+    setOnline(false)
+    render(<Setup matchId={1} />)
+    fireEvent.click(await openRemote())
+    expect(await screen.findByText('matchSetup.rosterCheck.offlineNonePrepared 14:05')).toBeInTheDocument()
+    expect(server.asks).toBe(0)
+    expect(screen.queryByText(/errorSearchingRoster/)).toBeNull()
+  })
+
+  it('an upload the preparation kept on the match: its card offline, from the copy prepared at 14:05', async () => {
+    storeMatch({ pendingHomeRoster: V1 })
+    prepared()
+    setOnline(false)
+    render(<Setup matchId={1} />)
+    const button = await openRemote()
+    expect(await screen.findByTestId('pending-roster-home')).toBeInTheDocument()
+    expect(screen.getByTestId('pending-roster-prepared-home')).toHaveTextContent('offlinePrep.fromCopy 14:05')
+    fireEvent.click(button)
+    await act(async () => {})
+    // the card is the answer: no "no roster" message, no server
+    expect(screen.queryByText(/offlineNone/)).toBeNull()
+    expect(server.asks).toBe(0)
+  })
+
+  it('a game the preparation did not cover: the usual offline line, and the message has no time', async () => {
+    storeMatch()
+    prepared(['999999'])
+    setOnline(false)
+    render(<Setup matchId={1} />)
+    const button = await openRemote()
+    await waitFor(() => expect(screen.getByTestId('roster-check-status-home')).toHaveTextContent('matchSetup.rosterCheck.offline'))
+    expect(screen.getByTestId('roster-check-status-home')).not.toHaveTextContent('offlinePrepared')
+    fireEvent.click(button)
+    expect(await screen.findByText('matchSetup.rosterCheck.offlineNone')).toBeInTheDocument()
+    expect(server.asks).toBe(0)
+  })
+})

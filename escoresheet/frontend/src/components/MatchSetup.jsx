@@ -78,6 +78,9 @@ import { getSavedTeams, refreshSavedTeams } from '../db/savedTeams'
 import { markGameRosterAccepted, offeredSentRosters, refreshGameRosters, rosterSearchOutcome, rowToPendingRoster, sentRostersSameAsUsed } from '../db/gameRosters'
 import { REMOTE_PANEL_CHECK_MS, useSentRosterRefresh } from '../hooks/useSentRosterRefresh'
 import { useBrowserOnline } from '../hooks/useBrowserOnline'
+import { useOfflinePrep } from '../hooks/useOfflinePrep'
+import { preparedGame } from '../lib/offlinePrep'
+import { timeLabel } from '../ui/format'
 import { sameUpload, sentRosterFingerprint, takenAfter, uploadIsNewVersion } from '../domain/rosterVersions'
 import RosterCheckStatus from './RosterCheckStatus'
 import SentRosterCard from './SentRosterCard'
@@ -1222,6 +1225,11 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // (17.11.2026). Nothing waits for it; offline it reads the device's copy.
   const canAskSentRosters = !!sentGameNumber && !!access?.canReadTeams && !!user?.id
   const refreshSentRosters = () => refreshGameRosters({ access, userId: user?.id, games: [sentGameNumber] })
+  // Home's "Prepare for offline" asked for this game's rosters today
+  // (lib/offlinePrep.js): offline, the Remote panel and the cards say they
+  // come from that copy ("from the copy prepared at 14:05")
+  const offlinePrep = useOfflinePrep(user?.id ?? null)
+  const preparedAt = !browserOnline && preparedGame(offlinePrep, sentGameNumber) ? timeLabel(offlinePrep.at) : ''
 
   // db/024, offline first: the licence lists of the account's clubs, read
   // from the device's copy (downloaded while online; AuthContext). "Add from
@@ -3951,6 +3959,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     return (
       <div className="mt-3 rounded-xl border border-sky-200 bg-white p-3" data-testid={`pending-roster-${team}`}>
         <h4 className="mt-0 mb-2 text-sm font-semibold text-stone-800" data-testid={`pending-roster-title-${team}`}>{uploadIsNewVersion(match, team) ? t('matchSetup.rosterCheck.newVersion') : t('matchSetup.rosterUploaded')}</h4>
+        {preparedAt && <p className="-mt-1 mb-2 text-xs text-stone-500" data-testid={`pending-roster-prepared-${team}`}>{t('offlinePrep.fromCopy', { time: preparedAt })}</p>}
         {checked.ok ? (
           <div className="mb-3 flex flex-col gap-1 text-xs text-stone-600">
             <div>
@@ -4039,6 +4048,28 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     if (silent) setAuto(true)
     else setSearching(true)
     try {
+      // Offline (owner 28.11.2026): no request that cannot answer; the
+      // device's copies say what there is (the rosters sent ahead and an
+      // upload kept on the match, e.g. by Home's "Prepare for offline")
+      if (!isNavigatorOnline()) {
+        if (silent) return
+        let rows = []
+        if (canAskSentRosters) {
+          try { rows = await db.game_rosters.where('gameNumber').equals(sentGameNumber).toArray() } catch { /* none on the device */ }
+        }
+        const current = (matchId ? await db.matches.get(matchId).catch(() => null) : null) || match
+        const outcome = rosterSearchOutcome({ side: team, remote: null, sentRows: rows, match: current, userId: user?.id, sentChecked: canAskSentRosters })
+        if (outcome.kind === 'sent') {
+          if (outcome.restore) await db.matches.update(matchId, { sentRosterDismissed: { ...(current?.sentRosterDismissed || {}), [team]: null } })
+          toast.info(outcome.newVersion
+            ? t('matchSetup.rosterCheck.newVersionFound', { team: outcome.row.teamName || teamName })
+            : t('matchSetup.sentRosterFound', { team: outcome.row.teamName || teamName }))
+        } else if (!current?.[pendingField]) {
+          // an upload kept on the match shows as its card already
+          setNoticeModal({ message: preparedAt ? t('matchSetup.rosterCheck.offlineNonePrepared', { time: preparedAt }) : t('matchSetup.rosterCheck.offlineNone') })
+        }
+        return
+      }
       const [remoteRes, sentRes] = await Promise.allSettled([
         fetchPendingRoster(apiFrom, match.seed_key, team),
         canAskSentRosters ? refreshSentRosters() : Promise.resolve('skipped')
@@ -4306,7 +4337,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               {/* when it last asked, and in the (i) beside it what the check
                   looks in (the upload with this PIN and the manager site's sent roster) */}
               <div className="flex items-center gap-1.5">
-                <RosterCheckStatus side={side} state={rosterCheck[side]} online={browserOnline} />
+                <RosterCheckStatus side={side} state={rosterCheck[side]} online={browserOnline} preparedAt={preparedAt} />
                 <InfoDot title={t('matchSetup.rosterCheck.hint')} className="shrink-0" data-testid={`search-roster-hint-${side}`} />
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -5102,7 +5133,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         {renderRosterHeader('home')}
         {renderPhotoBanner('home')}
         {/* db/023: the roster the team sent ahead (the device's copy) */}
-        <SentRosterCard row={sentRosters.home} side="home" newVersion={!!match?.sentRosterUsed?.home} onUse={() => applySentRoster('home')} onDismiss={() => dismissSentRoster('home')} />
+        <SentRosterCard preparedAt={preparedAt} row={sentRosters.home} side="home" newVersion={!!match?.sentRosterUsed?.home} onUse={() => applySentRoster('home')} onDismiss={() => dismissSentRoster('home')} />
         {/* db/024: a player the club's list has with the other gender */}
         <ClubGenderNotice warnings={clubWarnings.home} gender={clubGender} />
         {/* born on 1 January: a placeholder or a bad import? A note here, never at the coin toss (owner 2026-11-15) */}
@@ -6010,7 +6041,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         {renderRosterHeader('away')}
         {renderPhotoBanner('away')}
         {/* db/023: the roster the team sent ahead (the device's copy) */}
-        <SentRosterCard row={sentRosters.away} side="away" newVersion={!!match?.sentRosterUsed?.away} onUse={() => applySentRoster('away')} onDismiss={() => dismissSentRoster('away')} />
+        <SentRosterCard preparedAt={preparedAt} row={sentRosters.away} side="away" newVersion={!!match?.sentRosterUsed?.away} onUse={() => applySentRoster('away')} onDismiss={() => dismissSentRoster('away')} />
         {/* db/024: a player the club's list has with the other gender */}
         <ClubGenderNotice warnings={clubWarnings.away} gender={clubGender} />
         {/* born on 1 January: a placeholder or a bad import? A note here, never at the coin toss (owner 2026-11-15) */}
@@ -7530,7 +7561,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             {!setupLocked && <Button variant="secondary" size="xl" className="max-sm:w-full sm:ml-auto" data-testid="edit-roster-home" onClick={() => setCurrentView('home')}>{t('matchSetup.editRoster')}</Button>}
           </div>
           {coloursTooClose(homeColor, awayColor) && <CloseColourNote />}
-          <SentRosterCard row={setupLocked ? null : sentRosters.home} side="home" newVersion={!!match?.sentRosterUsed?.home} onUse={() => applySentRoster('home')} onDismiss={() => dismissSentRoster('home')} />
+          <SentRosterCard preparedAt={preparedAt} row={setupLocked ? null : sentRosters.home} side="home" newVersion={!!match?.sentRosterUsed?.home} onUse={() => applySentRoster('home')} onDismiss={() => dismissSentRoster('home')} />
           {renderPendingRosterNotice('home')}
           <ClubGenderNotice warnings={clubWarnings.home} gender={clubGender} />
         </div>
@@ -7593,7 +7624,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             {!setupLocked && <Button variant="secondary" size="xl" className="max-sm:w-full sm:ml-auto" data-testid="edit-roster-away" onClick={() => setCurrentView('away')}>{t('matchSetup.editRoster')}</Button>}
           </div>
           {coloursTooClose(homeColor, awayColor) && <CloseColourNote />}
-          <SentRosterCard row={setupLocked ? null : sentRosters.away} side="away" newVersion={!!match?.sentRosterUsed?.away} onUse={() => applySentRoster('away')} onDismiss={() => dismissSentRoster('away')} />
+          <SentRosterCard preparedAt={preparedAt} row={setupLocked ? null : sentRosters.away} side="away" newVersion={!!match?.sentRosterUsed?.away} onUse={() => applySentRoster('away')} onDismiss={() => dismissSentRoster('away')} />
           {renderPendingRosterNotice('away')}
           <ClubGenderNotice warnings={clubWarnings.away} gender={clubGender} />
         </div>

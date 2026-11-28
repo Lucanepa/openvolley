@@ -8,6 +8,8 @@ import { Select, SearchInput, RowList, Row, Chip, EmptyInset, SkeletonRows, Bann
 import { cn } from '../ui/cn.js'
 import { FOCUS_RING } from '../ui/Button.jsx'
 import { PICKER_RESULTS } from './pickerLayout'
+import { useOfflinePrep } from '../hooks/useOfflinePrep'
+import { timeLabel } from '../ui/format'
 
 /**
  * Ask before a saved team replaces a roster that already holds players or
@@ -51,6 +53,11 @@ function PickerBody({ onClose, onPick, userId, access, defaultCompetitionId, tit
   // every club's teams, on request (the other clubs' marked)
   const [allClubs, setAllClubs] = useState(false)
   const online = isOnline()
+  // offline after Home's "Prepare for offline" kept the saved teams today: say so
+  const prep = useOfflinePrep(userId)
+  const preparedAt = !online && prep?.items?.savedTeams?.state === 'ok' && meta?.fetchedAt && prep.items.savedTeams.fetchedAt === meta.fetchedAt
+    ? timeLabel(prep.at)
+    : ''
 
   const visibleCompetitions = useMemo(
     () => competitions.filter(c => !c.archived).sort((a, b) => (b.season || '').localeCompare(a.season || '') || a.name.localeCompare(b.name)),
@@ -110,7 +117,9 @@ function PickerBody({ onClose, onPick, userId, access, defaultCompetitionId, tit
       <div data-testid="saved-team-results" className={cn(PICKER_RESULTS, 'space-y-3')}>
         {!online && meta?.fetchedAt && (
           <Banner tone="info" data-testid="saved-teams-offline">
-            {t('savedTeams.pickerOffline', { date: dayTimeLabel(meta.fetchedAt) })}
+            {preparedAt
+              ? t('savedTeams.pickerOfflinePrepared', { time: preparedAt })
+              : t('savedTeams.pickerOffline', { date: dayTimeLabel(meta.fetchedAt) })}
           </Banner>
         )}
         {loading && !teams.length ? (
