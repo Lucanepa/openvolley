@@ -127,7 +127,8 @@ const SANCTION_TONE = {
  *   score?: {home:number, away:number}|null }} ctx `score` is the current
  *   one, used when the list holds no points (a live-state row's list)
  * @returns {{ key: string, kind: string, title: string, detail: string,
- *   team: object|null, setLabel: string, score: string, tone: string, exceptional: boolean }}
+ *   sub: {in: string, out: string}|null, team: object|null, setLabel: string, score: string,
+ *   tone: string, exceptional: boolean }}
  */
 export function describeNotice(key, event, events, ctx = {}) {
   const { t } = ctx
@@ -145,6 +146,7 @@ export function describeNotice(key, event, events, ctx = {}) {
   let detail = ''
   let tone = 'neutral'
   let exceptional = false
+  let sub = null
   switch (event?.type) {
     case 'timeout':
       title = tr(t, 'corrections.term.timeout', 'Time-out')
@@ -156,7 +158,12 @@ export function describeNotice(key, event, events, ctx = {}) {
       title = exceptional
         ? tr(t, 'corrections.term.exceptionalSubstitution', 'Exceptional substitution')
         : tr(t, 'corrections.term.substitution', 'Substitution')
-      detail = tr(t, 'refereeDashboard.recorded.subInOut', '{{in}}\u00a0IN – {{out}}\u00a0OUT', { in: num(p.playerIn), out: num(p.playerOut) })
+      // "7 IN – 1 OUT" (the popup colours IN green, OUT red); a number stays with its word
+      sub = {
+        in: `${num(p.playerIn)}\u00a0${tr(t, 'scoreboard.liberoMove.in', 'IN')}`,
+        out: `${num(p.playerOut)}\u00a0${tr(t, 'scoreboard.liberoMove.out', 'OUT')}`
+      }
+      detail = `${sub.in} – ${sub.out}`
       tone = exceptional ? 'exceptional' : 'substitution'
       break
     case 'sanction': {
@@ -175,5 +182,5 @@ export function describeNotice(key, event, events, ctx = {}) {
     default:
       return null
   }
-  return { key, kind: event.type, title, detail, team, setLabel, score, tone, exceptional }
+  return { key, kind: event.type, title, detail, sub, team, setLabel, score, tone, exceptional }
 }

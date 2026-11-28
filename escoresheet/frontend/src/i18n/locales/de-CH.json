@@ -2448,7 +2448,6 @@
     "recorded": {
       "title": "Vom Schriiber erfasst",
       "closesIn": "Gaht in {{s}} s zue",
-      "subInOut": "{{in}}\u00a0INE – {{out}}\u00a0USE",
       "timeoutLeft": "Auszeit: no {{s}} s"
     },
     "linkDown": "Offline: kei Verbindig zum Matchblatt. Spielstand und Ufschlag sind evtl. nöd aktuell.",

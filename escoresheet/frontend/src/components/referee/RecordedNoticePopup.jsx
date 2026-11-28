@@ -39,7 +39,9 @@ function NoticeList({ notices, className }) {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-2 text-base font-semibold leading-snug text-stone-900">
               <span>{n.title}</span>
-              {n.detail && <span className="font-medium text-stone-700">{n.detail}</span>}
+              {n.sub
+                ? <span className="font-semibold"><span className="text-green-700">{n.sub.in}</span> <span className="text-stone-500">–</span> <span className="text-red-600">{n.sub.out}</span></span>
+                : n.detail && <span className="font-medium text-stone-700">{n.detail}</span>}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-stone-600">
               <span>{n.setLabel}</span>
