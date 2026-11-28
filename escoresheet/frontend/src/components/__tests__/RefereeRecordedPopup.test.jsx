@@ -3,9 +3,10 @@ import { render, screen, act, waitFor, fireEvent, within } from '@testing-librar
 import { cssValue } from '../../__tests__/cssValue.js'
 
 // Every referee tablet: a time-out, a substitution or a sanction the scorer
-// records opens "Recorded by the scorer" (OK, or it closes 10 s after its last
-// entry); what is recorded meanwhile joins the same popup. Nothing recorded
-// before the tablet loaded the match, and an undo takes its entry out.
+// records opens "Recorded by the scorer", the summary of the pause between two
+// rallies: OK hides it, the next entry shows it again with everything since the
+// last rally, the next rally empties it. Nothing recorded before the tablet
+// loaded the match, and an undo takes its entry out.
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -202,15 +203,32 @@ describe('Referee: recorded by the scorer', () => {
     expect(screen.queryByTestId('countdown-flight')).toBeNull()
   })
 
-  it('closes by itself 10 s after its last entry', async () => {
+  it('sums up the whole pause: after OK the next entry shows them all, the next rally starts a new summary', async () => {
     await openMatch()
-    await scorerRecorded([...BASE, ev(3, 'sanction', { team: 'away', type: 'delay_warning' })])
-    expect(within(popup()).getByText('Delay warning')).toBeTruthy()
-    expect(within(popup()).getByText(/Closes in (10|9) s/)).toBeTruthy()
-    await act(async () => { await new Promise(r => setTimeout(r, 6000)) })
-    expect(popup()).not.toBeNull()
-    // 10 s after it opened (a busy machine fires the timer a little late)
-    await act(async () => { await new Promise(r => setTimeout(r, 4000)) })
-    await waitFor(() => expect(popup()).toBeNull(), { timeout: 3000 })
-  }, 20000)
+    const to = ev(3, 'timeout', { team: 'away' })
+    await scorerRecorded([...BASE, to])
+    fireEvent.click(within(popup()).getByRole('button', { name: 'OK' }))
+    expect(popup()).toBeNull()
+
+    // still the same pause: the time-out stays in the summary
+    const sub = ev(4, 'substitution', { team: 'home', playerIn: 6, playerOut: 2 })
+    await scorerRecorded([...BASE, to, sub])
+    expect(within(popup()).getAllByRole('listitem')).toHaveLength(2)
+
+    // a penalty's point is part of the interruption
+    const card = ev(5, 'sanction', { team: 'home', type: 'penalty', playerType: 'player', playerNumber: 3 })
+    const given = ev(6, 'point', { team: 'away', penaltySeq: 5 })
+    await scorerRecorded([...BASE, to, sub, card, given])
+    expect(within(popup()).getAllByRole('listitem')).toHaveLength(3)
+
+    // the next rally point closes it; the next entry starts a new summary
+    const rally = ev(7, 'point', { team: 'home' })
+    await scorerRecorded([...BASE, to, sub, card, given, rally])
+    expect(popup()).toBeNull()
+    await scorerRecorded([...BASE, to, sub, card, given, rally, ev(8, 'timeout', { team: 'home' })])
+    const items = within(popup()).getAllByRole('listitem')
+    expect(items).toHaveLength(1)
+    expect(items[0].textContent).toContain('Time-out')
+    expect(within(popup()).queryByText(/Closes in/)).toBeNull()
+  })
 })

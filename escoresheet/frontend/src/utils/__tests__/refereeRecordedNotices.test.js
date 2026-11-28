@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createRecordedNoticeTracker, describeNotice, noticeKeys } from '../refereeRecordedNotices.js'
+import { createRecordedNoticeTracker, describeNotice, noticeKeys, pauseKey } from '../refereeRecordedNotices.js'
 
 const T0 = Date.parse('2026-11-09T18:00:00Z')
 const ev = (seq, type, payload = {}, setIndex = 1) => ({ seq, type, setIndex, ts: new Date(T0 + seq * 1000).toISOString(), payload })
@@ -108,5 +108,18 @@ describe('describeNotice', () => {
     expect(describeNotice('k', ev(4, 'sanction', { team: 'home', type: 'warning', playerType: 'official', role: 'Coach' }), base, ctx)).toMatchObject({ detail: 'Coach', tone: 'yellow' })
     expect(describeNotice('k', ev(4, 'sanction', { team: 'home', type: 'expulsion', playerNumber: 5 }), base, ctx).tone).toBe('redYellow')
     expect(describeNotice('k', ev(4, 'sanction', { team: 'home', type: 'disqualification', playerNumber: 5 }), base, ctx).tone).toBe('redYellowApart')
+  })
+})
+
+describe('pauseKey', () => {
+  it('moves with rally points only, not with a penalty\'s point', () => {
+    const k = pauseKey(base)
+    expect(pauseKey([...base, ev(4, 'timeout', { team: 'home' }), ev(5, 'point', { team: 'away', penaltySeq: 4 })])).toBe(k)
+    expect(pauseKey([...base, point(4, 'home')])).not.toBe(k)
+  })
+  it('falls back to the score when the list holds no points (a live-state row)', () => {
+    const set = { index: 2, homePoints: 3, awayPoints: 4 }
+    expect(pauseKey([ev(1, 'timeout', { team: 'home' })], set)).toBe(pauseKey([], set))
+    expect(pauseKey([], { ...set, homePoints: 4 })).not.toBe(pauseKey([], set))
   })
 })

@@ -2176,7 +2176,6 @@
     "scorerAway": "Das Gerät des Schreibers ist nicht verbunden: Der Spielstand ist vielleicht nicht aktuell. Prüfe, ob es an und online ist.",
     "recorded": {
       "title": "Vom Schreiber erfasst",
-      "closesIn": "Schliesst in {{s}} s",
       "timeoutLeft": "Auszeit: noch {{s}} s"
     },
     "linkDown": "Offline: keine Verbindung zum Matchblatt. Spielstand und Aufschlag sind evtl. nicht aktuell.",
@@ -3253,7 +3252,7 @@
       "q_shows": "Was zeigt das Schiedsrichter-Tablet?",
       "a_shows": "Spielstand und Sätze, das aufschlagende Team, beide Aufstellungen mit der Rotation, die Auszeiten (TO) und Auswechslungen (AUS), die Sanktionen eines Teams, sobald es eine hat, und die letzte Aktion. Auszeiten und Pausen zeigen ihren Countdown. «Matchblatt» und «Kader» sind in der Kopfzeile.",
       "q_recorded": "Was ist das Fenster «Vom Schreiber erfasst»?",
-      "a_recorded": "Erfasst der Schreiber eine Auszeit, eine Auswechslung oder eine Sanktion, zeigt jedes Schiedsrichter-Tablet sie in einem Fenster an, mit Mannschaft, Satz und Spielstand. Auf «OK» tippen, oder es schliesst sich nach 10 Sekunden von selbst. Was erfasst wird, während es offen ist, kommt dazu. Während einer Auszeit zeigt es den Countdown, der beim Schliessen aufs Spielfeld wandert.",
+      "a_recorded": "Erfasst der Schreiber eine Auszeit, eine Auswechslung oder eine Sanktion, zeigt jedes Schiedsrichter-Tablet sie in einem Fenster an, mit Mannschaft, Satz und Spielstand. Es fasst die ganze Unterbrechung zwischen zwei Ballwechseln zusammen: Mit «OK» schliesst du es, beim nächsten Eintrag zeigt es wieder alles seit dem letzten Ballwechsel. Der nächste Ballwechsel schliesst es und beginnt eine neue Zusammenfassung. Während einer Auszeit zeigt es den Countdown, der beim Schliessen aufs Spielfeld wandert.",
       "q_offline": "Es steht «Offline: keine Verbindung zum Matchblatt»?",
       "a_offline": "Dieses Tablet hat seine Verbindung (WLAN oder Server) für einige Sekunden verloren, der Spielstand kann also veraltet sein. Es verbindet sich von selbst wieder, sobald das Netz zurück ist; falls nicht, tippe im Menü auf «Aktualisieren». Ein gelbes «Das Gerät des Schreibers ist nicht verbunden» heisst: Dieses Tablet ist in Ordnung, aber das Gerät des Schreibers ist aus, im Ruhezustand oder offline. Sag es dem Schreiber.",
       "q_screen": "Wie bleibt der Bildschirm an?",

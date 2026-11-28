@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Modal from '../Modal'
 import { Button } from '../../ui/Button.jsx'
@@ -31,29 +30,14 @@ function NoticeBadge({ tone }) {
 
 /**
  * The referee tablets' summary of what the scorer just recorded: time-outs,
- * substitutions and sanctions, oldest first. OK closes it; it closes by
- * itself at `deadline` (10 s after its last entry came in).
+ * substitutions and sanctions since the last rally, oldest first. OK closes it.
  * `timeout` ({ countdown }) is the running time-out when one of the entries
  * is a time-out: its ring shows here (data-recorded-countdown), and moves to
  * the court when the popup closes (CountdownFlight).
  */
-export default function RecordedNoticePopup({ notices, deadline, onClose, timeout = null, scoreFont = 'inherit' }) {
+export default function RecordedNoticePopup({ notices, onClose, timeout = null, scoreFont = 'inherit' }) {
   const { t } = useTranslation()
-  const [now, setNow] = useState(() => Date.now())
-
-  useEffect(() => {
-    if (!deadline) return undefined
-    const left = deadline - Date.now()
-    if (left <= 0) { onClose(); return undefined }
-    // the clock as the popup opens (or gets an entry), not when it last ticked
-    setNow(Date.now())
-    const close = setTimeout(onClose, left)
-    const tick = setInterval(() => setNow(Date.now()), 250)
-    return () => { clearTimeout(close); clearInterval(tick) }
-  }, [deadline, onClose])
-
   if (!notices?.length) return null
-  const seconds = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 0
 
   return (
     <Modal open={true} onClose={onClose} width={480} hideCloseButton={true}>
@@ -99,9 +83,6 @@ export default function RecordedNoticePopup({ notices, deadline, onClose, timeou
         <Button variant="dark" size="xl" block className="h-14 text-base" onClick={onClose}>
           {t('common.ok', 'OK')}
         </Button>
-        <p className="mb-0 mt-2 text-center text-sm text-stone-500">
-          {t('refereeDashboard.recorded.closesIn', 'Closes in {{s}} s', { s: seconds })}
-        </p>
       </div>
     </Modal>
   )

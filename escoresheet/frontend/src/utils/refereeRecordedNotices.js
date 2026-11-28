@@ -1,8 +1,9 @@
 // The referee tablets' "Recorded by the scorer" popup: every time-out,
 // substitution (exceptional ones included) and sanction the scorer records
-// opens it on every referee tablet, with an OK button; it closes by itself
-// 10 s after the last entry came in. Entries recorded while it is open are
-// added to it, so the referee reads one summary of everything.
+// opens it on every referee tablet, with an OK button. It is the summary of
+// one interruption: everything recorded since the last rally stays in it, OK
+// only hides it (the next entry shows it again, with all of them), and the
+// next rally point closes and empties it.
 //
 // The entries come from the event list the referee already loads (a relay
 // bundle's events, or the ones built from a match_live_state row), not from
@@ -14,8 +15,18 @@ import { compareBySeq, displaySetNumber, formatScore, otherTeam, sanctionLabel, 
 /** The event types the popup announces. */
 export const NOTICE_TYPES = Object.freeze(['timeout', 'substitution', 'sanction'])
 
-/** The popup closes by itself this long after its last entry came in. */
-export const NOTICE_AUTO_DISMISS_MS = 10000
+/**
+ * Which pause between rallies a list is in: it changes when a rally point is
+ * added or undone (a penalty's point is part of the interruption).
+ */
+export function pauseKey(events, currentSet) {
+  const rallies = Array.isArray(events)
+    ? events.filter(e => e?.type === 'point' && e.payload?.penaltySeq == null && !e.payload?.penaltyPoint).length
+    : 0
+  if (rallies) return `r${rallies}`
+  // shortcut: a live-state row's list holds no points, so its score stands in and a penalty's point starts a new summary there; count its penalties if that matters
+  return `s${currentSet?.index ?? ''}|${(currentSet?.homePoints || 0) + (currentSet?.awayPoints || 0)}`
+}
 
 const toMs = (ts) => {
   if (ts == null || ts === '') return ''

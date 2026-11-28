@@ -2447,7 +2447,6 @@
     "scorerAway": "S Grät vom Schriiber isch nöd verbunde: De Spielstand isch vilicht nöd aktuell. Prüef, öb s aa und online isch.",
     "recorded": {
       "title": "Vom Schriiber erfasst",
-      "closesIn": "Gaht in {{s}} s zue",
       "timeoutLeft": "Auszeit: no {{s}} s"
     },
     "linkDown": "Offline: kei Verbindig zum Matchblatt. Spielstand und Ufschlag sind evtl. nöd aktuell.",
@@ -3524,7 +3523,7 @@
       "q_shows": "Was zeigt s Schiri-Tablet?",
       "a_shows": "Spielstand und Sätz, s ufschlagend Team, beidi Ufstellige mit de Rotation, d Auszeiten (TO) und d Auswechslungen (US), d Sanktione vo emne Team, sobald es eini hät, und di letscht Aktion. Auszeiten und Pause zeiged ihre Countdown. «Matchblatt» und «Kader» sind i de Chopfziile.",
       "q_recorded": "Was isch s Fänschter «Vom Schriiber erfasst»?",
-      "a_recorded": "Wänn de Schriiber e Auszeit, e Auswechslung oder e Sanktion erfasst, zeigt jedes Schiri-Tablet das imene Fänschter aa, mit Team, Satz und Spielstand. Tipp uf «OK», oder s gaht nach 10 Sekunde sälber zue. Was erfasst wird, wärend s offe isch, chunnt dezue. Wärend ere Auszeit zeigt s de Countdown, und dä wandert bim Zuemache ufs Fäld.",
+      "a_recorded": "Wänn de Schriiber e Auszeit, e Auswechslung oder e Sanktion erfasst, zeigt jedes Schiri-Tablet das imene Fänschter aa, mit Team, Satz und Spielstand. S fasst di ganz Unterbrächig zwüsche zwei Ballwächsel zäme: Mit «OK» machsch es zue, bim nächschte Iitrag zeigt s wider alles sit em letschte Ballwächsel. De nächscht Ballwächsel macht s zue und fangt e neui Zämefassig aa. Wärend ere Auszeit zeigt s de Countdown, und dä wandert bim Zuemache ufs Fäld.",
       "q_offline": "Es staht «Offline: kei Verbindig zum Matchblatt»?",
       "a_offline": "Das Tablet hät sini Verbindig (WLAN oder Server) für es paar Sekunde verloore, drum cha de Spielstand veraltet sii. Es verbindet sich sälber wieder, sobald s Netz zrugg isch. Wänn nöd, tipp im Menü uf «Aktualisiere». Es gälbs «S Grät vom Schriiber isch nöd verbunde» heisst: Das Tablet isch in Ornig, aber s Grät vom Schriiber isch us, schlaft oder isch offline. Säg s em Schriiber.",
       "q_screen": "Wie bliibt de Bildschirm aa?",
