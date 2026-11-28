@@ -159,11 +159,13 @@ export async function storeSavedTeamsBundle(bundle, userId) {
 }
 
 /**
- * Load the saved teams from the server into the cache.
- * @param {{force?: boolean, access?: object, userId?: string|null, online?: boolean}} [opts]
- * @returns {Promise<{status: 'refreshed'|'fresh'|'skipped'|'offline'|'forbidden'|'error', teams: object[]}>}
+ * Load the saved teams from the server into the cache (not again within
+ * SAVED_TEAMS_MAX_AGE_MS unless `force`). `signal`: the caller's cancel
+ * (Prepare for offline): 'cancelled', the cache as it was.
+ * @param {{force?: boolean, access?: object, userId?: string|null, online?: boolean, signal?: AbortSignal}} [opts]
+ * @returns {Promise<{status: 'refreshed'|'fresh'|'skipped'|'offline'|'forbidden'|'error'|'cancelled', teams: object[]}>}
  */
-export async function refreshSavedTeams({ force = false, access, userId, online } = {}) {
+export async function refreshSavedTeams({ force = false, access, userId, online, signal } = {}) {
   const uid = userId === undefined ? currentUserId() : userId
   // the walkthrough's demo account asks no server (and never clears the cache)
   if (isWalkthroughDemoUser(uid)) return { status: 'fresh', teams: demoSavedTeamRows() }
@@ -179,7 +181,8 @@ export async function refreshSavedTeams({ force = false, access, userId, online 
     }
   }
 
-  const { data, error, status } = await savedTeamsApi.fetchBundle({ sport: 'indoor' })
+  const { data, error, status } = await savedTeamsApi.fetchBundle({ sport: 'indoor', ...(signal ? { signal } : {}) })
+  if (signal?.aborted) return { status: 'cancelled', teams: await getSavedTeams({ userId: uid }) }
   if (error) {
     if (status === 403 || status === 401) {
       await clearSavedTeams()

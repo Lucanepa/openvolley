@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key, opts) => (opts && typeof opts === 'object' && opts.date ? `${key}:${opts.date}` : key), i18n: { language: 'en' } })
@@ -41,6 +41,27 @@ describe('SavedTeamPickerModal', () => {
     expect(await screen.findByText('VBC Test')).toBeInTheDocument()
     expect(screen.queryByText('Archived team')).toBeNull()
     expect(screen.getByTestId('saved-teams-offline').textContent).toContain('savedTeams.pickerOffline:05.10.2026 20:30')
+  })
+
+  it('offline after "Prepare for offline" kept this copy today: says it is the copy prepared then', async () => {
+    const { zurichToday } = await import('../../lib/offlinePrep')
+    localStorage.setItem('ov:offlinePrep', JSON.stringify({
+      userId: 'u1', day: zurichToday(), at: `${zurichToday()}T13:05:00.000Z`, games: [],
+      items: { savedTeams: { state: 'ok', count: 1, fetchedAt: cache.meta.fetchedAt } }, ready: true
+    }))
+    try {
+      render(<SavedTeamPickerModal open onClose={() => {}} onPick={() => {}} userId="u1" access={{ canReadTeams: true }} roster={[]} bench={[]} />)
+      expect(await screen.findByText('VBC Test')).toBeInTheDocument()
+      expect(screen.getByTestId('saved-teams-offline').textContent).toBe('savedTeams.pickerOfflinePrepared')
+      cleanup()
+      // a copy loaded after the preparation (another fetchedAt): its own date, as before
+      cache.meta = { ...cache.meta, fetchedAt: '2026-10-06T08:00:00Z' }
+      render(<SavedTeamPickerModal open onClose={() => {}} onPick={() => {}} userId="u1" access={{ canReadTeams: true }} roster={[]} bench={[]} />)
+      expect(await screen.findByText('VBC Test')).toBeInTheDocument()
+      expect(screen.getByTestId('saved-teams-offline').textContent).toContain('savedTeams.pickerOffline:')
+    } finally {
+      localStorage.removeItem('ov:offlinePrep')
+    }
   })
 
   it('an empty roster loads without asking', async () => {

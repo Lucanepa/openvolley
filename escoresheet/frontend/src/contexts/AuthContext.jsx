@@ -10,6 +10,7 @@ import { clearGameRosters, refreshGameRosters, GAME_ROSTERS_REFRESH_MS } from '.
 import { clearClubPlayers, refreshClubPlayers } from '../db/clubPlayers'
 import { clearPendingTeamLink } from '../utils/teamLink'
 import { TODAY_GAMES_CACHE_KEY } from '../lib/todayGamesCache'
+import { OFFLINE_PREP_KEY } from '../lib/offlinePrep'
 import i18n from 'i18next'
 import PasskeyOfferHost from '../components/auth/PasskeyOfferHost'
 import LicenceAskHost from '../components/auth/LicenceAskHost'
@@ -67,7 +68,9 @@ function cacheClubs(value) {
 const ACCOUNT_ENTRIES = [
   ['cachedProfile', (v) => v?.user_id],
   [CLUBS_CACHE_KEY, (v) => v?.userId],
-  [TODAY_GAMES_CACHE_KEY, (v) => v?.userId]
+  [TODAY_GAMES_CACHE_KEY, (v) => v?.userId],
+  // what Home's "Prepare for offline" found today (lib/offlinePrep.js)
+  [OFFLINE_PREP_KEY, (v) => v?.userId]
 ]
 
 function removeAccountEntries(keepUserId) {
@@ -97,7 +100,7 @@ function dropOldApiCache() {
 
 /**
  * Everything this device keeps for the account that was signed in: its
- * profile and clubs, today's games, a team link not redeemed yet, the
+ * profile and clubs, today's games and what "Prepare for offline" found, a team link not redeemed yet, the
  * officials' approval addresses an older version kept, the console lines not uploaded yet, the
  * saved-team, sent-roster and licence caches, and the old service worker
  * copies of API answers. Removed whenever

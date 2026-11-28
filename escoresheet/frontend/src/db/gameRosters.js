@@ -317,10 +317,11 @@ export async function flushUsedGameRosters({ online } = {}) {
 /**
  * Download the sent rosters into the cache: the upcoming home games of the
  * account's clubs, or `games` (game numbers). Never throws; offline or
- * without the scoring role it leaves the cache as it is.
- * @returns {Promise<'refreshed'|'skipped'|'offline'|'forbidden'|'error'>}
+ * without the scoring role it leaves the cache as it is. `signal`: the
+ * caller's cancel (Prepare for offline): 'cancelled', nothing stored.
+ * @returns {Promise<'refreshed'|'skipped'|'offline'|'forbidden'|'error'|'cancelled'>}
  */
-export async function refreshGameRosters({ access, userId, online, games, force = false, timeoutMs = 8000 } = {}) {
+export async function refreshGameRosters({ access, userId, online, games, force = false, timeoutMs = 8000, signal } = {}) {
   const uid = userId === undefined ? currentUserId() : userId
   const acc = access || currentAccess()
   if (!uid || !acc.canReadTeams || acc.isPending) return 'skipped'
@@ -332,7 +333,8 @@ export async function refreshGameRosters({ access, userId, online, games, force 
   if (!list && !force && Date.now() - lastFetch < MIN_GAP_MS) return 'skipped'
   if (!list) lastFetch = Date.now()
   try {
-    const { data, error, status } = await fetchGameRosters({ games: list || undefined, timeoutMs })
+    const { data, error, status } = await fetchGameRosters({ games: list || undefined, timeoutMs, ...(signal ? { signal } : {}) })
+    if (signal?.aborted) return 'cancelled'
     if (error) {
       if (status === 403 || status === 401) return 'forbidden'
       return error.network || status === 0 ? 'offline' : 'error'

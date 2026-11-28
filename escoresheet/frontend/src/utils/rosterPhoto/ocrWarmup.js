@@ -59,14 +59,18 @@ let running = null
 
 /**
  * Load the files (unless they are in the cache already) and set the flag.
- * Resolves 'cached', 'loaded' or 'failed'; never throws.
+ * Resolves 'cached', 'loaded', 'cancelled' (`signal` aborted: Prepare for
+ * offline's Cancel) or 'failed'; never throws. `onProgress(done, total)`
+ * after each file (Prepare for offline's progress).
  */
 export function warmUpOcrFiles ({
   urls,
   fetchFn = typeof fetch === 'function' ? fetch : null,
   cachesApi = typeof caches !== 'undefined' ? caches : null,
   storage = (() => { try { return window.localStorage } catch { return null } })(),
-  log = (...a) => console.debug('[RosterPhoto] OCR files', ...a)
+  log = (...a) => console.debug('[RosterPhoto] OCR files', ...a),
+  signal = null,
+  onProgress = null
 } = {}) {
   if (running) return running
   running = (async () => {
@@ -79,16 +83,19 @@ export function warmUpOcrFiles ({
           return 'cached'
         }
       }
-      for (const u of list) {
-        const res = await fetchFn(u, { priority: 'low', credentials: 'same-origin' })
+      for (const [i, u] of list.entries()) {
+        if (signal?.aborted) return 'cancelled'
+        const res = await fetchFn(u, { priority: 'low', credentials: 'same-origin', ...(signal ? { signal } : {}) })
         if (!res?.ok) throw new Error(`${u}: ${res?.status}`)
         // read to the end (the service worker keeps the response); a Blob, not held as an array
         await res.blob()
+        onProgress?.(i + 1, list.length)
       }
       try { storage?.setItem(WARM_FLAG, '1') } catch { /* see above */ }
       log('loaded for offline use')
       return 'loaded'
     } catch (err) {
+      if (signal?.aborted) return 'cancelled'
       log('not loaded, next Match setup tries again:', err?.message || err)
       return 'failed'
     } finally {

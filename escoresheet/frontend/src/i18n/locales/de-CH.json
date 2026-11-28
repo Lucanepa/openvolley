@@ -352,7 +352,10 @@
       "newVersion": "Es git e neui Version vom Kader",
       "uploadFound": "{{team}} hät es Kader uffeglade: S staht une.",
       "newVersionFound": "Es git e neui Version vom Kader vo {{team}}.",
-      "upToDate": "Kei neus Kader uf em Server: Du häsch scho s neuschte."
+      "upToDate": "Kei neus Kader uf em Server: Du häsch scho s neuschte.",
+      "offlinePrepared": "Offline: us de Kopie, vorbereitet um {{time}}",
+      "offlineNone": "Kei Verbindig, und uf däm Grät isch kes Kader vo däm Team. Nimm PDF oder Foto, oder frög nomal, sobald du online bisch.",
+      "offlineNonePrepared": "Kei Verbindig. D Kopie, vorbereitet um {{time}}, hät kes Kader vo däm Team: Nimm PDF oder Foto, oder frög nomal, sobald du online bisch."
     },
     "previewRoster": "Vorschau",
     "rosterPreviewTitle": "Kadervorschau",
@@ -1611,7 +1614,8 @@
       "taken": "Uf emne andere Konto gstartet",
       "closed": "Abgschlosse",
       "notListed": "Nöd i de Lischte?",
-      "manual": "Spiil sälber iigäh"
+      "manual": "Spiil sälber iigäh",
+      "offlinePrepared": "Kei Verbindig: d Lischte, vorbereitet um {{time}}."
     }
   },
   "backupTargets": {
@@ -3613,7 +3617,10 @@
       "q_testMatch": "Gaht es Testspiil online?",
       "a_testMatch": "Es Testspiil wird nie i de Cloud gspeicheret: kes Cloud-Backup, kein Online-Livescore. Sin Spielstand chunnt aber übers Internet uf s Schiri- und s Bank-Tablet: Tipp uf em Tablet uf «Zu Testspielen wechseln».",
       "q_onlineSwitch": "Werum isch de Online-Schalter grau?",
-      "a_onlineSwitch": "„Online“ isch aa, aber nüt antwortet: kei Netz, oder de Server isch nöd erreichbar. D Änderige warted uf dem Grät (dernäbe staht „Offline (n usstehend)“) und wärded gschickt, sobald d Verbindig wider da isch; de Schalter wird vo sälber wider grüen. Usgschaltet isch es de Offline-Modus: D App probiert es dänn gar nöd."
+      "a_onlineSwitch": "„Online“ isch aa, aber nüt antwortet: kei Netz, oder de Server isch nöd erreichbar. D Änderige warted uf dem Grät (dernäbe staht „Offline (n usstehend)“) und wärded gschickt, sobald d Verbindig wider da isch; de Schalter wird vo sälber wider grüen. Usgschaltet isch es de Offline-Modus: D App probiert es dänn gar nöd.",
+      "q_prepare": "Wie bereit ich mich uf e Halle ohni Internet vor?",
+      "a_prepare": "Tipp uf de Startsiite uf «Für offline vorbereite», solang du Internet häsch (au under «SV-Spiil»). Es speicheret uf däm Grät, was es neus Spiil bruucht: im Web d App, de PDF-Import, d Texterkännig für Fotos (s erscht Mal öppe 40 MB) und s Matchblatt als PDF am Spiiländ; d Apps für Android, iOS und Computer händ das scho debii. «Bereit für offline» heisst: Es neus Spiil fangt aa und lauft ohni Internet. Defür bruuchts kes Kader: Es Foto vo de Lischte, es PDF oder Iitippe gönd au offline. De gliich Tipp aktualisiert au d Spiil vo hüt, d Kader, wo Teams defür gschickt händ, und d gspeicherte Teams und Lizenzlischte vo dim Verein («Au vorbereitet»). Alles bliibt nur für dis Konto und gaht bim Abmälde weg.",
+      "tip_prepare": "Speicheret d App und ihri Wärchzüüg uf däm Grät, solang du Internet häsch."
     },
     "installUpdates": {
       "q_appOrBrowser": "Browser oder App?",
@@ -5300,7 +5307,8 @@
     "pickerShowAll_other": "Alli gspeicherete Teams zeige ({{count}} vo andere Vereine)",
     "pickerOnlyClub": "Nur d gspeicherete Teams vo {{club}}",
     "pickerOtherClub": "Andere Verein",
-    "pickerAllClubs": "D gspeicherete Teams vo allne Vereine: Die vo de andere Vereine sind markiert."
+    "pickerAllClubs": "D gspeicherete Teams vo allne Vereine: Die vo de andere Vereine sind markiert.",
+    "pickerOfflinePrepared": "Offline – gspeicherti Teams us de Kopie, vorbereitet um {{time}}."
   },
   "cloudBlock": {
     "scorerRequired": "Nöd synchronisiert: Dis Konto wartet uf d Freigab. S Spiil isch uf däm Grät sicher.",
@@ -7321,5 +7329,6 @@
     },
     "applied": {"summary_one": "Vom Foto: {{count}} Spieler", "summary_other": "Vom Foto: {{count}} Spieler", "undo": "Import rückgängig mache", "undone": "De Kader isch wieder wie vor em Foto."},
     "lang": {"label": "Sprach vo de Liste", "other": "Anderi", "hint": "Wähl zerscht d Sprach vo de Liste: so kännt s Läse iri Wörter und isch schnäller."}
-  }
+  },
+  "offlinePrep": {"button": "Für offline vorbereite", "title": "Für offline vorbereite", "intro": "Speicheret d App und ihri Wärchzüüg uf däm Grät, damit es neus Spiil au ohni Internet aafangt und gschribe wird. D Spiil vo hüt, d Kader und d gspeicherte Teams werded au aktualisiert.", "needsConnection": "Offline: Bereit vor, solang du Internet häsch.", "offlineWithCopy": "Kei Verbindig: Das isch um {{time}} vorbereitet worde.", "lineReady": "Bereit für offline · vorbereitet um {{time}}", "lineMissing_one": "Vorbereitet um {{time}} · {{count}} Sach fehlt", "lineMissing_other": "Vorbereitet um {{time}} · {{count}} Sache fehled", "running": "Wird vorbereitet…", "cancelled": "Abbroche. Was scho glade isch, bliibt uf däm Grät.", "again": "Nomal vorbereite", "done": "Fertig", "ready": "Bereit für offline", "notReady_one": "{{count}} Sach fehlt no", "notReady_other": "{{count}} Sache fehled no", "preparedAt": "vorbereitet um {{time}}", "rostersHint": "Es Team chan sis Kader no schicke, solang du online bisch: Bereit denn nomal vor. Ohni Kader nimmsch i de Spiiliirichtig PDF oder Foto, oder du tippsch es ii.", "againHint": "Bereit nomal vor, solang du Internet häsch: Under jedem Punkt staht, was er bruucht.", "fromCopy": "Us de Kopie, vorbereitet um {{time}}", "summary": {"games_one": "{{count}} Spiil", "games_other": "{{count}} Spiil", "rosters_one": "{{count}} Kader", "rosters_other": "{{count}} Kader", "savedTeams_one": "{{count}} gspeicherts Team", "savedTeams_other": "{{count}} gspeicherti Teams", "photo": "Texterkännig parat"}, "item": {"games": "Spiil vo hüt", "rosters": "Kader vo de Spiil vo hüt", "savedTeams": "Gspeicherti Teams", "clubLists": "Lizenzlischte vom Verein", "app": "D App uf däm Grät", "photo": "Texterkännig für Fotos", "scoresheet": "Matchblatt als PDF", "pdfImport": "PDF-Import"}, "state": {"ok": "erledigt", "na": "erledigt", "missing": "öppis fehlt", "failed": "nöd erledigt", "cancelled": "abbroche", "running": "lauft", "waiting": "wartet", "updated": "aktualisiert", "notUpdated": "nöd aktualisiert"}, "detail": {"running": "Wird glade…", "files": "{{done}} vo {{total}} Dateie", "cancelled": "Abbroche", "native": "Teil vo de App", "local": "Chunnt vom Server vo de Halle", "notForAccount": "Nöd für das Konto", "offline": "Nöd glade: kei Verbindig zum Server", "forbidden": "Nöd glade: Das Konto darf si nöd läse", "failed": "Nöd glade: De Server hät nöd antwortet", "gamesFromCopy_one": "Nöd glade: D Lischte vo vori ({{count}} Spiil) bliibt", "gamesFromCopy_other": "Nöd glade: D Lischte vo vori ({{count}} Spiil) bliibt", "noGames": "Hüt kei Heimspiil vo dim Verein", "noRosters": "Hüt kes Spiil zum Vorbereite", "rosters": "{{have}} vo {{expected}} uf däm Grät", "people_one": "{{count}} Person uf de Lischte", "people_other": "{{count}} Persone uf de Lischte", "appSaved": "Uf däm Grät gspeicheret: Si gaht au ohni Internet uf", "appNotReady": "No nöd gspeicheret: Lass d Siite churz offe und bereit denn nomal vor", "noWorker": "De Browser chan si nöd bhalte: Installier d App oder nimm Chrome, Edge, Firefox oder Safari", "photoReady": "Parat: D Dateie sind uf däm Grät", "photoFailed": "Nöd glade: Bereit nomal vor", "scoresheetReady": "Parat: S PDF am Spiiländ entstaht uf däm Grät", "pdfReady": "Parat: Kader us emne PDF ohni Internet", "toolFailed": "No nöd gspeicheret: Bereit nomal vor"}, "missing": {"home": "Heimkader vo Spiil {{game}} ({{team}}): no nöd gschickt", "away": "Gastkader vo Spiil {{game}} ({{team}}): no nöd gschickt"}, "readyDetail": "Es neus Spiil fangt aa und lauft ohni Internet", "alsoPrepared": "Au vorbereitet: {{list}}", "alsoPreparing": "Aktualisiert au d Spiil vo hüt, d Kader, d gspeicherte Teams und d Lizenzlischte…", "alsoNotUpdated": "Spiil vo hüt, Kader und gspeicherti Teams: nöd aktualisiert"}
 }

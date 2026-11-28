@@ -73,8 +73,8 @@ export function officialCheck({ game_n, scheduled_at = null, sport_type = 'indoo
  * GET /api/games/today -> { day, clubs: [name], games: [svrz_games row + club, claim: { mine, closed } | null] }:
  * today's home games of the account's clubs (the home screen's Official game).
  */
-export function fetchTodayGames({ timeoutMs } = {}) {
-  return apiRequest('GET', '/api/games/today', undefined, timeoutMs ? { timeoutMs } : undefined)
+export function fetchTodayGames({ timeoutMs, signal } = {}) {
+  return apiRequest('GET', '/api/games/today', undefined, timeoutMs || signal ? { ...(timeoutMs ? { timeoutMs } : {}), ...(signal ? { signal } : {}) } : undefined)
 }
 
 // The courtesy check before creating a match: local-first creation never waits
@@ -336,8 +336,8 @@ export const teamApi = {
  * kept on the tablet for Match Setup (db/clubPlayers.js).
  * -> { fetched_at, clubs: [{ club_id, club_name, team_names, team_genders, players, people }] }
  */
-export function fetchClubLicences({ timeoutMs } = {}) {
-  return apiRequest('GET', '/api/club-licences', undefined, timeoutMs ? { timeoutMs } : undefined)
+export function fetchClubLicences({ timeoutMs, signal } = {}) {
+  return apiRequest('GET', '/api/club-licences', undefined, timeoutMs || signal ? { ...(timeoutMs ? { timeoutMs } : {}), ...(signal ? { signal } : {}) } : undefined)
 }
 
 /**
@@ -353,9 +353,9 @@ export function markGameRosterUsed({ game_number, side, season, updated_at }) {
   return apiRequest('POST', '/api/game-rosters/used', { game_number, side, season, updated_at })
 }
 
-export function fetchGameRosters({ games, timeoutMs } = {}) {
+export function fetchGameRosters({ games, timeoutMs, signal } = {}) {
   const path = games?.length ? `/api/game-rosters?games=${games.map(enc).join(',')}` : '/api/game-rosters'
-  return apiRequest('GET', path, undefined, timeoutMs ? { timeoutMs } : undefined)
+  return apiRequest('GET', path, undefined, timeoutMs || signal ? { ...(timeoutMs ? { timeoutMs } : {}), ...(signal ? { signal } : {}) } : undefined)
 }
 
 export const admin = {
@@ -583,8 +583,8 @@ export const scoresheetsApi = {
 
 export const savedTeamsApi = {
   /** sport: 'indoor' | 'beach' | 'all'; none = the server's default (indoor only). */
-  fetchBundle({ sport } = {}) {
-    return apiRequest('GET', sport ? `/api/saved-teams?sport=${encodeURIComponent(sport)}` : '/api/saved-teams')
+  fetchBundle({ sport, signal } = {}) {
+    return apiRequest('GET', sport ? `/api/saved-teams?sport=${encodeURIComponent(sport)}` : '/api/saved-teams', undefined, signal ? { signal } : undefined)
   },
   createCompetition(body) {
     return apiRequest('POST', '/api/saved-teams/competitions', body)

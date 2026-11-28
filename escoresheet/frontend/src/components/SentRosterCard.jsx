@@ -12,9 +12,11 @@ import { dayTimeLabel } from '../ui/format'
  * Not now hides this version. Nothing is filled without the tap.
  * `newVersion`: an earlier version of this side was accepted here; the card
  * says "A new version of the roster is available" (21.11.2026).
- * @param {{ row: object, side: 'home'|'away', onUse: () => void, onDismiss: () => void, newVersion?: boolean, className?: string }} props
+ * `preparedAt` ("14:05"): offline, the copy came from Home's "Prepare for
+ * offline" of today; the card says so.
+ * @param {{ row: object, side: 'home'|'away', onUse: () => void, onDismiss: () => void, newVersion?: boolean, preparedAt?: string, className?: string }} props
  */
-export default function SentRosterCard({ row, side, onUse, onDismiss, newVersion = false, className }) {
+export default function SentRosterCard({ row, side, onUse, onDismiss, newVersion = false, preparedAt = '', className }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   if (!row) return null
@@ -45,6 +47,7 @@ export default function SentRosterCard({ row, side, onUse, onDismiss, newVersion
           </p>
           {signed && <p className="m-0 mt-0.5 text-xs font-medium text-emerald-900" data-testid={`sent-roster-signed-${side}`}>{t(`sentRoster.signed.${signed}`)}</p>}
           {signed && row.signedByName && <p className="m-0 mt-0.5 text-xs text-emerald-800" data-testid={`sent-roster-signed-by-${side}`}>{t('sentRoster.signedBy', { name: row.signedByName })}</p>}
+          {preparedAt && <p className="m-0 mt-0.5 text-xs text-emerald-800" data-testid={`sent-roster-prepared-${side}`}>{t('offlinePrep.fromCopy', { time: preparedAt })}</p>}
         </div>
       </div>
       {open && (

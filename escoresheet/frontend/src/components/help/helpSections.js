@@ -239,6 +239,7 @@ export const HELP_SECTIONS = [
   ]),
   section('sync-offline', [
     q('syncOffline', 'offlineScoring'),
+    q('syncOffline', 'prepare', 'home-prepare-offline'),
     q('syncOffline', 'switch'),
     q('syncOffline', 'onlineSwitch'),
     q('syncOffline', 'status'),

@@ -10,6 +10,8 @@ import { timeLabel } from '../ui/format'
 // The last list of the day, per account (a venue whose network drops still
 // shows the games), without the referees' dates of birth
 import { cacheTodayGames, readCachedTodayGames } from '../lib/todayGamesCache'
+import { readOfflinePrep } from '../lib/offlinePrep'
+import { PrepareOfflineEntry } from './PrepareOffline'
 
 export { readCachedTodayGames }
 const zurichToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
@@ -20,8 +22,10 @@ const zurichToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Z
  * picker's, matchDataFromSchedule) to onPick; "Not in the list?" to onManual
  * (a blank match setup: schedule search, typing, Einsatzliste). Offline or on
  * a failed request the day's last list is shown, else only the manual way.
+ * `onPrepare`: "Prepare for offline" for these games (App opens its dialog
+ * in place of this one); left out, no such button.
  */
-export default function TodayGamesModal({ open, userId, onPick, onManual, onClose }) {
+export default function TodayGamesModal({ open, userId, onPick, onManual, onClose, onPrepare = null }) {
   const { t } = useTranslation()
   const [state, setState] = useState({ loading: true, data: null, failed: false, cached: false })
 
@@ -47,6 +51,9 @@ export default function TodayGamesModal({ open, userId, onPick, onManual, onClos
     return () => { gone = true }
   }, [open, userId])
 
+  // the copy "Prepare for offline" made today, if it is the one shown
+  const prep = state.cached ? readOfflinePrep(userId) : null
+  const preparedAt = prep?.items?.games?.state === 'ok' ? timeLabel(prep.at) : ''
   const games = state.data?.games || []
   const clubs = state.data?.clubs || []
   const pick = (row) => onPick(matchDataFromSchedule(mapSupabaseToMatchFormat(row)))
@@ -62,7 +69,7 @@ export default function TodayGamesModal({ open, userId, onPick, onManual, onClos
           <IconButton variant="close" icon={X} label={t('common.close', 'Close')} onClick={onClose} />
         </div>
 
-        {state.cached && <Notice className="mb-3">{t('home.todayGames.offline')}</Notice>}
+        {state.cached && <Notice className="mb-3">{preparedAt ? t('home.todayGames.offlinePrepared', { time: preparedAt }) : t('home.todayGames.offline')}</Notice>}
         {state.loading && !state.data ? (
           <div className="flex items-center gap-2 py-6 text-sm text-stone-500">
             <Loader2 size={16} className="animate-spin text-stone-400" aria-hidden="true" />
@@ -103,6 +110,8 @@ export default function TodayGamesModal({ open, userId, onPick, onManual, onClos
             ))}
           </ul>
         )}
+
+        {onPrepare && <PrepareOfflineEntry userId={userId} onOpen={onPrepare} compact className="mt-3" />}
 
         <div className="mt-4 flex flex-col gap-2 border-t border-stone-200/70 pt-3">
           <p className="text-xs text-stone-500">{t('home.todayGames.notListed')}</p>
