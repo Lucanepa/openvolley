@@ -2447,7 +2447,6 @@
     "scorerAway": "S Grät vom Schriiber isch nöd verbunde: De Spielstand isch vilicht nöd aktuell. Prüef, öb s aa und online isch.",
     "recorded": {
       "title": "Vom Schriiber erfasst",
-      "closesIn": "Gaht in {{s}} s zue",
       "timeoutLeft": "Auszeit: no {{s}} s"
     },
     "linkDown": "Offline: kei Verbindig zum Matchblatt. Spielstand und Ufschlag sind evtl. nöd aktuell.",

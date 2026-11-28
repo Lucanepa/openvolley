@@ -2176,7 +2176,6 @@
     "scorerAway": "Das Gerät des Schreibers ist nicht verbunden: Der Spielstand ist vielleicht nicht aktuell. Prüfe, ob es an und online ist.",
     "recorded": {
       "title": "Vom Schreiber erfasst",
-      "closesIn": "Schliesst in {{s}} s",
       "timeoutLeft": "Auszeit: noch {{s}} s"
     },
     "linkDown": "Offline: keine Verbindung zum Matchblatt. Spielstand und Aufschlag sind evtl. nicht aktuell.",

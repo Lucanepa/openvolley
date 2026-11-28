@@ -94,13 +94,13 @@ describe('describeNotice', () => {
     expect(row).toMatchObject({ title: 'Exceptional substitution', setLabel: 'Set 2', score: 'A 4:2 B' })
   })
 
-  it('a penalty: the card, who got it and the point to the other team', () => {
+  it('a penalty: the card and who got it', () => {
     const n = describeNotice('k', ev(4, 'sanction', { team: 'home', type: 'penalty', playerType: 'player', playerNumber: 8 }), base, ctx)
-    expect(n).toMatchObject({ title: 'Penalty', detail: 'Player #8 · +1 point to Volley Talberg', tone: 'red' })
+    expect(n).toMatchObject({ title: 'Penalty', detail: 'Player #8', tone: 'red' })
   })
 
   it('team sanctions name no person', () => {
-    expect(describeNotice('k', ev(4, 'sanction', { team: 'away', type: 'delay_warning' }), base, ctx)).toMatchObject({ title: 'Delay warning', detail: '', tone: 'yellow' })
+    expect(describeNotice('k', ev(4, 'sanction', { team: 'away', type: 'delay_warning' }), base, ctx)).toMatchObject({ title: 'Delay warning', detail: '', tone: 'delayWarning' })
     expect(describeNotice('k', ev(4, 'sanction', { team: 'away', type: 'improper_request' }), base, ctx)).toMatchObject({ title: 'Improper request', detail: '' })
   })
 
@@ -130,5 +130,20 @@ describe('substitution wording', () => {
     const n = describeNotice('k', ev(9, 'substitution', { team: 'home', playerIn: 7, playerOut: 1 }), base, { ...ctx, t })
     expect(n.sub).toEqual({ in: 7, out: 1 })
     expect(n.detail).toBe('7\u00a0IN – 1\u00a0OUT')
+  })
+})
+
+describe('badges and score after a penalty', () => {
+  it('delay sanctions and improper requests get their letter badges', () => {
+    expect(describeNotice('k', ev(4, 'sanction', { team: 'away', type: 'delay_penalty' }), base, ctx).tone).toBe('delayPenalty')
+    expect(describeNotice('k', ev(4, 'sanction', { team: 'away', type: 'improper_request', playerType: 'team' }), base, ctx).tone).toBe('improper')
+  })
+  it('an entry after a penalty shows the score with the penalty point', () => {
+    const card = ev(4, 'sanction', { team: 'home', type: 'penalty', playerType: 'player', playerNumber: 8 })
+    const given = ev(5, 'point', { team: 'away', penaltySeq: 4 })
+    const to = ev(6, 'timeout', { team: 'home' })
+    const events = [...base, card, given, to]
+    expect(describeNotice('k1', card, events, ctx).score).toBe('A 1:1 B')
+    expect(describeNotice('k2', to, events, ctx).score).toBe('A 1:2 B')
   })
 })

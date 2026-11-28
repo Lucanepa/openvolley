@@ -5,13 +5,17 @@ import { Button } from '../../ui/Button.jsx'
 import { cn } from '../../ui/cn.js'
 import TimeoutCountdown from './TimeoutCountdown.jsx'
 
-// The badge in front of an entry: T for a time-out, S for a substitution
-// (amber for an exceptional one), and the card itself for a sanction.
+// The badge in front of an entry, its letters centred and the same in every
+// language: T time-out, S substitution (amber when exceptional), IR improper
+// request, DW / DP delay warning / penalty; the card itself for misconduct.
 function NoticeBadge({ tone }) {
-  const box = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-bold'
+  const box = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-center text-sm font-bold leading-none'
   if (tone === 'timeout') return <span aria-hidden="true" className={cn(box, 'bg-sky-100 text-sky-800')}>T</span>
   if (tone === 'substitution') return <span aria-hidden="true" className={cn(box, 'bg-stone-100 text-stone-800')}>S</span>
   if (tone === 'exceptional') return <span aria-hidden="true" className={cn(box, 'bg-amber-100 text-amber-900')}>S</span>
+  if (tone === 'improper') return <span aria-hidden="true" className={cn(box, 'bg-stone-100 text-stone-800')}>IR</span>
+  if (tone === 'delayWarning') return <span aria-hidden="true" className={cn(box, 'bg-yellow-200 text-yellow-900')}>DW</span>
+  if (tone === 'delayPenalty') return <span aria-hidden="true" className={cn(box, 'bg-red-100 text-red-800')}>DP</span>
   const card = 'inline-block h-7 w-5 rounded-[3px] shadow-sm ring-1 ring-black/10'
   if (tone === 'yellow') return <span aria-hidden="true" className={box}><span className={cn(card, 'bg-yellow-300')} /></span>
   if (tone === 'red') return <span aria-hidden="true" className={box}><span className={cn(card, 'bg-red-600')} /></span>
@@ -137,12 +141,9 @@ export default function RecordedNoticePopup({ notices, deadline, leftTeam = 'hom
             ))}
           </div>
         </div>
-        <Button variant="dark" size="xl" block className="h-14 text-base" onClick={onClose}>
-          {t('common.ok', 'OK')}
+        <Button variant="dark" size="xl" block className="h-14 text-base tabular-nums" onClick={onClose}>
+          {deadline ? `${t('common.ok', 'OK')} (${seconds}s)` : t('common.ok', 'OK')}
         </Button>
-        <p className="mb-0 mt-2 text-center text-sm text-stone-500">
-          {t('refereeDashboard.recorded.closesIn', 'Closes in {{s}} s', { s: seconds })}
-        </p>
       </div>
     </Modal>
   )

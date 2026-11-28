@@ -2446,7 +2446,6 @@
     "scorerAway": "L'appareil du marqueur n'est pas connecté : le score n'est peut-être pas à jour. Vérifie qu'il est allumé et en ligne.",
     "recorded": {
       "title": "Enregistré par le marqueur",
-      "closesIn": "Se ferme dans {{s}} s",
       "timeoutLeft": "Temps-mort : encore {{s}} s"
     },
     "linkDown": "Hors ligne : pas de connexion à la feuille de match. Le score et le service peuvent ne pas être à jour.",

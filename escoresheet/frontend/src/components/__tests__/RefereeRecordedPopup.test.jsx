@@ -141,7 +141,7 @@ describe('Referee: recorded by the scorer', () => {
     const subRow = popup().querySelector('[data-side="away"] li:nth-child(2)')
     expect(within(subRow).getByText('4').className).toContain('bg-green-700')
     expect(within(subRow).getByText('2').className).toContain('bg-red-600')
-    expect(column('home')).toEqual([expect.stringContaining('PenaltyPlayer #3 · +1 point to Volley Talberg')])
+    expect(column('home')).toEqual([expect.stringContaining('PenaltyPlayer #3')])
     expect(within(popup().querySelector('[data-side="home"]')).getByText('VC Seehafen (A)')).toBeTruthy()
     expect(screen.getAllByTestId('referee-recorded-popup')).toHaveLength(1)
 
@@ -149,7 +149,7 @@ describe('Referee: recorded by the scorer', () => {
     await scorerRecorded([...BASE, to, sub])
     expect(within(popup()).getAllByRole('listitem')).toHaveLength(2)
 
-    fireEvent.click(within(popup()).getByRole('button', { name: 'OK' }))
+    fireEvent.click(within(popup()).getByRole('button', { name: /^OK/ }))
     expect(popup()).toBeNull()
 
     // the same list again announces nothing
@@ -159,13 +159,13 @@ describe('Referee: recorded by the scorer', () => {
     // a card before the next rally: the summary shows all three again
     await scorerRecorded([...BASE, to, sub, ev(6, 'sanction', { team: 'home', type: 'warning', playerType: 'player', playerNumber: 5 })])
     expect(within(popup()).getAllByRole('listitem')).toHaveLength(3)
-    fireEvent.click(within(popup()).getByRole('button', { name: 'OK' }))
+    fireEvent.click(within(popup()).getByRole('button', { name: /^OK/ }))
 
     // after a rally (a penalty's point is not one) the next entry starts a new summary
     const evs = [...BASE, to, sub, ev(6, 'sanction', { team: 'home', type: 'warning', playerType: 'player', playerNumber: 5 })]
     await scorerRecorded([...evs, ev(7, 'sanction', { team: 'away', type: 'penalty', playerType: 'player', playerNumber: 1 }), ev(8, 'point', { team: 'home', penaltySeq: 7 })])
     expect(within(popup()).getAllByRole('listitem')).toHaveLength(4)
-    fireEvent.click(within(popup()).getByRole('button', { name: 'OK' }))
+    fireEvent.click(within(popup()).getByRole('button', { name: /^OK/ }))
     const played = [...evs, ev(7, 'sanction', { team: 'away', type: 'penalty', playerType: 'player', playerNumber: 1 }), ev(8, 'point', { team: 'home', penaltySeq: 7 }), ev(9, 'point', { team: 'away' })]
     await scorerRecorded(played)
     expect(popup()).toBeNull()
@@ -210,7 +210,7 @@ describe('Referee: recorded by the scorer', () => {
       const main = document.querySelector('[data-main-countdown]')
       expect(main.style.visibility).toBe('hidden')
 
-      fireEvent.click(within(popup()).getByRole('button', { name: 'OK' }))
+      fireEvent.click(within(popup()).getByRole('button', { name: /^OK/ }))
       expect(popup()).toBeNull()
       const flight = screen.getByTestId('countdown-flight')
       expect(flight.style.left).toBe('400px')
@@ -228,7 +228,7 @@ describe('Referee: recorded by the scorer', () => {
     await openMatch()
     await scorerRecorded([...BASE, ev(3, 'timeout', { team: 'away' })])
     expect(popup().querySelector('[data-recorded-countdown]')).toBeNull()
-    fireEvent.click(within(popup()).getByRole('button', { name: 'OK' }))
+    fireEvent.click(within(popup()).getByRole('button', { name: /^OK/ }))
     expect(screen.queryByTestId('countdown-flight')).toBeNull()
   })
 
@@ -236,7 +236,7 @@ describe('Referee: recorded by the scorer', () => {
     await openMatch()
     await scorerRecorded([...BASE, ev(3, 'sanction', { team: 'away', type: 'delay_warning' })])
     expect(within(popup()).getByText('Delay warning')).toBeTruthy()
-    expect(within(popup()).getByText(/Closes in (10|9) s/)).toBeTruthy()
+    expect(within(popup()).getByRole('button', { name: /^OK \((10|9)s\)$/ })).toBeTruthy()
     await act(async () => { await new Promise(r => setTimeout(r, 6000)) })
     expect(popup()).not.toBeNull()
     // 10 s after it opened (a busy machine fires the timer a little late)

@@ -10,7 +10,7 @@
 // the relay's actions: a tablet on the database alone gets them too, and a
 // reconnect's refetch shows what was recorded while it was offline.
 
-import { compareBySeq, displaySetNumber, formatScore, otherTeam, sanctionLabel, sanctionTarget, scoreBeforeEvent, teamLabel, tr } from '../domain/describe.js'
+import { compareBySeq, displaySetNumber, formatScore, sanctionLabel, sanctionTarget, scoreBeforeEvent, teamLabel, tr } from '../domain/describe.js'
 
 /** The event types the popup announces. */
 export const NOTICE_TYPES = Object.freeze(['timeout', 'substitution', 'sanction'])
@@ -107,15 +107,16 @@ export function createRecordedNoticeTracker() {
   }
 }
 
-// The badge of a sanction: the card it is shown with
+// The badge of a sanction: the card for misconduct, letters for the rest
+// (S, IR, DW, DP, T: the same in every language)
 const SANCTION_TONE = {
   warning: 'yellow',
-  delay_warning: 'yellow',
+  delay_warning: 'delayWarning',
   penalty: 'red',
-  delay_penalty: 'red',
+  delay_penalty: 'delayPenalty',
   expulsion: 'redYellow',
   disqualification: 'redYellowApart',
-  improper_request: 'neutral'
+  improper_request: 'improper'
 }
 
 /**
@@ -167,12 +168,8 @@ export function describeNotice(key, event, events, ctx = {}) {
       const type = p.type || p.sanctionType
       title = sanctionLabel(type, t)
       const target = sanctionTarget(p, t)
-      const parts = target.kind === 'team' ? [] : [target.label]
-      if ((type === 'penalty' || type === 'delay_penalty') && concerned) {
-        const opp = teamLabel(otherTeam(concerned), ctx)
-        parts.push(tr(t, 'corrections.describe.pointTo', '+1 point to {{team}}', { team: opp?.name || '?' }))
-      }
-      detail = parts.join(' · ')
+      // who got it; the penalty's point already shows in the score of what follows
+      detail = target.kind === 'team' ? '' : target.label
       tone = SANCTION_TONE[type] || 'neutral'
       break
     }

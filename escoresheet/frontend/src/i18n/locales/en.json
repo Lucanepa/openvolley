@@ -2448,7 +2448,6 @@
     "scorerAway": "The scorer's device is not connected: the score may be out of date. Check that it is on and online.",
     "recorded": {
       "title": "Recorded by the scorer",
-      "closesIn": "Closes in {{s}} s",
       "timeoutLeft": "Time-out: {{s}} s left"
     },
     "linkDown": "Offline: no connection to the scoresheet. Score and server may be out of date.",
