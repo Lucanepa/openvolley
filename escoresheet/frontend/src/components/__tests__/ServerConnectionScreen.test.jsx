@@ -295,7 +295,7 @@ describe('ServerConnectionScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Help' }))
     expect(panel.getAttribute('aria-modal')).toBe('true')
     const sections = [...panel.querySelectorAll('[data-testid^="help-section-"]')].map(n => n.dataset.testid.replace('help-section-', ''))
-    expect(sections).toEqual([app, 'connections'])
+    expect(sections).toEqual([app, 'connections', 'hall-server'])
     const expanded = (id) => panel.querySelector(`[data-testid="help-section-${id}"] button`).getAttribute('aria-expanded')
     expect(expanded('connections')).toBe('true')
     expect(expanded(app)).toBe('false')
@@ -304,9 +304,29 @@ describe('ServerConnectionScreen', () => {
     expect(panel.getAttribute('aria-modal')).toBeNull()
   })
 
-  it('without a help screen: no "?" and no panel', () => {
+  // Under Local server: the hall server's guide, its steps open (bundled: no request)
+  it.each(['referee', 'bench', 'livescore'])('%s: "How to set up the hall server" opens the guide\'s steps, with no request', (app) => {
+    render(<ServerConnectionScreen onConnected={mockOnConnected} helpScreen={app} />)
+    const panel = screen.getByTestId('help-panel')
+    fireEvent.click(screen.getByTestId('server-hall-guide'))
+    expect(panel.getAttribute('aria-modal')).toBe('true')
+    const expanded = (id) => panel.querySelector(`[data-testid="help-section-${id}"] button`).getAttribute('aria-expanded')
+    expect(expanded('hall-server')).toBe('true')
+    expect(expanded('connections')).toBe('false')
+    const steps = panel.querySelector('[data-question-key="contextHelp.hallServer.q_steps"]')
+    expect(steps.querySelector('button').getAttribute('aria-expanded')).toBe('true')
+    expect(global.fetch).not.toHaveBeenCalled()
+    // the "?" again: Connecting tablets, as before
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }))
+    expect(expanded('connections')).toBe('true')
+    expect(expanded('hall-server')).toBe('false')
+  })
+
+  it('without a help screen: no "?", no panel and no guide link', () => {
     render(<ServerConnectionScreen onConnected={mockOnConnected} />)
     expect(screen.queryByRole('button', { name: 'Help' })).toBeNull()
     expect(screen.queryByTestId('help-panel')).toBeNull()
+    expect(screen.queryByTestId('server-hall-guide')).toBeNull()
   })
 })

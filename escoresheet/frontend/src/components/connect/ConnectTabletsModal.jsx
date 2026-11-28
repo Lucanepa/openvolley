@@ -1,11 +1,11 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { CircleHelp, Tablet } from 'lucide-react'
-import { Button, EmptyState, InfoDot, Modal, confirmDialog } from '../../ui'
+import { BookOpen, CircleHelp, Tablet } from 'lucide-react'
+import { Button, EmptyState, FOCUS_RING, InfoDot, Modal, cn, confirmDialog } from '../../ui'
 import { AuthContext } from '../../contexts/AuthContext'
 import LoginModal from '../auth/LoginModal'
-import { openHelp } from '../help/helpEvents'
+import { HALL_SERVER_GUIDE, openHelp } from '../help/helpEvents'
 import { useSyncStatus } from '../../hooks/useSyncQueue'
 import { useRelayTablets } from '../../hooks/useRealtimeConnection'
 import { getCloudApiBaseUrl, getLocalServerStatusUrl, isCloudBlockedOnThisPort } from '../../utils/backendConfig'
@@ -495,6 +495,17 @@ export default function ConnectTabletsModal({ open, onClose, match = null, fetch
                 />
               )}
             </div>
+            {/* The hall server's guide, step by step: a section of the help,
+                bundled with the app, so it opens in a hall without internet */}
+            <button
+              type="button"
+              onClick={() => openHelp('connectTablets', HALL_SERVER_GUIDE)}
+              data-testid="connect-hall-guide"
+              className={cn('mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg text-left text-xs font-medium text-stone-600 underline decoration-stone-300 underline-offset-2 transition-colors hover:text-stone-900 hover:decoration-stone-500', FOCUS_RING)}
+            >
+              <BookOpen size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
+              {t('connectTablets.guideLink', 'How to set up the hall server')}
+            </button>
           </section>
 
           {match ? (

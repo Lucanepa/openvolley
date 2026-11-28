@@ -198,6 +198,26 @@ describe('ConnectTabletsModal', () => {
     expect(screens).toEqual(['connectTablets'])
   })
 
+  it('"How to set up the hall server" opens the help on the hall server\'s steps', () => {
+    renderModal({ match: MATCH, fetchImpl: okFetch(), win: {} })
+    const details = []
+    const onOpen = (e) => details.push(e.detail)
+    window.addEventListener('ov:open-help', onOpen)
+    try {
+      fireEvent.click(screen.getByTestId('connect-hall-guide'))
+    } finally {
+      window.removeEventListener('ov:open-help', onOpen)
+    }
+    expect(screen.getByTestId('connect-hall-guide')).toHaveTextContent('How to set up the hall server')
+    expect(details).toEqual([{ screen: 'connectTablets', section: 'hall-server', question: 'steps' }])
+  })
+
+  it('the guide link is there without a match too (Open a match first)', () => {
+    renderModal({ match: null, fetchImpl: okFetch(), win: {} })
+    expect(screen.getByTestId('no-match')).toBeTruthy()
+    expect(screen.getByTestId('connect-hall-guide')).toBeTruthy()
+  })
+
   it('starts on the first tablet that is let in', () => {
     renderModal({ match: { ...MATCH, refereeConnectionEnabled: false }, fetchImpl: okFetch(), win: {} })
     expect(within(screen.getByTestId('role-row-bench_home')).getByRole('radio')).toHaveAttribute('aria-checked', 'true')

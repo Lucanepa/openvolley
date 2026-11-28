@@ -212,8 +212,10 @@ function HelpVideo({ id, video, online, lang }) {
 // key acts under it, Android's Back closes it, and a kit dialog it was
 // opened over leaves it the keyboard. openSection: the section open first
 // when it is one of the screen's (the tablets' Connect to server screen opens
-// on Connecting tablets), else the main one.
-export default function ContextualHelpPanel({ open, onClose, screen, currentPage, onShowMe, openSection, onStartWalkthrough }) {
+// on Connecting tablets), else the main one. openQuestion: a question of that
+// section open too, by its name (q_steps: 'steps'), e.g. the hall server's
+// guide from Connect tablets' "How to set up the hall server".
+export default function ContextualHelpPanel({ open, onClose, screen, currentPage, onShowMe, openSection, openQuestion, onStartWalkthrough }) {
   const { t, i18n } = useTranslation()
   const titleId = useId()
   const panelRef = useRef(null)
@@ -228,11 +230,16 @@ export default function ContextualHelpPanel({ open, onClose, screen, currentPage
   const [openSections, setOpenSections] = useState(() => new Set(startSection ? [startSection] : []))
   // the section whose Contact support is open (its id is the form's area)
   const [supportArea, setSupportArea] = useState(null)
+  // Counts the openings: each one starts the questions closed again (but openQuestion)
+  const [opening, setOpening] = useState(0)
 
   // Each opening (and another screen) starts on openSection, else the main section
   useEffect(() => {
-    if (open) setOpenSections(new Set(startSection ? [startSection] : []))
-  }, [open, screenId, startSection])
+    if (!open) return
+    setOpenSections(new Set(startSection ? [startSection] : []))
+    setOpening(n => n + 1)
+  }, [open, screenId, startSection, openQuestion])
+  const startQuestion = openQuestion && startSection === openSection ? `.q_${openQuestion}` : null
 
   // The keyboard goes to the panel
   useEffect(() => {
@@ -329,7 +336,7 @@ export default function ContextualHelpPanel({ open, onClose, screen, currentPage
                     {expanded && (
                       <div className="pt-2 pb-1">
                         {open && video && <HelpVideo id={section.id} video={video} online={online} lang={lang} />}
-                        <div className="divide-y divide-stone-100">
+                        <div className="divide-y divide-stone-100" key={opening}>
                           {section.faq.map(item => (
                             <FAQItem
                               key={item.questionKey}
@@ -338,6 +345,7 @@ export default function ContextualHelpPanel({ open, onClose, screen, currentPage
                               helpId={item.helpId}
                               tooltipKey={item.tooltipKey}
                               onShowMe={onShowMe}
+                              defaultOpen={open && !!startQuestion && section.id === startSection && item.questionKey.endsWith(startQuestion)}
                             />
                           ))}
                         </div>

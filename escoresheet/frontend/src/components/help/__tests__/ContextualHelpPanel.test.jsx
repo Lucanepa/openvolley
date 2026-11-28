@@ -68,7 +68,7 @@ describe('ContextualHelpPanel: the screen\'s sections', () => {
 
   it('openSection opens that section first when the screen has it, else the main one', () => {
     panel({ screen: 'bench', openSection: 'connections' })
-    expect(sectionIds()).toEqual(['bench', 'connections'])
+    expect(sectionIds()).toEqual(['bench', 'connections', 'hall-server'])
     expect(header('connections').getAttribute('aria-expanded')).toBe('true')
     expect(header('bench').getAttribute('aria-expanded')).toBe('false')
     cleanup()

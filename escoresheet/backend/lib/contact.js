@@ -109,7 +109,7 @@ export const SOURCES = Object.freeze(['app', 'website'])
 // The sections of the help (the "?" panel of each screen, openvolley.app/support).
 export const SECTION_IDS = Object.freeze([
   'home', 'setup', 'rosters', 'roster-details', 'coin-toss', 'scoring', 'subs-timeouts', 'sanctions', 'set-end', 'match-end',
-  'corrections', 'connections', 'referee', 'bench', 'livescore', 'handover', 'sync-offline', 'install-updates',
+  'corrections', 'connections', 'hall-server', 'referee', 'bench', 'livescore', 'handover', 'sync-offline', 'install-updates',
   'global', 'club-manager', 'team-links', 'requests', 'team-manager', 'club-licences', 'club-api', 'manager-accounts'
 ])
 export const CONTACT_AREAS = Object.freeze([...SECTION_IDS, 'other'])
@@ -127,6 +127,7 @@ export const SECTION_NAMES = Object.freeze({
   'match-end': 'Match end',
   corrections: 'Manual adjustments, corrections',
   connections: 'Connecting tablets',
+  'hall-server': 'Tablets in the hall with the desktop app',
   referee: 'Referee tablet',
   bench: 'Bench tablet',
   livescore: 'Livescore, remote scoreboard',
