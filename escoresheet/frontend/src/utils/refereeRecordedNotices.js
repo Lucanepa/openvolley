@@ -127,7 +127,7 @@ const SANCTION_TONE = {
  *   score?: {home:number, away:number}|null }} ctx `score` is the current
  *   one, used when the list holds no points (a live-state row's list)
  * @returns {{ key: string, kind: string, title: string, detail: string,
- *   sub: {in: string, out: string}|null, team: object|null, setLabel: string, score: string,
+ *   sub: {in: number|string, out: number|string}|null, team: object|null, setLabel: string, score: string,
  *   tone: string, exceptional: boolean }}
  */
 export function describeNotice(key, event, events, ctx = {}) {
@@ -158,12 +158,9 @@ export function describeNotice(key, event, events, ctx = {}) {
       title = exceptional
         ? tr(t, 'corrections.term.exceptionalSubstitution', 'Exceptional substitution')
         : tr(t, 'corrections.term.substitution', 'Substitution')
-      // "7 IN – 1 OUT" in every language (the popup colours IN green, OUT red); a number stays with its word
-      sub = {
-        in: `${num(p.playerIn)}\u00a0IN`,
-        out: `${num(p.playerOut)}\u00a0OUT`
-      }
-      detail = `${sub.in} – ${sub.out}`
+      // "7 IN – 1 OUT" in every language; the popup puts each number in a filled circle (IN green, OUT red)
+      sub = { in: num(p.playerIn), out: num(p.playerOut) }
+      detail = `${sub.in}\u00a0IN – ${sub.out}\u00a0OUT`
       tone = exceptional ? 'exceptional' : 'substitution'
       break
     case 'sanction': {

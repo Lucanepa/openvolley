@@ -135,11 +135,12 @@ describe('Referee: recorded by the scorer', () => {
     const column = (team) => [...popup().querySelectorAll(`[data-side="${team}"] li`)].map(li => li.textContent)
     expect(column('away')).toEqual([
       expect.stringContaining('Time-out'),
-      expect.stringContaining('Exceptional substitution4\u00a0IN – 2\u00a0OUT')
+      expect.stringContaining('Exceptional substitution4IN–2OUT')
     ])
-    const subIn = within(popup()).getByText('4 IN')
-    expect(subIn.className).toContain('text-green-700')
-    expect(within(popup()).getByText('2 OUT').className).toContain('text-red-600')
+    // the numbers in filled circles: IN green, OUT red
+    const subRow = popup().querySelector('[data-side="away"] li:nth-child(2)')
+    expect(within(subRow).getByText('4').className).toContain('bg-green-700')
+    expect(within(subRow).getByText('2').className).toContain('bg-red-600')
     expect(column('home')).toEqual([expect.stringContaining('PenaltyPlayer #3 · +1 point to Volley Talberg')])
     expect(within(popup().querySelector('[data-side="home"]')).getByText('VC Seehafen (A)')).toBeTruthy()
     expect(screen.getAllByTestId('referee-recorded-popup')).toHaveLength(1)

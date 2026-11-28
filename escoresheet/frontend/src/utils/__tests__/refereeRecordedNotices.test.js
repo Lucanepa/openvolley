@@ -128,6 +128,7 @@ describe('substitution wording', () => {
   it('reads IN / OUT in English whatever the language', () => {
     const t = (key, opts) => (key.includes('liberoMove') ? 'REIN' : (opts?.defaultValue ?? key))
     const n = describeNotice('k', ev(9, 'substitution', { team: 'home', playerIn: 7, playerOut: 1 }), base, { ...ctx, t })
-    expect(n.sub).toEqual({ in: '7 IN', out: '1 OUT' })
+    expect(n.sub).toEqual({ in: 7, out: 1 })
+    expect(n.detail).toBe('7\u00a0IN – 1\u00a0OUT')
   })
 })

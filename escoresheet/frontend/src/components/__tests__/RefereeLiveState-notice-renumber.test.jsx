@@ -113,6 +113,6 @@ describe('referee recorded popup after a correction', () => {
     const popup = document.querySelector('[data-testid="referee-recorded-popup"]')
     const entries = popup ? [...popup.querySelectorAll('li')].map(li => li.textContent.replace(/\s+/g, ' ').trim()) : []
     expect(entries.length).toBe(1)
-    expect(entries.some(e => /7\sIN – 3\sOUT/.test(e))).toBe(true) // the corrected one
+    expect(entries.some(e => /7IN–3OUT/.test(e))).toBe(true) // the corrected one
   })
 })

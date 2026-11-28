@@ -29,6 +29,17 @@ function NoticeBadge({ tone }) {
   return <span aria-hidden="true" className={cn(box, 'bg-stone-100 text-stone-700')}>!</span>
 }
 
+// "7 IN": the shirt number in a filled circle, IN green and OUT red
+function SubSide({ number, word, tone }) {
+  const colour = tone === 'in' ? 'bg-green-700' : 'bg-red-600'
+  return (
+    <span className={cn('inline-flex items-center gap-1 whitespace-nowrap', tone === 'in' ? 'text-green-700' : 'text-red-600')}>
+      <span className={cn('inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-sm font-bold tabular-nums text-white', colour)}>{number}</span>
+      {word}
+    </span>
+  )
+}
+
 // One column's entries; the column head names the team
 function NoticeList({ notices, className }) {
   return (
@@ -40,7 +51,13 @@ function NoticeList({ notices, className }) {
             <div className="flex flex-wrap items-baseline gap-x-2 text-base font-semibold leading-snug text-stone-900">
               <span>{n.title}</span>
               {n.sub
-                ? <span className="font-semibold"><span className="text-green-700">{n.sub.in}</span> <span className="text-stone-500">–</span> <span className="text-red-600">{n.sub.out}</span></span>
+                ? (
+                  <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold">
+                    <SubSide number={n.sub.in} word="IN" tone="in" />
+                    <span className="text-stone-500">–</span>
+                    <SubSide number={n.sub.out} word="OUT" tone="out" />
+                  </span>
+                )
                 : n.detail && <span className="font-medium text-stone-700">{n.detail}</span>}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-stone-600">
