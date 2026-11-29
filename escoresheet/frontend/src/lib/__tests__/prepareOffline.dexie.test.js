@@ -184,6 +184,31 @@ describe('Prepare for offline', () => {
     expect(thrown.record.items.clubLists.state).toBe('ok')
   })
 
+  it('the guides (and videos when switched on) last, in the app\'s language, their files counted; never in the verdict', async () => {
+    const seen = []
+    const helpFiles = vi.fn(async ({ onProgress }) => {
+      onProgress?.(1, 5)
+      onProgress?.(5, 5)
+      return { state: 'ok', guides: 5, videos: 0, bytes: 2600000, videosOn: false }
+    })
+    const { record } = await prepareForOffline({ userId: 'u1', access: scorer, now, lang: 'fr', onProgress: (p) => seen.push(p), tools: { ...TOOLS, helpFiles } })
+    expect(helpFiles).toHaveBeenCalledWith(expect.objectContaining({ lang: 'fr' }))
+    expect(PREP_EXTRAS[PREP_EXTRAS.length - 1]).toBe('helpFiles')
+    expect(seen.filter((p) => !p.result && !p.files).map((p) => p.item).slice(-2)).toEqual(['clubLists', 'helpFiles'])
+    expect(seen.filter((p) => p.item === 'helpFiles' && p.files).map((p) => p.files)).toEqual([{ done: 1, total: 5 }, { done: 5, total: 5 }])
+    expect(record.items.helpFiles).toMatchObject({ state: 'ok', guides: 5 })
+    expect(record.ready).toBe(true)
+    // not saved, or thrown: an extra, still ready
+    for (const fn of [async () => ({ state: 'failed', reason: 'offline', guides: 0, videos: 0, bytes: 0 }), async () => { throw new Error('boom') }]) {
+      const r = await prepareForOffline({ userId: 'u1', access: scorer, now, tools: { ...TOOLS, helpFiles: fn } })
+      expect(r.record.items.helpFiles.state).toBe('failed')
+      expect(r.record.ready).toBe(true)
+    }
+    // without Cache Storage (jsdom): the real step says so, nothing asked
+    const plain = await prepareForOffline({ userId: 'u1', access: scorer, now, tools: TOOLS })
+    expect(plain.record.items.helpFiles).toMatchObject({ state: 'na', reason: 'noStore' })
+  })
+
   it('a side the match on this device already has players for counts as there', async () => {
     const id = await deviceMatch940003()
     const match = await db.matches.get(id)

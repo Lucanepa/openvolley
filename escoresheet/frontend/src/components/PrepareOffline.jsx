@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, CheckCircle2, ChevronDown, Circle, CloudDownload, Info, Loader2, MinusCircle, WifiOff, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronDown, Circle, CloudDownload, Clapperboard, Info, Loader2, MinusCircle, WifiOff, XCircle } from 'lucide-react'
 import KitModal from './manage/KitModal'
-import { Button, cn, Notice, ProgressBar } from '../ui'
+import { Button, cn, Notice, ProgressBar, Switch } from '../ui'
 import { timeLabel } from '../ui/format'
 import { useBrowserOnline } from '../hooks/useBrowserOnline'
 import { useOfflinePrep } from '../hooks/useOfflinePrep'
 import { PREP_EXTRAS, PREP_ITEMS, PREP_TOOLS, prepareForOffline } from '../lib/prepareOffline'
+import { formatBytes, removeHelpVideos, setWantsHelpVideos, wantsHelpVideos } from '../lib/helpFiles'
+import { readOfflinePrep, writeOfflinePrep } from '../lib/offlinePrep'
 
 /**
  * Home's "Prepare for offline" (owner 28.11.2026): the entry (a button and
@@ -16,10 +18,15 @@ import { PREP_EXTRAS, PREP_ITEMS, PREP_TOOLS, prepareForOffline } from '../lib/p
  * "Ready for offline" = the tools a new match needs with no connection are on
  * the device (PREP_TOOLS: the app, the match-end scoresheet PDF, the PDF
  * import, the photo reading): ✓ / ✗ per tool, "N things missing". Today's
- * games, rosters, saved teams and licence lists are extras (PREP_EXTRAS):
- * one info line ("Also prepared: 3 games, 6 rosters, 4 saved teams") that
- * opens their list, never a "!" or "✗", never counted.
+ * games, rosters, saved teams, licence lists and the guides (with the help
+ * videos when their switch is on, off by default) are extras (PREP_EXTRAS):
+ * one info line ("Also prepared: 3 games, 6 rosters, 4 saved teams, 5
+ * guides") that opens their list, never a "!" or "✗", never counted.
  */
+
+// The help videos' size before the website's list was read (29.11.2026: 17
+// videos with their posters and one language's subtitles)
+const VIDEO_BYTES_ABOUT = 36.6 * 1000 * 1000
 
 /** The tools not on the device (one entry each): the extras never count. */
 export function missingOf(items) {
@@ -37,7 +44,17 @@ export function extrasSummary(items, t) {
   if (shown(items.games)) parts.push(t('offlinePrep.summary.games', { count: items.games.count || 0 }))
   if (shown(items.rosters) && items.rosters.expected) parts.push(t('offlinePrep.summary.rosters', { count: items.rosters.have || 0 }))
   if (shown(items.savedTeams)) parts.push(t('offlinePrep.summary.savedTeams', { count: items.savedTeams.count || 0 }))
+  if (shown(items.helpFiles) && items.helpFiles.guides) parts.push(t('offlinePrep.summary.guides', { count: items.helpFiles.guides }))
+  if (shown(items.helpFiles) && items.helpFiles.videos) parts.push(t('offlinePrep.summary.videos', { count: items.helpFiles.videos }))
   return parts.join(', ')
+}
+
+/** The guides and videos on the device: "5 guides, 17 videos · 37 MB". */
+function helpFilesHeld(t, r) {
+  if (!r.guides && !r.videos) return t('offlinePrep.detail.helpNone')
+  const parts = [t('offlinePrep.summary.guides', { count: r.guides || 0 })]
+  if (r.videos) parts.push(t('offlinePrep.summary.videos', { count: r.videos }))
+  return `${parts.join(', ')} · ${formatBytes(r.bytes, t)}`
 }
 
 function reasonText(t, r) {
@@ -49,11 +66,12 @@ function reasonText(t, r) {
 /** The line under an item: what the device holds, or why not. */
 function itemDetail(t, id, r) {
   if (!r) return ''
-  if (r.state === 'running') return id === 'photo' && r.files ? t('offlinePrep.detail.files', { done: r.files.done, total: r.files.total }) : t('offlinePrep.detail.running')
+  if (r.state === 'running') return (id === 'photo' || id === 'helpFiles') && r.files ? t('offlinePrep.detail.files', { done: r.files.done, total: r.files.total }) : t('offlinePrep.detail.running')
   if (r.state === 'cancelled') return t('offlinePrep.detail.cancelled')
   if (r.state === 'na') {
     if (r.reason === 'native') return t('offlinePrep.detail.native')
     if (r.reason === 'local') return t('offlinePrep.detail.local')
+    if (r.reason === 'noStore') return t('offlinePrep.detail.noStore')
     return t('offlinePrep.detail.notForAccount')
   }
   const noWorker = r.reason === 'noWorker' ? t('offlinePrep.detail.noWorker') : null
@@ -86,6 +104,13 @@ function itemDetail(t, id, r) {
     case 'clubLists': {
       const people = t('offlinePrep.detail.people', { count: r.people || 0 })
       return r.state === 'failed' ? `${reasonText(t, r)} · ${people}` : people
+    }
+    case 'helpFiles': {
+      const held = helpFilesHeld(t, r)
+      if (r.state !== 'failed') return held
+      if (r.reason === 'quota') return `${t(r.videosOn ? 'offlinePrep.detail.quotaVideos' : 'offlinePrep.detail.quota')} · ${held}`
+      if (r.reason === 'partial') return `${t('offlinePrep.detail.partial', { count: r.failedFiles || 1 })} · ${held}`
+      return `${reasonText(t, r)} · ${held}`
     }
     default:
       return ''
@@ -121,7 +146,7 @@ function PrepRow({ id, r, t, extra = false }) {
       <Icon size={18} aria-hidden className={cn('mt-0.5 shrink-0', cls)} />
       <div className="min-w-0 flex-1">
         <p className={cn('m-0 text-sm font-semibold', extra ? 'text-stone-700' : 'text-stone-900')}>
-          {t(`offlinePrep.item.${id}`)}
+          {t(id === 'helpFiles' && r?.videosOn ? 'offlinePrep.item.helpFilesVideos' : `offlinePrep.item.${id}`)}
           <span className="sr-only">{`: ${t(`offlinePrep.state.${extra ? EXTRA_STATE[state] || 'waiting' : state}`)}`}</span>
         </p>
         <p className="m-0 mt-0.5 text-xs tabular-nums text-stone-500">{itemDetail(t, id, r)}</p>
@@ -181,6 +206,37 @@ export function PrepChecklist({ items, t, running = false }) {
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * "Also save the help videos": off by default, remembered on the device
+ * (lib/helpFiles.js). On: the next run saves them (the dialog runs again);
+ * off: they are deleted at once. Neutral like the extras.
+ */
+function HelpVideosSwitch({ t, on, held, busy, disabled, onChange }) {
+  const size = formatBytes(held?.videoBytes || VIDEO_BYTES_ABOUT, t)
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-stone-200/70 bg-white px-3 py-2.5" data-testid="offline-prep-videos">
+      <Clapperboard size={18} aria-hidden className="mt-0.5 shrink-0 text-stone-400" />
+      <div className="min-w-0 flex-1">
+        <p className="m-0 text-sm font-semibold text-stone-800" id="offline-prep-videos-label">{t('offlinePrep.videos.label')}</p>
+        <p className="m-0 mt-0.5 text-xs text-stone-500 tabular-nums" data-testid="offline-prep-videos-hint">
+          {on && held?.videos ? t('offlinePrep.videos.hintOn', { count: held.videos, size: formatBytes(held.bytes, t) }) : t('offlinePrep.videos.hint', { size })}
+        </p>
+      </div>
+      {busy
+        ? <Loader2 size={18} aria-hidden className="mt-0.5 shrink-0 animate-spin text-stone-400" />
+        : null}
+      <Switch
+        checked={on}
+        onCheckedChange={onChange}
+        disabled={disabled || busy}
+        aria-labelledby="offline-prep-videos-label"
+        className="mt-0.5"
+        data-testid="offline-prep-videos-switch"
+      />
     </div>
   )
 }
@@ -264,14 +320,16 @@ export function PrepareOfflineEntry({ userId, onOpen, compact = false, className
  * offline" or what is missing, and "Prepare again". Offline it shows today's
  * run (if any) and why it cannot run now.
  */
-export default function PrepareOfflineModal({ open, userId, access, onClose, run = prepareForOffline }) {
-  const { t } = useTranslation()
+export default function PrepareOfflineModal({ open, userId, access, onClose, run = prepareForOffline, removeVideos = removeHelpVideos }) {
+  const { t, i18n } = useTranslation()
   const online = useBrowserOnline()
   const saved = useOfflinePrep(userId)
   const [phase, setPhase] = useState('idle') // idle | running | done | cancelled
   const [items, setItems] = useState({})
   // the record this opening's run made (also when the store could not keep it)
   const [result, setResult] = useState(null)
+  const [videosOn, setVideosOn] = useState(() => wantsHelpVideos())
+  const [removing, setRemoving] = useState(false)
   const controllerRef = useRef(null)
 
   const start = useCallback(async () => {
@@ -284,6 +342,7 @@ export default function PrepareOfflineModal({ open, userId, access, onClose, run
     const res = await run({
       userId,
       access,
+      lang: i18n?.resolvedLanguage || i18n?.language,
       signal: controller.signal,
       onProgress: ({ item, result, files }) => {
         if (controller.signal.aborted) return
@@ -302,7 +361,31 @@ export default function PrepareOfflineModal({ open, userId, access, onClose, run
       setResult(res.record)
     }
     setPhase('done')
-  }, [run, userId, access])
+  }, [run, userId, access, i18n])
+
+  // The videos' switch: on saves them with a new run, off deletes them now
+  // (the checklist and today's record then say what stays)
+  const switchVideos = async (next) => {
+    setWantsHelpVideos(next)
+    setVideosOn(next)
+    if (next) {
+      if (online) start()
+      return
+    }
+    setRemoving(true)
+    try {
+      const held = await removeVideos()
+      const patch = (r) => (r ? { ...r, ...held, videosOn: false, ...(r.state === 'failed' && r.reason === 'quota' && held.guides ? { state: 'ok', reason: undefined } : {}) } : r)
+      setItems((prev) => (prev.helpFiles ? { ...prev, helpFiles: patch(prev.helpFiles) } : prev))
+      setResult((prev) => (prev?.items?.helpFiles ? { ...prev, items: { ...prev.items, helpFiles: patch(prev.items.helpFiles) } } : prev))
+      const today = readOfflinePrep(userId)
+      if (today?.items?.helpFiles) writeOfflinePrep({ ...today, items: { ...today.items, helpFiles: patch(today.items.helpFiles) } })
+    } catch (e) {
+      console.warn('[prepareOffline] videos not removed:', e?.message || e)
+    } finally {
+      setRemoving(false)
+    }
+  }
 
   // one run per opening (the tap on the entry is the request); closing or
   // leaving stops it. (React's development double mount starts it again:
@@ -376,6 +459,14 @@ export default function PrepareOfflineModal({ open, userId, access, onClose, run
         {phase === 'cancelled' && <Notice tone="info">{t('offlinePrep.cancelled')}</Notice>}
         {record && !running && phase !== 'cancelled' && <PrepVerdict record={record} t={t} />}
         {(running || (shown && Object.keys(shown).length > 0)) && <PrepChecklist items={shown || {}} t={t} running={running} />}
+        <HelpVideosSwitch
+          t={t}
+          on={videosOn}
+          held={shown?.helpFiles}
+          busy={removing || (running && videosOn && shown?.helpFiles?.state === 'running')}
+          disabled={running || (!online && !videosOn)}
+          onChange={switchVideos}
+        />
       </div>
     </KitModal>
   )

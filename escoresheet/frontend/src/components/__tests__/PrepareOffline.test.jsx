@@ -312,3 +312,118 @@ describe('the dialog', () => {
     expect(screen.queryByTestId('offline-prep-list')).toBeNull()
   })
 })
+
+describe('the guides and help videos (an extra; videos only when switched on)', () => {
+  const GUIDES = { state: 'ok', guides: 5, videos: 0, bytes: 2.5 * 1024 * 1024, videosOn: false, videoBytes: 36.6e6 }
+  const WITH_VIDEOS = { state: 'ok', guides: 5, videos: 17, bytes: 37.4 * 1024 * 1024, videosOn: true, videoBytes: 36.6e6 }
+  const controlledRun = () => {
+    const ctl = { calls: [] }
+    ctl.run = vi.fn((opts) => {
+      ctl.opts = opts
+      ctl.calls.push(opts)
+      return new Promise((resolve) => {
+        ctl.finish = (items) => {
+          const rec = record(items)
+          writeOfflinePrep(rec)
+          resolve({ cancelled: false, record: rec, results: items })
+        }
+        opts.signal.addEventListener('abort', () => resolve({ cancelled: true, record: null, results: {} }))
+      })
+    })
+    return ctl
+  }
+
+  it('"Also prepared: … 5 guides, 17 videos"; never counted as missing, a failure neutral', () => {
+    expect(extrasSummary({ ...READY, helpFiles: GUIDES }, t)).toBe('offlinePrep.summary.games|count=3, offlinePrep.summary.rosters|count=6, offlinePrep.summary.savedTeams|count=4, offlinePrep.summary.guides|count=5')
+    expect(extrasSummary({ ...READY, helpFiles: WITH_VIDEOS }, t)).toMatch(/offlinePrep\.summary\.guides\|count=5, offlinePrep\.summary\.videos\|count=17$/)
+    // nothing on the device: not in the line
+    expect(extrasSummary({ ...READY, helpFiles: { state: 'failed', reason: 'offline', guides: 0, videos: 0, bytes: 0 } }, t)).not.toContain('guides')
+    for (const r of [{ state: 'failed', reason: 'offline' }, { state: 'failed', reason: 'quota' }, { state: 'na', reason: 'noStore' }, { state: 'cancelled' }]) {
+      expect(missingOf({ ...READY, helpFiles: r })).toEqual([])
+    }
+  })
+
+  it('the run gets the app\'s language; the row says what the device holds, with its size; files counted while they come', async () => {
+    const ctl = controlledRun()
+    render(<PrepareOfflineModal open userId="u1" access={scorer} onClose={() => {}} run={ctl.run} />)
+    expect(ctl.opts.lang).toBe('en')
+    act(() => ctl.opts.onProgress({ item: 'helpFiles', files: { done: 2, total: 5 } }))
+    fireEvent.click(screen.getByTestId('offline-prep-extras-toggle'))
+    expect(screen.getByTestId('offline-prep-helpFiles')).toHaveTextContent('offlinePrep.detail.files|done=2,total=5')
+    await act(async () => ctl.finish({ ...READY, helpFiles: GUIDES }))
+    const row = screen.getByTestId('offline-prep-helpFiles')
+    expect(row).toHaveAttribute('data-state', 'ok')
+    expect(row).toHaveTextContent('offlinePrep.item.helpFiles')
+    expect(row).toHaveTextContent('offlinePrep.summary.guides|count=5 · offlinePrep.size.mb|size=2.5')
+    expect(screen.getByTestId('offline-prep-ready')).toBeInTheDocument()
+  })
+
+  it('not saved (no connection, no space, a file that did not come, a device that cannot keep them): neutral words, still ready', async () => {
+    const ctl = controlledRun()
+    render(<PrepareOfflineModal open userId="u1" access={scorer} onClose={() => {}} run={ctl.run} />)
+    await act(async () => ctl.finish({ ...READY, helpFiles: { state: 'failed', reason: 'quota', guides: 5, videos: 0, bytes: 2.5 * 1024 * 1024, videosOn: true } }))
+    expect(screen.getByTestId('offline-prep-ready')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('offline-prep-extras-toggle'))
+    const row = screen.getByTestId('offline-prep-helpFiles')
+    expect(row).toHaveTextContent('offlinePrep.item.helpFilesVideos')
+    expect(row).toHaveTextContent('offlinePrep.detail.quotaVideos · offlinePrep.summary.guides|count=5')
+    expect(row).toHaveTextContent('offlinePrep.state.notUpdated')
+    expect(screen.getByTestId('offline-prep-extras').innerHTML).not.toMatch(/amber|red-/)
+    cleanup()
+    const ctl2 = controlledRun()
+    render(<PrepareOfflineModal open userId="u1" access={scorer} onClose={() => {}} run={ctl2.run} />)
+    await act(async () => ctl2.finish({ ...READY, helpFiles: { state: 'na', reason: 'noStore', guides: 0, videos: 0, bytes: 0 } }))
+    fireEvent.click(screen.getByTestId('offline-prep-extras-toggle'))
+    expect(screen.getByTestId('offline-prep-helpFiles')).toHaveTextContent('offlinePrep.detail.noStore')
+  })
+
+  it('the videos\' switch: off by default; on is remembered and runs again (the videos come with it); disabled while it runs', async () => {
+    const ctl = controlledRun()
+    render(<PrepareOfflineModal open userId="u1" access={scorer} onClose={() => {}} run={ctl.run} />)
+    const sw = screen.getByTestId('offline-prep-videos-switch')
+    expect(sw).toHaveAttribute('aria-checked', 'false')
+    expect(sw).toBeDisabled()
+    expect(screen.getByTestId('offline-prep-videos-hint')).toHaveTextContent('offlinePrep.videos.hint|size=offlinePrep.size.mb|size=35')
+    await act(async () => ctl.finish({ ...READY, helpFiles: GUIDES }))
+    expect(sw).not.toBeDisabled()
+    fireEvent.click(sw)
+    expect(localStorage.getItem('ov:offlineVideos')).toBe('1')
+    expect(sw).toHaveAttribute('aria-checked', 'true')
+    expect(ctl.run).toHaveBeenCalledTimes(2)
+    await act(async () => ctl.finish({ ...READY, helpFiles: WITH_VIDEOS }))
+    expect(screen.getByTestId('offline-prep-videos-hint')).toHaveTextContent('offlinePrep.videos.hintOn|count=17,size=offlinePrep.size.mb|size=37')
+  })
+
+  it('switched off: the videos are deleted at once, the row and today\'s record say what stays', async () => {
+    localStorage.setItem('ov:offlineVideos', '1')
+    const ctl = controlledRun()
+    const removeVideos = vi.fn(async () => ({ guides: 5, videos: 0, bytes: 2.5 * 1024 * 1024 }))
+    render(<PrepareOfflineModal open userId="u1" access={scorer} onClose={() => {}} run={ctl.run} removeVideos={removeVideos} />)
+    await act(async () => ctl.finish({ ...READY, helpFiles: WITH_VIDEOS }))
+    const sw = screen.getByTestId('offline-prep-videos-switch')
+    expect(sw).toHaveAttribute('aria-checked', 'true')
+    await act(async () => { fireEvent.click(sw) })
+    expect(removeVideos).toHaveBeenCalled()
+    expect(ctl.run).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem('ov:offlineVideos')).toBeNull()
+    await waitFor(() => expect(screen.getByTestId('offline-prep-also')).toHaveTextContent(/summary\.guides\|count=5$/))
+    fireEvent.click(screen.getByTestId('offline-prep-extras-toggle'))
+    expect(screen.getByTestId('offline-prep-helpFiles')).toHaveTextContent('offlinePrep.item.helpFiles')
+    expect(JSON.parse(localStorage.getItem(OFFLINE_PREP_KEY)).items.helpFiles).toMatchObject({ guides: 5, videos: 0, videosOn: false })
+  })
+
+  it('offline: the switch cannot be turned on (nothing to download), but off still deletes', async () => {
+    writeOfflinePrep(record({ ...READY, helpFiles: GUIDES }))
+    setOnline(false)
+    const { unmount } = render(<PrepareOfflineModal open userId="u1" access={scorer} onClose={() => {}} run={vi.fn()} />)
+    expect(screen.getByTestId('offline-prep-videos-switch')).toBeDisabled()
+    unmount()
+    localStorage.setItem('ov:offlineVideos', '1')
+    const removeVideos = vi.fn(async () => ({ guides: 5, videos: 0, bytes: 1 }))
+    render(<PrepareOfflineModal open userId="u1" access={scorer} onClose={() => {}} run={vi.fn()} removeVideos={removeVideos} />)
+    const sw = screen.getByTestId('offline-prep-videos-switch')
+    expect(sw).not.toBeDisabled()
+    await act(async () => { fireEvent.click(sw) })
+    expect(removeVideos).toHaveBeenCalled()
+  })
+})
