@@ -352,7 +352,10 @@
       "newVersion": "A new version of the roster is available",
       "uploadFound": "{{team}} uploaded a roster: it is shown below.",
       "newVersionFound": "A new version of the roster of {{team}} is available.",
-      "upToDate": "No new roster on the server: you already have the latest one."
+      "upToDate": "No new roster on the server: you already have the latest one.",
+      "offlinePrepared": "Offline: from the copy prepared at {{time}}",
+      "offlineNone": "No connection, and no roster of this team on this device. Use PDF or photo, or check again once you are online.",
+      "offlineNonePrepared": "No connection. The copy prepared at {{time}} has no roster of this team: use PDF or photo, or check again once you are online."
     },
     "previewRoster": "Preview",
     "rosterPreviewTitle": "Roster preview",
@@ -1612,7 +1615,8 @@
       "taken": "Started on another account",
       "closed": "Closed",
       "notListed": "Not in the list?",
-      "manual": "Enter the game yourself"
+      "manual": "Enter the game yourself",
+      "offlinePrepared": "No connection: the list prepared at {{time}}."
     }
   },
   "backupTargets": {
@@ -2448,7 +2452,6 @@
     "scorerAway": "The scorer's device is not connected: the score may be out of date. Check that it is on and online.",
     "recorded": {
       "title": "Recorded by the scorer",
-      "closesIn": "Closes in {{s}} s",
       "timeoutLeft": "Time-out: {{s}} s left"
     },
     "linkDown": "Offline: no connection to the scoresheet. Score and server may be out of date.",
@@ -3532,7 +3535,7 @@
       "q_shows": "What does the referee tablet show?",
       "a_shows": "The score and the sets, the serving team, both line-ups with the rotation, the time-outs (TO) and substitutions (SUB), the sanctions of a team once it has one, and the last action. Time-outs and intervals show their countdown. “Scoresheet” and “Rosters” are in the header.",
       "q_recorded": "What is the “Recorded by the scorer” popup?",
-      "a_recorded": "When the scorer records a time-out, a substitution or a sanction, every referee tablet shows it in a popup, with the team, the set and the score. Tap “OK”, or it closes by itself after 10 seconds. What is recorded while it is open is added to it. During a time-out the countdown shows in the popup and moves to the court when it closes.",
+      "a_recorded": "When the scorer records a time-out, a substitution or a sanction, every referee tablet shows it in a popup, with the team, the set and the score. Tap “OK”, or it closes by itself after 10 seconds. Everything recorded before the next rally is one summary: a new entry shows it again with all the others, even after it closed. Each team has its own column, on the side you see it on the court; a long list scrolls. During a time-out the countdown shows in the popup and moves to the court when it closes.",
       "q_offline": "It says “Offline: no connection to the scoresheet”?",
       "a_offline": "This tablet has lost its connection (Wi-Fi or server) for a few seconds, so the score may be out of date. It reconnects by itself when the network is back; if not, tap “Refresh” in the menu. A yellow “The scorer's device is not connected” means this tablet is fine but the scorer's device is off, asleep or offline: tell the scorer.",
       "q_screen": "How do I keep the screen on?",
@@ -3622,7 +3625,10 @@
       "q_testMatch": "Does a test match go online?",
       "a_testMatch": "A test match is never saved to the cloud: no cloud backup, no online livescore. Its score does reach referee and bench tablets over the internet: on the tablet, tap “Switch to test matches”.",
       "q_onlineSwitch": "Why is the Online switch grey?",
-      "a_onlineSwitch": "“Online” is on, but nothing answers: no network, or the server cannot be reached. The changes wait on this device (the status beside it says “Offline (n waiting)”) and are sent once the connection is back; the switch turns green again by itself. Switched off, it is offline mode: the app does not try at all."
+      "a_onlineSwitch": "“Online” is on, but nothing answers: no network, or the server cannot be reached. The changes wait on this device (the status beside it says “Offline (n waiting)”) and are sent once the connection is back; the switch turns green again by itself. Switched off, it is offline mode: the app does not try at all.",
+      "q_prepare": "How do I get ready for a hall without internet?",
+      "a_prepare": "On Home, tap “Prepare for offline” while you have internet (also in “SV match”). It saves on this device what a new match needs: on the web the app, the PDF import, the photo reading (about 40 MB the first time) and the scoresheet PDF of the match end; the apps for Android, iOS and computers carry them already. “Ready for offline” means a new match starts and is scored without internet: no roster is needed for that, a photo of the list, a PDF or typing it in work offline too. The same tap also updates today's games, the rosters teams sent for them, your club's saved teams and licence lists (“Also prepared”). These copies stay for your account only and go when you sign out. It also saves the guides (PDF) in the app's language and, if you switch on “Also save the help videos” (about 35 MB), the help videos: they then open in the help without internet (“Guides”, and each section's video). The guides and videos are the same for everyone and stay on the device; switching the videos off deletes them.",
+      "tip_prepare": "Saves the app and its tools on this device, while you have internet."
     },
     "installUpdates": {
       "q_appOrBrowser": "Browser or app?",
@@ -5310,7 +5316,8 @@
     "pickerShowAll_other": "Show all saved teams ({{count}} of other clubs)",
     "pickerOnlyClub": "Only the saved teams of {{club}}",
     "pickerOtherClub": "Other club",
-    "pickerAllClubs": "The saved teams of every club: the other clubs' are marked."
+    "pickerAllClubs": "The saved teams of every club: the other clubs' are marked.",
+    "pickerOfflinePrepared": "Offline – saved teams from the copy prepared at {{time}}."
   },
   "cloudBlock": {
     "scorerRequired": "Not synced: your account is waiting for approval. The match is safe on this device.",
@@ -7331,5 +7338,6 @@
     },
     "applied": {"summary_one": "From the photo: {{count}} player", "summary_other": "From the photo: {{count}} players", "undo": "Undo import", "undone": "The roster is back as it was before the photo."},
     "lang": {"label": "Language of the list", "other": "Other", "hint": "Choose the list's language first: the reading then knows its words, and is faster."}
-  }
+  },
+  "offlinePrep": {"button": "Prepare for offline", "title": "Prepare for offline", "intro": "Saves the app and its tools on this device, so a new match can start and be scored without internet. Today's games, rosters, saved teams and the guides are updated too.", "needsConnection": "Offline: prepare while you have internet.", "offlineWithCopy": "No connection: this is what was prepared at {{time}}.", "lineReady": "Ready for offline · prepared at {{time}}", "lineMissing_one": "Prepared at {{time}} · {{count}} thing missing", "lineMissing_other": "Prepared at {{time}} · {{count}} things missing", "running": "Preparing…", "cancelled": "Stopped. What was fetched before stays on this device.", "again": "Prepare again", "done": "Done", "ready": "Ready for offline", "notReady_one": "{{count}} thing missing", "notReady_other": "{{count}} things missing", "preparedAt": "prepared at {{time}}", "rostersHint": "A team can still send its roster while you are online: then prepare again. Without it, use PDF or photo in match setup, or type it in.", "againHint": "Prepare again while you have internet: under each item is what it needs.", "fromCopy": "From the copy prepared at {{time}}", "summary": {"games_one": "{{count}} game", "games_other": "{{count}} games", "rosters_one": "{{count}} roster", "rosters_other": "{{count}} rosters", "savedTeams_one": "{{count}} saved team", "savedTeams_other": "{{count}} saved teams", "photo": "photo reading ready", "guides_one": "{{count}} guide", "guides_other": "{{count}} guides", "videos_one": "{{count}} video", "videos_other": "{{count}} videos"}, "item": {"games": "Today's games", "rosters": "Rosters of today's games", "savedTeams": "Saved teams", "clubLists": "Club licence lists", "app": "The app on this device", "photo": "Photo reading", "scoresheet": "Scoresheet PDF", "pdfImport": "PDF import", "helpFiles": "Guides", "helpFilesVideos": "Guides and help videos"}, "state": {"ok": "done", "na": "done", "missing": "something missing", "failed": "not done", "cancelled": "stopped", "running": "in progress", "waiting": "waiting", "updated": "updated", "notUpdated": "not updated"}, "detail": {"running": "Loading…", "files": "{{done}} of {{total}} files", "cancelled": "Stopped", "native": "Part of the app", "local": "Served by the hall's server", "notForAccount": "Not for this account", "offline": "Not loaded: no connection to the server", "forbidden": "Not loaded: this account may not read them", "failed": "Not loaded: the server did not answer", "gamesFromCopy_one": "Not loaded: the list from earlier today ({{count}} game) is kept", "gamesFromCopy_other": "Not loaded: the list from earlier today ({{count}} games) is kept", "noGames": "No home game of your club today", "noRosters": "No game to prepare today", "rosters": "{{have}} of {{expected}} on this device", "people_one": "{{count}} person on the lists", "people_other": "{{count}} people on the lists", "appSaved": "Saved on this device: it opens without internet", "appNotReady": "Not saved yet: keep this page open a moment, then prepare again", "noWorker": "This browser cannot keep it: install the app, or use Chrome, Edge, Firefox or Safari", "photoReady": "Ready: the files are on this device", "photoFailed": "Not loaded: prepare again", "scoresheetReady": "Ready: the match-end PDF is made on this device", "pdfReady": "Ready: rosters from a PDF without internet", "toolFailed": "Not saved yet: prepare again", "helpNone": "None on this device yet", "noStore": "This device cannot keep them", "quota": "Not enough space on this device", "quotaVideos": "Not enough space for the videos", "partial_one": "{{count}} file not loaded: prepare again", "partial_other": "{{count}} files not loaded: prepare again"}, "missing": {"home": "Home roster of game {{game}} ({{team}}): not sent yet", "away": "Away roster of game {{game}} ({{team}}): not sent yet"}, "readyDetail": "A new match starts and is scored without internet", "alsoPrepared": "Also prepared: {{list}}", "alsoPreparing": "Also updating today's games, rosters, saved teams, licence lists and guides…", "alsoNotUpdated": "Today's games, rosters and saved teams: not updated", "size": {"kb": "{{size}} KB", "mb": "{{size}} MB"}, "videos": {"label": "Also save the help videos", "hint": "About {{size}} more on this device. They then play in the help without internet.", "hintOn_one": "On this device: {{count}} video, {{size}} with the guides. Switch off to delete the videos.", "hintOn_other": "On this device: {{count}} videos, {{size}} with the guides. Switch off to delete the videos."}, "guides": {"title": "Guides", "onDevice_one": "{{count}} on this device ({{size}}): it opens without internet", "onDevice_other": "{{count}} on this device ({{size}}): they open without internet", "onSite": "On openvolley.app", "howTo": "“Prepare for offline” on Home saves them on this device while you have internet.", "allOnSite": "All guides on openvolley.app", "pdf": "PDF", "video": "Video", "fromDevice": "from this device", "pages_one": "{{count}} page", "pages_other": "{{count}} pages", "page": "Page {{page}} of {{count}}", "opening": "Opening the guide…", "zoom": "Zoom", "zoomIn": "Zoom in", "zoomOut": "Zoom out", "gone": "This file is no longer on this device. Prepare for offline again while you have internet.", "notShown": "This guide cannot be shown on this device."}}
 }

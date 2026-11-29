@@ -42,7 +42,7 @@ import { TeamSanctionList, hasTeamSanctions } from './referee/SanctionCards.jsx'
 import { bundleHasFullAccess } from './referee/scoresheetInput.js'
 import { liveStateCounters, eventCounters, subCounterTone } from './referee/liveCounters.js'
 import { refereeSetBreak } from './referee/setBreak.js'
-import { createRecordedNoticeTracker, describeNotice, NOTICE_AUTO_DISMISS_MS } from '../utils/refereeRecordedNotices.js'
+import { createRecordedNoticeTracker, describeNotice, NOTICE_AUTO_DISMISS_MS, pauseKey } from '../utils/refereeRecordedNotices.js'
 import { matchDiscPaint, teamLiberoColour, teamBoxStyle, effectiveTeamColour } from '../utils/teamColours.js'
 import { compareBySeq } from '../domain/describe'
 import { useTheme } from '../utils/theme'
@@ -645,10 +645,14 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
 
   // "Recorded by the scorer": time-outs, substitutions and sanctions new in
   // the loaded events open one popup on every referee tablet (OK, or it closes
-  // 10 s after its last entry); more recorded meanwhile join it. An undo
-  // removes its entry. Nothing recorded before this tablet loaded the match.
+  // 10 s after its last entry). It sums up the pause between two rallies: an
+  // entry recorded before the next rally shows again everything since the
+  // last one, even after the popup closed. An undo removes its entry. Nothing
+  // recorded before this tablet loaded the match.
   const [recordedNotices, setRecordedNotices] = useState([])
   const [recordedDeadline, setRecordedDeadline] = useState(null)
+  const recordedPauseRef = useRef(null)
+  const recordedStaleRef = useRef(false) // a rally since the list's entries: the next entry starts a new one
   const recordedTrackerRef = useRef(null)
   if (recordedTrackerRef.current === null) recordedTrackerRef.current = createRecordedNoticeTracker()
   // A running time-out shows its ring in the popup; closing the popup (OK or
@@ -660,12 +664,13 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
     const to = mainCountdownRef.current?.getBoundingClientRect()
     const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     if (from && to && from.width > 0 && to.width > 0 && !reduceMotion) setCountdownFlight({ from, to })
-    setRecordedNotices([])
     setRecordedDeadline(null)
   }, [])
   const endCountdownFlight = useCallback(() => setCountdownFlight(null), [])
   useEffect(() => {
     recordedTrackerRef.current.reset()
+    recordedPauseRef.current = null
+    recordedStaleRef.current = false
     setRecordedNotices([])
     setRecordedDeadline(null)
     setCountdownFlight(null)
@@ -676,6 +681,10 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
       scope: `${matchId}|${dataSourceRef.current === 'live_state' ? 'live_state' : 'relay'}`,
       setIndex: data.currentSet?.index ?? null
     })
+    const pause = pauseKey(data.events, data.currentSet)
+    const newPause = recordedPauseRef.current !== null && pause !== recordedPauseRef.current
+    recordedPauseRef.current = pause
+    if (newPause) recordedStaleRef.current = true
     if (removed.length) {
       const gone = new Set(removed)
       setRecordedNotices(prev => prev.filter(n => !gone.has(n.key)))
@@ -691,7 +700,9 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
     const notices = added.map(({ key, event }) => describeNotice(key, event, data.events, ctx)).filter(Boolean)
     if (!notices.length) return
     const keys = new Set(notices.map(n => n.key))
-    setRecordedNotices(prev => [...prev.filter(n => !keys.has(n.key)), ...notices])
+    const fresh = recordedStaleRef.current
+    recordedStaleRef.current = false
+    setRecordedNotices(prev => [...(fresh ? [] : prev.filter(n => !keys.has(n.key))), ...notices])
     setRecordedDeadline(Date.now() + NOTICE_AUTO_DISMISS_MS)
     try {
       if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(150)
@@ -2522,7 +2533,7 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
   const sideCell = { alignSelf: 'stretch', minHeight: 0 }
 
   // The running time-out, shown in the "Recorded" popup when it lists one
-  const popupTimeout = timeoutModal && timeoutModal.countdown > 0 && recordedNotices.some(n => n.kind === 'timeout') ? timeoutModal : null
+  const popupTimeout = recordedDeadline && timeoutModal && timeoutModal.countdown > 0 && recordedNotices.some(n => n.kind === 'timeout') ? timeoutModal : null
 
   return (
     <div style={{
@@ -3253,7 +3264,7 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
       {/* The live scoresheet: read only, from the last full relay bundle */}
       {scoresheetLayer}
       {/* What the scorer just recorded (time-outs, substitutions, sanctions) */}
-      <RecordedNoticePopup notices={recordedNotices} deadline={recordedDeadline} onClose={closeRecordedNotices} timeout={popupTimeout} scoreFont={getScoreFont()} />
+      <RecordedNoticePopup notices={recordedDeadline ? recordedNotices : []} deadline={recordedDeadline} leftTeam={leftTeam} onClose={closeRecordedNotices} timeout={popupTimeout} scoreFont={getScoreFont()} />
       {/* A bench asked for a time-out or prepared a substitution on its tablet */}
       {!isMasterMode && (
         <BenchRequestIndicator

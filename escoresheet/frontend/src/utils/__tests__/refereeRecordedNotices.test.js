@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createRecordedNoticeTracker, describeNotice, noticeKeys } from '../refereeRecordedNotices.js'
+import { createRecordedNoticeTracker, describeNotice, noticeKeys, pauseKey } from '../refereeRecordedNotices.js'
 
 const T0 = Date.parse('2026-11-09T18:00:00Z')
 const ev = (seq, type, payload = {}, setIndex = 1) => ({ seq, type, setIndex, ts: new Date(T0 + seq * 1000).toISOString(), payload })
@@ -89,18 +89,18 @@ describe('describeNotice', () => {
 
   it('an exceptional substitution, from a relay event or a live-state one', () => {
     const relay = describeNotice('k', ev(4, 'substitution', { team: 'home', playerIn: 9, playerOut: 3, isExceptional: true }), base, ctx)
-    expect(relay).toMatchObject({ title: 'Exceptional substitution', detail: '#9 in for #3', exceptional: true, tone: 'exceptional' })
+    expect(relay).toMatchObject({ title: 'Exceptional substitution', detail: '9\u00a0IN – 3\u00a0OUT', exceptional: true, tone: 'exceptional' })
     const row = describeNotice('k', { type: 'substitution', setIndex: 2, payload: { team: 'home', playerIn: 9, playerOut: 3, exceptional: true } }, [], { ...ctx, score: { home: 4, away: 2 } })
     expect(row).toMatchObject({ title: 'Exceptional substitution', setLabel: 'Set 2', score: 'A 4:2 B' })
   })
 
-  it('a penalty: the card, who got it and the point to the other team', () => {
+  it('a penalty: the card and who got it', () => {
     const n = describeNotice('k', ev(4, 'sanction', { team: 'home', type: 'penalty', playerType: 'player', playerNumber: 8 }), base, ctx)
-    expect(n).toMatchObject({ title: 'Penalty', detail: 'Player #8 · +1 point to Volley Talberg', tone: 'red' })
+    expect(n).toMatchObject({ title: 'Penalty', detail: 'Player #8', tone: 'red' })
   })
 
   it('team sanctions name no person', () => {
-    expect(describeNotice('k', ev(4, 'sanction', { team: 'away', type: 'delay_warning' }), base, ctx)).toMatchObject({ title: 'Delay warning', detail: '', tone: 'yellow' })
+    expect(describeNotice('k', ev(4, 'sanction', { team: 'away', type: 'delay_warning' }), base, ctx)).toMatchObject({ title: 'Delay warning', detail: '', tone: 'delayWarning' })
     expect(describeNotice('k', ev(4, 'sanction', { team: 'away', type: 'improper_request' }), base, ctx)).toMatchObject({ title: 'Improper request', detail: '' })
   })
 
@@ -108,5 +108,42 @@ describe('describeNotice', () => {
     expect(describeNotice('k', ev(4, 'sanction', { team: 'home', type: 'warning', playerType: 'official', role: 'Coach' }), base, ctx)).toMatchObject({ detail: 'Coach', tone: 'yellow' })
     expect(describeNotice('k', ev(4, 'sanction', { team: 'home', type: 'expulsion', playerNumber: 5 }), base, ctx).tone).toBe('redYellow')
     expect(describeNotice('k', ev(4, 'sanction', { team: 'home', type: 'disqualification', playerNumber: 5 }), base, ctx).tone).toBe('redYellowApart')
+  })
+})
+
+describe('pauseKey', () => {
+  it('moves with rally points only, not with a penalty\'s point', () => {
+    const k = pauseKey(base)
+    expect(pauseKey([...base, ev(4, 'timeout', { team: 'home' }), ev(5, 'point', { team: 'away', penaltySeq: 4 })])).toBe(k)
+    expect(pauseKey([...base, point(4, 'home')])).not.toBe(k)
+  })
+  it('falls back to the score when the list holds no points (a live-state row)', () => {
+    const set = { index: 2, homePoints: 3, awayPoints: 4 }
+    expect(pauseKey([ev(1, 'timeout', { team: 'home' })], set)).toBe(pauseKey([], set))
+    expect(pauseKey([], { ...set, homePoints: 4 })).not.toBe(pauseKey([], set))
+  })
+})
+
+describe('substitution wording', () => {
+  it('reads IN / OUT in English whatever the language', () => {
+    const t = (key, opts) => (key.includes('liberoMove') ? 'REIN' : (opts?.defaultValue ?? key))
+    const n = describeNotice('k', ev(9, 'substitution', { team: 'home', playerIn: 7, playerOut: 1 }), base, { ...ctx, t })
+    expect(n.sub).toEqual({ in: 7, out: 1 })
+    expect(n.detail).toBe('7\u00a0IN – 1\u00a0OUT')
+  })
+})
+
+describe('badges and score after a penalty', () => {
+  it('delay sanctions and improper requests get their letter badges', () => {
+    expect(describeNotice('k', ev(4, 'sanction', { team: 'away', type: 'delay_penalty' }), base, ctx).tone).toBe('delayPenalty')
+    expect(describeNotice('k', ev(4, 'sanction', { team: 'away', type: 'improper_request', playerType: 'team' }), base, ctx).tone).toBe('improper')
+  })
+  it('an entry after a penalty shows the score with the penalty point', () => {
+    const card = ev(4, 'sanction', { team: 'home', type: 'penalty', playerType: 'player', playerNumber: 8 })
+    const given = ev(5, 'point', { team: 'away', penaltySeq: 4 })
+    const to = ev(6, 'timeout', { team: 'home' })
+    const events = [...base, card, given, to]
+    expect(describeNotice('k1', card, events, ctx).score).toBe('A 1:1 B')
+    expect(describeNotice('k2', to, events, ctx).score).toBe('A 1:2 B')
   })
 })

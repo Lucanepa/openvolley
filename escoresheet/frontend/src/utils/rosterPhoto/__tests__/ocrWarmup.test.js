@@ -84,6 +84,26 @@ describe('the recognition files loaded ahead on the web (first Match setup)', ()
     expect(s2.getItem(WARM_FLAG)).toBe('1')
   })
 
+  it('"Prepare for offline": each file counted as it comes; its Cancel stops between files, no flag', async () => {
+    const urls = ['/ocr/x/a.js', '/ocr/x/b.js', '/ocr/x/lang/deu.traineddata']
+    const controller = new AbortController()
+    const progress = []
+    const fetchFn = vi.fn(async (u, opts) => {
+      expect(opts.signal).toBe(controller.signal)
+      return { ok: true, blob: async () => new Blob(['x']) }
+    })
+    const storage = memory()
+    const onProgress = (done, total) => { progress.push([done, total]); if (done === 2) controller.abort() }
+    expect(await warmUpOcrFiles({ urls, fetchFn, cachesApi: null, storage, log: () => {}, signal: controller.signal, onProgress })).toBe('cancelled')
+    expect(progress).toEqual([[1, 3], [2, 3]])
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+    expect(storage.getItem(WARM_FLAG)).toBeNull()
+    // a request the cancel broke off is a cancel, not a failure
+    const c2 = new AbortController()
+    const broken = vi.fn(async () => { c2.abort(); throw new DOMException('aborted', 'AbortError') })
+    expect(await warmUpOcrFiles({ urls, fetchFn: broken, cachesApi: null, storage, log: () => {}, signal: c2.signal })).toBe('cancelled')
+  })
+
   it('a failure is quiet and leaves no flag: the next Match setup tries again', async () => {
     const storage = memory()
     const log = vi.fn()

@@ -139,10 +139,11 @@ export function clubOfTeam(rows, teamName, userId) {
 
 /**
  * Download the clubs' lists into the cache. Never throws; offline or
- * without the scoring role it leaves the cache as it is.
- * @returns {Promise<'refreshed'|'skipped'|'offline'|'forbidden'|'error'>}
+ * without the scoring role it leaves the cache as it is. `signal`: the
+ * caller's cancel (Prepare for offline): 'cancelled', nothing stored.
+ * @returns {Promise<'refreshed'|'skipped'|'offline'|'forbidden'|'error'|'cancelled'>}
  */
-export async function refreshClubPlayers({ access, userId, online, force = false, timeoutMs = 8000 } = {}) {
+export async function refreshClubPlayers({ access, userId, online, force = false, timeoutMs = 8000, signal } = {}) {
   const uid = userId === undefined ? currentUserId() : userId
   const acc = access || currentAccess()
   if (!uid || !acc.canReadTeams || acc.isPending) return 'skipped'
@@ -150,7 +151,8 @@ export async function refreshClubPlayers({ access, userId, online, force = false
   if (!force && Date.now() - lastFetch < MIN_GAP_MS) return 'skipped'
   lastFetch = Date.now()
   try {
-    const { data, error, status } = await fetchClubLicences({ timeoutMs })
+    const { data, error, status } = await fetchClubLicences({ timeoutMs, ...(signal ? { signal } : {}) })
+    if (signal?.aborted) return 'cancelled'
     if (error) {
       if (status === 403 || status === 401) return 'forbidden'
       // a server without db/024 (404): nothing to keep

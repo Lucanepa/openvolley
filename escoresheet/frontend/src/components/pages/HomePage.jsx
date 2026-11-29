@@ -81,7 +81,9 @@ export default function HomePage({
   // the match Continue resumes (App): { home, away, score, stage, lastSaved, state, unsent }
   continueInfo = null,
   // "New here? Take the tour" (App, components/walkthrough/HomeTourCard)
-  tourCard = null
+  tourCard = null,
+  // "Prepare for offline" under SV match (App: signed in, Swiss tool, a scorer; components/PrepareOffline)
+  prepareOffline = null
 }) {
   const { t, i18n } = useTranslation()
   const [supportFeedbackOpen, setSupportFeedbackOpen] = useState(false)
@@ -235,6 +237,9 @@ export default function HomePage({
                 {t('home.svMatch', 'SV match')}
               </Button>
             )}
+            {/* before a match day, while there is internet: what today's
+                matches need, kept on this device (owner 28.11.2026) */}
+            {!testOnly && !globalMode && prepareOffline}
             {/* Signed out (owner 2026-11-18): a real match in the Swiss format
                 without an account, like the Global tool's Match (domain/
                 matchKind isGuestMatch): public schedule and Einsatzliste yes,

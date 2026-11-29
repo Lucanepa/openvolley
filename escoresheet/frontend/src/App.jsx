@@ -28,6 +28,8 @@ import HomePage from './components/pages/HomePage'
 import EasyMatchModal from './components/EasyMatchModal'
 import SimpleScoreboard from './components/SimpleScoreboard'
 import TodayGamesModal from './components/TodayGamesModal'
+import PrepareOfflineModal, { PrepareOfflineEntry } from './components/PrepareOffline'
+import { isWalkthroughDemoUser } from './domain/walkthroughDemo'
 import { useAuth } from './contexts/AuthContext'
 import { EASY_TEAM_SEED_KEYS, easyMatchPrefill } from './domain/easyMatch'
 import { SIMPLE_BOARD_OPEN_KEY } from './domain/simpleScoreboard'
@@ -310,7 +312,9 @@ export default function App() {
   // game picked fills the new match's setup (MatchSetup initialOfficialGame)
   const [todayGamesOpen, setTodayGamesOpen] = useState(false)
   const [pendingOfficialGame, setPendingOfficialGame] = useState(null)
-  const { user: signedInUser } = useAuth()
+  const { user: signedInUser, access: signedInAccess } = useAuth()
+  // Home's "Prepare for offline" (owner 28.11.2026, components/PrepareOffline)
+  const [prepareOfflineOpen, setPrepareOfflineOpen] = useState(false)
   const [homeOptionsModal, setHomeOptionsModal] = useState(false)
   const [helpPanelOpen, setHelpPanelOpen] = useState(false)
   // A dialog's help button opens the panel on the dialog's own screen
@@ -2984,6 +2988,10 @@ export default function App() {
   // home games of the account's clubs first; else the blank setup, typed in
   // (the desktop app offline, a venue box: no sign-in there)
   const signInAvailable = !offlineMode && !!getCloudApiUrl('/api/auth/sign-in')
+  // "Prepare for offline": a scorer signed in, in the Swiss tool (never the
+  // walkthrough's demo account, never during the tour)
+  const canPrepareOffline = !!signedInUser && signInAvailable && !globalTool && !!signedInAccess?.canScore &&
+    !signedInAccess?.isPending && !isWalkthroughDemoUser(signedInUser.id) && !walkthrough.active
   function openOfficialGame() {
     if (signedInUser && signInAvailable) {
       setTodayGamesOpen(true)
@@ -4003,7 +4011,7 @@ export default function App() {
   // Home's own match set-up while no match id is set yet: the Easy match
   // form, today's games, the new-match / replace and other confirms, the
   // restore and delete dialogs, a test or easy match being prepared
-  const homeSetupDialog = !!easyMatchForm || todayGamesOpen || !!newMatchModal || !!confirmModal || !!restoreMatchModal || !!restorePreviewData ||
+  const homeSetupDialog = !!easyMatchForm || todayGamesOpen || prepareOfflineOpen || !!newMatchModal || !!confirmModal || !!restoreMatchModal || !!restorePreviewData ||
     !!deleteMatchModal || testMatchLoading || easyMatchLoading || !!homeWhilePreparing
   // the walkthrough holds the check and its card back while it runs (Home is its first chapter)
   const homeQuiet = homeQuietForCheck({ matchId, homeVisible, firstStartDialog, openingMatch: !!openingMatch, covered: simpleBoardShown || !!manageTab || sizeGateShown || homeSetupDialog, tour: walkthrough.active })
@@ -4346,6 +4354,7 @@ export default function App() {
                     onOpenSettings={() => setHomeOptionsModal(true)}
                     onRestoreMatch={() => setRestoreMatchModal(true)}
                     tourCard={walkthrough.active ? null : <HomeTourCard onStart={() => startWalkthrough()} className="mb-4" />}
+                    prepareOffline={canPrepareOffline ? <PrepareOfflineEntry userId={signedInUser.id} onOpen={() => setPrepareOfflineOpen(true)} /> : null}
                   />
                   )}
                 </>
@@ -4422,6 +4431,20 @@ export default function App() {
                   setPendingOfficialGame(null)
                   createNewOfficialMatch()
                 }}
+                onPrepare={canPrepareOffline ? () => {
+                  setTodayGamesOpen(false)
+                  setPrepareOfflineOpen(true)
+                } : null}
+              />
+            )}
+
+            {/* Prepare for offline: what today's matches need, kept on this device */}
+            {prepareOfflineOpen && canPrepareOffline && (
+              <PrepareOfflineModal
+                open={true}
+                userId={signedInUser.id}
+                access={signedInAccess}
+                onClose={() => setPrepareOfflineOpen(false)}
               />
             )}
 

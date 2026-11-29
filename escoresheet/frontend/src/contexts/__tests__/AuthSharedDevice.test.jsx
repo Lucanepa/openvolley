@@ -62,10 +62,12 @@ function leaveDataOfA() {
   localStorage.setItem('cachedProfile', JSON.stringify(profileA))
   localStorage.setItem('ov:clubs', JSON.stringify({ userId: 'user-A', clubs: [{ id: 'c1', name: 'VBC Example' }], clubRule: true }))
   localStorage.setItem('ov:todayGames', JSON.stringify({ userId: 'user-A', day: '2026-11-14', data: { games: [{ game_number: '930001', referee_1_first_name: 'Rita' }] } }))
+  // what "Prepare for offline" found today (no personal data, but the account's)
+  localStorage.setItem('ov:offlinePrep', JSON.stringify({ userId: 'user-A', day: '2026-11-14', at: '2026-11-14T13:05:00.000Z', games: ['930001'], items: {}, ready: true }))
   // what an older version kept (approval with a PIN): it goes too
   localStorage.setItem('ov.approvalEmails', JSON.stringify([{ k: 'ref rita', e: 'rita@example.test', t: Date.now() }]))
 }
-const accountKeys = () => ['cachedProfile', 'ov:clubs', 'ov:todayGames', 'ov.approvalEmails'].filter((k) => localStorage.getItem(k) !== null)
+const accountKeys = () => ['cachedProfile', 'ov:clubs', 'ov:todayGames', 'ov:offlinePrep', 'ov.approvalEmails'].filter((k) => localStorage.getItem(k) !== null)
 
 let ctx = null
 function Probe() { ctx = useAuth(); return null }
@@ -142,7 +144,7 @@ describe('AuthProvider on a shared device: a session that ends', () => {
   it('at start signed in as A: A\'s own copies stay', async () => {
     leaveDataOfA()
     await startSignedInAsA()
-    expect(accountKeys()).toEqual(['cachedProfile', 'ov:clubs', 'ov:todayGames', 'ov.approvalEmails'])
+    expect(accountKeys()).toEqual(['cachedProfile', 'ov:clubs', 'ov:todayGames', 'ov:offlinePrep', 'ov.approvalEmails'])
     expect(caches.savedTeams).toHaveBeenCalledWith({ keepUserId: 'user-A' })
     expect(ctx.getCachedProfile()).toMatchObject({ user_id: 'user-A' })
   })

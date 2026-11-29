@@ -12,6 +12,8 @@ import { IconButton } from '../../ui/IconButton.jsx'
 import { cn } from '../../ui/cn.js'
 import { backdropDismiss } from '../../ui/backdropDismiss.js'
 import { CHAPTERS } from '../walkthrough/walkthroughChapters'
+import OfflineGuides from './OfflineGuides'
+import { useSavedHelpVideo } from './useSavedHelpVideo'
 
 // Above the dialogs a help button opens it over (ScorerMovedModal and
 // ClosedOnServerModal are at 3000), and the support form above the panel
@@ -132,22 +134,26 @@ function formatDuration(sec) {
 }
 
 /**
- * The section's video (sectionVideo: only a recorded one), streamed from
- * openvolley.app only while online: offline, or when the file is not there,
- * a line and the link instead. Nothing loads before Play (preload none);
- * never autoplay. Its subtitles, the app's language on by default; its title
- * and length under it (the player knows the length only once it loads).
+ * The section's video (sectionVideo: only a recorded one): the copy saved on
+ * this device when Prepare for offline saved the videos (useSavedHelpVideo,
+ * online or not), else streamed from openvolley.app only while online:
+ * offline, or when the file is not there, a line and the link instead.
+ * Nothing loads before Play (preload none); never autoplay. Its subtitles,
+ * the app's language on by default; its title and length under it (the
+ * player knows the length only once it loads).
  */
-function HelpVideo({ id, video, online, lang }) {
+function HelpVideo({ id, video: recorded, online, lang }) {
   const { t } = useTranslation()
   const [failed, setFailed] = useState(false)
+  const saved = useSavedHelpVideo(recorded)
+  const video = saved ? { ...recorded, src: saved.src, poster: saved.poster || undefined, tracks: saved.tracks } : recorded
   const videoTitle = video.title?.[lang] || video.title?.en || ''
   const label = t('contextHelp.videoLabel', { section: videoTitle })
 
   // The poster is made with the video: when it is missing, so is the video.
   // A plain image request, so the box never shows a dead player.
   useEffect(() => {
-    if (!online || typeof Image === 'undefined') return undefined
+    if (!online || saved || typeof Image === 'undefined') return undefined
     let live = true
     const probe = new Image()
     probe.onerror = () => { if (live) setFailed(true) }
@@ -156,9 +162,11 @@ function HelpVideo({ id, video, online, lang }) {
       live = false
       probe.onerror = null
     }
-  }, [online, video.poster])
+  }, [online, video.poster, saved])
 
-  if (!online || failed) {
+  // the device's copy is being looked for (a moment): no player from the website meanwhile
+  if (saved === undefined) return null
+  if (!saved && (!online || failed)) {
     return (
       <div data-testid="help-video-offline" className="mx-2 mb-2 flex items-start gap-2.5 rounded-lg bg-stone-50 px-3 py-2.5 text-xs leading-relaxed text-stone-600">
         <VideoOff size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-stone-400" />
@@ -175,7 +183,9 @@ function HelpVideo({ id, video, online, lang }) {
   return (
     <figure className="px-2 pb-2">
       <video
+        key={saved ? 'device' : 'web'}
         data-testid="help-video"
+        data-source={saved ? 'device' : 'web'}
         // the box has the video's shape (a tablet, or two side by side), so
         // the poster fills it; 16:9 when the size is not known
         className={cn('w-full rounded-lg bg-stone-900', !(video.width && video.height) && 'aspect-video')}
@@ -189,7 +199,7 @@ function HelpVideo({ id, video, online, lang }) {
         poster={video.poster}
         src={video.src}
         aria-label={label}
-        onError={() => setFailed(true)}
+        onError={() => { if (!saved) setFailed(true) }}
       >
         {video.tracks.map(track => (
           <track key={track.lang} kind="subtitles" srcLang={track.lang} label={track.label} src={track.src} default={track.lang === lang} />
@@ -372,6 +382,8 @@ export default function ContextualHelpPanel({ open, onClose, screen, currentPage
               {t('contextHelp.noHelp', 'No help available for this page.')}
             </div>
           )}
+          {/* the guides saved on this device (Prepare for offline), or where they are */}
+          <OfflineGuides open={open} online={online} />
         </div>
 
         {/* Footer */}
