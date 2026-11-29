@@ -16,8 +16,10 @@
  * ahead for them (db/gameRosters.js) and, for a game already set up on this
  * device, the roster a team uploaded with the upload PIN (the match's pending
  * roster, as Match setup's Remote check stores it), the saved teams
- * (db/savedTeams.js) and the clubs' licence lists (db/clubPlayers.js). What
- * it found is kept for the day (lib/offlinePrep.js), without personal data.
+ * (db/savedTeams.js), the clubs' licence lists (db/clubPlayers.js) and the
+ * guides in the app's language, with the help videos when their switch is on
+ * (lib/helpFiles.js, owner 28./29.11.2026). What it found is kept for the day
+ * (lib/offlinePrep.js), without personal data.
  *
  * Light: the tools are checked in the cache first and loaded only when they
  * are not on the device (the photo reading's ~40 MB once per version); today's
@@ -42,11 +44,12 @@ import { isNativeApp, isServedFromLocalServer } from '../utils/backendConfig'
 import { isDesktopApp } from '../diagnostics/popupForward'
 import { matchGameNumber } from '../utils/deviceMatches'
 import { isLocalOnly } from '../domain/matchKind'
+import { syncHelpFiles } from './helpFiles'
 
 /** What a new match needs with no connection: the verdict ("Ready for offline", "N things missing"). */
 export const PREP_TOOLS = ['app', 'scoresheet', 'pdfImport', 'photo']
 /** Refreshed by the same tap, shown as "Also prepared": never counted, never missing. */
-export const PREP_EXTRAS = ['games', 'rosters', 'savedTeams', 'clubLists']
+export const PREP_EXTRAS = ['games', 'rosters', 'savedTeams', 'clubLists', 'helpFiles']
 /** The checklist's items, in the order they run. */
 export const PREP_ITEMS = [...PREP_TOOLS, ...PREP_EXTRAS]
 // The saved teams and licence lists are not asked again while the device's copy is this fresh
@@ -388,13 +391,14 @@ async function clubListsOnDevice(userId) {
 /**
  * Run every item and keep the record of the day. Never throws.
  * `onProgress({ item, result? , files? })`: an item starts (no result), a
- * photo file came (files: { done, total }), an item is done (result).
- * The tools first (PREP_TOOLS: the verdict), then the extras (PREP_EXTRAS).
- * `tools`: the tools' checks, replaced in tests.
- * @param {{ userId: string, access: object, signal?: AbortSignal, onProgress?: Function, now?: () => Date, tools?: object }} opts
+ * photo file or a guide / video came (files: { done, total }), an item is
+ * done (result). The tools first (PREP_TOOLS: the verdict), then the extras
+ * (PREP_EXTRAS). `tools`: the tools' checks (and the guides' sync), replaced
+ * in tests. `lang`: the guides' language (the app's).
+ * @param {{ userId: string, access: object, signal?: AbortSignal, onProgress?: Function, now?: () => Date, tools?: object, lang?: string }} opts
  * @returns {Promise<{ cancelled: boolean, record: object|null, results: object }>}
  */
-export async function prepareForOffline({ userId, access, signal, onProgress, now = () => new Date(), tools = {} } = {}) {
+export async function prepareForOffline({ userId, access, signal, onProgress, now = () => new Date(), tools = {}, lang } = {}) {
   const results = {}
   const step = async (item, run) => {
     onProgress?.({ item })
@@ -411,7 +415,7 @@ export async function prepareForOffline({ userId, access, signal, onProgress, no
   const cancelled = () => ({ cancelled: true, record: null, results })
   if (!userId || !access?.canScore || access.isPending) return { cancelled: false, record: null, results }
   const day = zurichToday(now())
-  const check = { app: appCacheState, scoresheet: scoresheetState, pdfImport: pdfImportState, photo: photoFilesState, ...tools }
+  const check = { app: appCacheState, scoresheet: scoresheetState, pdfImport: pdfImportState, photo: photoFilesState, helpFiles: syncHelpFiles, ...tools }
 
   // The tools a new match needs with no connection (web: checked in the
   // cache, loaded when not there; bundled apps carry them)
@@ -485,6 +489,15 @@ export async function prepareForOffline({ userId, access, signal, onProgress, no
     if (r === 'refreshed' || r === 'fresh') return { state: 'ok', clubs: after.clubs, people: after.people }
     return { state: 'failed', reason: r === 'offline' ? 'offline' : 'failed', clubs: after.clubs, people: after.people }
   })
+  if (aborted(signal)) return cancelled()
+
+  // 9. the guides in the app's language and, when their switch is on, the
+  // help videos (the website's files: only the changed ones are downloaded)
+  await step('helpFiles', () => check.helpFiles({
+    signal,
+    ...(lang ? { lang } : {}),
+    onProgress: (done, total) => onProgress?.({ item: 'helpFiles', files: { done, total } })
+  }))
   if (aborted(signal)) return cancelled()
 
   // Ready for offline: the tools only (owner 28.11.2026)

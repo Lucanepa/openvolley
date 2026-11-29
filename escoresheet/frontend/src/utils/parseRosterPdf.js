@@ -175,6 +175,16 @@ async function loadPdfjs(plan) {
 }
 
 /**
+ * pdf.js to show a PDF (the help's saved guides, components/help/
+ * HelpFileViewer.jsx): the build this device reads with (pdfReaderPlan, or
+ * the main-thread fallback once a reading failed in a worker), so the files
+ * Prepare for offline keeps for the PDF import show the guides offline too.
+ */
+export async function loadPdfjsForViewing() {
+  return loadPdfjs(fallbackPlan || pdfReaderPlan())
+}
+
+/**
  * "Prepare for offline" (lib/prepareOffline.js): the reader this device runs
  * (pdfReaderPlan), loaded once while there is internet, so the service
  * worker has its code; resolves the address of its pdf.js worker, which the
