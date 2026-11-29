@@ -187,6 +187,23 @@ export const HELP_SECTIONS = [
     q('connections', 'connectToServer'),
     q('connections', 'status')
   ]),
+  // The guide "Tablets in the hall with the desktop app": the local server on
+  // the scorer's laptop, step by step, and what happens when the internet
+  // drops or the window closes. Bundled like every answer, so it opens with
+  // no internet (the desktop app, the tablets' pages it serves, the Android
+  // app, the installed web app's cache). Connect tablets links to its steps
+  // (helpEvents.js HALL_SERVER_GUIDE); answers with one line per step or
+  // point (helpAnswer.js)
+  section('hall-server', [
+    q('hallServer', 'before'),
+    q('hallServer', 'steps'),
+    q('hallServer', 'windowCloses'),
+    q('hallServer', 'internetDrops'),
+    q('hallServer', 'linux'),
+    q('hallServer', 'macos'),
+    q('hallServer', 'notConnecting'),
+    q('hallServer', 'appWontStart')
+  ]),
   section('referee', [
     q('referee', 'open'),
     q('referee', 'noGames'),
@@ -360,17 +377,17 @@ export const SECTION_IDS = HELP_SECTIONS.map(s => s.id)
  * their own screen (helpEvents.js openHelp).
  */
 export const HELP_SCREENS = {
-  home: { app: 'scorer', nameKey: 'contextHelp.pageNames.home', sections: ['home', 'global', 'handover', 'sync-offline', 'install-updates', 'livescore', 'bench'] },
-  matchSetup: { app: 'scorer', nameKey: 'contextHelp.pageNames.matchSetup', sections: ['setup', 'rosters', 'roster-details', 'global', 'connections', 'handover'] },
+  home: { app: 'scorer', nameKey: 'contextHelp.pageNames.home', sections: ['home', 'global', 'handover', 'sync-offline', 'hall-server', 'install-updates', 'livescore', 'bench'] },
+  matchSetup: { app: 'scorer', nameKey: 'contextHelp.pageNames.matchSetup', sections: ['setup', 'rosters', 'roster-details', 'global', 'connections', 'hall-server', 'handover'] },
   coinToss: { app: 'scorer', nameKey: 'contextHelp.pageNames.coinToss', sections: ['coin-toss'] },
-  scoreboard: { app: 'scorer', nameKey: 'contextHelp.pageNames.scoreboard', sections: ['scoring', 'subs-timeouts', 'sanctions', 'set-end', 'corrections', 'sync-offline', 'coin-toss', 'install-updates', 'livescore'] },
+  scoreboard: { app: 'scorer', nameKey: 'contextHelp.pageNames.scoreboard', sections: ['scoring', 'subs-timeouts', 'sanctions', 'set-end', 'corrections', 'sync-offline', 'hall-server', 'coin-toss', 'install-updates', 'livescore'] },
   matchEnd: { app: 'scorer', nameKey: 'contextHelp.pageNames.matchEnd', sections: ['match-end', 'corrections', 'set-end', 'handover'] },
   // the Corrections page at the match end (it covers the header: its own help button)
   manualAdjustments: { app: 'scorer', nameKey: 'contextHelp.pageNames.manualAdjustments', sections: ['corrections', 'match-end'] },
   // Match › Corrections during the match (Scoreboard)
   liveCorrections: { app: 'scorer', nameKey: 'contextHelp.pageNames.manualAdjustments', sections: ['corrections', 'scoring', 'sanctions'] },
   // Connect tablets (ConnectTabletsModal: header menu, Options)
-  connectTablets: { app: 'scorer', nameKey: 'contextHelp.pageNames.connectTablets', sections: ['connections', 'referee', 'bench', 'livescore'] },
+  connectTablets: { app: 'scorer', nameKey: 'contextHelp.pageNames.connectTablets', sections: ['connections', 'hall-server', 'referee', 'bench', 'livescore'] },
   // Restore match and its Restore preview (App)
   restore: { app: 'scorer', nameKey: 'contextHelp.pageNames.restore', sections: ['handover', 'global', 'sync-offline'] },
   // Scored on another device, with Take back scoring here (ScorerMovedModal)
@@ -378,9 +395,9 @@ export const HELP_SCREENS = {
   // Closed on the server (ClosedOnServerModal)
   closedCopy: { app: 'scorer', nameKey: 'contextHelp.pageNames.closedCopy', sections: ['sync-offline', 'handover'] },
   // RefereeApp (game and PIN) and Referee (the match)
-  referee: { app: 'referee', nameKey: 'contextHelp.pageNames.referee', sections: ['referee', 'connections'] },
-  bench: { app: 'bench', nameKey: 'contextHelp.pageNames.bench', sections: ['bench', 'connections'] },
-  livescore: { app: 'livescore', nameKey: 'contextHelp.pageNames.livescore', sections: ['livescore', 'connections'] },
+  referee: { app: 'referee', nameKey: 'contextHelp.pageNames.referee', sections: ['referee', 'connections', 'hall-server'] },
+  bench: { app: 'bench', nameKey: 'contextHelp.pageNames.bench', sections: ['bench', 'connections', 'hall-server'] },
+  livescore: { app: 'livescore', nameKey: 'contextHelp.pageNames.livescore', sections: ['livescore', 'connections', 'hall-server'] },
   // The manager console (ManageConsole: manageHelpScreen picks one by the open page)
   manageMyClub: { app: 'manager', nameKey: 'contextHelp.pageNames.manager', sections: ['club-manager', 'requests', 'team-links', 'club-licences', 'club-api', 'team-manager', 'manager-accounts'] },
   manageMyClubTeams: { app: 'manager', nameKey: 'contextHelp.pageNames.manager', sections: ['team-links', 'club-manager', 'team-manager', 'requests'] },

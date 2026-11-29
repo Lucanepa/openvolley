@@ -320,10 +320,13 @@ export default function App() {
   // A dialog's help button opens the panel on the dialog's own screen
   // (components/help/helpEvents.js); the header's ? on the page's
   const [helpDialogScreen, setHelpDialogScreen] = useState(null)
+  // ...and a section and question to open there (the hall server's guide from Connect tablets)
+  const [helpDialogFocus, setHelpDialogFocus] = useState(null)
   useEffect(() => {
     const onOpenHelp = (e) => {
       if (!e?.detail?.screen) return
       setHelpDialogScreen(e.detail.screen)
+      setHelpDialogFocus(e.detail.section ? { section: e.detail.section, question: e.detail.question || null } : null)
       setHelpPanelOpen(true)
     }
     window.addEventListener(OPEN_HELP_EVENT, onOpenHelp)
@@ -4178,7 +4181,7 @@ export default function App() {
             }}
             alarmEnabled={currentMatch?.refereeConnectionEnabled === true}
             currentPage={currentPage}
-            onToggleHelp={() => { setHelpDialogScreen(null); setHelpPanelOpen(prev => !prev) }}
+            onToggleHelp={() => { setHelpDialogScreen(null); setHelpDialogFocus(null); setHelpPanelOpen(prev => !prev) }}
             helpPanelOpen={helpPanelOpen}
           />
           )}
@@ -4984,8 +4987,10 @@ export default function App() {
                 its targets (the Corrections page asks for its own: page) */}
             <ContextualHelpPanel
               open={helpPanelOpen}
-              onClose={() => { setHelpPanelOpen(false); setHelpDialogScreen(null) }}
+              onClose={() => { setHelpPanelOpen(false); setHelpDialogScreen(null); setHelpDialogFocus(null) }}
               screen={helpDialogScreen || currentPage}
+              openSection={helpDialogScreen ? helpDialogFocus?.section : undefined}
+              openQuestion={helpDialogScreen ? helpDialogFocus?.question : undefined}
               onShowMe={helpDialogScreen && helpDialogScreen !== currentPage ? undefined : (helpId, tooltipKey) => {
                 setHelpPanelOpen(false)
                 setSpotlightTarget({ helpId, tooltipKey })
@@ -4993,6 +4998,7 @@ export default function App() {
               onStartWalkthrough={(chapter) => {
                 setHelpPanelOpen(false)
                 setHelpDialogScreen(null)
+                setHelpDialogFocus(null)
                 startWalkthrough({ chapter })
               }}
             />

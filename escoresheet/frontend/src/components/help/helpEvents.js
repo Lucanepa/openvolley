@@ -5,8 +5,16 @@
 
 export const OPEN_HELP_EVENT = 'ov:open-help'
 
-/** Opens the help panel on `screen` (App listens). */
-export function openHelp(screen, win = typeof window !== 'undefined' ? window : undefined) {
+// The hall server's guide (section hall-server, its steps): Connect tablets'
+// "How to set up the hall server" and the tablets' Connect to server screen
+export const HALL_SERVER_GUIDE = Object.freeze({ section: 'hall-server', question: 'steps' })
+
+/**
+ * Opens the help panel on `screen` (App listens); `section` / `question`:
+ * a section of that screen open first, and one of its questions open
+ * (ContextualHelpPanel openSection / openQuestion).
+ */
+export function openHelp(screen, { section = null, question = null } = {}, win = typeof window !== 'undefined' ? window : undefined) {
   if (!win || !screen) return
-  win.dispatchEvent(new CustomEvent(OPEN_HELP_EVENT, { detail: { screen } }))
+  win.dispatchEvent(new CustomEvent(OPEN_HELP_EVENT, { detail: { screen, section, question } }))
 }

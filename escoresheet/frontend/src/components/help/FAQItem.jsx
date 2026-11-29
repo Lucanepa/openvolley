@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, Lightbulb } from 'lucide-react'
 import { cn } from '../../ui/cn.js'
 import { Button, FOCUS_RING } from '../../ui/Button.jsx'
+import { answerBlocks } from './helpAnswer'
 
 // One question in the help sheet: a flat row (no card), the question in
 // stone-800, the answer in stone-600 under it, and "Show me" as a kit ghost
@@ -17,12 +18,49 @@ export function helpTargetShown(helpId) {
   return !!document.querySelector(`[data-help-id="${helpId}"]`)
 }
 
-export default function FAQItem({ questionKey, answerKey, helpId, tooltipKey, onShowMe }) {
+/**
+ * The answer: one paragraph as before, or a guide's lines (helpAnswer.js):
+ * its numbered steps and points as lists, the other lines as paragraphs.
+ */
+function Answer({ text }) {
+  const label = <span className="font-semibold text-emerald-700">A: </span>
+  const blocks = answerBlocks(text)
+  if (blocks.length <= 1 && (!blocks[0] || blocks[0].type === 'p')) {
+    return <>{label}{text}</>
+  }
+  return (
+    <div data-testid="help-answer-blocks" className="space-y-1.5">
+      {blocks[0].type !== 'p' && <div>{label}</div>}
+      {blocks.map((block, i) => {
+        if (block.type === 'p') return <p key={i}>{i === 0 && label}{block.text}</p>
+        const List = block.type === 'ol' ? 'ol' : 'ul'
+        return (
+          <List
+            key={i}
+            start={block.type === 'ol' && block.start !== 1 ? block.start : undefined}
+            className={cn('space-y-1 pl-5 marker:text-stone-400', block.type === 'ol' ? 'list-decimal marker:font-semibold' : 'list-disc')}
+          >
+            {block.items.map((item, j) => <li key={j} className="pl-0.5">{item}</li>)}
+          </List>
+        )
+      })}
+    </div>
+  )
+}
+
+// defaultOpen: the question a link opened the panel on (ContextualHelpPanel
+// openQuestion): open, and scrolled into view
+export default function FAQItem({ questionKey, answerKey, helpId, tooltipKey, onShowMe, defaultOpen = false }) {
   const { t } = useTranslation()
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(defaultOpen)
+  const rowRef = useRef(null)
+
+  useEffect(() => {
+    if (defaultOpen) rowRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [defaultOpen])
 
   return (
-    <div>
+    <div ref={rowRef} data-question-key={questionKey}>
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
@@ -35,8 +73,7 @@ export default function FAQItem({ questionKey, answerKey, helpId, tooltipKey, on
       </button>
       {isOpen && (
         <div className="px-2 pb-3 pl-8 text-sm leading-relaxed text-stone-600">
-          <span className="font-semibold text-emerald-700">A: </span>
-          {t(answerKey)}
+          <Answer text={t(answerKey)} />
 
           {helpId && onShowMe && helpTargetShown(helpId) && (
             <div className="mt-2.5">

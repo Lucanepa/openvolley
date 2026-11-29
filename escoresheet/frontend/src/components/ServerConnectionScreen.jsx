@@ -5,10 +5,11 @@ import {
   isAllowedBackendUrl, isDefaultBackendUrl, normalizeServerAddress, linkServerState, confirmLinkServer, defaultBackendUrl, isDevBuildWithoutBackend
 } from '../utils/backendConfig'
 import { GlobeIcon, SatelliteDishIcon } from './icons'
-import { ChevronLeft, Loader2 } from 'lucide-react'
+import { BookOpen, ChevronLeft, Loader2 } from 'lucide-react'
 import { Button, cn, FOCUS_RING, NOTICE } from '../ui'
 import ContextualHelpPanel from './help/ContextualHelpPanel'
 import { HeaderHelpButton } from './help/HelpButton.jsx'
+import { HALL_SERVER_GUIDE } from './help/helpEvents'
 import { HEADER_BTN, HEADER_HIT } from './chromeClasses'
 import { scorerReturnUrl, returnToScorer } from '../utils/scorerReturn'
 
@@ -32,11 +33,14 @@ const hostOf = (url) => {
  * @param {function} props.onConnected - Called when server is confirmed reachable, with { serverUrl }
  * @param {boolean} [props.skipIfAutoConnect] - If true and URL params have server/match, skip this screen
  * @param {string} [props.helpScreen] - The app's help screen (referee, bench, livescore): a "?" in the
- *   corner opens its help panel on Connecting tablets
+ *   corner opens its help panel on Connecting tablets; under Local server, "How to set up the hall
+ *   server" opens it on the hall server's guide (bundled: it opens with no internet)
  */
 export default function ServerConnectionScreen({ onConnected, skipIfAutoConnect = true, helpScreen }) {
   const { t } = useTranslation()
   const [helpOpen, setHelpOpen] = useState(false)
+  // the section and question the panel opens on: the hall server's guide, or (the "?") Connecting tablets
+  const [helpFocus, setHelpFocus] = useState(null)
   const [mode, setMode] = useState('online') // 'online' | 'local'
   const [localAddress, setLocalAddress] = useState('')
   const [status, setStatus] = useState('idle') // 'idle' | 'checking' | 'connected' | 'failed'
@@ -260,9 +264,15 @@ export default function ServerConnectionScreen({ onConnected, skipIfAutoConnect 
       {helpScreen && (
         <>
           <div className="absolute right-3 top-3">
-            <HeaderHelpButton onClick={() => setHelpOpen(prev => !prev)} pressed={helpOpen} />
+            <HeaderHelpButton onClick={() => { setHelpFocus(null); setHelpOpen(prev => !prev) }} pressed={helpOpen} />
           </div>
-          <ContextualHelpPanel open={helpOpen} onClose={() => setHelpOpen(false)} screen={helpScreen} openSection="connections" />
+          <ContextualHelpPanel
+            open={helpOpen}
+            onClose={() => setHelpOpen(false)}
+            screen={helpScreen}
+            openSection={helpFocus?.section || 'connections'}
+            openQuestion={helpFocus?.question}
+          />
         </>
       )}
       <div className="w-full max-w-sm">
@@ -361,6 +371,17 @@ export default function ServerConnectionScreen({ onConnected, skipIfAutoConnect 
                     {t('connection.connect', 'Connect')}
                   </Button>
                 </div>
+                {helpScreen && (
+                  <button
+                    type="button"
+                    onClick={() => { setHelpFocus(HALL_SERVER_GUIDE); setHelpOpen(true) }}
+                    data-testid="server-hall-guide"
+                    className={cn('mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg text-left text-xs font-medium text-stone-600 underline decoration-stone-300 underline-offset-2 transition-colors hover:text-stone-900 hover:decoration-stone-500', FOCUS_RING)}
+                  >
+                    <BookOpen size={14} aria-hidden="true" className="shrink-0 text-stone-400" />
+                    {t('connectTablets.guideLink', 'How to set up the hall server')}
+                  </button>
+                )}
               </div>
 
               {/* Last used server */}
