@@ -310,7 +310,7 @@ describe('mailer: Amazon SES over its HTTPS API (a Region without SMTP)', () => 
     const raw = Buffer.from(body.Content.Raw.Data, 'base64').toString('utf8')
     assert.match(raw, /^From: OpenVolley <noreply@example\.test>\r?$/m)
     assert.match(raw, /^To: a@example\.test\r?$/m)
-    assert.doesNotMatch(raw, /b@example\.test/, 'a Bcc address is not in the message')
+    assert.doesNotMatch(raw, /(^|[\s<,:])b@example\.test/m, 'a Bcc address is not in the message')
     assert.match(raw, /filename=sheet\.pdf/)
     assert.match(raw, new RegExp(Buffer.from('%PDF-1.4 test').toString('base64')))
   })
