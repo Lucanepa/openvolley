@@ -1,0 +1,7 @@
+OpenVolley 26.11.11
+- « Préparer pour hors ligne » sur l'accueil : un appui enregistre tout ce qu'il faut pour un nouveau match, les guides et, si tu veux, les vidéos d'aide
+- Aide hors ligne : « Tablettes dans la salle avec l'app pour ordinateur »
+- État de connexion au démarrage : nouvelle ligne Internet
+- Options : « Test de l'appareil » affiche ses chiffres
+- Les bulles (i) restent à l'écran
+- Arbitre : « Enregistré par le marqueur » résume toute la pause, une colonne par équipe
