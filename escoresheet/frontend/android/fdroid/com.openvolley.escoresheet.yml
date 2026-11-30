@@ -14,9 +14,9 @@ Binaries:
   https://github.com/Lucanepa/openvolley/releases/download/android-v%v/com.openvolley.escoresheet_%c.apk
 
 Builds:
-  - versionName: 26.11.10
-    versionCode: 260110100
-    commit: c1a7373f13786fd5c0469b18011bfe1b6d7f47c2
+  - versionName: 26.11.11
+    versionCode: 260110110
+    commit: 369045c2b60eb7f9d94bfbaa817a186d36c92a8a
     subdir: escoresheet/frontend/android/app
     sudo:
       - echo "deb https://deb.debian.org/debian forky main" > /etc/apt/sources.list.d/forky.list
@@ -41,5 +41,5 @@ AllowedAPKSigningKeys: 2c7f9db4da41f5475f36142403043e45452a3143baff764e3d511d686
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^android-v[\d.]+$
-CurrentVersion: 26.11.10
-CurrentVersionCode: 260110100
+CurrentVersion: 26.11.11
+CurrentVersionCode: 260110110
