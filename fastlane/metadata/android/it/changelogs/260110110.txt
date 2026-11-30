@@ -1,0 +1,7 @@
+OpenVolley 26.11.11
+- «Prepara per offline» nella home: con un tocco salvi tutto ciò che serve per una nuova partita, le guide e, se vuoi, i video di aiuto
+- Nell'aiuto: «Tablet in palestra con l'app desktop», anche offline
+- Stato connessione all'avvio: nuova riga Internet
+- «Test del dispositivo» nelle opzioni mostra i suoi valori
+- Le bolle (i) restano interamente sullo schermo
+- Tablet dell'arbitro: «Registrato dal segnapunti» riassume tutta la pausa, una colonna per squadra

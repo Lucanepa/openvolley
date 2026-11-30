@@ -1,0 +1,7 @@
+OpenVolley 26.11.11
+- «Für offline vorbereiten» auf der Startseite: ein Antippen speichert alles, was ein neues Spiel braucht, die Anleitungen und auf Wunsch die Hilfevideos
+- In der Hilfe: «Tablets in der Halle mit der Desktop-App», auch offline
+- Verbindungsstatus beim Start: neue Zeile Internet
+- «Gerätetest» in den Optionen zeigt seine Zahlen
+- (i)-Infos bleiben ganz auf dem Bildschirm
+- Schiedsrichter-Tablet: «Vom Schreiber erfasst» fasst die ganze Pause zusammen, eine Spalte pro Team

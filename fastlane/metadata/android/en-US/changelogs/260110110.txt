@@ -1,0 +1,7 @@
+OpenVolley 26.11.11
+- "Prepare for offline" on Home: one tap saves everything a new match needs, the guides and, if you want, the help videos
+- In the help: "Tablets in the hall with the desktop app", also offline
+- Connection status at start: new Internet row (round trip and download)
+- "Device check" in Options shows its numbers
+- (i) bubbles stay fully on the screen
+- Referee tablet: "Recorded by the scorer" sums up the whole break, one column per team
