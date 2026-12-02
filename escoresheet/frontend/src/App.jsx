@@ -111,7 +111,7 @@ import { Maximize } from 'lucide-react'
 import ToolModeChooser from './components/ToolModeChooser'
 import { newGlobalKey, loadGlobal, isGlobalKey, markGlobalMatch, globalRestoreData, upgradeGlobalMatches } from './utils/globalCloud'
 import { startGlobalPendingRetry } from './utils/globalPending'
-import { useToolMode, getToolMode, setToolMode, toolModeLocked, impliedToolMode } from './utils/toolMode'
+import { useToolMode, getToolMode, setToolMode, toolModeLocked, impliedToolMode, toolModeFromIp } from './utils/toolMode'
 import { Button, cn, FormError, Input, ScreenLoading } from './ui'
 import { getBackendOverride, getCloudApiUrl, getLocalServerStatusUrl, isCloudBlockedOnThisPort, isNativeApp, isStaticHost } from './utils/backendConfig'
 // the Android app (Capacitor): its own plugin hides the system bars
@@ -1132,6 +1132,20 @@ export default function App() {
     const implied = impliedToolMode(currentOfficialMatch) || impliedToolMode(currentTestMatch)
     if (implied) setToolMode(implied)
   }, [toolMode, matchesLoaded, currentOfficialMatch, currentTestMatch])
+  // First open with nothing implied: the IP country picks the tool (owner
+  // 02.12.2026); the chooser shows only when that lookup gives no answer.
+  const [toolGeoDone, setToolGeoDone] = useState(false)
+  useEffect(() => {
+    if (toolMode || toolGeoDone || !matchesLoaded) return
+    let alive = true
+    toolModeFromIp(getCloudApiUrl('/api/geo')).then((mode) => {
+      if (!alive) return
+      if (mode && !getToolMode()) setToolMode(mode)
+      setToolGeoDone(true)
+    })
+    return () => { alive = false }
+  }, [toolMode, toolGeoDone, matchesLoaded])
+  const toolChooserOpen = toolMode === null && toolGeoDone && matchesLoaded && !matchId && !homeOptionsModal
 
   // The current match's status (utils/homeMatchStatus): the header's match
   // chip and Home's New match / Test match / Easy warnings. { match, status }
@@ -3949,7 +3963,7 @@ export default function App() {
   // end, being opened) or under a first-start dialog ("How do you use...",
   // "Connecting..."); it stops at its next step when that changes. Its
   // recommendation is the card on Home (DeviceCheckCard), under the same rule.
-  const firstStartDialog = (showStartupConnectivity && !offlineMode) || (toolMode === null && matchesLoaded && !matchId && !homeOptionsModal)
+  const firstStartDialog = (showStartupConnectivity && !offlineMode) || (toolMode === null && matchesLoaded && !matchId && !homeOptionsModal) // chooser open or the IP lookup still running
 
   // Restore match by the match's backup code (no account, no game PIN): a
   // Global or guest match, whose backup is kept under its code
@@ -4913,7 +4927,7 @@ export default function App() {
             )}
 
             {/* Home Options Modal */}
-            <ToolModeChooser open={toolMode === null && matchesLoaded && !matchId && !homeOptionsModal} />
+            <ToolModeChooser open={toolChooserOpen} />
             <HomeOptionsModal
               toolMode={{ mode: toolMode, locked: toolLocked, onChange: setToolMode }}
               canCheckDevice={!matchId && !openingMatch}
