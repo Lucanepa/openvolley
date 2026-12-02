@@ -37,3 +37,21 @@ export const toolModeLocked = (...currentMatches) => currentMatches.some(Boolean
 
 /** The mode a match on the device implies, for devices that never chose. */
 export const impliedToolMode = (match) => (!match ? null : match.global === true ? 'global' : match.test === true ? null : 'swiss')
+
+/** Swiss Volley covers Switzerland and Liechtenstein; every other country is Global. */
+export const toolModeForCountry = (cc) => (!cc ? null : cc === 'CH' || cc === 'LI' ? 'swiss' : 'global')
+
+/**
+ * The tool for this device's IP country (backend GET /api/geo, Cloudflare's
+ * country), or null when offline, slow or unknown: then the chooser asks.
+ */
+export async function toolModeFromIp(url, fetchImpl = fetch, timeoutMs = 3000) {
+  if (!url) return null
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null
+  try {
+    const res = await fetchImpl(url, { cache: 'no-store', credentials: 'omit', signal: ctrl?.signal })
+    const body = await res.json()
+    return res.ok ? toolModeForCountry(body?.data?.country) : null
+  } catch { return null } finally { clearTimeout(timer) }
+}

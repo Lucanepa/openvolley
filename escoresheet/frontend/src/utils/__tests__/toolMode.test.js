@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { getToolMode, setToolMode, toolModeLocked, impliedToolMode } from '../toolMode'
+import { getToolMode, setToolMode, toolModeLocked, impliedToolMode, toolModeForCountry, toolModeFromIp } from '../toolMode'
 
 describe('toolMode', () => {
   beforeEach(() => localStorage.clear())
@@ -19,5 +19,23 @@ describe('toolMode', () => {
     expect(impliedToolMode({ gameNumber: '1' })).toBe('swiss')
     expect(impliedToolMode({ test: true })).toBeNull()
     expect(impliedToolMode(null)).toBeNull()
+  })
+})
+
+describe('toolMode from IP', () => {
+  const reply = (body, ok = true) => async () => ({ ok, json: async () => body })
+  it('maps countries', () => {
+    expect(toolModeForCountry('CH')).toBe('swiss')
+    expect(toolModeForCountry('LI')).toBe('swiss')
+    expect(toolModeForCountry('DE')).toBe('global')
+    expect(toolModeForCountry(null)).toBeNull()
+  })
+  it('reads /api/geo and gives up quietly', async () => {
+    expect(await toolModeFromIp('/api/geo', reply({ data: { country: 'CH' } }))).toBe('swiss')
+    expect(await toolModeFromIp('/api/geo', reply({ data: { country: 'IT' } }))).toBe('global')
+    expect(await toolModeFromIp('/api/geo', reply({ data: { country: null } }))).toBeNull()
+    expect(await toolModeFromIp('/api/geo', reply({}, false))).toBeNull()
+    expect(await toolModeFromIp('/api/geo', async () => { throw new Error('offline') })).toBeNull()
+    expect(await toolModeFromIp(null)).toBeNull()
   })
 })
