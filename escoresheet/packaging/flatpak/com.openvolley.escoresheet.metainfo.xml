@@ -71,6 +71,15 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.0" date="2026-12-03">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.0</url>
+      <description>
+        <ul>
+          <li>At the first open the app picks Swiss or Global from your country and asks only if that check fails; change it in Options › Tool</li>
+          <li>Updated help and Quick guide for this</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.11.11" date="2026-11-30">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.11.11</url>
       <description>
