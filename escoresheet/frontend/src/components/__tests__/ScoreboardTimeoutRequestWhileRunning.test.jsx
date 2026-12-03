@@ -88,7 +88,7 @@ describe('Scoreboard: a time-out request while a time-out runs', () => {
     await waitFor(() => expect(document.querySelector('[data-testid="timeout-request-text"]')).toBeFalsy())
     // the running time-out is back, still counting
     await waitFor(() => expect(button('Stop timeout')).toBeTruthy())
-    expect(document.body.textContent).toMatch(/Time-out — Home/)
+    expect(document.body.textContent).toMatch(/Time-out: Home/)
     const timeouts = await db.events.where({ matchId }).and(e => e.type === 'timeout').toArray()
     expect(timeouts).toHaveLength(1)
   })
@@ -106,6 +106,6 @@ describe('Scoreboard: undoing a time-out while it runs', () => {
       expect(timeouts).toHaveLength(0)
     })
     await waitFor(() => expect(button('Stop timeout')).toBeFalsy())
-    expect(document.body.textContent).not.toMatch(/Time-out — Home/)
+    expect(document.body.textContent).not.toMatch(/Time-out: Home/)
   })
 })

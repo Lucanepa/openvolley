@@ -45,9 +45,9 @@ afterAll(() => {
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms))
 const button = (text) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === text && !b.disabled)
-// The time-out countdown under "Time-out — <team>"
+// The time-out countdown under "Time-out: <team>"
 const timeoutCountdown = () => {
-  const title = [...document.querySelectorAll('div')].find(d => d.children.length === 0 && /^Time-out — /.test(d.textContent.trim()))
+  const title = [...document.querySelectorAll('div')].find(d => d.children.length === 0 && /^Time-out: /.test(d.textContent.trim()))
   const value = title?.nextElementSibling?.textContent.trim()
   return value != null && /^\d+$/.test(value) ? Number(value) : null
 }
