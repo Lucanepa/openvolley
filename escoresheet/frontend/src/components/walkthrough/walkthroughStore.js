@@ -38,7 +38,7 @@ export function useWalkthrough() {
  * shows only then, and only on its test match (DemoAuthScope, demoData).
  */
 export function walkthroughActive() {
-  return state.active === true
+  return state.active
 }
 
 /** Start at a chapter (0: Home, the whole walkthrough). */
@@ -78,7 +78,7 @@ export function goToChapter(chapter) {
  * then matches the screen, owner follow-up 26.11.2026.)
  */
 export function isWalkthroughMatch(matchId) {
-  return state.active === true && state.matchId != null && matchId != null && state.matchId === matchId
+  return state.active && state.matchId != null && matchId != null && state.matchId === matchId
 }
 
 /** The test match the walkthrough made (its prepare steps use it again). */
