@@ -83,7 +83,7 @@ describe('MatchPinNotice', () => {
     [{ status: 429 }, 'Too many emails in a short time. Try again in a minute, or use your mail app below.'],
     // a backend without the route yet, or no mailer: the mail app is the way
     [{ status: 503 }, 'The email could not be sent. Use your mail app below.'],
-    [{ status: 0, network: true }, 'No connection to the server – use your mail app below.']
+    [{ status: 0, network: true }, 'No connection to the server. Use your mail app below.']
   ])('a refused send (%o) says why and points to the mail app', async (answer, text) => {
     const sendPin = vi.fn(async () => ({ success: false, ...answer }))
     show({ accountEmail: 'sina@example.ch', sendPin })
@@ -159,7 +159,7 @@ describe('MatchPinNotice', () => {
     try {
       show({ accountEmail: 'sina@example.ch' })
       expect(screen.getByTestId('pin-notice-send-account')).toBeDisabled()
-      expect(screen.getByText('No connection to the server – use your mail app below.')).toBeInTheDocument()
+      expect(screen.getByText('No connection to the server. Use your mail app below.')).toBeInTheDocument()
     } finally {
       onLine.mockRestore()
     }
