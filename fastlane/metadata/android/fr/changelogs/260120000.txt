@@ -1,0 +1,3 @@
+OpenVolley 26.12.0
+- À la première ouverture, l'app choisit Suisse ou Global selon ton pays et ne te demande que si ça échoue ; tu peux changer dans Options › Outil
+- Aide et guide rapide mis à jour
