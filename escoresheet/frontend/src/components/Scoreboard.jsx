@@ -15311,7 +15311,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     const teamColor = teamData?.color || (liberoReentryModal.team === 'home' ? '#ef4444' : '#3b82f6')
     const teamLabel = liberoReentryModal.team === teamAKey ? 'A' : 'B'
     const teamName = teamData?.name || (liberoReentryModal.team === 'home' ? t('common.homeTeam') : t('common.awayTeam'))
-    // Get the selected libero info
     const selectedLibero = liberoReentryModal.availableLiberos?.[liberoReentryModal.selectedLiberoIndex || 0]
     const liberoNumber = selectedLibero?.number || liberoReentryModal.liberoNumber
     const liberoLabel = selectedLibero?.label || (liberoReentryModal.liberoType === 'libero1' ? 'L1' : liberoReentryModal.liberoType === 'redesignated' ? 'LR' : 'L2')
@@ -15430,7 +15429,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               <LiberoMoveTitle testId="libero-rotation-title">{t('scoreboard.modals.liberoOut')}</LiberoMoveTitle>
               <LiberoMoveBoxes inNumber={liberoRotationModal.playerNumber} outNumber={liberoRotationModal.liberoNumber} outTag={liberoLabel} />
 
-              {/* {t('common.ok')} Button */}
               <div style={{ display: 'flex', justifyContent: 'center' }}>
                 <SbButton variant="positive"
                   onClick={() => setLiberoRotationModal(null)}

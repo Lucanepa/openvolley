@@ -23,7 +23,7 @@ export default function DemoAuthScope({ matchId, children }) {
     const m = await db.matches.get(matchId)
     return !!m && m.test === true && m.easy !== true && m.global !== true && m.guest !== true
   }, [active, matchId], false)
-  const demo = active && isTestMatch === true
+  const demo = active && isTestMatch
   const value = useMemo(() => (demo && outer
     ? { ...outer, user: DEMO_USER, profile: null, getCachedProfile: () => null, access: DEMO_ACCESS, isAuthenticated: true }
     : outer), [demo, outer])
