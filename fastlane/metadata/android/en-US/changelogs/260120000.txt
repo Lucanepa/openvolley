@@ -1,0 +1,3 @@
+OpenVolley 26.12.0
+- At the first open the app picks Swiss or Global from your country and asks only if that check fails; change it in Options › Tool
+- Updated help and Quick guide for this

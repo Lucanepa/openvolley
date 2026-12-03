@@ -1,0 +1,3 @@
+OpenVolley 26.12.0
+- Beim ersten Öffnen wählt die App Schweiz oder Global nach deinem Land und fragt nur, wenn das nicht klappt; ändern kannst du es in Optionen › Werkzeug
+- Hilfe und Kurzanleitung dazu aktualisiert
