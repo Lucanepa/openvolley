@@ -24,7 +24,7 @@ function accountErrorKey (r) {
 }
 
 const ERROR_FALLBACK = {
-  'pinNotice.errOffline': 'No connection to the server – use your mail app below.',
+  'pinNotice.errOffline': 'No connection to the server. Use your mail app below.',
   'pinNotice.errUnconfirmed': 'Confirm your email address first, or use your mail app below.',
   'pinNotice.errMismatch': 'The server has another PIN for this match. Use your mail app below.',
   'pinNotice.errNotOnServer': 'The match is not on the server yet. Use your mail app below.',

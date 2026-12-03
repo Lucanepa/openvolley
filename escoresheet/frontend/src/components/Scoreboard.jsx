@@ -6007,7 +6007,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         e => e.type === 'point' && (e.setIndex ?? 1) === data.set.index
       )
       if (setHasStarted) {
-        showAlert(t('scoreboard.dialogs.setStartedUseSubstitution', 'The set has started — change players with a substitution, not a line-up edit (FIVB 7.3.4).'), 'warning')
+        showAlert(t('scoreboard.dialogs.setStartedUseSubstitution', 'The set has started: change players with a substitution, not a line-up edit (FIVB 7.3.4).'), 'warning')
         return
       }
       const existingLineup = getCurrentLineup(teamKey)
