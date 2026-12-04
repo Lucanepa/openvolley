@@ -11,7 +11,7 @@ vi.mock('../../utils/backendConfig', () => ({ getCloudApiUrl: (p) => `https://ap
 // apiFrom('svrz_games'): a thenable builder that records its calls and answers
 // from `api.rows` (or with `api.error`), applying eq/gte/gt/order/limit and the
 // row cap (`api.maxRows`) like the server does.
-const api = vi.hoisted(() => ({ rows: [], error: null, rejectColumn: null, queries: [], maxRows: 1000 }))
+const api = vi.hoisted(() => ({ rows: [], error: null, rejectColumn: null, rejectCode: 'OV_SECRET_FILTER', hold: null, queries: [], maxRows: 1000 }))
 vi.mock('../../lib/apiClient', () => ({
   apiFrom: (table) => {
     const q = { table, select: null, eq: {}, gte: {}, gt: {}, order: [], limit: null }
@@ -24,10 +24,13 @@ vi.mock('../../lib/apiClient', () => ({
       limit: (n) => { q.limit = n; return b },
       order: (col, opts) => { q.order.push({ col, ascending: opts?.ascending !== false }); return b },
       then: (resolve, reject) => {
+        // api.hold(q): a promise the answer waits for (a slow request)
+        const wait = !q.held && api.hold ? api.hold(q) : null
+        if (wait) { q.held = true; return wait.then(() => b.then(resolve, reject)) }
         if (api.error) return Promise.resolve({ data: null, error: api.error }).then(resolve, reject)
         // a backend before db/062 refuses a filter on the region column
         if (api.rejectColumn && api.rejectColumn in q.eq) {
-          return Promise.resolve({ data: null, error: { message: `unknown column ${api.rejectColumn}` } }).then(resolve, reject)
+          return Promise.resolve({ data: null, error: { message: `unknown column ${api.rejectColumn}`, code: api.rejectCode } }).then(resolve, reject)
         }
         const data = api.rows.filter(r =>
           Object.entries(q.eq).every(([c, v]) => r[c] === v) &&
@@ -329,6 +332,8 @@ describe('LoadOfficialMatchModal region filter', () => {
   beforeEach(() => {
     api.error = null
     api.rejectColumn = null
+    api.rejectCode = 'OV_SECRET_FILTER'
+    api.hold = null
     api.queries = []
     api.maxRows = 1000
     localStorage.clear()
@@ -339,7 +344,7 @@ describe('LoadOfficialMatchModal region filter', () => {
       game('B2', 'men', '4L III', 6, 'SVRBESO')
     ]
   })
-  afterEach(() => { vi.restoreAllMocks(); localStorage.clear() })
+  afterEach(() => { vi.restoreAllMocks(); localStorage.clear(); api.hold = null })
 
   it('starts in Zürich and lists only that region\'s leagues and games', async () => {
     render(<LoadOfficialMatchModal open onClose={() => {}} onSelectMatch={() => {}} />)
@@ -380,6 +385,7 @@ describe('LoadOfficialMatchModal region filter', () => {
 
   it('a backend without the region column shows the whole schedule, without the filter', async () => {
     api.rejectColumn = 'region'
+    api.rejectCode = 'PGRST204' // as an admin sees it; everyone else gets OV_SECRET_FILTER
     render(<LoadOfficialMatchModal open onClose={() => {}} onSelectMatch={() => {}} />)
     await waitFor(() => expect(regionSelect()).toBeNull())
     chooseGender('men')
@@ -389,5 +395,34 @@ describe('LoadOfficialMatchModal region filter', () => {
     expect(await screen.findByText('Home Z1')).toBeInTheDocument()
     expect(screen.getByText('Home B1')).toBeInTheDocument()
     expect(api.queries.at(-1).eq).toEqual({ gender: 'men', league: '2L' })
+  })
+
+  it('a slow answer for the old region never lands in the new one', async () => {
+    render(<LoadOfficialMatchModal open onClose={() => {}} onSelectMatch={() => {}} />)
+    await waitFor(() => expect(regionSelect()).not.toBeNull())
+    chooseGender('men')
+    let release
+    api.hold = (q) => (q.eq.league === '2L' && q.eq.region === 'SVRZ' ? new Promise(r => { release = r }) : null)
+    fireEvent.change(leagueSelect(), { target: { value: '2L' } })
+    await waitFor(() => expect(release).toBeTypeOf('function'))
+    fireEvent.change(regionSelect(), { target: { value: 'SVRBESO' } })
+    await waitFor(() => expect(within(leagueSelect()).queryByRole('option', { name: '4L III (♂)' })).not.toBeNull())
+    release()
+    await new Promise(r => setTimeout(r, 20))
+    expect(screen.queryByText('Home Z1')).toBeNull()
+    expect(leagueSelect().value).toBe('')
+  })
+
+  it('a failed request of another kind keeps the region filter', async () => {
+    api.rejectColumn = 'region'
+    api.rejectCode = 'OV_DB_UNAVAILABLE'
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
+    render(<LoadOfficialMatchModal open onClose={() => {}} onSelectMatch={() => {}} />)
+    await waitFor(() => expect(screen.queryByText('loadOfficialMatch.loading')).toBeNull())
+    vi.unstubAllGlobals()
+    api.rejectColumn = null
+    // the filter is still there: the next region asks again, with the region
+    fireEvent.change(regionSelect(), { target: { value: 'SVRBESO' } })
+    await waitFor(() => expect(api.queries.at(-1).eq).toEqual({ region: 'SVRBESO' }))
   })
 })

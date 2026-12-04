@@ -238,6 +238,10 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
   // db/062): then one schedule, as before.
   const [region, setRegion] = useState(storedRegion)
   const [regionFilter, setRegionFilter] = useState(true)
+  // The latest league and match requests: an answer to an older one (another
+  // region, a closed modal) is dropped
+  const leaguesReq = useRef(0)
+  const matchesReq = useRef(0)
   const [gender, setGender] = useState('')
   const [league, setLeague] = useState('')
 
@@ -285,10 +289,13 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
       if (!res.error) {
         // a region without games is a real answer, not a reason for the ICAL fallback
         data = res.data || []
-      } else {
-        // a backend before db/062 refuses the region column: one schedule, no filter
+      } else if (res.error.code === 'PGRST204' || res.error.code === 'OV_SECRET_FILTER') {
+        // a backend before db/062 refuses the region column (PGRST204 to an
+        // admin, OV_SECRET_FILTER to everyone else): one schedule, no filter
         console.warn('[Schedule] no region column, showing the whole schedule:', res.error)
         setRegionFilter(false)
+      } else {
+        throw res.error
       }
     }
     if (data === undefined) {
@@ -331,11 +338,14 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
   }
 
   const fetchLeaguesConfig = async () => {
+    const mine = ++leaguesReq.current
+    const stale = () => mine !== leaguesReq.current
     setLoadingConfig(true)
     setError(null)
     try {
       // Try Supabase first
       const supabaseLeagues = await fetchLeaguesFromSupabase()
+      if (stale()) return
       if (supabaseLeagues && (supabaseLeagues.length > 0 || regionFilter)) {
         setAllLeagues(supabaseLeagues)
         setDataSource('supabase')
@@ -344,11 +354,13 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
       }
       console.warn('[Schedule] Supabase unavailable or returned no leagues, falling back to ICAL')
     } catch (err) {
+      if (stale()) return
       console.warn('[Schedule] Supabase failed, falling back to ICAL:', err)
     }
     // Fallback to ICAL
     try {
       const icalLeagues = await fetchLeaguesFromIcal()
+      if (stale()) return
       if (icalLeagues && icalLeagues.length > 0) {
         setAllLeagues(icalLeagues)
         setDataSource('ical')
@@ -356,10 +368,11 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
         setError(t('loadOfficialMatch.backendNotAvailable', 'Backend server not available'))
       }
     } catch (err) {
+      if (stale()) return
       console.error('[Schedule] ICAL fallback also failed:', err)
       setError(t('loadOfficialMatch.fetchError', 'Failed to load matches. Check your connection.'))
     } finally {
-      setLoadingConfig(false)
+      if (!stale()) setLoadingConfig(false)
     }
   }
 
@@ -373,8 +386,10 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
   const activeLeagues = useMemo(() => availableLeagues.filter(isLeagueActive), [availableLeagues])
   const inactiveLeagues = useMemo(() => availableLeagues.filter(l => !isLeagueActive(l)), [availableLeagues])
 
-  // Reset league when the gender or the region changes
+  // Reset league when the gender or the region changes; a match request still
+  // under way is for the old one
   useEffect(() => {
+    matchesReq.current++
     setLeague('')
     setMatches([])
     setError(null)
@@ -415,6 +430,8 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
   }
 
   const fetchMatches = async () => {
+    const mine = ++matchesReq.current
+    const stale = () => mine !== matchesReq.current
     setLoading(true)
     setError(null)
 
@@ -422,6 +439,7 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
     {
       try {
         const supabaseMatches = await fetchMatchesFromSupabase()
+        if (stale()) return
         // The schedule answered (possibly with no upcoming games in this
         // league): show that, instead of falling back to the old ICAL route,
         // whose failure used to surface as "Failed to load matches".
@@ -429,6 +447,7 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
         setLoading(false)
         return
       } catch (err) {
+        if (stale()) return
         console.warn(`[Schedule] Supabase match query failed for ${gender}/${league}, falling back to ICAL:`, err)
       }
     }
@@ -436,16 +455,18 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
     // Fallback to ICAL
     try {
       const icalMatches = await fetchMatchesFromIcal()
+      if (stale()) return
       if (icalMatches) {
         setMatches(icalMatches)
       } else {
         setError(t('loadOfficialMatch.backendNotAvailable', 'Backend server not available'))
       }
     } catch (err) {
+      if (stale()) return
       console.error('[Schedule] ICAL fallback also failed:', err)
       setError(t('loadOfficialMatch.fetchError', 'Failed to load matches. Check your connection.'))
     } finally {
-      setLoading(false)
+      if (!stale()) setLoading(false)
     }
   }
 
@@ -498,9 +519,13 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
     }, 100)
   }
 
-  // Reset state when modal closes
+  // Reset state when modal closes; answers still under way are dropped
   useEffect(() => {
     if (!open) {
+      leaguesReq.current++
+      matchesReq.current++
+      setLoading(false)
+      setLoadingConfig(false)
       setGender('')
       setLeague('')
       setMatches([])
