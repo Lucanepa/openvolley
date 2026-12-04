@@ -2642,6 +2642,8 @@
     "invalidUrl": "Invalid server URL"
   },
   "loadOfficialMatch": {
+    "region": "Region",
+    "noGamesInRegion": "No games in this region yet.",
     "title": "Load match from schedule",
     "button": "Load match from schedule",
     "federation": "Federation",

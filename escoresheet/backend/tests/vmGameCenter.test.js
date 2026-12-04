@@ -74,6 +74,21 @@ describe('a Game Center game as a svrz_games row', () => {
     assert.equal(gameCenterGameToRow(gcGame({ league: { caption: '4L' }, group: { caption: '4. Liga Gruppe III' } })).league, '4L III')
     assert.equal(gameCenterGameToRow(gcGame({ league: { caption: '2L' }, group: { caption: 'Frauen 2. Liga' } })).league, '2L')
   })
+  // owner 2026-12-04: every regional association, referees there by name only (db/062)
+  it('carries its region; the referees\' licences only for SVRZ games', () => {
+    const zh = gameCenterGameToRow(gcGame({ region: 'SVRZ' }))
+    assert.equal(zh.region, 'SVRZ')
+    assert.equal(zh.referee_1_licence, '512345')
+    const be = gameCenterGameToRow(gcGame({ region: 'SVRBESO' }))
+    assert.equal(be.region, 'SVRBESO')
+    assert.deepEqual([be.referee_1, be.referee_1_first_name, be.referee_1_last_name, be.referee_1_licence], ['Anna Test', 'Anna', 'Test', null])
+    assert.equal(be.referee_2_licence, null)
+    assert.deepEqual(be.convocations, ['Anna Test', 'Ben Beispiel'])
+    // a caller before db/062 (no region): as before
+    const none = gameCenterGameToRow(gcGame())
+    assert.equal(none.region, null)
+    assert.equal(none.referee_1_licence, '512345')
+  })
   it('a game without referees yet has empty places and no licence', () => {
     const r = gameCenterGameToRow(gcGame({ referees: {} }))
     assert.deepEqual([r.referee_1, r.referee_1_licence, r.referee_2_licence], ['', null, null])
@@ -113,6 +128,7 @@ describe('Game Center client', () => {
     const fake = async (_url, init) => { asked.push(JSON.parse(init.body)[0]); return new Response(flight([gcGame()])) }
     const games = await fetchGames([{ region: 'SVRZ' }, { region: 'SV' }], '2026-10-04', '2026-10-19', fake)
     assert.equal(games.length, 1)
+    assert.equal(games[0].region, 'SVRZ', 'the region it was read from; the first scope keeps a game two list')
     assert.deepEqual(asked, ['?region=SVRZ&includeCup=1&dateStart=2026-10-04&dateEnd=2026-10-20', '?region=SV&includeCup=1&dateStart=2026-10-04&dateEnd=2026-10-20'])
   })
   it('a failed call throws, so a partial schedule is never read as complete', async () => {

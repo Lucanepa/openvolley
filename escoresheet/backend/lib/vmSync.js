@@ -1098,6 +1098,8 @@ export function transformGame(item, { syncedAt = new Date(), tz = ZURICH_TZ } = 
     league: str(leagueText),
     league_category: str(germanText(leagueCat)),
     junior_category: juniorFlag,
+    // the login search is SVRZ's (db/062)
+    region: 'SVRZ',
     match_format: matchFormat,
     team_home: str(teamName(home)),
     team_away: str(teamName(away)),
@@ -1206,6 +1208,8 @@ export function icalGameToRow(game, calendar, { syncedAt = new Date() } = {}) {
     league,
     league_category: league,
     junior_category: junior,
+    // VM_ICAL_FEEDS are SVRZ's league calendars (db/062)
+    region: 'SVRZ',
     match_format: null,
     team_home: game.team_home,
     team_away: game.team_away,
@@ -1330,12 +1334,20 @@ export function gameCenterRegionsFromEnv(env = process.env) {
   }))]
 }
 
+/**
+ * The regions whose games keep the referees' licence numbers (db/051). Owner
+ * 2026-12-04: elsewhere (Bern-Solothurn first) the referees as the schedule
+ * names them, first and last name only.
+ */
+export const REFEREE_LICENCE_REGIONS = Object.freeze(['SVRZ'])
+
 /** A Game Center referee as the person refereeLicenceOf reads (its refereeId is the SV number). */
-const gcReferee = (r) => {
+const gcReferee = (r, withLicence) => {
   if (!r || typeof r !== 'object') return { name: '', firstName: '', lastName: '', licence: null }
   const firstName = String(r.firstName ?? '').trim()
   const lastName = String(r.lastName ?? '').trim()
-  return { name: `${firstName} ${lastName}`.trim(), firstName, lastName, licence: refereeLicenceOf({ associationId: r.refereeId }) }
+  const licence = withLicence ? refereeLicenceOf({ associationId: r.refereeId }) : null
+  return { name: `${firstName} ${lastName}`.trim(), firstName, lastName, licence }
 }
 
 /**
@@ -1343,7 +1355,9 @@ const gcReferee = (r) => {
  * transformGame writes from a login search: the referees with their SV numbers
  * (licence), the group letter, the street with its number and the best-of
  * format all come with it. Not published there: line judges (SVRZ has none)
- * and the supervision marks.
+ * and the supervision marks. `g.region` is the region fetchGames read it from
+ * (db/062); the licences only for REFEREE_LICENCE_REGIONS (a game without a
+ * region, from a caller before db/062, keeps them).
  */
 export function gameCenterGameToRow(g, { syncedAt = new Date() } = {}) {
   const str = (v) => (v == null ? '' : String(v).trim())
@@ -1359,8 +1373,10 @@ export function gameCenterGameToRow(g, { syncedAt = new Date() } = {}) {
   // "Männer 3. Liga Gruppe A" -> A, Vaud's "Groupe C-2" -> C-2, Bern's "Gruppe III" -> III;
   // 1L names its groups with the bare letter ("D")
   const letter = groupDisplay.match(/(?:Gruppe|Groupe|Gruppo)\s+([A-Z0-9]+(?:-[A-Z0-9]+)?)\b/) || groupDisplay.match(/\|\s*([A-Z0-9]+)\s*$/) || groupDisplay.match(/^([A-Z])$/)
-  const r1 = gcReferee(g.referees?.['1'])
-  const r2 = gcReferee(g.referees?.['2'])
+  const region = typeof g.region === 'string' && /^[A-Z]{2,8}$/.test(g.region) ? g.region : null
+  const withLicence = region == null || REFEREE_LICENCE_REGIONS.includes(region)
+  const r1 = gcReferee(g.referees?.['1'], withLicence)
+  const r2 = gcReferee(g.referees?.['2'], withLicence)
   return {
     game_number: str(g.gameId),
     date, time,
@@ -1374,6 +1390,7 @@ export function gameCenterGameToRow(g, { syncedAt = new Date() } = {}) {
     league: letter ? `${caption} ${letter[1]}` : caption,
     league_category: caption,
     junior_category: junior,
+    region,
     match_format: matchFormatOf(league.numberOfWinSets),
     team_home: str(g.teams?.home?.caption),
     team_away: str(g.teams?.away?.caption),
@@ -1463,8 +1480,9 @@ export function __resetGcLeagueFormats() { gcLeagueFormats.clear() }
 
 /**
  * svrz_games columns written by the sync, with their Postgres types
- * (referee_1_licence / referee_2_licence: db/051, so a backend with this list
- * needs that migration; deploy.sh runs it before the switch). No
+ * (referee_1_licence / referee_2_licence: db/051, region: db/062, so a backend
+ * with this list needs those migrations; deploy.sh runs them before the
+ * switch). No
  * referee_1_dob / referee_2_dob: NULL since db/048, never written again, and
  * db/049 drops them (the sync never names them, so it runs before and after
  * that migration alike).
@@ -1473,6 +1491,7 @@ export const GAME_COLUMNS = [
   ['game_number', 'text'], ['date', 'text'], ['time', 'text'], ['datetime', 'text'],
   ['city', 'text'], ['hall', 'text'], ['match_type', 'text'], ['championship_type', 'text'],
   ['gender', 'text'], ['match_level', 'text'], ['league', 'text'], ['league_category', 'text'], ['junior_category', 'boolean'],
+  ['region', 'text'],
   ['match_format', 'integer'],
   ['team_home', 'text'], ['team_away', 'text'],
   ['referee_1', 'text'], ['referee_1_first_name', 'text'], ['referee_1_last_name', 'text'], ['referee_1_licence', 'text'],

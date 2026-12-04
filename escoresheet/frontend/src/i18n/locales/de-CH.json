@@ -2636,6 +2636,8 @@
     "lastUsed": "Zletscht bruucht"
   },
   "loadOfficialMatch": {
+    "region": "Region",
+    "noGamesInRegion": "I dere Region häts no kei Spiil.",
     "title": "Spiil us em Spiilplan lade",
     "button": "Spiil us em Spiilplan lade",
     "federation": "Verband",
