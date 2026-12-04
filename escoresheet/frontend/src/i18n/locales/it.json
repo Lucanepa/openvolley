@@ -2641,6 +2641,8 @@
     "invalidUrl": "URL del server non valido"
   },
   "loadOfficialMatch": {
+    "region": "Regione",
+    "noGamesInRegion": "Ancora nessuna partita in questa regione.",
     "title": "Carica partita dal calendario",
     "button": "Carica partita dal calendario",
     "federation": "Federazione",

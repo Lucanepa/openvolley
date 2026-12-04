@@ -11,6 +11,7 @@ import { cn, FOCUS_RING, IconButton, Select } from '../ui'
 import { dayKey, dayLabel, shiftDayKey, timeLabel, todayKey } from '../ui/format'
 import { clubVerdict } from '../lib/access'
 import { splitEarlierGames } from '../utils/scheduleEarlier'
+import { SCHEDULE_REGIONS, storedRegion, storeRegion } from '../domain/scheduleRegions'
 
 // Kit recipes: native select at h-11 (tablet), compact label, filter pills
 // (slate when on), sticky table head.
@@ -232,7 +233,11 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
   const [loadingConfig, setLoadingConfig] = useState(false)
   const [dataSource, setDataSource] = useState(null) // 'supabase' | 'ical' | null
 
-  // Filter state (simplified: just gender and league)
+  // Filter state: region (db/062, remembered on this device), gender, league.
+  // regionFilter turns off when the backend has no region column (before
+  // db/062): then one schedule, as before.
+  const [region, setRegion] = useState(storedRegion)
+  const [regionFilter, setRegionFilter] = useState(true)
   const [gender, setGender] = useState('')
   const [league, setLeague] = useState('')
 
@@ -264,19 +269,34 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
     return () => document.removeEventListener('mousedown', handler)
   }, [showLeagueWarning])
 
-  // Fetch available leagues when modal opens
+  // Fetch available leagues when the modal opens and when the region changes
   useEffect(() => {
     if (!open) return
     fetchLeaguesConfig()
-  }, [open])
+  }, [open, region])
 
   const fetchLeaguesFromSupabase = async () => {
     // svrz_games holds more rows than the backend's per-select cap: read them
     // all in pages, so no league and no upcoming game is cut off
-    const { data, error } = await selectAll(() => apiFrom('svrz_games')
-      .select('id, gender, league, datetime'))
-    if (error) throw error
-    if (!data || data.length === 0) return null
+    const all = () => apiFrom('svrz_games').select('id, gender, league, datetime')
+    let data
+    if (regionFilter) {
+      const res = await selectAll(() => all().eq('region', region))
+      if (!res.error) {
+        // a region without games is a real answer, not a reason for the ICAL fallback
+        data = res.data || []
+      } else {
+        // a backend before db/062 refuses the region column: one schedule, no filter
+        console.warn('[Schedule] no region column, showing the whole schedule:', res.error)
+        setRegionFilter(false)
+      }
+    }
+    if (data === undefined) {
+      const res = await selectAll(all)
+      if (res.error) throw res.error
+      if (!res.data || res.data.length === 0) return null
+      data = res.data
+    }
     // datetime is TEXT in ISO form: compare it as a string, like the match
     // query's .gte on the server does
     const cutoff = upcomingCutoffIso()
@@ -316,7 +336,7 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
     try {
       // Try Supabase first
       const supabaseLeagues = await fetchLeaguesFromSupabase()
-      if (supabaseLeagues && supabaseLeagues.length > 0) {
+      if (supabaseLeagues && (supabaseLeagues.length > 0 || regionFilter)) {
         setAllLeagues(supabaseLeagues)
         setDataSource('supabase')
         setLoadingConfig(false)
@@ -353,12 +373,12 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
   const activeLeagues = useMemo(() => availableLeagues.filter(isLeagueActive), [availableLeagues])
   const inactiveLeagues = useMemo(() => availableLeagues.filter(l => !isLeagueActive(l)), [availableLeagues])
 
-  // Reset league when gender changes
+  // Reset league when the gender or the region changes
   useEffect(() => {
     setLeague('')
     setMatches([])
     setError(null)
-  }, [gender])
+  }, [gender, region])
 
   // Fetch matches when league is selected
   useEffect(() => {
@@ -368,10 +388,13 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
   }, [league])
 
   const fetchMatchesFromSupabase = async () => {
-    const { data, error } = await apiFrom('svrz_games')
+    let q = apiFrom('svrz_games')
       .select('*')
       .eq('gender', gender)
       .eq('league', league)
+    // the same league name ("2L", "U20") exists in several regions
+    if (regionFilter) q = q.eq('region', region)
+    const { data, error } = await q
       .gte('datetime', upcomingCutoffIso())
       .order('datetime', { ascending: true })
     if (error) throw error
@@ -565,6 +588,27 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
           </div>
         ) : (
           <div className="flex flex-wrap items-end gap-3 stack:flex-col stack:items-stretch">
+            {/* Region Dropdown (db/062) */}
+            {regionFilter && (
+              <div>
+                <label className={LABEL_CLS}>{t('loadOfficialMatch.region', 'Region')}</label>
+                <Select
+                  size="lg"
+                  value={region}
+                  onChange={e => {
+                    setRegion(e.target.value)
+                    storeRegion(e.target.value)
+                  }}
+                  aria-label={t('loadOfficialMatch.region', 'Region')}
+                  className={cn(SELECT_CLS, 'stack:w-full')}
+                >
+                  {SCHEDULE_REGIONS.map(r => (
+                    <option key={r.code} value={r.code}>{r.label}</option>
+                  ))}
+                </Select>
+              </div>
+            )}
+
             {/* Gender Dropdown */}
             <div>
               <label className={LABEL_CLS}>{t('loadOfficialMatch.gender', 'Gender')}</label>
@@ -640,6 +684,12 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
               </div>
             </div>
           </div>
+        )}
+
+        {!loadingConfig && regionFilter && dataSource === 'supabase' && allLeagues.length === 0 && (
+          <p className="mt-3 text-sm text-stone-500" data-testid="schedule-region-empty">
+            {t('loadOfficialMatch.noGamesInRegion', 'No games in this region yet.')}
+          </p>
         )}
 
         {/* Selection path, once a league is chosen: with the gender alone it

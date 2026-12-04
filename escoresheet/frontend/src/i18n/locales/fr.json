@@ -2635,6 +2635,8 @@
     "lastUsed": "Dernière utilisation"
   },
   "loadOfficialMatch": {
+    "region": "Région",
+    "noGamesInRegion": "Pas encore de matchs dans cette région.",
     "title": "Charger match depuis le calendrier",
     "button": "Charger match depuis le calendrier",
     "federation": "Fédération",

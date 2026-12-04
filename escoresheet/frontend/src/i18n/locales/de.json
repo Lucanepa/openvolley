@@ -2365,6 +2365,8 @@
     "lastUsed": "Zuletzt verwendet"
   },
   "loadOfficialMatch": {
+    "region": "Region",
+    "noGamesInRegion": "In dieser Region gibt es noch keine Spiele.",
     "title": "Spiel aus dem Spielplan laden",
     "button": "Spiel aus dem Spielplan laden",
     "federation": "Verband",

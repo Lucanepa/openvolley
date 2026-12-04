@@ -94,8 +94,9 @@ export function dateChunks(from, to, days = 31) {
 /**
  * Every game in [from, to] (YYYY-MM-DD, inclusive) for each scope
  * ({ region: 'SVRZ' | 'SV' | 'SVRA' | …, keep?: (game) => boolean }), one game
- * per gameId. Sequential, a month per call. Throws if any call fails, so a
- * partial read is never taken for the whole schedule.
+ * per gameId, with `region` set to the scope it was read from (a game two
+ * scopes list keeps the first). Sequential, a month per call. Throws if any
+ * call fails, so a partial read is never taken for the whole schedule.
  */
 export async function fetchGames(scopes, from, to, fetchImpl = fetch) {
   const byId = new Map()
@@ -103,7 +104,9 @@ export async function fetchGames(scopes, from, to, fetchImpl = fetch) {
   for (const { region, keep = () => true } of scopes) {
     for (const [start, end] of dateChunks(from, to)) {
       const games = await act('games', `?region=${region}&includeCup=1&dateStart=${start}&dateEnd=${end}`, probe, fetchImpl)
-      for (const g of games) if (keep(g)) byId.set(String(g.gameId), g)
+      for (const g of games) {
+        if (keep(g) && !byId.has(String(g.gameId))) byId.set(String(g.gameId), { ...g, region })
+      }
     }
   }
   return [...byId.values()]

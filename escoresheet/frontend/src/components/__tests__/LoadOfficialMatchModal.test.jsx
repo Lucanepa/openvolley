@@ -11,7 +11,7 @@ vi.mock('../../utils/backendConfig', () => ({ getCloudApiUrl: (p) => `https://ap
 // apiFrom('svrz_games'): a thenable builder that records its calls and answers
 // from `api.rows` (or with `api.error`), applying eq/gte/gt/order/limit and the
 // row cap (`api.maxRows`) like the server does.
-const api = vi.hoisted(() => ({ rows: [], error: null, queries: [], maxRows: 1000 }))
+const api = vi.hoisted(() => ({ rows: [], error: null, rejectColumn: null, queries: [], maxRows: 1000 }))
 vi.mock('../../lib/apiClient', () => ({
   apiFrom: (table) => {
     const q = { table, select: null, eq: {}, gte: {}, gt: {}, order: [], limit: null }
@@ -25,6 +25,10 @@ vi.mock('../../lib/apiClient', () => ({
       order: (col, opts) => { q.order.push({ col, ascending: opts?.ascending !== false }); return b },
       then: (resolve, reject) => {
         if (api.error) return Promise.resolve({ data: null, error: api.error }).then(resolve, reject)
+        // a backend before db/062 refuses a filter on the region column
+        if (api.rejectColumn && api.rejectColumn in q.eq) {
+          return Promise.resolve({ data: null, error: { message: `unknown column ${api.rejectColumn}` } }).then(resolve, reject)
+        }
         const data = api.rows.filter(r =>
           Object.entries(q.eq).every(([c, v]) => r[c] === v) &&
           Object.entries(q.gte).every(([c, v]) => r[c] >= v) &&
@@ -50,12 +54,13 @@ const isoInDays = (days) => {
   return d.toISOString().replace(/\.\d{3}Z$/, '.000000+00:00')
 }
 let lastId = 0
-const game = (n, gender, league, days) => ({
+const game = (n, gender, league, days, region = 'SVRZ') => ({
   id: ++lastId,
-  game_number: n, gender, league, datetime: isoInDays(days), team_home: `Home ${n}`, team_away: `Away ${n}`
+  game_number: n, gender, league, region, datetime: isoInDays(days), team_home: `Home ${n}`, team_away: `Away ${n}`
 })
 
 const leagueSelect = () => screen.getByRole('combobox', { name: 'loadOfficialMatch.league' })
+const regionSelect = () => screen.queryByRole('combobox', { name: 'loadOfficialMatch.region' })
 const chooseGender = (g) => fireEvent.change(screen.getByRole('combobox', { name: 'loadOfficialMatch.gender' }), { target: { value: g } })
 
 describe('LoadOfficialMatchModal league list', () => {
@@ -123,7 +128,7 @@ describe('LoadOfficialMatchModal league list', () => {
     expect(screen.queryByText('Home M2')).toBeNull() // past game of the same league
     expect(leagueSelect().value).toBe('1L D')
     const matchQuery = api.queries[1]
-    expect(matchQuery.eq).toEqual({ gender: 'men', league: '1L D' })
+    expect(matchQuery.eq).toEqual({ gender: 'men', league: '1L D', region: 'SVRZ' })
     expect(matchQuery.gte.datetime).toBeTypeOf('string')
   })
 
@@ -239,7 +244,7 @@ describe('the level from a schedule row', () => {
 // current time) under 'earlier matches' in load schedule"
 describe('LoadOfficialMatchModal earlier matches', () => {
   const row = (n, datetime, away = `Away ${n}`) => ({
-    id: ++lastId, game_number: n, gender: 'men', league: '2L', datetime, team_home: `Home ${n}`, team_away: away
+    id: ++lastId, game_number: n, gender: 'men', league: '2L', region: 'SVRZ', datetime, team_home: `Home ${n}`, team_away: away
   })
   beforeEach(() => {
     // Only Date is faked: 15.11.2026 15:00 in Zürich
@@ -315,5 +320,74 @@ describe('LoadOfficialMatchModal earlier matches', () => {
     expect(screen.queryByText('Home E1')).toBeNull()
     fireEvent.click(toggle)
     expect(screen.getByText('Home E1')).toBeInTheDocument()
+  })
+})
+
+// owner 2026-12-04: the schedule holds every regional association (db/062);
+// "select match of course needs to have a swiss volley region filter"
+describe('LoadOfficialMatchModal region filter', () => {
+  beforeEach(() => {
+    api.error = null
+    api.rejectColumn = null
+    api.queries = []
+    api.maxRows = 1000
+    localStorage.clear()
+    api.rows = [
+      game('Z1', 'men', '2L', 3, 'SVRZ'),
+      game('Z2', 'men', '3L A', 4, 'SVRZ'),
+      game('B1', 'men', '2L', 5, 'SVRBESO'),
+      game('B2', 'men', '4L III', 6, 'SVRBESO')
+    ]
+  })
+  afterEach(() => { vi.restoreAllMocks(); localStorage.clear() })
+
+  it('starts in Zürich and lists only that region\'s leagues and games', async () => {
+    render(<LoadOfficialMatchModal open onClose={() => {}} onSelectMatch={() => {}} />)
+    await waitFor(() => expect(regionSelect()).not.toBeNull())
+    expect(regionSelect().value).toBe('SVRZ')
+    expect(api.queries[0].eq).toEqual({ region: 'SVRZ' })
+    chooseGender('men')
+    const leagues = within(leagueSelect()).getAllByRole('option').map(o => o.value).filter(Boolean)
+    expect(leagues).toEqual(['2L', '3L A'])
+    fireEvent.change(leagueSelect(), { target: { value: '2L' } })
+    expect(await screen.findByText('Home Z1')).toBeInTheDocument()
+    expect(screen.queryByText('Home B1')).toBeNull() // the same league name in Bern/Solothurn
+  })
+
+  it('switching the region reloads the leagues, resets the league and is remembered', async () => {
+    render(<LoadOfficialMatchModal open onClose={() => {}} onSelectMatch={() => {}} />)
+    await waitFor(() => expect(regionSelect()).not.toBeNull())
+    chooseGender('men')
+    fireEvent.change(leagueSelect(), { target: { value: '2L' } })
+    expect(await screen.findByText('Home Z1')).toBeInTheDocument()
+
+    fireEvent.change(regionSelect(), { target: { value: 'SVRBESO' } })
+    await waitFor(() => expect(within(leagueSelect()).queryByRole('option', { name: '4L III (♂)' })).not.toBeNull())
+    expect(leagueSelect().value).toBe('')
+    expect(screen.queryByText('Home Z1')).toBeNull()
+    fireEvent.change(leagueSelect(), { target: { value: '2L' } })
+    expect(await screen.findByText('Home B1')).toBeInTheDocument()
+    expect(api.queries.at(-1).eq).toEqual({ gender: 'men', league: '2L', region: 'SVRBESO' })
+    expect(localStorage.getItem('ov.scheduleRegion')).toBe('SVRBESO')
+  })
+
+  it('a region without games says so instead of failing', async () => {
+    localStorage.setItem('ov.scheduleRegion', 'SVRG')
+    render(<LoadOfficialMatchModal open onClose={() => {}} onSelectMatch={() => {}} />)
+    expect(await screen.findByTestId('schedule-region-empty')).toHaveTextContent('loadOfficialMatch.noGamesInRegion')
+    expect(regionSelect().value).toBe('SVRG')
+  })
+
+  it('a backend without the region column shows the whole schedule, without the filter', async () => {
+    api.rejectColumn = 'region'
+    render(<LoadOfficialMatchModal open onClose={() => {}} onSelectMatch={() => {}} />)
+    await waitFor(() => expect(regionSelect()).toBeNull())
+    chooseGender('men')
+    const leagues = within(leagueSelect()).getAllByRole('option').map(o => o.value).filter(Boolean)
+    expect(leagues).toEqual(['2L', '3L A', '4L III'])
+    fireEvent.change(leagueSelect(), { target: { value: '2L' } })
+    expect(await screen.findByText('Home Z1')).toBeInTheDocument()
+    expect(screen.getByText('Home B1')).toBeInTheDocument()
+    expect(api.queries.at(-1).eq).toEqual({ gender: 'men', league: '2L' })
   })
 })

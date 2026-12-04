@@ -38,6 +38,8 @@ const SYNC_041_SQL = readFileSync(join(here, '..', 'db', '041_schedule_sync.sql'
 const LICENCES_051_SQL = readFileSync(join(here, '..', 'db', '051_referee_licences.sql'), 'utf8')
 // the register of people erased on request the sync reads (db/052)
 const REDACTED_052_SQL = readFileSync(join(here, '..', 'db', '052_redacted_people.sql'), 'utf8')
+// the region of each game the sync writes (db/062)
+const REGION_062_SQL = readFileSync(join(here, '..', 'db', '062_schedule_region.sql'), 'utf8')
 // the register's key in this test (db/052); never a real secret
 const PIN_SECRET = 'p'.repeat(40)
 
@@ -94,6 +96,8 @@ describe('vm-sync on Postgres', { skip: SKIP }, () => {
       await c.query(LICENCES_051_SQL)
       await c.query(REDACTED_052_SQL)
       await c.query(REDACTED_052_SQL)
+      await c.query(REGION_062_SQL)
+      await c.query(REGION_062_SQL)
       await admin.query(`CREATE ROLE "${noRlsRole}" LOGIN PASSWORD 'app' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS`)
       for (const r of PG_TEST_TEMPLATE ? [noRlsRole] : [appRole, noRlsRole]) {
         await c.query(`GRANT USAGE ON SCHEMA public TO "${r}";

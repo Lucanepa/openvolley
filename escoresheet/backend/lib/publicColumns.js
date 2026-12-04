@@ -218,7 +218,7 @@ const REFEREE_DATABASE_COLUMNS = Object.freeze({
 // referee_2_licence (db/051): OFFICIALS_ONLY_COLUMNS.
 const SVRZ_GAMES_COLUMNS = Object.freeze(Object.fromEntries([
   'id', 'game_number', 'datetime', 'date', 'time', 'team_home', 'team_away', 'league', 'gender',
-  'hall', 'city', 'hall_address', 'hall_postal_code', 'match_type', 'match_level',
+  'region', 'hall', 'city', 'hall_address', 'hall_postal_code', 'match_type', 'match_level',
   'championship_type', 'group_display', 'linesman_1', 'linesman_2', 'match_format',
   'referee_1', 'referee_2', 'referee_1_first_name', 'referee_1_last_name',
   'referee_2_first_name', 'referee_2_last_name', 'phase_name', 'is_supervised',
