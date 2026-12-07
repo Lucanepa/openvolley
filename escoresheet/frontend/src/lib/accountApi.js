@@ -105,6 +105,10 @@ export const clubsApi = {
   vmTeams({ q } = {}) {
     return apiRequest('GET', `/api/admin/club-teams${query({ q })}`)
   },
+  /** db/063: the schedule's Swiss Volley clubs -> { clubs: [{ number, name, teams, club_id, club_name }] } */
+  svClubs({ q } = {}) {
+    return apiRequest('GET', `/api/admin/sv-clubs${query({ q })}`)
+  },
   setRule(enabled) {
     return apiRequest('PUT', '/api/admin/club-rule', { enabled })
   },
@@ -447,9 +451,12 @@ export const admin = {
   decideRequests(userId, { approve = [], reject = [] } = {}) {
     return apiRequest('POST', `/api/admin/accounts/${enc(userId)}/requests`, { approve, reject })
   },
-  /** db/018: the clubs an account scores for (the whole list). */
-  setAccountClubs(userId, clubIds = []) {
-    return apiRequest('PUT', `/api/admin/accounts/${enc(userId)}/clubs`, { club_ids: clubIds })
+  /**
+   * db/018: the clubs an account scores for (the whole list); with
+   * `managerClubIds` the ones of them it manages too (db/020, the whole list).
+   */
+  setAccountClubs(userId, clubIds = [], managerClubIds) {
+    return apiRequest('PUT', `/api/admin/accounts/${enc(userId)}/clubs`, { club_ids: clubIds, ...(managerClubIds ? { manager_club_ids: managerClubIds } : {}) })
   },
   listInvites({ app } = {}) {
     return apiRequest('GET', `/api/admin/invites${query({ app })}`)

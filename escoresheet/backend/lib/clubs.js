@@ -11,11 +11,15 @@
  *   admins (lib/manageApi.js, /api/admin/...)
  *     list()                              clubs with their teams and scorer count, the rule,
  *                                         the official matches held outside their home club
- *     create({ actorId, body })           { name, teams?: [team name] }
- *     update({ actorId, id, body })       { name?, teams? } (teams: the whole list)
+ *     create({ actorId, body })           { name, teams?: [team name], sv_club_number? }
+ *     update({ actorId, id, body })       { name?, teams?, sv_club_number? } (teams: the whole list)
+ *                                         sv_club_number (db/063): the Swiss Volley club; its schedule
+ *                                         teams join the club on save and after each sync
  *     remove({ actorId, id })             the club, its teams and memberships
  *     vmTeams({ q })                      VolleyManager team names, each with its club
- *     setAccountClubs({ actorId, userId, body })  { club_ids: [...] } (the whole list)
+ *     svClubs({ q })                      the schedule's Swiss Volley clubs (db/063) with their teams
+ *     setAccountClubs({ actorId, userId, body })  { club_ids: [...], manager_club_ids?: [...] } (the
+ *                                         whole lists; the managed clubs are of club_ids)
  *     setRule({ actorId, body })          { enabled }
  *     setManagers({ actorId, id, body })  { user_ids: [...] } the club's managers (the whole list, db/020),
  *                                         each one an account linked to the club (managerCandidates)
@@ -50,6 +54,7 @@ import { seasonOf, sportOf } from './officialGame.js'
 import { pickLang } from './mailer.js'
 import { connectClient } from './pgClient.js'
 import { EMAIL_RE } from './emailAddress.js'
+import { attachClubTeams } from './vmSync.js'
 
 export const CLUB_REQUIRED = () => fail(403, 'OV_CLUB_REQUIRED',
   'Your account has no club yet. An admin adds it before you can score official games.')
@@ -91,6 +96,14 @@ const nextDay = (day) => {
 const nameSql = (alias) => `nullif(trim(coalesce(${alias}.first_name, '') || ' ' || coalesce(${alias}.last_name, '')), '')`
 // No db/018 yet: a relation or column that does not exist
 const MISSING = new Set(['42P01', '42703'])
+
+/** A Swiss Volley club number from a body (db/063): digits, null to clear it, undefined when invalid. */
+export function svClubNumber (raw) {
+  if (raw === null || raw === '') return null
+  if (typeof raw !== 'string' && typeof raw !== 'number') return undefined
+  const s = String(raw).trim()
+  return /^[0-9]{1,10}$/.test(s) ? s : undefined
+}
 
 const text = (raw, max) => {
   if (typeof raw !== 'string') return undefined
@@ -351,7 +364,7 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   // ---------------------------------------------------------------- admin
   async function readClubs (client, where = '', values = []) {
     const { rows } = await client.query(
-      `SELECT c.id, c.name, c.created_at, c.updated_at, c.contact_email,
+      `SELECT c.id, c.name, c.created_at, c.updated_at, c.contact_email, to_jsonb(c) ->> 'sv_club_number' AS sv_club_number,
               coalesce((SELECT array_agg(ct.team_name ORDER BY lower(ct.team_name)) FROM public.club_teams ct WHERE ct.club_id = c.id), '{}') AS teams,
               -- db/030: club and team managers are members too; the count is of scorers
               (SELECT count(*)::int FROM public.account_clubs ac JOIN public.profiles sp ON sp.user_id = ac.user_id
@@ -368,6 +381,8 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
       teams: r.teams,
       scorers: r.scorers,
       contact_email: r.contact_email ?? null,
+      // db/063: the Swiss Volley club (null before it)
+      sv_club_number: r.sv_club_number ?? null,
       managers: r.managers,
       created_at: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at,
       updated_at: r.updated_at instanceof Date ? r.updated_at.toISOString() : r.updated_at
@@ -442,6 +457,9 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   }
   const teamsTaken = (taken) => fail(409, 'OV_TEAM_TAKEN', 'A team plays for one club only', taken.map((t) => `${t.team}: ${t.club}`).join('; '))
   const nameTaken = () => fail(409, 'OV_CLUB_EXISTS', 'A club with this name exists')
+  const svTaken = () => fail(409, 'OV_SV_CLUB_TAKEN', 'Another club has this Swiss Volley club number')
+  // a duplicate name or Swiss Volley number (db/018, db/063 unique indexes)
+  const duplicate = (err) => (err?.constraint === 'clubs_sv_club_number_uidx' ? svTaken() : nameTaken())
 
   // A diff, not delete-and-insert: a team that stays keeps its row, so its id
   // and its team managers (db/023) stay too; a new spelling of the same name
@@ -463,33 +481,37 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
     }
   }
 
-  /** POST /api/admin/clubs { name, teams? } */
+  /** POST /api/admin/clubs { name, teams?, sv_club_number? } */
   async function create ({ actorId, body } = {}) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) return invalid('body: must be an object')
     const name = text(body.name, 120)
     if (name === undefined) return invalid('name: 1 to 120 characters')
     const teams = body.teams == null ? [] : teamList(body.teams)
     if (teams === undefined) return invalid(`teams: at most ${MAX_TEAMS} names of 1 to 200 characters`)
+    const sv = body.sv_club_number == null ? null : svClubNumber(body.sv_club_number)
+    if (sv === undefined) return invalid('sv_club_number: a Swiss Volley club number (digits), or null')
     return guarded('create', () => withTx(async (client) => {
       const taken = await takenTeams(client, teams, null)
       if (taken.length) throw abort(teamsTaken(taken))
       let id
       try {
-        const { rows: [row] } = await client.query(
-          'INSERT INTO public.clubs (name, created_by) VALUES ($1, $2) RETURNING id', [name, isUuid(actorId) ? actorId : null])
+        const { rows: [row] } = sv === null
+          ? await client.query('INSERT INTO public.clubs (name, created_by) VALUES ($1, $2) RETURNING id', [name, isUuid(actorId) ? actorId : null])
+          : await client.query('INSERT INTO public.clubs (name, created_by, sv_club_number) VALUES ($1, $2, $3) RETURNING id', [name, isUuid(actorId) ? actorId : null, sv])
         id = row.id
       } catch (err) {
-        if (err?.code === '23505') throw abort(nameTaken())
+        if (err?.code === '23505') throw abort(duplicate(err))
         throw err
       }
       await writeTeams(client, id, teams)
-      await audit(client, { actorId, action: 'club.create', details: { club_id: id, name, teams } })
+      await audit(client, { actorId, action: 'club.create', details: { club_id: id, name, teams, ...(sv !== null ? { sv_club_number: sv } : {}) } })
+      if (sv !== null) await attachClubTeams(client, { clubId: id, actorId: isUuid(actorId) ? actorId : null, by: 'admin' })
       const [club] = await readClubs(client, 'WHERE c.id = $1', [id])
       return ok({ club }, 201)
     }))
   }
 
-  /** PATCH /api/admin/clubs/:id { name?, teams? } */
+  /** PATCH /api/admin/clubs/:id { name?, teams?, sv_club_number? } */
   async function update ({ actorId, id, body } = {}) {
     if (!isUuid(id)) return notFound()
     if (!body || typeof body !== 'object' || Array.isArray(body)) return invalid('body: must be an object')
@@ -499,6 +521,8 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
     if (teams === undefined) return invalid(`teams: at most ${MAX_TEAMS} names of 1 to 200 characters`)
     const contact = 'contact_email' in body ? contactEmail(body.contact_email) : false
     if (contact === undefined) return invalid('contact_email: an email address, or null')
+    const sv = 'sv_club_number' in body ? svClubNumber(body.sv_club_number) : false
+    if (sv === undefined) return invalid('sv_club_number: a Swiss Volley club number (digits), or null')
     return guarded('update', () => withTx(async (client) => {
       const { rows: [cur] } = await client.query('SELECT id, name FROM public.clubs WHERE id = $1 FOR UPDATE', [id])
       if (!cur) throw abort(notFound())
@@ -517,7 +541,17 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
         await client.query('UPDATE public.clubs SET updated_at = now() WHERE id = $1', [id])
       }
       if (contact !== false) await client.query('UPDATE public.clubs SET contact_email = $2 WHERE id = $1', [id, contact])
-      await audit(client, { actorId, action: 'club.update', details: { club_id: id, ...(name !== null ? { name } : {}), ...(teams !== null ? { teams } : {}), ...(contact !== false ? { contact_email: contact !== null } : {}) } })
+      if (sv !== false) {
+        try {
+          await client.query('UPDATE public.clubs SET sv_club_number = $2 WHERE id = $1', [id, sv])
+        } catch (err) {
+          if (err?.code === '23505') throw abort(svTaken())
+          throw err
+        }
+      }
+      await audit(client, { actorId, action: 'club.update', details: { club_id: id, ...(name !== null ? { name } : {}), ...(teams !== null ? { teams } : {}), ...(contact !== false ? { contact_email: contact !== null } : {}), ...(sv !== false ? { sv_club_number: sv } : {}) } })
+      // its Swiss Volley teams, the ones the list left out included (they come back with every sync)
+      if (sv !== false ? sv !== null : teams !== null) await attachClubTeams(client, { clubId: id, actorId: isUuid(actorId) ? actorId : null, by: 'admin' })
       const [club] = await readClubs(client, 'WHERE c.id = $1', [id])
       return ok({ club })
     }))
@@ -578,11 +612,55 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
     })
   }
 
-  /** PUT /api/admin/accounts/:id/clubs { club_ids: [...] }: the account's whole list. */
+  /**
+   * GET /api/admin/sv-clubs?q=: the Swiss Volley clubs of the schedule (db/063,
+   * the Game Center's club of each team): { number, name, teams, club_id,
+   * club_name } (the club here that has the number), by name or number, at
+   * most 50. [] without db/063.
+   */
+  async function svClubs ({ q = '' } = {}) {
+    if (typeof q !== 'string' || q.length > 80) return invalid('q: at most 80 characters')
+    return guarded('sv-clubs', async () => {
+      const term = q.trim()
+      try {
+        const { rows } = await pool.query(
+          `WITH s AS (
+             SELECT club_home_number AS n, club_home_name AS name, btrim(team_home) AS team, datetime FROM public.svrz_games WHERE club_home_number IS NOT NULL
+             UNION ALL
+             SELECT club_away_number, club_away_name, btrim(team_away), datetime FROM public.svrz_games WHERE club_away_number IS NOT NULL),
+           named AS (
+             SELECT DISTINCT ON (n) n, name FROM s WHERE coalesce(btrim(name), '') <> '' ORDER BY n, datetime DESC NULLS LAST),
+           t AS (
+             SELECT n, array_agg(DISTINCT team ORDER BY team) FILTER (WHERE coalesce(team, '') <> '') AS teams FROM s GROUP BY n)
+           SELECT t.n AS number, nm.name, coalesce(t.teams, '{}') AS teams, c.id AS club_id, c.name AS club_name
+             FROM t LEFT JOIN named nm ON nm.n = t.n
+             LEFT JOIN public.clubs c ON c.sv_club_number = t.n
+            WHERE $1 = '' OR t.n = $1 OR nm.name ILIKE $2
+            ORDER BY lower(coalesce(nm.name, t.n)), t.n
+            LIMIT 50`, [term, '%' + term.replace(/[\\%_]/g, (c) => '\\' + c) + '%'])
+        return ok({ clubs: rows.map((r) => ({ number: r.number, name: r.name ?? null, teams: r.teams, club_id: r.club_id ?? null, club_name: r.club_name ?? null })) })
+      } catch (err) {
+        if (MISSING.has(err?.code)) return ok({ clubs: [] })
+        throw err
+      }
+    })
+  }
+
+  /**
+   * PUT /api/admin/accounts/:id/clubs { club_ids: [...], manager_club_ids?: [...] }:
+   * the account's whole list of clubs and, when given, of the clubs it manages
+   * (db/020; owner 2026-12-07: pick a club manager on the account's page too).
+   * A managed club is one of club_ids: the account joins it as it becomes its
+   * manager, as the club page's pick from its members does (setManagers).
+   */
   async function setAccountClubs ({ actorId, userId, body } = {}) {
     if (!isUuid(userId)) return notFound()
     const ids = body && Array.isArray(body.club_ids) ? [...new Set(body.club_ids)] : undefined
     if (!ids || ids.length > MAX_CLUBS_PER_ACCOUNT || !ids.every(isUuid)) return invalid(`club_ids: at most ${MAX_CLUBS_PER_ACCOUNT} club ids`)
+    const managed = body.manager_club_ids === undefined ? null
+      : Array.isArray(body.manager_club_ids) && body.manager_club_ids.every((x) => ids.includes(x)) ? [...new Set(body.manager_club_ids)] : undefined
+    if (managed === undefined) return invalid('manager_club_ids: club ids of club_ids')
+    const managersChanged = []
     return guarded('account-clubs', () => withTx(async (client) => {
       const { rows: [u] } = await client.query(
         `SELECT u.id, ${unconfirmedSql('u', '$2', '$3')} AS unconfirmed FROM auth.users u WHERE u.id = $1 FOR SHARE`,
@@ -596,6 +674,16 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
       // A new link needs a confirmed address (removing one does not): the
       // club's accounts are who its managers are picked from (setManagers)
       if (u.unconfirmed === true && ids.some((x) => !before.includes(x))) throw abort(ACCOUNT_UNCONFIRMED())
+      let managedBefore = []
+      if (managed !== null) {
+        managedBefore = (await client.query('SELECT club_id FROM public.club_managers WHERE user_id = $1', [userId])).rows.map((r) => r.club_id)
+        if (u.unconfirmed === true && managed.some((x) => !managedBefore.includes(x))) throw abort(ACCOUNT_UNCONFIRMED())
+        // first: a membership only the manager row gave goes with it (db/058),
+        // and the list below puts back the ones the admin kept
+        const off = managedBefore.filter((x) => !managed.includes(x))
+        if (off.length) await client.query('DELETE FROM public.club_managers WHERE user_id = $1 AND club_id = ANY($2::uuid[])', [userId, off])
+        managersChanged.push(...off)
+      }
       await client.query('DELETE FROM public.account_clubs WHERE user_id = $1 AND NOT (club_id = ANY($2::uuid[]))', [userId, ids])
       if (ids.length) {
         await client.query(
@@ -603,9 +691,30 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
            SELECT $1, unnest($2::uuid[]), $3 ON CONFLICT (user_id, club_id) DO NOTHING`,
           [userId, ids, isUuid(actorId) ? actorId : null])
       }
+      if (managed !== null) {
+        const on = managed.filter((x) => !managedBefore.includes(x))
+        if (on.length) {
+          const { rows: full } = await client.query(
+            `SELECT c.name FROM public.clubs c WHERE c.id = ANY($1::uuid[])
+                AND (SELECT count(*) FROM public.club_managers cm WHERE cm.club_id = c.id) >= $2`, [on, MAX_MANAGERS])
+          if (full.length) throw abort(invalid(`A club has at most ${MAX_MANAGERS} managers: ${full.map((r) => r.name).join(', ')}`))
+          await client.query(
+            `INSERT INTO public.club_managers (club_id, user_id, added_by)
+             SELECT unnest($1::uuid[]), $2, $3 ON CONFLICT (club_id, user_id) DO NOTHING`,
+            [on, userId, isUuid(actorId) ? actorId : null])
+          managersChanged.push(...on)
+        }
+        // one audit row per club, as the club page's list writes it
+        for (const clubId of managersChanged) {
+          const { rows: now } = await client.query('SELECT user_id FROM public.club_managers WHERE club_id = $1', [clubId])
+          const after = now.map((r) => r.user_id)
+          const was = managed.includes(clubId) ? after.filter((x) => x !== userId) : [...after, userId]
+          await audit(client, { actorId, action: 'club.managers', details: { club_id: clubId, before: was, after } })
+        }
+      }
       const clubs = await clubsOf(client, userId)
       await audit(client, { actorId, action: 'account.clubs', targetUserId: userId, details: { before, after: clubs.map((c) => c.id), names: clubs.map((c) => c.name) } })
-      return ok({ clubs: clubs.map(({ id, name }) => ({ id, name })) })
+      return ok({ clubs: clubs.map(({ id, name }) => ({ id, name })), managed_clubs: await managedClubsOf(client, userId) })
     })).finally(() => access?.invalidate?.(userId))
   }
 
@@ -868,7 +977,7 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   }
 
   return {
-    list, create, update, remove, vmTeams, setAccountClubs, setRule, setManagers, managerCandidates, inviteManager,
+    list, create, update, remove, vmTeams, svClubs, setAccountClubs, setRule, setManagers, managerCandidates, inviteManager,
     clubDetail, setContact, members, removeMember, isManager,
     clubsOf, clubsOfMany, managedClubsOf, namesOf, ruleOn, verdict, todayGames
   }

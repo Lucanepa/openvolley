@@ -149,3 +149,37 @@ backend is deployed before the migration).
   - the Clubs tab (switch, editor, team picker, team taken);
   - an account's clubs;
   - an invite's club.
+
+## 7. Swiss Volley club numbers (db/063, owner 2026-12-07)
+
+The Game Center gives every team its Swiss Volley club: `teams.home.clubId`
+("907926") and `clubCaption` ("Volley Solothurn"). A check on 07.12.2026 over
+SVRZ, SVRBESO, SVRV and SVRTM found 637 teams in 220 clubs, none without a
+number.
+
+- **Schedule:** the sync writes `svrz_games.club_home_number`,
+  `club_home_name`, `club_away_number` and `club_away_name` from a Game Center
+  read. A calendar read keeps the stored ones (`mergeWithStored`).
+- **Club:** `clubs.sv_club_number`, one club per number. The club page picks
+  it from a search over the schedule's clubs (`GET /api/admin/sv-clubs?q=`,
+  by name or number). A club that another club here has already cannot be
+  picked (409 `OV_SV_CLUB_TAKEN` from the server).
+- **Teams:** with a number set, every schedule team of that number joins the
+  club's teams. This happens when the admin saves the club and after each sync
+  (`lib/vmSync.js attachClubTeams`, audited `club.update { teams_added, by }`).
+  It only adds: a team that another club has stays there, and nothing is
+  removed. While the number is set, its teams cannot be unticked, because the
+  next save or sync would add them again. Clearing the number gives the list
+  back to the admin.
+- **Managers on the account's page:** the account's Clubs dialog has a
+  "Club manager" box next to each ticked club
+  (`PUT /api/admin/accounts/:id/clubs { club_ids, manager_club_ids }`). A
+  managed club must be one of `club_ids`. Taking the box off keeps the
+  membership the admin ticked. A server without this change answers without
+  `managed_clubs`, and the dialog then says the managers were not saved.
+- **Tests:** `backend/tests/clubSvNumbers.e2e.test.js`, and the Clubs and
+  Accounts cases in `ManageClubs.test.jsx`.
+- **Deploy:** run `063_club_sv_numbers.sql` before the backend image. It is
+  safe under the old backend. The first Game Center sync after the deploy fills
+  the numbers in its window. Then pick each club's Swiss Volley club on its
+  page.

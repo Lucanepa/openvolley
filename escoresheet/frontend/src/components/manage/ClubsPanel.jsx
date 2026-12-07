@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
 import { admin, clubsApi } from '../../lib/accountApi'
 import { usePanelData, usePanelRoute, useOnline, OfflineBanner, PageMissing, PanelHead, InlineError, MatchStatusPill, ReasonModal, useErrorText } from './common'
-import { Banner, Button, Checkbox, Chip, EmptyInset, Field, Input, Notice, Row, RowList, RowTool, SearchInput, SkeletonRows, Switch, confirmDialog, toast } from '../../ui'
+import { Banner, Button, Checkbox, Chip, EmptyInset, Field, FOCUS_RING, Input, Notice, Row, RowList, RowTool, SearchInput, SkeletonRows, Switch, cn, confirmDialog, toast } from '../../ui'
 import ClubManagersField from './ClubManagersField'
 
 /**
@@ -22,6 +22,11 @@ import ClubManagersField from './ClubManagersField'
  *
  * A club is a page of its own (owner 2026-11-10): #clubs/<club id>, and
  * #clubs/new for a new one (usePanelRoute).
+ *
+ * db/063 (owner 2026-12-07): a club may be a Swiss Volley club (SvClubField,
+ * the schedule's club numbers). Its teams then join it when it is saved and
+ * after each schedule sync, new ones too; they cannot be unticked while the
+ * number is set (they would come back).
  */
 export default function ClubsPanel({ route = '', onRoute = null }) {
   const { t } = useTranslation()
@@ -182,6 +187,75 @@ export default function ClubsPanel({ route = '', onRoute = null }) {
   )
 }
 
+/**
+ * db/063: the Swiss Volley club a club is. Search the schedule's clubs by name
+ * or number (GET /api/admin/sv-clubs); a club another one here has already
+ * cannot be picked. With one picked: its name, number and teams, which join
+ * the club on save and after each sync.
+ */
+function SvClubField({ number, picked, clubId, disabled, onPick, onClear }) {
+  const { t } = useTranslation()
+  const errorText = useErrorText()
+  const [q, setQ] = useState('')
+  const [term, setTerm] = useState('')
+  useEffect(() => {
+    const id = setTimeout(() => setTerm(q.trim()), 250)
+    return () => clearTimeout(id)
+  }, [q])
+  const found = usePanelData(() => clubsApi.svClubs({ q: term }), [term], { enabled: !number && term.length >= 2 })
+  const list = found.data?.clubs || []
+  return (
+    <Field label={t('manage.clubs.svClub')} hint={t('manage.clubs.svClubHint')}>
+      {number ? (
+        <div className="space-y-1.5" data-testid="sv-club-picked">
+          <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-stone-200 bg-stone-50 py-0.5 pl-2.5 pr-1 text-xs text-stone-700">
+            <span className="truncate">{picked?.name ? `${picked.name} · ${number}` : number}</span>
+            <button
+              type="button"
+              onClick={onClear}
+              disabled={disabled}
+              aria-label={t('manage.clubs.svClear')}
+              className={cn('inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-stone-500 hover:bg-stone-200 hover:text-stone-800', FOCUS_RING)}
+              data-testid="sv-club-clear"
+            >
+              <X size={12} aria-hidden />
+            </button>
+          </span>
+          {picked && <p className="text-xs text-stone-600">{t('manage.clubs.svTeams', { teams: picked.teams.join(', ') || '–' })}</p>}
+        </div>
+      ) : (
+        <div className="space-y-1.5">
+          <SearchInput size="md" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('manage.clubs.svSearch')} aria-label={t('manage.clubs.svSearch')} maxLength={80} disabled={disabled} data-testid="sv-club-search" />
+          {found.error && <InlineError error={errorText(found.error)} />}
+          {term.length >= 2 && found.data && (
+            list.length === 0 ? (
+              <p className="px-1 text-xs text-stone-500">{t('manage.clubs.svNone')}</p>
+            ) : (
+              <div className="flex max-h-56 flex-col gap-1 overflow-y-auto rounded-lg border border-stone-200 bg-white p-1.5" data-testid="sv-club-options">
+                {list.map((c) => {
+                  const elsewhere = c.club_id && c.club_id !== clubId ? c.club_name : null
+                  return (
+                    <button
+                      key={c.number}
+                      type="button"
+                      onClick={() => onPick(c)}
+                      disabled={disabled || !!elsewhere}
+                      className={cn('rounded-md px-2 py-1.5 text-left text-sm text-stone-800 hover:bg-stone-100 disabled:cursor-not-allowed disabled:text-stone-400 disabled:hover:bg-transparent', FOCUS_RING)}
+                    >
+                      {`${c.name || c.number} · ${c.number} · ${t('manage.clubs.svTeamCount', { count: c.teams.length })}`}
+                      {elsewhere ? ` · ${t('manage.clubs.inClub', { club: elsewhere })}` : ''}
+                    </button>
+                  )
+                })}
+              </div>
+            )
+          )}
+        </div>
+      )}
+    </Field>
+  )
+}
+
 /** A club's page: its name, contact, managers and VolleyManager teams (a team plays for one club). */
 function ClubPage({ club, online, onBack, onSaved }) {
   const { t } = useTranslation()
@@ -196,6 +270,11 @@ function ClubPage({ club, online, onBack, onSaved }) {
   // the stored contact: sent only when the admin changed it, so an edit never
   // writes back the address the list held when the page opened
   const [contactSaved, setContactSaved] = useState(club?.contact_email || '')
+  // db/063: the Swiss Volley club number ('' for none)
+  const [sv, setSv] = useState(club?.sv_club_number || '')
+  const svFound = usePanelData(() => clubsApi.svClubs({ q: sv }), [sv], { enabled: !!sv })
+  const svClub = (svFound.data?.clubs || []).find((c) => c.number === sv) || null
+  const svTeams = useMemo(() => new Set((svClub?.teams || []).map((n) => n.trim().toLowerCase())), [svClub])
   const managersBefore = (club?.managers || []).map((m) => m.user_id).sort().join(',')
   const [managers, setManagers] = useState(() => club?.managers || [])
   const [q, setQ] = useState('')
@@ -227,7 +306,8 @@ function ClubPage({ club, online, onBack, onSaved }) {
   const save = async () => {
     if (!valid || busy) return
     setBusy(true)
-    const body = { name: name.trim(), teams: [...teams] }
+    const svChanged = sv !== (club?.sv_club_number || '')
+    const body = { name: name.trim(), teams: [...teams], ...(svChanged ? { sv_club_number: sv || null } : {}) }
     const contactChanged = contact.trim() !== (contactSaved || '').trim()
     let clubId = club?.id || createdId
     let res = clubId
@@ -247,10 +327,13 @@ function ClubPage({ club, online, onBack, onSaved }) {
       setError(res.error.code === 'OV_TEAM_TAKEN'
         ? t('manage.clubs.teamTaken', { teams: res.error.details || '' })
         : res.error.code === 'OV_CLUB_EXISTS' ? t('manage.clubs.nameTaken')
-          : res.error.code === 'OV_NOT_A_CLUB_MEMBER' ? t('manage.clubs.notAMember')
-            : errorText(res.error))
+          : res.error.code === 'OV_SV_CLUB_TAKEN' ? t('manage.clubs.svTaken')
+            : res.error.code === 'OV_NOT_A_CLUB_MEMBER' ? t('manage.clubs.notAMember')
+              : errorText(res.error))
       return
     }
+    // the Swiss Volley club's teams the server added
+    if (Array.isArray(res.data?.club?.teams)) setTeams(new Set(res.data.club.teams))
     toast.success(t('manage.clubs.saved'))
     onSaved(res.data?.club || club || (clubId ? { id: clubId } : null))
   }
@@ -267,6 +350,14 @@ function ClubPage({ club, online, onBack, onSaved }) {
           <Input type="email" value={contact} onChange={(e) => setContact(e.target.value)} maxLength={254} data-testid="club-contact" />
         </Field>
         <ClubManagersField club={club} picked={managers} onChange={(next) => { setManagers(next); setError('') }} disabled={busy} />
+        <SvClubField
+          number={sv}
+          picked={svClub}
+          clubId={club?.id || createdId}
+          disabled={busy}
+          onPick={(c) => { setSv(c.number); if (!name.trim() && c.name) setName(c.name); setError('') }}
+          onClear={() => { setSv(''); setError('') }}
+        />
         <Field label={t('manage.clubs.teams')} hint={t('manage.clubs.teamsHint')}>
           <SearchInput size="md" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('manage.clubs.searchTeams')} aria-label={t('manage.clubs.searchTeams')} maxLength={80} />
         </Field>
@@ -280,12 +371,14 @@ function ClubPage({ club, online, onBack, onSaved }) {
             <div className="flex flex-col gap-1">
               {options.map((o) => {
                 const elsewhere = o.club_id && o.club_id !== club?.id ? o.club_name : null
+                // a ticked team of the Swiss Volley club stays: the next save or sync adds it again
+                const locked = teams.has(o.name) && svTeams.has(o.name.trim().toLowerCase())
                 return (
                   <Checkbox
                     key={o.name}
-                    label={elsewhere ? `${o.name} · ${t('manage.clubs.inClub', { club: elsewhere })}` : o.name}
+                    label={elsewhere ? `${o.name} · ${t('manage.clubs.inClub', { club: elsewhere })}` : locked ? `${o.name} · ${t('manage.clubs.svTeam')}` : o.name}
                     checked={teams.has(o.name)}
-                    disabled={!!elsewhere && !teams.has(o.name)}
+                    disabled={(!!elsewhere && !teams.has(o.name)) || locked}
                     onChange={() => toggle(o.name)}
                   />
                 )

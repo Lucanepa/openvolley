@@ -32,6 +32,8 @@ const PROPER = new Set([
   'Einsatzliste',
   // the FIVB Casebook, a document cited by its name (rectify.*)
   'Casebook',
+  // Swiss Volley, the federation, by its name (manage.clubs.sv*: its club numbers)
+  'Volley',
   // the Android folder Export to Documents writes to, by its name
   'Documents',
   // the store that updates a Play install (androidUpdate.fromPlay)
