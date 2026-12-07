@@ -1281,10 +1281,10 @@ const sameLeague = (stored, league) => !!stored && (stored === league || stored.
  * crew changed, and a stale name would be pre-filled on an official sheet.
  *
  * `stored`: [{ game_number, league, gender, team_home, team_away, hall_address,
- * match_format, group_display, phase_name, league_category, ...CLUB_COLUMNS }].
+ * match_format, group_display, phase_name, league_category, ...SV_COLUMNS }].
  */
-// db/063: the club of each side, from a Game Center read
-export const CLUB_COLUMNS = Object.freeze(['club_home_number', 'club_home_name', 'club_away_number', 'club_away_name'])
+// db/063, db/064: the club and the team id of each side, from a Game Center read
+export const SV_COLUMNS = Object.freeze(['club_home_number', 'club_home_name', 'club_away_number', 'club_away_name', 'team_home_sv_id', 'team_away_sv_id'])
 
 export function mergeWithStored(rows, stored) {
   const byNumber = new Map(stored.map((r) => [r.game_number, r]))
@@ -1322,8 +1322,8 @@ export function mergeWithStored(rows, stored) {
     if (old?.group_display) out.group_display = old.group_display
     if (old?.phase_name) out.phase_name = old.phase_name
     if (old?.league_category) out.league_category = old.league_category
-    // db/063: a source without club numbers (the calendars) keeps the stored ones
-    for (const k of CLUB_COLUMNS) out[k] = row[k] ?? old?.[k] ?? null
+    // db/063, db/064: a source without club numbers or team ids (the calendars) keeps the stored ones
+    for (const k of SV_COLUMNS) out[k] = row[k] ?? old?.[k] ?? null
     return out
   })
 }
@@ -1406,8 +1406,8 @@ const gcReferee = (r, withLicence) => {
  * (db/062); the licences only for REFEREE_LICENCE_REGIONS (a game without a
  * region, from a caller before db/062, keeps them).
  */
-// A Swiss Volley club number (Game Center clubId, "907926"), or null: db/063's check
-const clubNumber = (v) => (/^[0-9]{1,10}$/.test(String(v ?? '').trim()) ? String(v).trim() : null)
+// A Swiss Volley club number or team id (Game Center clubId "907926", teamId "7644"), or null: db/063's and db/064's checks
+const svNumber = (v) => (/^[0-9]{1,10}$/.test(String(v ?? '').trim()) ? String(v).trim() : null)
 
 export function gameCenterGameToRow(g, { syncedAt = new Date() } = {}) {
   const str = (v) => (v == null ? '' : String(v).trim())
@@ -1444,11 +1444,13 @@ export function gameCenterGameToRow(g, { syncedAt = new Date() } = {}) {
     match_format: matchFormatOf(league.numberOfWinSets),
     team_home: str(g.teams?.home?.caption),
     team_away: str(g.teams?.away?.caption),
-    // db/063: the Swiss Volley club of each side (attachClubTeams)
-    club_home_number: clubNumber(g.teams?.home?.clubId),
+    // db/063: the Swiss Volley club of each side (attachClubTeams); db/064: its team id
+    club_home_number: svNumber(g.teams?.home?.clubId),
     club_home_name: str(g.teams?.home?.clubCaption) || null,
-    club_away_number: clubNumber(g.teams?.away?.clubId),
+    club_away_number: svNumber(g.teams?.away?.clubId),
     club_away_name: str(g.teams?.away?.clubCaption) || null,
+    team_home_sv_id: svNumber(g.teams?.home?.teamId),
+    team_away_sv_id: svNumber(g.teams?.away?.teamId),
     referee_1: r1.name, referee_1_first_name: r1.firstName, referee_1_last_name: r1.lastName, referee_1_licence: r1.licence,
     referee_2: r2.name, referee_2_first_name: r2.firstName, referee_2_last_name: r2.lastName, referee_2_licence: r2.licence,
     hall_address: [str(hall.street), str(hall.number)].filter(Boolean).join(' '),
@@ -1536,7 +1538,7 @@ export function __resetGcLeagueFormats() { gcLeagueFormats.clear() }
 /**
  * svrz_games columns written by the sync, with their Postgres types
  * (referee_1_licence / referee_2_licence: db/051, region: db/062, the club
- * numbers and names: db/063, so a backend with this list needs those
+ * numbers and names: db/063, the team ids: db/064, so a backend with this list needs those
  * migrations; deploy.sh runs them before the switch). No
  * referee_1_dob / referee_2_dob: NULL since db/048, never written again, and
  * db/049 drops them (the sync never names them, so it runs before and after
@@ -1550,6 +1552,7 @@ export const GAME_COLUMNS = [
   ['match_format', 'integer'],
   ['team_home', 'text'], ['team_away', 'text'],
   ['club_home_number', 'text'], ['club_home_name', 'text'], ['club_away_number', 'text'], ['club_away_name', 'text'],
+  ['team_home_sv_id', 'text'], ['team_away_sv_id', 'text'],
   ['referee_1', 'text'], ['referee_1_first_name', 'text'], ['referee_1_last_name', 'text'], ['referee_1_licence', 'text'],
   ['referee_2', 'text'], ['referee_2_first_name', 'text'], ['referee_2_last_name', 'text'], ['referee_2_licence', 'text'],
   ['hall_address', 'text'], ['hall_postal_code', 'text'], ['group_display', 'text'], ['phase_name', 'text'],
@@ -1637,7 +1640,7 @@ async function storedUpcoming(client, win, from) {
 async function storedForMerge(client, win) {
   const { rows } = await client.query(
     `SELECT game_number, league, gender, team_home, team_away, hall_address, match_format, group_display, phase_name, league_category,
-            ${CLUB_COLUMNS.join(', ')}
+            ${SV_COLUMNS.join(', ')}
        FROM public.svrz_games WHERE datetime >= $1`, [addDaysYmd(win.fromDay, -365)])
   return rows
 }

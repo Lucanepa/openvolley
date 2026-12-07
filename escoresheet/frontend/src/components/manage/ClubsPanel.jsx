@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ArrowLeft, X } from 'lucide-react'
 import { admin, clubsApi } from '../../lib/accountApi'
 import { usePanelData, usePanelRoute, useOnline, OfflineBanner, PageMissing, PanelHead, InlineError, MatchStatusPill, ReasonModal, useErrorText } from './common'
-import { Banner, Button, Checkbox, Chip, EmptyInset, Field, FOCUS_RING, Input, Notice, Row, RowList, RowTool, SearchInput, SkeletonRows, Switch, cn, confirmDialog, toast } from '../../ui'
+import { Banner, Button, Checkbox, Chip, EmptyInset, Field, FOCUS_RING, Input, Notice, Row, RowList, RowTool, SearchInput, SkeletonRows, Switch, Table, cn, confirmDialog, toast } from '../../ui'
 import ClubManagersField from './ClubManagersField'
 
 /**
@@ -27,7 +27,20 @@ import ClubManagersField from './ClubManagersField'
  * the schedule's club numbers). Its teams then join it when it is saved and
  * after each schedule sync, new ones too; they cannot be unticked while the
  * number is set (they would come back).
+ *
+ * db/064 (owner 2026-12-08): the clubs and teams with their Swiss Volley ids.
+ * A team name can stand for several teams (Volley Solothurn plays twelve
+ * called "Volley Solothurn", one per league): one id is shown, several are
+ * counted, and the club page lists each with its league.
  */
+
+/** A club team's label: its name with its Swiss Volley id, or how many teams the name stands for. */
+function teamLabel(t, name, ids = []) {
+  if (ids.length === 1) return `${name} · ${ids[0]}`
+  if (ids.length > 1) return `${name} · ${t('manage.clubs.svTeamCount', { count: ids.length })}`
+  return name
+}
+
 export default function ClubsPanel({ route = '', onRoute = null }) {
   const { t } = useTranslation()
   const online = useOnline()
@@ -169,11 +182,12 @@ export default function ClubsPanel({ route = '', onRoute = null }) {
               title={c.name}
               meta={<>
                 <span>{t('manage.clubs.scorers', { count: c.scorers })}</span>
+                {c.sv_club_number && <span>{t('manage.clubs.svNumber', { number: c.sv_club_number })}</span>}
                 {c.managers?.length > 0 && <span>{t('manage.clubs.managersCount', { count: c.managers.length })}</span>}
                 {c.contact_email && <span>{c.contact_email}</span>}
               </>}
               chips={c.teams.length
-                ? c.teams.map((name) => <Chip key={name}>{name}</Chip>)
+                ? c.teams.map((name) => <Chip key={name}>{teamLabel(t, name, c.team_ids?.[name])}</Chip>)
                 : <Chip tone="amber">{t('manage.clubs.noTeams')}</Chip>}
               tools={<>
                 <RowTool disabled={!online} onClick={() => setEditing(c)}>{t('manage.clubs.edit')}</RowTool>
@@ -221,7 +235,23 @@ function SvClubField({ number, picked, clubId, disabled, onPick, onClear }) {
               <X size={12} aria-hidden />
             </button>
           </span>
-          {picked && <p className="text-xs text-stone-600">{t('manage.clubs.svTeams', { teams: picked.teams.join(', ') || '–' })}</p>}
+          {picked?.sv_teams?.length > 0 ? (
+            <div data-testid="sv-club-teams">
+              <Table
+                className="rounded-lg border border-stone-200 bg-white px-2"
+                columns={[
+                  { key: 'name', label: t('manage.clubs.svTeamName') },
+                  { key: 'league', label: t('manage.clubs.svLeague') },
+                  { key: 'id', label: t('manage.clubs.svTeamId'), numeric: true }
+                ]}
+                rows={picked.sv_teams}
+                rowKey={(r) => r.id}
+                render={(r, col) => (col.key === 'league'
+                  ? [r.league, r.gender === 'women' ? t('manage.licences.women') : r.gender === 'men' ? t('manage.licences.men') : null].filter(Boolean).join(' · ')
+                  : r[col.key])}
+              />
+            </div>
+          ) : picked && <p className="text-xs text-stone-600">{t('manage.clubs.svTeams', { teams: picked.teams.join(', ') || '–' })}</p>}
         </div>
       ) : (
         <div className="space-y-1.5">
@@ -376,7 +406,9 @@ function ClubPage({ club, online, onBack, onSaved }) {
                 return (
                   <Checkbox
                     key={o.name}
-                    label={elsewhere ? `${o.name} · ${t('manage.clubs.inClub', { club: elsewhere })}` : locked ? `${o.name} · ${t('manage.clubs.svTeam')}` : o.name}
+                    label={elsewhere
+                      ? `${o.name} · ${t('manage.clubs.inClub', { club: elsewhere })}`
+                      : `${teamLabel(t, o.name, club?.team_ids?.[o.name])}${locked ? ` · ${t('manage.clubs.svTeam')}` : ''}`}
                     checked={teams.has(o.name)}
                     disabled={(!!elsewhere && !teams.has(o.name)) || locked}
                     onChange={() => toggle(o.name)}
