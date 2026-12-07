@@ -982,6 +982,48 @@ export async function followTeamRenames(client, renames) {
 }
 
 /**
+ * db/063: every schedule team whose Swiss Volley club number is a club's
+ * (clubs.sv_club_number) joins that club's teams (club_teams), unless a club
+ * has that team already (a team plays for one club; a name the schedule gives
+ * two numbers goes to the newer game's). Additive only: no team leaves a club
+ * here. `clubId`: that club only (the admin's save), else every club with a
+ * number (after a sync). Each club that gains teams is one audit row
+ * (club.update { club_id, teams_added, by }). Nothing without db/063 (asked
+ * first: a failed statement would abort the admin's transaction). The number
+ * of teams added.
+ */
+export async function attachClubTeams(client, { clubId = null, actorId = null, by = 'vm-sync' } = {}) {
+  const { rows: [has] } = await client.query(
+    `SELECT count(*)::int AS n FROM information_schema.columns
+      WHERE table_schema = 'public' AND ((table_name = 'clubs' AND column_name = 'sv_club_number')
+                                      OR (table_name = 'svrz_games' AND column_name = 'club_home_number'))`)
+  if ((has?.n ?? 0) < 2) return 0
+  const { rows: [r] } = await client.query(`WITH sched AS (
+       SELECT s.n, s.team, max(s.datetime) AS last FROM (
+         SELECT club_home_number AS n, btrim(team_home) AS team, datetime FROM public.svrz_games WHERE club_home_number IS NOT NULL
+         UNION ALL
+         SELECT club_away_number, btrim(team_away), datetime FROM public.svrz_games WHERE club_away_number IS NOT NULL) s
+        WHERE coalesce(s.team, '') <> '' GROUP BY s.n, s.team),
+     latest AS (
+       SELECT DISTINCT ON (lower(team)) n, team FROM sched ORDER BY lower(team), last DESC NULLS LAST, n),
+     want AS (
+       SELECT c.id AS club_id, l.team FROM latest l JOIN public.clubs c ON c.sv_club_number = l.n
+        WHERE ($1::uuid IS NULL OR c.id = $1::uuid)
+          AND NOT EXISTS (SELECT 1 FROM public.club_teams ct WHERE lower(btrim(ct.team_name)) = lower(l.team))),
+     added AS (
+       INSERT INTO public.club_teams (club_id, team_name) SELECT club_id, team FROM want
+       ON CONFLICT DO NOTHING
+       RETURNING club_id, team_name),
+     logged AS (
+       INSERT INTO public.audit_log (actor_id, action, details)
+       SELECT $2::uuid, 'club.update', jsonb_build_object('club_id', club_id,
+                'teams_added', jsonb_agg(team_name ORDER BY lower(team_name)), 'by', $3::text)
+         FROM added GROUP BY club_id)
+     SELECT count(*)::int AS n FROM added`, [clubId, actorId, by])
+  return r?.n ?? 0
+}
+
+/**
  * A referee's licence number (db/051) of VolleyManager's person: its
  * `associationId`, the Swiss Volley number (SV-Nr.), else `externalId`, which
  * holds the same number (svrz_rc's games sync reads the same field of the same
@@ -1239,8 +1281,11 @@ const sameLeague = (stored, league) => !!stored && (stored === league || stored.
  * crew changed, and a stale name would be pre-filled on an official sheet.
  *
  * `stored`: [{ game_number, league, gender, team_home, team_away, hall_address,
- * match_format, group_display, phase_name, league_category }].
+ * match_format, group_display, phase_name, league_category, ...CLUB_COLUMNS }].
  */
+// db/063: the club of each side, from a Game Center read
+export const CLUB_COLUMNS = Object.freeze(['club_home_number', 'club_home_name', 'club_away_number', 'club_away_name'])
+
 export function mergeWithStored(rows, stored) {
   const byNumber = new Map(stored.map((r) => [r.game_number, r]))
   const groupOfTeam = new Map() // "women|3L|team" -> "3L B"
@@ -1277,6 +1322,8 @@ export function mergeWithStored(rows, stored) {
     if (old?.group_display) out.group_display = old.group_display
     if (old?.phase_name) out.phase_name = old.phase_name
     if (old?.league_category) out.league_category = old.league_category
+    // db/063: a source without club numbers (the calendars) keeps the stored ones
+    for (const k of CLUB_COLUMNS) out[k] = row[k] ?? old?.[k] ?? null
     return out
   })
 }
@@ -1359,6 +1406,9 @@ const gcReferee = (r, withLicence) => {
  * (db/062); the licences only for REFEREE_LICENCE_REGIONS (a game without a
  * region, from a caller before db/062, keeps them).
  */
+// A Swiss Volley club number (Game Center clubId, "907926"), or null: db/063's check
+const clubNumber = (v) => (/^[0-9]{1,10}$/.test(String(v ?? '').trim()) ? String(v).trim() : null)
+
 export function gameCenterGameToRow(g, { syncedAt = new Date() } = {}) {
   const str = (v) => (v == null ? '' : String(v).trim())
   const league = g.league ?? {}
@@ -1394,6 +1444,11 @@ export function gameCenterGameToRow(g, { syncedAt = new Date() } = {}) {
     match_format: matchFormatOf(league.numberOfWinSets),
     team_home: str(g.teams?.home?.caption),
     team_away: str(g.teams?.away?.caption),
+    // db/063: the Swiss Volley club of each side (attachClubTeams)
+    club_home_number: clubNumber(g.teams?.home?.clubId),
+    club_home_name: str(g.teams?.home?.clubCaption) || null,
+    club_away_number: clubNumber(g.teams?.away?.clubId),
+    club_away_name: str(g.teams?.away?.clubCaption) || null,
     referee_1: r1.name, referee_1_first_name: r1.firstName, referee_1_last_name: r1.lastName, referee_1_licence: r1.licence,
     referee_2: r2.name, referee_2_first_name: r2.firstName, referee_2_last_name: r2.lastName, referee_2_licence: r2.licence,
     hall_address: [str(hall.street), str(hall.number)].filter(Boolean).join(' '),
@@ -1480,9 +1535,9 @@ export function __resetGcLeagueFormats() { gcLeagueFormats.clear() }
 
 /**
  * svrz_games columns written by the sync, with their Postgres types
- * (referee_1_licence / referee_2_licence: db/051, region: db/062, so a backend
- * with this list needs those migrations; deploy.sh runs them before the
- * switch). No
+ * (referee_1_licence / referee_2_licence: db/051, region: db/062, the club
+ * numbers and names: db/063, so a backend with this list needs those
+ * migrations; deploy.sh runs them before the switch). No
  * referee_1_dob / referee_2_dob: NULL since db/048, never written again, and
  * db/049 drops them (the sync never names them, so it runs before and after
  * that migration alike).
@@ -1494,6 +1549,7 @@ export const GAME_COLUMNS = [
   ['region', 'text'],
   ['match_format', 'integer'],
   ['team_home', 'text'], ['team_away', 'text'],
+  ['club_home_number', 'text'], ['club_home_name', 'text'], ['club_away_number', 'text'], ['club_away_name', 'text'],
   ['referee_1', 'text'], ['referee_1_first_name', 'text'], ['referee_1_last_name', 'text'], ['referee_1_licence', 'text'],
   ['referee_2', 'text'], ['referee_2_first_name', 'text'], ['referee_2_last_name', 'text'], ['referee_2_licence', 'text'],
   ['hall_address', 'text'], ['hall_postal_code', 'text'], ['group_display', 'text'], ['phase_name', 'text'],
@@ -1580,7 +1636,8 @@ async function storedUpcoming(client, win, from) {
 /** The season's stored games, for mergeWithStored (group letters, streets, formats). */
 async function storedForMerge(client, win) {
   const { rows } = await client.query(
-    `SELECT game_number, league, gender, team_home, team_away, hall_address, match_format, group_display, phase_name, league_category
+    `SELECT game_number, league, gender, team_home, team_away, hall_address, match_format, group_display, phase_name, league_category,
+            ${CLUB_COLUMNS.join(', ')}
        FROM public.svrz_games WHERE datetime >= $1`, [addDaysYmd(win.fromDay, -365)])
   return rows
 }
@@ -1851,6 +1908,16 @@ export async function runVmSync({
       }
     }
 
+    // db/063: the teams of a club's Swiss Volley number join it; never fails the run
+    if (!dryRun) {
+      try {
+        result.attachedTeams = await attachClubTeams(client)
+        if (result.attachedTeams) log.log(`vm-sync: ${result.attachedTeams} team(s) joined their club by its Swiss Volley number`)
+      } catch (err) {
+        log.warn(`vm-sync: the clubs' Swiss Volley teams could not be added: ${redact(err)}`)
+      }
+    }
+
     // Offset paging sorts on the kick-off alone: when VolleyManager breaks a tie
     // differently between two page requests, a page can repeat one game and
     // skip another while the count still adds up. Fewer distinct games than
@@ -1884,6 +1951,7 @@ export async function runVmSync({
     if (result.withoutFormat) parts.push(`${result.withoutFormat} without a format`)
     if (result.withheld) parts.push(`${result.withheld} referee / line judge place(s) left empty (erased on request)`)
     if (result.renamedTeams?.clubTeams || result.renamedTeams?.savedTeams) parts.push(`${result.renamedTeams.clubTeams} club and ${result.renamedTeams.savedTeams} saved team name(s) now in their region's language`)
+    if (result.attachedTeams) parts.push(`${result.attachedTeams} team(s) joined their club by its Swiss Volley number`)
     if (prepared.excluded) parts.push(`${prepared.excluded} NL excluded (${prepared.excludedLeagues.slice(0, 10).join(', ')})`)
     if (result.removed) parts.push(`${result.removed} no longer in VolleyManager (${result.removedGames.slice(0, 20).join(', ')})`)
     if (suspicious) parts.push(`SUSPICIOUS: ${suspicious}`)

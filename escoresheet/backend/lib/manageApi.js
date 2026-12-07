@@ -52,7 +52,9 @@
  *   GET    /api/admin/clubs                          isAdmin: clubs, their teams, the rule (db/018, lib/clubs.js)
  *   POST   /api/admin/clubs, PATCH/DELETE /api/admin/clubs/:id   isAdmin
  *   GET    /api/admin/club-teams?q=                  isAdmin: VolleyManager team names with their club
- *   PUT    /api/admin/accounts/:id/clubs             isAdmin: the account's clubs (the whole list)
+ *   GET    /api/admin/sv-clubs?q=                    isAdmin: the schedule's Swiss Volley clubs with their teams (db/063)
+ *   PUT    /api/admin/accounts/:id/clubs             isAdmin: the account's clubs (the whole list); manager_club_ids:
+ *                                                    the ones it manages (db/020), of those clubs
  *   PATCH  /api/admin/accounts/:id { first_name?, last_name?, email?, license_number? }  isAdmin: the account's name
  *                                                    and address (a super admin's only by a super admin)
  *   POST   /api/admin/accounts/:id/deactivate        isAdmin: the account can no longer sign in (its
@@ -337,6 +339,7 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     ['PATCH', new RegExp(`^/api/admin/clubs/${ID}$`), 'admin', (m, c) => (clubs ? clubs.update({ actorId: c.user.id, id: m[1], body: c.body }) : notFound())],
     ['DELETE', new RegExp(`^/api/admin/clubs/${ID}$`), 'admin', (m, c) => (clubs ? clubs.remove({ actorId: c.user.id, id: m[1] }) : notFound())],
     ['GET', /^\/api\/admin\/club-teams$/, 'admin', (m, c) => (clubs ? clubs.vmTeams({ q: q(c.query, 'q') ?? '' }) : notFound())],
+    ['GET', /^\/api\/admin\/sv-clubs$/, 'admin', (m, c) => (clubs ? clubs.svClubs({ q: q(c.query, 'q') ?? '' }) : notFound())],
     ['PUT', /^\/api\/admin\/club-rule$/, 'admin', (m, c) => (clubs ? clubs.setRule({ actorId: c.user.id, body: c.body }) : notFound())],
     ['PUT', new RegExp(`^/api/admin/clubs/${ID}/managers$`), 'admin', (m, c) => club((cl) => cl.setManagers({ actorId: c.user.id, id: m[1], body: c.body }))],
     ['GET', new RegExp(`^/api/admin/clubs/${ID}/manager-candidates$`), 'admin', (m) => club((cl) => cl.managerCandidates({ id: m[1] }))],

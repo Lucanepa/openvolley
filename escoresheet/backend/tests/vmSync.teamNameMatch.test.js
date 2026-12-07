@@ -32,7 +32,7 @@ import { SKIP_PG, createTestDatabase, grantRoles, quietLogger } from './helpers/
 const here = dirname(fileURLToPath(import.meta.url))
 // the schedule's tables as the sync writes them (as vmSync.pg.test.js): the
 // synthetic schema's svrz_games is a reader's stand-in
-const SVRZ_SQL = ['fixtures/svrz_schema.sql', '../db/003_svrz_games_local_time.sql', '../db/041_schedule_sync.sql', '../db/051_referee_licences.sql', '../db/052_redacted_people.sql', '../db/062_schedule_region.sql']
+const SVRZ_SQL = ['fixtures/svrz_schema.sql', '../db/003_svrz_games_local_time.sql', '../db/041_schedule_sync.sql', '../db/051_referee_licences.sql', '../db/052_redacted_people.sql', '../db/062_schedule_region.sql', '../db/063_club_sv_numbers.sql']
   .map((f) => readFileSync(join(here, f), 'utf8')).join('\n')
 
 const ticino = (it, de, identifier = '915123') => ({ name: it, club: { identifier }, translations: { de: { name: de }, it: { name: it }, fr: { name: it } } })

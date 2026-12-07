@@ -23,13 +23,13 @@ const ACTIONS = {
   games: {
     id: process.env.SV_GC_GAMES_ACTION || '4f4a04331e8b7f7726ca7b74caf8b2e1358570d4',
     ok: (v) => Array.isArray(v) && v.every((g) => g && typeof g === 'object' && 'gameId' in g),
-    probeOk: (v) => Array.isArray(v) && v.length > 0 && 'gameId' in v[0],
+    probeOk: (v) => Array.isArray(v) && v.length > 0 && !!v[0] && typeof v[0] === 'object' && 'gameId' in v[0],
   },
   // [groupId] → [{ rank, teamId, teamCaption, games, points, wins, …, clubId }]
   standings: {
     id: process.env.SV_GC_STANDINGS_ACTION || '20ff53f8a207f3e1c3b116d33848242a02070dea',
     ok: (v) => Array.isArray(v) && v.every((r) => r && typeof r === 'object' && 'rank' in r),
-    probeOk: (v) => Array.isArray(v) && v.length > 0 && 'rank' in v[0] && 'teamId' in v[0],
+    probeOk: (v) => Array.isArray(v) && v.length > 0 && !!v[0] && typeof v[0] === 'object' && 'rank' in v[0] && 'teamId' in v[0],
   },
 }
 

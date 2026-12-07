@@ -150,6 +150,21 @@ describe('Game Center client', () => {
     }
     assert.equal((await fetchGames([{ region: 'SVRZ' }], '2026-10-04', '2026-10-19', fake)).length, 1)
   })
+  it('an action that answers [null] while it searches is not the one, and stops nothing', async () => {
+    const NEW = 'e'.repeat(40)
+    const NULLS = 'f'.repeat(40)
+    const fake = async (url, init) => {
+      if (init?.method === 'POST') {
+        const id = init.headers['Next-Action']
+        if (id === NEW) return new Response(flight([gcGame()]))
+        if (id === NULLS) return new Response(flight([null]))
+        return new Response('', { status: 404 })
+      }
+      if (String(url).endsWith('/game-center')) return new Response('<script src="/_next/static/chunks/854-x.js"></script>')
+      return new Response(`var c=(0,l.$)("${NULLS}"),d=(0,l.$)("${NEW}");`)
+    }
+    assert.equal((await fetchGames([{ region: 'SVRZ' }], '2026-10-04', '2026-10-19', fake)).length, 1)
+  })
 })
 
 const detailPage = (game) => `<html><script>self.__next_f.push([1,${JSON.stringify(`0:["$","div",null,{"x":1,"game":${JSON.stringify(game)}}]\n`)}])</script></html>`

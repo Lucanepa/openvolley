@@ -8,7 +8,7 @@ vi.mock('react-i18next', () => ({
 }))
 
 const api = vi.hoisted(() => ({
-  clubs: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), vmTeams: vi.fn(), setRule: vi.fn(), managerCandidates: vi.fn(), inviteManager: vi.fn() },
+  clubs: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), vmTeams: vi.fn(), svClubs: vi.fn(), setRule: vi.fn(), managerCandidates: vi.fn(), inviteManager: vi.fn() },
   admin: { listAccounts: vi.fn(), setRoles: vi.fn(), setAccountClubs: vi.fn(), listInvites: vi.fn(), createInvite: vi.fn(), releaseGame: vi.fn() }
 }))
 vi.mock('../../lib/accountApi', async (orig) => ({ ...(await orig()), clubsApi: api.clubs, admin: api.admin }))
@@ -146,6 +146,48 @@ describe('ClubsPanel', () => {
     expect(api.clubs.update.mock.calls[1]).toEqual(['c3', { name: 'VBC Neu', teams: [], contact_email: 'club@example.test' }])
   })
 
+  // db/063 (owner 2026-12-07): a club's teams by its Swiss Volley club number
+  it('a new club picks its Swiss Volley club by search: name filled, number saved; a club another one has cannot be picked', async () => {
+    api.clubs.svClubs.mockResolvedValue({
+      data: { clubs: [
+        { number: '907926', name: 'Volley Solothurn', teams: ['Volley Solothurn', 'Volley Solothurn a'], club_id: null, club_name: null },
+        { number: '907927', name: 'Volley Solothurn Nord', teams: ['VSN 1'], club_id: 'c2', club_name: 'VBC Other' }
+      ] },
+      error: null, status: 200
+    })
+    api.clubs.create.mockResolvedValue({ data: { club: { id: 'c3' } }, error: null, status: 201 })
+    render(<ClubsPanel route="new" onRoute={vi.fn()} />)
+    const page = await screen.findByTestId('club-page')
+    fireEvent.change(within(page).getByTestId('sv-club-search'), { target: { value: 'Soloth' } })
+    const options = await within(page).findByTestId('sv-club-options', {}, { timeout: 2000 })
+    expect(api.clubs.svClubs).toHaveBeenCalledWith({ q: 'Soloth' })
+    const [free, taken] = within(options).getAllByRole('button')
+    expect(taken).toBeDisabled()
+    expect(taken).toHaveTextContent('manage.clubs.inClub')
+    fireEvent.click(free)
+    expect(await within(page).findByTestId('sv-club-picked')).toHaveTextContent('Volley Solothurn · 907926')
+    expect(within(page).getAllByRole('textbox')[0]).toHaveValue('Volley Solothurn')
+    fireEvent.click(within(page).getByTestId('save-club'))
+    await waitFor(() => expect(api.clubs.create).toHaveBeenCalledWith({ name: 'Volley Solothurn', teams: [], sv_club_number: '907926' }))
+  })
+
+  it('a club with a Swiss Volley number keeps that club\'s teams ticked; clearing the number sends null', async () => {
+    api.clubs.list.mockResolvedValue({ data: { clubs: [{ ...VBCM, sv_club_number: '912001' }, OTHER], rule: { enabled: true } }, error: null, status: 200 })
+    api.clubs.svClubs.mockResolvedValue({ data: { clubs: [{ number: '912001', name: 'VBC Musterdorf', teams: ['VBC Musterdorf H1', 'VBC Musterdorf D2'], club_id: 'c1', club_name: 'VBC Musterdorf' }] }, error: null, status: 200 })
+    api.clubs.update.mockResolvedValue({ data: { club: { ...VBCM, sv_club_number: null } }, error: null, status: 200 })
+    render(<ClubsPanel route="c1" onRoute={vi.fn()} />)
+    const page = await screen.findByTestId('club-page')
+    expect(await within(page).findByText('manage.clubs.svTeams')).toBeInTheDocument()
+    const options = await within(page).findByTestId('club-team-options')
+    await waitFor(() => expect(within(options).getByRole('checkbox', { name: /VBC Musterdorf H1/ })).toBeDisabled())
+    expect(within(options).getByRole('checkbox', { name: /VBC Musterdorf H1/ })).toBeChecked()
+    expect(within(options).getByRole('checkbox', { name: /VBC Musterdorf D2/ })).not.toBeDisabled()
+    fireEvent.click(within(page).getByTestId('sv-club-clear'))
+    expect(within(page).getByTestId('sv-club-search')).toBeInTheDocument()
+    fireEvent.click(within(page).getByTestId('save-club'))
+    await waitFor(() => expect(api.clubs.update).toHaveBeenCalledWith('c1', { name: 'VBC Musterdorf', teams: ['VBC Musterdorf H1'], sv_club_number: null }))
+  })
+
   // owner 2026-11-10: "every page there gets their own page": #clubs/<club id>, #clubs/new
   it('a club is a page of its own: opened from the URL, back to the list, a new club lands on its page', async () => {
     api.clubs.create.mockResolvedValue({ data: { club: { id: 'c3', name: 'VBC Neu' } }, error: null, status: 201 })
@@ -174,10 +216,31 @@ describe('AccountsPanel: clubs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'manage.accounts.editClubs' }))
     const dialog = await screen.findByRole('dialog')
     const boxes = await within(dialog).findAllByRole('checkbox')
-    expect(boxes.map((b) => b.checked)).toEqual([false, true])
+    // VBC Musterdorf; VBC Other and, as it is ticked, its manager box
+    expect(boxes.map((b) => b.checked)).toEqual([false, true, false])
     fireEvent.click(boxes[0])
     fireEvent.click(within(dialog).getByTestId('save-account-clubs'))
-    await waitFor(() => expect(api.admin.setAccountClubs).toHaveBeenCalledWith('u1', ['c2', 'c1']))
+    // the managers only when they changed
+    await waitFor(() => expect(api.admin.setAccountClubs).toHaveBeenCalledWith('u1', ['c2', 'c1'], undefined))
+  })
+
+  // owner 2026-12-07: pick a club manager on the account's page
+  it('makes the account a manager of one of its clubs; an older server says it kept the clubs only', async () => {
+    api.admin.listAccounts.mockResolvedValue({ data: { accounts: [{ id: 'u1', email: 'ada@example.ch', first_name: 'Ada', last_name: 'Scorer', roles: ['scorer'], pending: false, clubs: [{ id: 'c2', name: 'VBC Other' }], managed_clubs: [] }] }, error: null, status: 200 })
+    api.admin.setAccountClubs.mockResolvedValueOnce({ data: { clubs: [{ id: 'c2', name: 'VBC Other' }] }, error: null, status: 200 })
+      .mockResolvedValue({ data: { clubs: [{ id: 'c2', name: 'VBC Other' }], managed_clubs: [{ id: 'c2', name: 'VBC Other' }] }, error: null, status: 200 })
+    render(<AccountsPanel selfId="me" app="indoor" />)
+    fireEvent.click(await screen.findByRole('radio', { name: 'manage.accounts.filterAll' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'manage.accounts.editClubs' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).queryByTestId('account-club-manager-c1')).toBeNull()
+    fireEvent.click(await within(dialog).findByTestId('account-club-manager-c2'))
+    fireEvent.click(within(dialog).getByTestId('save-account-clubs'))
+    await waitFor(() => expect(api.admin.setAccountClubs).toHaveBeenCalledWith('u1', ['c2'], ['c2']))
+    expect(await within(dialog).findByText('manage.accounts.managersNeedServer')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByTestId('save-account-clubs'))
+    await waitFor(() => expect(api.admin.setAccountClubs).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it('OpenBeach\'s console has no clubs', async () => {

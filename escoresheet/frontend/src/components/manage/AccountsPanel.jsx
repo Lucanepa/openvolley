@@ -656,12 +656,19 @@ function RequestReviewModal({ account, roleError, onClose }) {
   )
 }
 
-/** db/018: the clubs an account scores for (the home games of these clubs). */
+/**
+ * db/018: the clubs an account scores for (the home games of these clubs);
+ * db/020: and which of them it manages (owner 2026-12-07: pick a club manager
+ * here too, not only on the club's page or with a link). Unticking a club
+ * unticks its manager box.
+ */
 function ClubsModal({ account, onClose, onSaved }) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const list = usePanelData(() => clubsApi.list(), [])
   const [picked, setPicked] = useState(() => new Set((account.clubs || []).map(c => c.id)))
+  const managedBefore = (account.managed_clubs || []).map(c => c.id)
+  const [managed, setManaged] = useState(() => new Set(managedBefore))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const clubs = list.data?.clubs || []
@@ -670,15 +677,30 @@ function ClubsModal({ account, onClose, onSaved }) {
     if (next.has(id)) next.delete(id)
     else next.add(id)
     setPicked(next)
+    if (!next.has(id) && managed.has(id)) toggleManaged(id)
     setError('')
   }
+  const toggleManaged = (id) => {
+    const next = new Set(managed)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setManaged(next)
+    setError('')
+  }
+  const managedChanged = [...managed].sort().join(',') !== [...managedBefore].sort().join(',')
   const save = async () => {
     if (busy) return
     setBusy(true)
-    const res = await admin.setAccountClubs(account.id, [...picked])
+    // the managed clubs only when they changed: an older server ignores them
+    const res = await admin.setAccountClubs(account.id, [...picked], managedChanged ? [...managed].filter(id => picked.has(id)) : undefined)
     setBusy(false)
     if (res.error) {
       setError(errorText(res.error))
+      return
+    }
+    if (managedChanged && !Array.isArray(res.data?.managed_clubs)) {
+      // a server before 2026-12-07 kept the clubs but not the managers
+      setError(t('manage.accounts.managersNeedServer'))
       return
     }
     toast.success(t('manage.accounts.saved'))
@@ -706,7 +728,17 @@ function ClubsModal({ account, onClose, onSaved }) {
       ) : (
         <div className="flex flex-col gap-1.5">
           {clubs.map(c => (
-            <Checkbox key={c.id} label={c.name} checked={picked.has(c.id)} onChange={() => toggle(c.id)} />
+            <div key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <Checkbox label={c.name} checked={picked.has(c.id)} onChange={() => toggle(c.id)} />
+              {picked.has(c.id) && (
+                <Checkbox
+                  label={t('manage.accounts.clubManager')}
+                  checked={managed.has(c.id)}
+                  onChange={() => toggleManaged(c.id)}
+                  data-testid={`account-club-manager-${c.id}`}
+                />
+              )}
+            </div>
           ))}
         </div>
       )}
