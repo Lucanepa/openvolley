@@ -183,3 +183,20 @@ number.
   safe under the old backend. The first Game Center sync after the deploy fills
   the numbers in its window. Then pick each club's Swiss Volley club on its
   page.
+
+### 7.1 Swiss Volley team ids (db/064, owner 2026-12-08)
+
+The Game Center also gives each team its id (`teams.home.teamId`). A team
+name is not unique: Volley Solothurn plays twelve teams called "Volley
+Solothurn", one per league, each with its own id.
+
+- **Schedule:** `svrz_games.team_home_sv_id` / `team_away_sv_id`, written like
+  the club numbers.
+- **Manager:**
+  - The Clubs list shows each club's Swiss Volley number.
+  - Each team chip shows its id, or how many teams the name stands for.
+  - The club page lists the Swiss Volley club's teams (`sv_teams` of
+    `GET /api/admin/sv-clubs`) with their league and id.
+  - The club list and pages read `team_ids` from `readClubs`.
+- **Unchanged:** the club rule, `club_teams` and team managers still go by
+  name, so one name with several teams is still one club team there.

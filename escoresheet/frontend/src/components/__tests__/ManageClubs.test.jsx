@@ -188,6 +188,30 @@ describe('ClubsPanel', () => {
     await waitFor(() => expect(api.clubs.update).toHaveBeenCalledWith('c1', { name: 'VBC Musterdorf', teams: ['VBC Musterdorf H1'], sv_club_number: null }))
   })
 
+  // db/064 (owner 2026-12-08): the clubs and teams with their Swiss Volley ids
+  it('the list shows the club number and each team\'s id, or how many teams a name stands for; the club page lists them with their league', async () => {
+    const solothurn = { id: 'c4', name: 'Volley Solothurn', sv_club_number: '907926', scorers: 0, teams: ['Volley Solothurn', 'Volley Solothurn a'], team_ids: { 'Volley Solothurn': ['7424', '7644'], 'Volley Solothurn a': ['7011'] } }
+    api.clubs.list.mockResolvedValue({ data: { clubs: [solothurn], rule: { enabled: true } }, error: null, status: 200 })
+    api.clubs.svClubs.mockResolvedValue({ data: { clubs: [{
+      number: '907926', name: 'Volley Solothurn', teams: ['Volley Solothurn', 'Volley Solothurn a'], club_id: 'c4', club_name: 'Volley Solothurn',
+      sv_teams: [{ id: '7644', name: 'Volley Solothurn', league: '3L', gender: 'women' }, { id: '7424', name: 'Volley Solothurn', league: 'U20', gender: 'men' }, { id: '7011', name: 'Volley Solothurn a', league: '3L', gender: 'women' }]
+    }] }, error: null, status: 200 })
+    const { unmount } = render(<ClubsPanel />)
+    expect(await screen.findByText('manage.clubs.svNumber')).toBeInTheDocument()
+    expect(screen.getByText('Volley Solothurn a · 7011')).toBeInTheDocument()
+    expect(screen.getByText('Volley Solothurn · manage.clubs.svTeamCount')).toBeInTheDocument()
+    unmount()
+
+    render(<ClubsPanel route="c4" onRoute={vi.fn()} />)
+    const table = await screen.findByTestId('sv-club-teams')
+    const rows = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))
+    expect(rows).toEqual([
+      ['Volley Solothurn', '3L · manage.licences.women', '7644'],
+      ['Volley Solothurn', 'U20 · manage.licences.men', '7424'],
+      ['Volley Solothurn a', '3L · manage.licences.women', '7011']
+    ])
+  })
+
   // owner 2026-11-10: "every page there gets their own page": #clubs/<club id>, #clubs/new
   it('a club is a page of its own: opened from the URL, back to the list, a new club lands on its page', async () => {
     api.clubs.create.mockResolvedValue({ data: { club: { id: 'c3', name: 'VBC Neu' } }, error: null, status: 201 })

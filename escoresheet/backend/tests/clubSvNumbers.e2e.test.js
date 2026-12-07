@@ -1,6 +1,6 @@
 /**
  * A club's Swiss Volley number (db/063, lib/clubs.js svClubs, lib/vmSync.js
- * attachClubTeams), end to end: the schedule's clubs to pick from, the teams
+ * attachClubTeams) and its teams' Swiss Volley ids (db/064), end to end: the schedule's clubs to pick from, the teams
  * of the number joining the club on save and after a sync (never a team of
  * another club), and the managers an admin picks on the account's page
  * (setAccountClubs manager_club_ids).
@@ -31,8 +31,8 @@ describe('Swiss Volley club numbers (unit)', () => {
     const row = gameCenterGameToRow({
       gameId: 1, playDateUtc: '2026-12-05T13:00:00Z', region: 'SVRBESO',
       teams: {
-        home: { caption: 'VBC Lyss', clubId: '907400', clubCaption: 'VBC Lyss' },
-        away: { caption: 'Volley Solothurn ', clubId: 907926, clubCaption: ' Volley Solothurn' }
+        home: { caption: 'VBC Lyss', clubId: '907400', clubCaption: 'VBC Lyss', teamId: 7870 },
+        away: { caption: 'Volley Solothurn ', clubId: 907926, clubCaption: ' Volley Solothurn', teamId: '7644' }
       },
       league: { caption: 'U20 3' }, group: {}, hall: {}
     })
@@ -41,10 +41,13 @@ describe('Swiss Volley club numbers (unit)', () => {
     assert.equal(row.club_away_number, '907926')
     assert.equal(row.club_away_name, 'Volley Solothurn')
     assert.equal(row.team_away, 'Volley Solothurn')
+    assert.equal(row.team_home_sv_id, '7870')
+    assert.equal(row.team_away_sv_id, '7644')
     const odd = gameCenterGameToRow({ gameId: 2, teams: { home: { caption: 'A', clubId: 'x1' }, away: { caption: 'B' } }, league: {}, group: {}, hall: {} })
     assert.equal(odd.club_home_number, null)
     assert.equal(odd.club_away_number, null)
     assert.equal(odd.club_away_name, null)
+    assert.equal(odd.team_home_sv_id, null)
   })
 })
 
@@ -76,11 +79,14 @@ describe('Swiss Volley club numbers end to end', { skip: SKIP }, () => {
     assert.equal(r.status, status, r.text)
     assert.equal(r.json?.error?.code, code, r.text)
   }
-  const game = (n, home, homeNo, away, awayNo, day) => sql.query(
-    `INSERT INTO public.svrz_games (game_number, team_home, club_home_number, club_home_name, team_away, club_away_number, club_away_name, league, datetime)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, '3L', $8)`,
-    [n, home, homeNo, homeNo === '907926' ? 'Volley Solothurn' : homeNo === '907400' ? 'VBC Lyss' : null,
-      away, awayNo, awayNo === '907926' ? 'Volley Solothurn' : awayNo === '907400' ? 'VBC Lyss' : null, day])
+  // db/064: a team id per name and league ("Volley Solothurn" is two teams: 3L and U20)
+  const TEAM_IDS = { 'VBC Lyss': '7870', 'Volley Solothurn|3L': '7644', 'Volley Solothurn|U20': '7424', 'Volley Solothurn a': '7011', 'Volley Solothurn b': '603', 'Volley Solothurn c': '15991' }
+  const teamId = (name, league) => TEAM_IDS[`${name}|${league}`] ?? TEAM_IDS[name] ?? null
+  const game = (n, home, homeNo, away, awayNo, day, league = '3L') => sql.query(
+    `INSERT INTO public.svrz_games (game_number, team_home, club_home_number, club_home_name, team_home_sv_id, team_away, club_away_number, club_away_name, team_away_sv_id, league, gender, datetime)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'women', $11)`,
+    [n, home, homeNo, homeNo === '907926' ? 'Volley Solothurn' : homeNo === '907400' ? 'VBC Lyss' : null, teamId(home, league),
+      away, awayNo, awayNo === '907926' ? 'Volley Solothurn' : awayNo === '907400' ? 'VBC Lyss' : null, teamId(away, league), league, day])
 
   before(async () => {
     db = await provisionDatabase()
@@ -90,6 +96,7 @@ describe('Swiss Volley club numbers end to end', { skip: SKIP }, () => {
     await game('960001', 'VBC Lyss', '907400', 'Volley Solothurn', '907926', '2026-12-05T14:00:00')
     await game('960002', 'Volley Solothurn a', '907926', 'VBC Lyss', '907400', '2026-12-06T14:00:00')
     await game('960003', 'Volley Solothurn b', '907926', 'Volley Solothurn', '907926', '2026-12-07T14:00:00')
+    await game('960006', 'Volley Solothurn', '907926', 'VBC Lyss', '907400', '2026-12-09T14:00:00', 'U20')
     // a game of before db/063: no numbers
     await sql.query("INSERT INTO public.svrz_games (game_number, team_home, team_away, league, datetime) VALUES ('960004', 'VBC Old', 'Volley Solothurn', '3L', '2026-10-01T14:00:00')")
     await account('admin', ['admin'])
@@ -110,7 +117,17 @@ describe('Swiss Volley club numbers end to end', { skip: SKIP }, () => {
     other = (await call(users.admin, 'POST', '/api/admin/clubs', { name: 'SG Grenchen', teams: ['Volley Solothurn b'] })).json.data.club
     const found = await call(users.admin, 'GET', '/api/admin/sv-clubs?q=soloth')
     assert.equal(found.status, 200, found.text)
-    assert.deepEqual(found.json.data.clubs, [{ number: '907926', name: 'Volley Solothurn', teams: ['Volley Solothurn', 'Volley Solothurn a', 'Volley Solothurn b'], club_id: null, club_name: null }])
+    assert.deepEqual(found.json.data.clubs, [{
+      number: '907926', name: 'Volley Solothurn', teams: ['Volley Solothurn', 'Volley Solothurn a', 'Volley Solothurn b'],
+      // db/064: one name, two teams (3L and U20), each with its id
+      sv_teams: [
+        { id: '7644', name: 'Volley Solothurn', league: '3L', gender: 'women' },
+        { id: '7424', name: 'Volley Solothurn', league: 'U20', gender: 'women' },
+        { id: '7011', name: 'Volley Solothurn a', league: '3L', gender: 'women' },
+        { id: '603', name: 'Volley Solothurn b', league: '3L', gender: 'women' }
+      ],
+      club_id: null, club_name: null
+    }])
     const byNumber = await call(users.admin, 'GET', '/api/admin/sv-clubs?q=907400')
     assert.deepEqual(byNumber.json.data.clubs.map((c) => [c.number, c.name, c.teams]), [['907400', 'VBC Lyss', ['VBC Lyss']]])
     const all = await call(users.admin, 'GET', '/api/admin/sv-clubs')
@@ -127,6 +144,7 @@ describe('Swiss Volley club numbers end to end', { skip: SKIP }, () => {
     solothurn = list.json.data.clubs.find((x) => x.id === c.id)
     assert.equal(solothurn.sv_club_number, '907926')
     assert.deepEqual(solothurn.teams, ['Volley Solothurn', 'Volley Solothurn a'])
+    assert.deepEqual(solothurn.team_ids, { 'Volley Solothurn': ['7424', '7644'], 'Volley Solothurn a': ['7011'] }, 'db/064, by number')
     assert.deepEqual(list.json.data.clubs.find((x) => x.id === other.id).teams, ['Volley Solothurn b'], 'stays with its club')
     const { rows } = await sql.query("SELECT details FROM public.audit_log WHERE action = 'club.update' AND details ? 'teams_added'")
     assert.deepEqual(rows.map((r) => [r.details.club_id, r.details.teams_added, r.details.by]), [[c.id, ['Volley Solothurn', 'Volley Solothurn a'], 'admin']])

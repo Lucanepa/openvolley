@@ -362,6 +362,25 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   }
 
   // ---------------------------------------------------------------- admin
+  /**
+   * db/064: the Swiss Volley team ids the schedule gives each of `names`:
+   * Map lower(name) -> [ids] (a name can stand for several teams: one per
+   * league). Read through to_jsonb, so a schedule without the columns gives none.
+   */
+  async function svTeamIdsOf (client, names) {
+    const keys = [...new Set((names || []).map((n) => String(n).trim().toLowerCase()))]
+    const out = new Map()
+    if (!keys.length) return out
+    const { rows } = await client.query(
+      `SELECT s.k, array_agg(DISTINCT s.id) AS ids FROM (
+         SELECT lower(btrim(g.team_home)) AS k, to_jsonb(g) ->> 'team_home_sv_id' AS id FROM public.svrz_games g WHERE lower(btrim(g.team_home)) = ANY($1::text[])
+         UNION ALL
+         SELECT lower(btrim(g.team_away)), to_jsonb(g) ->> 'team_away_sv_id' FROM public.svrz_games g WHERE lower(btrim(g.team_away)) = ANY($1::text[])) s
+        WHERE s.id IS NOT NULL GROUP BY s.k`, [keys])
+    for (const r of rows) out.set(r.k, r.ids.sort((a, b) => Number(a) - Number(b)))
+    return out
+  }
+
   async function readClubs (client, where = '', values = []) {
     const { rows } = await client.query(
       `SELECT c.id, c.name, c.created_at, c.updated_at, c.contact_email, to_jsonb(c) ->> 'sv_club_number' AS sv_club_number,
@@ -375,10 +394,13 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
                          WHERE cm.club_id = c.id), '[]') AS managers
          FROM public.clubs c ${where}
         ORDER BY lower(c.name)`, values)
+    const ids = await svTeamIdsOf(client, rows.flatMap((r) => r.teams))
     return rows.map((r) => ({
       id: r.id,
       name: r.name,
       teams: r.teams,
+      // db/064: each team's Swiss Volley ids ({ name: [ids] }; several when one name stands for several teams)
+      team_ids: Object.fromEntries(r.teams.map((n) => [n, ids.get(n.trim().toLowerCase()) || []])),
       scorers: r.scorers,
       contact_email: r.contact_email ?? null,
       // db/063: the Swiss Volley club (null before it)
@@ -614,9 +636,9 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
 
   /**
    * GET /api/admin/sv-clubs?q=: the Swiss Volley clubs of the schedule (db/063,
-   * the Game Center's club of each team): { number, name, teams, club_id,
-   * club_name } (the club here that has the number), by name or number, at
-   * most 50. [] without db/063.
+   * the Game Center's club of each team): { number, name, teams, sv_teams:
+   * [{ id, name, league, gender }] (db/064), club_id, club_name } (the club
+   * here that has the number), by name or number, at most 50. [] without db/063.
    */
   async function svClubs ({ q = '' } = {}) {
     if (typeof q !== 'string' || q.length > 80) return invalid('q: at most 80 characters')
@@ -625,20 +647,33 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
       try {
         const { rows } = await pool.query(
           `WITH s AS (
-             SELECT club_home_number AS n, club_home_name AS name, btrim(team_home) AS team, datetime FROM public.svrz_games WHERE club_home_number IS NOT NULL
+             SELECT g.club_home_number AS n, g.club_home_name AS name, btrim(g.team_home) AS team, to_jsonb(g) ->> 'team_home_sv_id' AS team_id,
+                    g.league, g.gender, g.datetime
+               FROM public.svrz_games g WHERE g.club_home_number IS NOT NULL
              UNION ALL
-             SELECT club_away_number, club_away_name, btrim(team_away), datetime FROM public.svrz_games WHERE club_away_number IS NOT NULL),
+             SELECT g.club_away_number, g.club_away_name, btrim(g.team_away), to_jsonb(g) ->> 'team_away_sv_id', g.league, g.gender, g.datetime
+               FROM public.svrz_games g WHERE g.club_away_number IS NOT NULL),
            named AS (
              SELECT DISTINCT ON (n) n, name FROM s WHERE coalesce(btrim(name), '') <> '' ORDER BY n, datetime DESC NULLS LAST),
            t AS (
-             SELECT n, array_agg(DISTINCT team ORDER BY team) FILTER (WHERE coalesce(team, '') <> '') AS teams FROM s GROUP BY n)
-           SELECT t.n AS number, nm.name, coalesce(t.teams, '{}') AS teams, c.id AS club_id, c.name AS club_name
+             SELECT n, array_agg(DISTINCT team ORDER BY team) FILTER (WHERE coalesce(team, '') <> '') AS teams FROM s GROUP BY n),
+           -- db/064: each team id once, with the name and league of its newest game
+           st AS (
+             SELECT DISTINCT ON (n, team_id) n, team_id, team, league, gender FROM s
+              WHERE team_id IS NOT NULL ORDER BY n, team_id, datetime DESC NULLS LAST),
+           stj AS (
+             SELECT n, jsonb_agg(jsonb_build_object('id', team_id, 'name', team, 'league', league, 'gender', gender)
+                                 ORDER BY lower(team), gender, league, team_id::bigint) AS sv_teams
+               FROM st GROUP BY n)
+           SELECT t.n AS number, nm.name, coalesce(t.teams, '{}') AS teams, coalesce(stj.sv_teams, '[]') AS sv_teams,
+                  c.id AS club_id, c.name AS club_name
              FROM t LEFT JOIN named nm ON nm.n = t.n
+             LEFT JOIN stj ON stj.n = t.n
              LEFT JOIN public.clubs c ON c.sv_club_number = t.n
             WHERE $1 = '' OR t.n = $1 OR nm.name ILIKE $2
             ORDER BY lower(coalesce(nm.name, t.n)), t.n
             LIMIT 50`, [term, '%' + term.replace(/[\\%_]/g, (c) => '\\' + c) + '%'])
-        return ok({ clubs: rows.map((r) => ({ number: r.number, name: r.name ?? null, teams: r.teams, club_id: r.club_id ?? null, club_name: r.club_name ?? null })) })
+        return ok({ clubs: rows.map((r) => ({ number: r.number, name: r.name ?? null, teams: r.teams, sv_teams: r.sv_teams, club_id: r.club_id ?? null, club_name: r.club_name ?? null })) })
       } catch (err) {
         if (MISSING.has(err?.code)) return ok({ clubs: [] })
         throw err
