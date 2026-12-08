@@ -1,0 +1,8 @@
+OpenVolley 26.12.3
+- Prima di confermare: «Il sorteggio è corretto?» (squadre, lati, servizio)
+- «Carica rosa di casa» e «Carica rosa ospite»: la squadra resta dopo «Indietro»
+- Referto: punteggi delle sostituzioni e nomi lunghi delle squadre stanno meglio
+- Android/iOS: modelli e import Excel Globale funzionano; modelli e ZIP finale si condividono
+- Opzioni › Registri: «Invia al supporto» con una nota
+- Tabellone: openvolley.app/scoreboard
+- Carica partita dal calendario: filtro per regione
