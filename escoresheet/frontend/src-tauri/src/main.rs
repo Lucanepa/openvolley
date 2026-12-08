@@ -468,6 +468,7 @@ fn with_app_commands<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Bu
         activity::activity_append,
         activity::activity_open_dir,
         diagnostics::diagnostics_append,
+        diagnostics::diagnostics_read,
         diagnostics::diagnostics_native,
         netshare::hotspot_status,
         netshare::hotspot_start,
@@ -848,8 +849,8 @@ mod ipc_acl_tests {
     }
 
     /// Diagnostics mode: the scoretable page appends JSON lines to
-    /// diagnostics-<date>.jsonl in the log folder and switches the native
-    /// events; other origins may not.
+    /// diagnostics-<date>.jsonl in the log folder, reads them back and switches
+    /// the native events; other origins may not.
     #[test]
     fn scoretable_page_may_write_diagnostics_other_origins_may_not() {
         let _env = LOG_DIR_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -874,6 +875,11 @@ mod ipc_acl_tests {
         assert!(files.iter().any(|f| f.starts_with("diagnostics-") && f.ends_with(".jsonl")), "{files:?}");
         let bad = get_ipc_response(&window, request("diagnostics_append", "http://localhost:5173/", serde_json::json!({ "lines": ["not json"] })));
         assert!(bad.is_err(), "an invalid line is refused");
+        let text = get_ipc_response(&window, request("diagnostics_read", "http://localhost:5173/", serde_json::json!({})))
+            .expect("localhost may read them back")
+            .deserialize::<String>()
+            .unwrap();
+        assert!(text.contains("{\"k\":\"page.load\",\"src\":\"page\"}\n"), "{text}");
         let on = get_ipc_response(&window, request("diagnostics_native", "http://localhost:5173/", serde_json::json!({ "on": false })))
             .expect("localhost may switch the native events")
             .deserialize::<bool>()
@@ -881,7 +887,7 @@ mod ipc_acl_tests {
         assert_eq!(on, crate::diagnostics::env_enabled());
 
         for url in ["http://192.168.1.20:5173/", "https://example.com/", "http://localhost.evil.com:5173/", "http://localhost:5174/", "http://localhost:3000/"] {
-            for cmd in ["diagnostics_append", "diagnostics_native"] {
+            for cmd in ["diagnostics_append", "diagnostics_read", "diagnostics_native"] {
                 let err = get_ipc_response(&window, request(cmd, url, serde_json::json!({ "lines": [], "on": true })))
                     .expect_err(&format!("{cmd} from {url} must be refused"));
                 assert!(err.to_string().contains("not allowed"), "{cmd} from {url}: refused by the ACL, got {err}");
@@ -913,7 +919,7 @@ mod ipc_acl_tests {
         for cmd in ["backup_info", "backup_write", "backup_list", "backup_remove", "backup_open_dir", "backup_pick_file", "backup_read",
                     "stick_list", "stick_mirror", "stick_list_backups", "stick_read", "stick_remove",
                     "activity_append", "activity_open_dir",
-                    "diagnostics_append", "diagnostics_native",
+                    "diagnostics_append", "diagnostics_read", "diagnostics_native",
                     "hotspot_status", "hotspot_start", "hotspot_stop", "bluetooth_status", "bluetooth_start", "bluetooth_stop",
                     "firewall_status",
                     "app_page_state", "app_page_gone", "app_hide", "app_quit", "app_quit_ack",
