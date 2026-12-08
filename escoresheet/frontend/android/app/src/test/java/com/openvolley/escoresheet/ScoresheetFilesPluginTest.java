@@ -33,4 +33,30 @@ public class ScoresheetFilesPluginTest {
         assertNull(ScoresheetFilesPlugin.allowedPdf("", roots));
         assertNull(ScoresheetFilesPlugin.allowedPdf(null, roots));
     }
+
+    @Test
+    public void shareAlsoTakesTheZipAndTheXlsxInsideTheFolder() throws Exception {
+        File base = Files.createTempDirectory("ov-share").toFile();
+        File root = new File(base, "files/OpenVolley/scoresheets");
+        assertEquals(true, root.mkdirs());
+        File xlsx = new File(root, "openvolley-games.xlsx");
+        Files.write(xlsx.toPath(), "PK".getBytes());
+        File zip = new File(root, "match.zip");
+        Files.write(zip.toPath(), "PK".getBytes());
+        File txt = new File(root, "notes.txt");
+        Files.write(txt.toPath(), "x".getBytes());
+        File outside = new File(base, "files/backup.xlsx");
+        Files.write(outside.toPath(), "PK".getBytes());
+        File[] roots = { root };
+
+        assertEquals(xlsx.getCanonicalFile(), ScoresheetFilesPlugin.allowedFile(xlsx.getPath(), roots, false));
+        assertEquals(zip.getCanonicalFile(), ScoresheetFilesPlugin.allowedFile(zip.getPath(), roots, false));
+        // Open stays PDF only; never another type or a file outside the folder
+        assertNull(ScoresheetFilesPlugin.allowedPdf(xlsx.getPath(), roots));
+        assertNull(ScoresheetFilesPlugin.allowedFile(txt.getPath(), roots, false));
+        assertNull(ScoresheetFilesPlugin.allowedFile(outside.getPath(), roots, false));
+        assertEquals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ScoresheetFilesPlugin.shareType("A.XLSX"));
+        assertEquals("application/zip", ScoresheetFilesPlugin.shareType("m.zip"));
+        assertNull(ScoresheetFilesPlugin.shareType("x.txt"));
+    }
 }
