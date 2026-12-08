@@ -41,6 +41,11 @@ export function appVersionWithBuild() {
  * outside React.
  */
 export function currentAccountId(storage = globalThis.localStorage) {
+  return currentSession(storage)?.id || null
+}
+
+/** The stored (unexpired) session: { id, token }, or null. */
+export function currentSession(storage = globalThis.localStorage) {
   try {
     const raw = storage?.getItem(SESSION_KEY)
     if (!raw) return null
@@ -48,7 +53,7 @@ export function currentAccountId(storage = globalThis.localStorage) {
     if (!session?.access_token) return null
     if (session.expires_at && Date.now() / 1000 > session.expires_at) return null
     const id = session.user?.id
-    return typeof id === 'string' && id ? id : null
+    return typeof id === 'string' && id ? { id, token: session.access_token } : null
   } catch {
     return null
   }

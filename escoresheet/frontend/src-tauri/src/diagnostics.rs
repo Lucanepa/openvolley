@@ -16,6 +16,9 @@
 //! - this module: the window's native events (`"src":"native"`): size and
 //!   scale factor changes, focus, page loads, the webview version at start.
 //!
+//! `diagnostics_read()` hands the newest 2 days back to the page (at most
+//! 3 MiB, the newest kept) for Options > Logs > "Send to support".
+//!
 //! The app's pop-up windows ("popup-<n>", popups.rs) may not call these
 //! commands (main.rs scoresheet_windows_may_not_back_up): their pages send
 //! their lines to the scoretable page, which appends them tagged with the
@@ -24,7 +27,7 @@
 //! A day's file stops at 20 MB (one `diag.capped` line says so); 7 files are
 //! kept. Folder 0700, files 0600 on unix. ACL: capabilities/diagnostics.json
 //! (the scoretable window from http://localhost only). OpenBeach builds from
-//! this src-tauri: its page calls the same two commands.
+//! this src-tauri: its page calls the same commands.
 
 use std::fs;
 use std::io::Write;
@@ -47,6 +50,10 @@ const MARKER_ROOM: u64 = 4 * 1024;
 pub const KEEP_FILES: usize = 7;
 pub const KEEP_BYTES: u64 = KEEP_FILES as u64 * DAY_CAP_BYTES;
 const PREFIX: &str = "diagnostics-";
+/// What `diagnostics_read` returns: the newest 2 days, at most 3 MiB (the
+/// server takes at most 3 MiB of text).
+pub const READ_DAYS: usize = 2;
+pub const READ_MAX_BYTES: u64 = 3 * 1024 * 1024;
 
 /// What the scoretable page runs before its own scripts when ENV is set.
 pub const INIT_SCRIPT: &str = "window.__OV_DIAGNOSTICS__ = 'env';";
@@ -177,6 +184,57 @@ pub fn append_capped(root: &Path, lines: &[String], date: &str, cap: u64, now_ms
 /// stays); activity files, desktop.log and anything else are never touched.
 pub fn prune(root: &Path, keep_files: usize, keep_bytes: u64) -> Vec<String> {
     prune_daily(root, is_diagnostics_file, keep_files, keep_bytes)
+}
+
+/// The newest `days` diagnostics files, oldest first, at most `max_bytes` in
+/// all: the newest bytes are kept, and a cut drops the partial line so the text
+/// starts at a line start. Invalid UTF-8 is replaced; no folder: empty.
+pub fn read_recent(root: &Path, days: usize, max_bytes: u64) -> String {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(entries) = fs::read_dir(root) else { return String::new() };
+    let mut names: Vec<String> =
+        entries.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().to_string()).filter(|n| is_diagnostics_file(n)).collect();
+    names.sort();
+    let _guard = WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut parts = Vec::new();
+    let mut left = max_bytes;
+    // newest first, until the budget runs out or a file had to be cut
+    for name in names.iter().rev().take(days) {
+        if left == 0 {
+            break;
+        }
+        let Ok(mut f) = fs::File::open(root.join(name)) else { continue };
+        let len = f.metadata().map(|m| m.len()).unwrap_or(0);
+        // one byte more than fits: it tells whether the cut is at a line start
+        let start = len.saturating_sub(left.saturating_add(1));
+        let mut buf = Vec::new();
+        if f.seek(SeekFrom::Start(start)).is_err() || f.read_to_end(&mut buf).is_err() {
+            continue;
+        }
+        let mut text = String::from_utf8_lossy(&buf).into_owned();
+        if !text.is_empty() && !text.ends_with('\n') {
+            text.push('\n');
+        }
+        let cut = text.len() as u64 > left;
+        if cut {
+            let excess = text.len() - left as usize;
+            // bytes, not str slicing: `excess` may fall inside a multi-byte character
+            let bytes = text.as_bytes();
+            let from = if bytes[excess - 1] == b'\n' {
+                excess
+            } else {
+                bytes[excess..].iter().position(|&b| b == b'\n').map_or(text.len(), |i| excess + i + 1)
+            };
+            text.drain(..from);
+        }
+        left -= text.len() as u64;
+        parts.push(text);
+        if cut {
+            break;
+        }
+    }
+    parts.reverse();
+    parts.concat()
 }
 
 fn root() -> Option<PathBuf> {
@@ -368,6 +426,16 @@ pub async fn diagnostics_append<R: Runtime>(app: AppHandle<R>, lines: Vec<String
     .map_err(|e| e.to_string())?
 }
 
+/// The newest 2 days of diagnostics lines, at most 3 MiB, newest kept
+/// (Options > Logs > "Send to support"). Empty when there are none.
+#[tauri::command]
+pub async fn diagnostics_read<R: Runtime>(app: AppHandle<R>) -> Result<String, String> {
+    let root = log_root(&app)?;
+    tauri::async_runtime::spawn_blocking(move || read_recent(&root, READ_DAYS, READ_MAX_BYTES))
+        .await
+        .map_err(|e| e.to_string())
+}
+
 /// The page turned diagnostics on or off (Options): the native events follow.
 /// ENV keeps them on. Returns whether they are on now.
 #[tauri::command]
@@ -474,6 +542,46 @@ mod tests {
         assert_eq!(text.matches("diag.capped").count(), 1, "one marker for the day");
         assert_eq!(fs::metadata(&path).unwrap().len(), size);
         assert!(size <= cap);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn reads_the_newest_days_oldest_first_within_the_byte_cap() {
+        let root = temp_root("read");
+        assert_eq!(read_recent(&root, READ_DAYS, READ_MAX_BYTES), "", "no folder");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("diagnostics-2026-10-01.jsonl"), b"{\"d\":1}\n").unwrap();
+        fs::write(root.join("diagnostics-2026-10-03.jsonl"), b"{\"d\":3,\"n\":1}\n{\"d\":3,\"n\":2}\n").unwrap();
+        // no final line break: one is added before the next file
+        fs::write(root.join("diagnostics-2026-10-02.jsonl"), b"{\"d\":2}").unwrap();
+        fs::write(root.join("activity-2026-10-04.jsonl"), b"{\"activity\":1}\n").unwrap();
+        fs::write(root.join("desktop.log"), b"desktop\n").unwrap();
+        fs::write(root.join("diagnostics-latest.jsonl"), b"{\"other\":1}\n").unwrap();
+        assert_eq!(read_recent(&root, 2, READ_MAX_BYTES), "{\"d\":2}\n{\"d\":3,\"n\":1}\n{\"d\":3,\"n\":2}\n");
+        assert_eq!(read_recent(&root, 3, READ_MAX_BYTES), "{\"d\":1}\n{\"d\":2}\n{\"d\":3,\"n\":1}\n{\"d\":3,\"n\":2}\n");
+        assert_eq!(read_recent(&root, 0, READ_MAX_BYTES), "");
+        // the cap keeps the newest whole lines, and nothing older than a cut
+        let newest = "{\"d\":3,\"n\":2}\n";
+        for cap in [newest.len(), newest.len() + 5] {
+            assert_eq!(read_recent(&root, 3, cap as u64), newest, "cap {cap}");
+        }
+        assert_eq!(read_recent(&root, 3, newest.len() as u64 - 1), "", "no whole line fits");
+        // the whole newest file plus the whole older one exactly
+        let two = "{\"d\":2}\n{\"d\":3,\"n\":1}\n{\"d\":3,\"n\":2}\n";
+        assert_eq!(read_recent(&root, 3, two.len() as u64), two);
+        assert_eq!(read_recent(&root, 3, two.len() as u64 - 1), "{\"d\":3,\"n\":1}\n{\"d\":3,\"n\":2}\n");
+        // a big file: only its tail is read
+        let line = format!("{{\"k\":\"geo.size\",\"d\":\"{}\"}}\n", "x".repeat(100));
+        fs::write(root.join("diagnostics-2026-10-05.jsonl"), line.repeat(10_000)).unwrap();
+        let out = read_recent(&root, 2, 1000);
+        assert_eq!(out, line.repeat(1000 / line.len()));
+        // a cut inside a multi-byte character neither panics nor leaves half a line
+        let accented = "{\"t\":\"ééééé\"}\n";
+        fs::write(root.join("diagnostics-2026-10-06.jsonl"), accented.repeat(50)).unwrap();
+        for cap in 1..80u64 {
+            let out = read_recent(&root, 1, cap);
+            assert!(out.len() as u64 <= cap && out.lines().all(|l| l == accented.trim_end()), "cap {cap}: {out:?}");
+        }
         let _ = fs::remove_dir_all(&root);
     }
 

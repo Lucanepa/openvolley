@@ -1,6 +1,6 @@
 # Déclaration de protection des données
 
-**OpenVolley et OpenBeach** · Version 1.33 · État au 28 novembre 2026
+**OpenVolley et OpenBeach** · Version 1.34 · État au 8 décembre 2026
 
 Cette déclaration existe en allemand, anglais, français et italien. Seule la
 version anglaise fait foi.
@@ -50,10 +50,15 @@ version anglaise fait foi.
   enregistrées avant le 19 novembre 2026 ont été effacées, aussi des feuilles
   de match passées (section 16).
 - L'application OpenVolley tient un journal d'activité de chaque match, sans
-  NIP ni mots de passe. Si tu es connecté, il est envoyé au serveur. Ce que
-  tu cliques ou tapes reste sur ton appareil, sauf un résumé sans le texte
-  saisi si tu joins les diagnostics à une demande de support (sections 5
+  NIP ni mots de passe. Si tu es connecté, il est envoyé au serveur. Le
+  texte que tu tapes reste sur ton appareil ; si tu joins les diagnostics à
+  une demande de support, un résumé l'accompagne, sans ce texte (sections 5
   et 13).
+- Journal technique des clics, touches et actions, utilisé uniquement pour
+  trouver et corriger des bugs ; jamais pour de la publicité, jamais vendu ni
+  partagé ; conservé 90 jours. Il ne contient jamais ce que tu as tapé. Les
+  appareils connectés l'envoient à mon serveur ; sans compte, il reste sur
+  ton appareil, sauf si tu l'envoies toi-même au support (section 5).
 - Quand quelque chose ne va pas, les applications, les pages web et le
   serveur envoient un rapport d'erreur à mon serveur, aussi sans connexion :
   ce qui n'a pas fonctionné et où dans le programme, les étapes juste avant
@@ -253,6 +258,35 @@ rapports d'erreur ») ; les rapports déjà envoyés restent jusqu'à leur
 expiration, ou je les efface sur demande (indique l'identifiant de
 l'appareil affiché à cet endroit).
 
+**Journal technique (OpenVolley, depuis décembre 2026).** Pour trouver et
+corriger des bugs, l'application OpenVolley et le manager tiennent un journal
+technique sur l'appareil : les boutons et autres éléments touchés ou
+cliqués, les touches pressées hors des champs de texte (par exemple Entrée
+ou Échap), les fenêtres de dialogue ouvertes et fermées, les pages chargées,
+rechargées ou masquées, les actions du marqueur (point, temps mort,
+remplacement, etc.) et les erreurs sur la page. Chaque ligne est masquée sur
+l'appareil : elle ne contient jamais de texte saisi, de noms, de numéros, de
+NIP, de mots de passe ni de jetons de connexion.
+
+- **Connecté :** l'appareil envoie le journal automatiquement à mon serveur,
+  par lots en arrière-plan, avec ton compte, l'identifiant aléatoire de
+  l'appareil, la version de l'application et la plateforme.
+- **Sans compte :** rien n'est envoyé automatiquement ; le journal reste sur
+  ton appareil.
+- **Envoyer au support** (dans les options sous « Journaux », et dans le
+  manager) : chacun, connecté ou non, peut envoyer le journal de cet
+  appareil au support, uniquement en appuyant sur « Envoyer », avec une note
+  s'il le souhaite. Si le mode diagnostic est activé, le journal contient
+  aussi les tailles de l'écran et de la mise en page et des durées
+  (toujours masquées). Un court code de référence s'affiche, à indiquer au
+  support.
+
+Le journal est stocké sur mon serveur chez Infomaniak en Suisse et lu
+uniquement par les administrateurs (support). Il sert uniquement à trouver et
+corriger des bugs : jamais pour de la publicité, jamais vendu ni partagé. Il
+est conservé 90 jours, puis effacé automatiquement ; le journal d'un compte
+est effacé plus tôt, avec le compte (section 16).
+
 **Historique des événements (OpenVolley à partir de la version 2.4.0).**
 Lorsqu'un point ou un autre événement est annulé ou corrigé, l'application
 consigne l'ancien événement (pour une modification aussi le nouveau) avec le
@@ -263,8 +297,7 @@ que le déroulement du match reste traçable. L'historique des événements fait
 partie du match et est supprimé avec lui. Sur le serveur, seuls les
 administrateurs le voient.
 
-**Journal d'utilisation : ce que tu cliques ou tapes reste sur ton
-appareil.** Pour le dépannage, l'application enregistre sur l'appareil ce que
+**Journal d'utilisation sur l'appareil.** Pour le dépannage, l'application enregistre sur l'appareil ce que
 tu cliques et tapes (y compris le texte des champs de saisie, par exemple
 des noms). Ce journal n'est pas envoyé de lui-même. Seulement si tu joins
 les diagnostics à une demande de support, un résumé des deux dernières heures
@@ -273,7 +306,9 @@ télécharger toi-même (dans les réglages, ou à la fin du match dans le fichi
 ZIP) et l'envoyer par exemple au support. Dans OpenVolley à partir de la
 version 2.4.0, il n'enregistre aucune saisie dans les champs de mot de passe
 et de NIP ni aucun NIP affiché à l'écran, et il est effacé après 30 jours ou
-au-delà de 50 000 entrées.
+au-delà de 50 000 entrées. En dehors de ce résumé, les clics et les touches
+n'arrivent sur mon serveur que masqués, dans le journal technique
+(ci-dessus).
 
 **Application de bureau.** L'application de bureau enregistre en plus des
 fichiers de sauvegarde automatiques des matchs dans ton dossier utilisateur
@@ -1137,6 +1172,7 @@ prestataires. Tu peux me demander une copie de ces garanties.
 | Journal d'activité d'un match (serveur) | 24 mois, au plus tard jusqu'à la suppression du match ; plus tôt sur demande |
 | Journal d'activité sans match (serveur) | 90 jours ; les entrées enregistrées sous ton compte sont effacées avec lui |
 | Rapports d'erreur (serveur) | 90 jours ; ceux envoyés pendant que tu étais connecté sont effacés avec ton compte ; plus tôt sur demande |
+| Journal technique (serveur), y compris les journaux envoyés au support | 90 jours ; le journal d'un compte est effacé plus tôt, avec le compte |
 | Historique des événements (événements annulés et corrigés) | Avec le match, comme partie du procès-verbal du match |
 | Journal d'activité sur l'appareil | Entrées envoyées 180 jours (au plus 100 000) ; entrées pas encore envoyées jusqu'à leur envoi (au plus 200 000) ; au plus 30 fichiers quotidiens et 50 Mo |
 | Journal d'utilisation (uniquement sur l'appareil) | OpenVolley à partir de 2.4.0 : 30 jours, au plus 50 000 entrées |
@@ -1276,7 +1312,7 @@ Lorsque le RGPD s'applique, je me fonde sur :
   clubs complétées à partir des listes des matchs officiels, l'envoi de la
   feuille de match finale aux officiels et aux clubs, le livescore pour le public, l'organisation de tournois, le
   dépannage (y compris les rapports d'erreur des applications, que tu peux
-  désactiver), la sécurité et la protection contre les abus, les sauvegardes ;
+  désactiver, et le journal technique), la sécurité et la protection contre les abus, les sauvegardes ;
 - **le consentement** (art. 6, par. 1, let. a RGPD) : recherche de mises à
   jour de l'application Android installée directement ;
 - **pour les données de santé** (une blessure ou une maladie consignée dans

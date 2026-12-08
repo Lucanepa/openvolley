@@ -23,8 +23,10 @@ const APP_COMMANDS: &[&str] = &[
     // the activity log's daily files (activity.rs)
     "activity_append",
     "activity_open_dir",
-    // diagnostics mode: its daily files and the native events (diagnostics.rs)
+    // diagnostics mode: its daily files (written, and read back for "Send to
+    // support") and the native events (diagnostics.rs)
     "diagnostics_append",
+    "diagnostics_read",
     "diagnostics_native",
     // networks the laptop creates for the tablets (netshare/)
     "hotspot_status",

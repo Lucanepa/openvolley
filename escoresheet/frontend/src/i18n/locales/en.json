@@ -1975,7 +1975,35 @@
     "diagnosticsOnByEnv": "Switched on by OPENVOLLEY_DIAGNOSTICS=1 for this run.",
     "exportDiagnostics": "Export diagnostics (.jsonl)",
     "diagnosticsEmpty": "Nothing recorded yet.",
-    "diagnosticsExportFailed": "The diagnostics could not be exported."
+    "diagnosticsExportFailed": "The diagnostics could not be exported.",
+    "technicalLog": "Technical log of taps, keys and actions, used only to find and fix bugs; never for ads, never sold or shared; kept 90 days. Signed in, the device sends it in the background; without an account it stays here unless you send it to support.",
+    "supportLog": {
+      "open": "Send to support",
+      "title": "Send to support",
+      "what": "This device's technical log goes to OpenVolley's support: taps, keys, dialogs, scorer actions (point, time-out, substitution) and errors, masked: never typed text, names or numbers. Used only to find and fix bugs, never for ads, never sold or shared; kept 90 days.",
+      "fullOn": "Diagnostics mode is on: the log also holds screen and layout sizes and timings.",
+      "fullOff": "Diagnostics mode is off: the log holds taps, keys, dialogs and actions only. For more detail, switch it on, do again what went wrong, then send.",
+      "switchOn": "Switch on diagnostics mode",
+      "empty": "The log of this device is empty.",
+      "lines_one": "{{count}} line",
+      "lines_other": "{{count}} lines",
+      "note": "Note (optional)",
+      "notePlaceholder": "What went wrong?",
+      "send": "Send",
+      "cancel": "Cancel",
+      "sent": "Sent. Your reference:",
+      "quote": "Quote it when you write to support.",
+      "copy": "Copy",
+      "copied": "Reference copied.",
+      "done": "Done",
+      "errors": {
+        "empty": "The log of this device is empty.",
+        "offline": "No connection. Try again when the device is online.",
+        "rate": "Too many logs sent from here. Try again in an hour.",
+        "full": "Support cannot take logs right now. Try again later.",
+        "failed": "The log could not be sent. Try again."
+      }
+    }
   },
   "matchEnd": {
     "technicalRemarks": {
@@ -3987,6 +4015,7 @@
     "openApp": "Scorer app",
     "openAppLong": "Open the scorer app",
     "signOut": "Sign out",
+    "logs": "Logs",
     "signedInAs": "Signed in as {{name}}",
     "noAccessTitle": "No access to the manager",
     "noAccessBody": "Your account has no admin or competition manager role. Ask an admin of your club for access, or enter an invite code you were given.",
@@ -4573,8 +4602,22 @@
         "errors_read": "Error reports read",
         "errors_update": "Error triaged",
         "errors_delete": "Error reports deleted",
-        "errors_alert": "Error digest sent"
+        "errors_alert": "Error digest sent",
+        "support_log_read": "Support log read",
+        "support_log_delete": "Support log deleted"
       }
+    },
+    "supportLogs": {
+      "title": "Support logs",
+      "intro": "Logs people sent with \"Send to support\", masked on their device. Kept 90 days. Each download is recorded in the audit log.",
+      "empty": "No support logs.",
+      "lines_one": "{{count}} line",
+      "lines_other": "{{count}} lines",
+      "noAccount": "Without an account",
+      "download": "Download (.jsonl)",
+      "deleteTitle": "Delete this support log?",
+      "deleteBody": "The log {{reference}} is deleted from the server for good. It is recorded in the audit log.",
+      "deleted": "Support log {{reference}} deleted."
     },
     "activity": {
       "match": "Game no. or match id",
@@ -4605,6 +4648,12 @@
       "deleteNarrowed": "Only the entries this search finds are deleted, with all its filters.",
       "noAccount": "No account with this email.",
       "device": "Device {{id}}",
+      "deviceFilter": "Device",
+      "devicePlaceholder": "Device id",
+      "ofDevice": "of device {{id}}",
+      "whatAll": "Everything, with taps and screens",
+      "whatClicks": "Taps and screens",
+      "clicksHint": "Taps, keys, dialogs, scorer actions and page loads of signed-in devices (the technical log, kept 90 days). They have no match, kind or level: search by account or device.",
       "levels": {
         "info": "Info",
         "warn": "Warning",
@@ -6722,6 +6771,22 @@
     },
     "kinds": {
       "event_add": "Event logged",
+      "ui_click": "Tap",
+      "ui_key": "Key",
+      "dialog_open": "Dialog opened",
+      "dialog_close": "Dialog closed",
+      "page_load": "Page loaded",
+      "page_hide": "Page hidden",
+      "page_show": "Page shown again",
+      "page_reload_request": "Reload",
+      "page_error": "Page error",
+      "page_rejection": "Unhandled error",
+      "page_resource_error": "File not loaded",
+      "action_start": "Action started",
+      "action_commit": "Action saved",
+      "action_ui": "Action shown",
+      "action_drop": "Action dropped",
+      "action_fail": "Action failed",
       "event_bulk_add": "Events loaded",
       "event_undo": "Undone",
       "event_delete": "Event removed",

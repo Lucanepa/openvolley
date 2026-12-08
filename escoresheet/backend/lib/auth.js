@@ -164,7 +164,10 @@ const DEFAULTS = Object.freeze({
     // db/025: an open sign-up request (also ON DELETE CASCADE)
     { table: 'public.account_requests', column: 'user_id' },
     // db/050: the error reports sent while signed in
-    { table: 'public.error_events', column: 'account_id' }
+    { table: 'public.error_events', column: 'account_id' },
+    // db/068: the technical log and "Send to support" uploads (also ON DELETE CASCADE)
+    { table: 'public.click_log', column: 'account_id' },
+    { table: 'public.support_logs', column: 'account_id' }
   ],
   // Rows that stay when the account goes (club records: the matches it scored,
   // beach competition matches) but forget who it was: the column is set NULL

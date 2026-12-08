@@ -5,12 +5,16 @@
  *   POST   /api/activity {entries:[<=500]}           signed in, address confirmed (server.js, 30/min per user)
  *   GET    /api/activity?match=&before=&limit<=500   owner / editor of the match (admin: any, audited)
  *   (lists newest first by client_ts, then id; `next` is the cursor for `before`)
- *   GET    /api/admin/activity?match=&account=&kind=&level=&from=&to=&app=&before=&limit<=500
- *          (audited when it names a match or an account)
+ *   GET    /api/admin/activity?match=&account=&device=&kind=&level=&from=&to=&app=&what=&before=&limit<=500
+ *          (audited when it names a match, an account or a device). what=activity (the
+ *          default: this table), clicks (the click log, db/068 click_log: taps, keys,
+ *          dialogs, scorer actions, page loads of signed-in devices) or all (both, in
+ *          one time order). Click lines have no match, kind or level: a search with
+ *          one of these has none of them
  *   GET    /api/admin/activity/export?...&format=csv|ndjson[&emails=1]   (streamed by server.js,
  *          <= 50,000 rows, audited; the account's email address only with emails=1)
- *   DELETE /api/admin/activity?match=|account=[&kind=...]&confirm=yes   delete on request (audited):
- *          exactly the rows the list shows for the same filters
+ *   DELETE /api/admin/activity?match=|account=|device=[&kind=...&what=]&confirm=yes   delete on
+ *          request (audited): exactly the rows the list shows for the same filters
  *
  * Every uploaded entry runs through the same sanitizer as on the device
  * (lib/activitySanitize.js). An entry may name an account only when it is
@@ -42,6 +46,9 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const APPS = ['indoor', 'beach']
+const DEVICE_RE = /^[A-Za-z0-9_.:-]{1,64}$/
+/** What the admin list shows: the activity log, the click log (db/068) or both. */
+export const WHATS = ['activity', 'clicks', 'all']
 
 const answer = (status, data) => ({ status, body: { data, error: null } })
 const fail = (status, code, message, details) => ({ status, body: { data: null, error: { message, code, ...(details ? { details } : {}) } } })
@@ -142,6 +149,11 @@ export function adminFilters(query, { values = [], cursor = true } = {}) {
     if (!UUID_RE.test(account)) return { error: invalid('account') }
     where.push(`(a.account_id = ${p(account)}::uuid OR a.uploader_id = ${p(account)}::uuid)`)
   }
+  const device = get('device')
+  if (device) {
+    if (!DEVICE_RE.test(device)) return { error: invalid('device') }
+    where.push(`a.device_id = ${p(device)}`)
+  }
   const kind = get('kind')
   if (kind) {
     if (!/^[a-z_.]{1,64}$/.test(kind)) return { error: invalid('kind') }
@@ -173,7 +185,7 @@ export function adminFilters(query, { values = [], cursor = true } = {}) {
   return { where, values }
 }
 
-const FILTER_KEYS = ['match', 'account', 'kind', 'level', 'from', 'to', 'app']
+const FILTER_KEYS = ['match', 'account', 'device', 'kind', 'level', 'from', 'to', 'app', 'what']
 
 /** The filters of a query as they go into an audit entry (only those given). */
 function filterDetails(query) {
@@ -196,23 +208,53 @@ const CURSOR_SELECT = '(extract(epoch FROM a.client_ts) * 1000000)::bigint AS cu
 
 export function parseCursor(v) {
   const s = String(v ?? '')
-  let m = /^(-?\d{1,17})_(\d{1,18})$/.exec(s)
-  if (m) return { us: m[1], id: m[2] }
+  // _a / _c: the table of the last row of a list with the click log (what=clicks|all)
+  let m = /^(-?\d{1,17})_(\d{1,18})(?:_([ac]))?$/.exec(s)
+  if (m) return m[3] ? { us: m[1], id: m[2], src: m[3] } : { us: m[1], id: m[2] }
   m = /^(\d{1,18})$/.exec(s)
   return m ? { id: m[1] } : null
 }
 
-function cursorSql(c, p) {
-  if (c.us == null) return `a.id < ${p(c.id)}::bigint`
-  return `(a.client_ts, a.id) < (timestamptz 'epoch' + ${p(c.us)}::bigint * interval '1 microsecond', ${p(c.id)}::bigint)`
+const cursorTs = (c, p) => `timestamptz 'epoch' + ${p(c.us)}::bigint * interval '1 microsecond'`
+
+function cursorSql(c, p, alias = 'a') {
+  if (c.us == null) return `${alias}.id < ${p(c.id)}::bigint`
+  return `(${alias}.client_ts, ${alias}.id) < (${cursorTs(c, p)}, ${p(c.id)}::bigint)`
 }
 
 /** The rows without the cursor column, and the cursor of the last one. */
 export function pageOf(rows, limit) {
   const last = rows[rows.length - 1]
-  const next = rows.length === limit && last ? `${last.cursor_us}_${last.id}` : null
+  const src = last?.source ? `_${last.source === 'click' ? 'c' : 'a'}` : ''
+  const next = rows.length === limit && last ? `${last.cursor_us}_${last.id}${src}` : null
   return { entries: rows.map(({ cursor_us: _c, ...r }) => r), next }
 }
+
+/** what= of a query: 'activity' (default), 'clicks' or 'all'; undefined when it is none of these. */
+export function whatOf(query) {
+  const v = queryValue(query, 'what')
+  return v == null ? 'activity' : WHATS.includes(v) ? v : undefined
+}
+
+/**
+ * The click log's part of an admin query (db/068 click_log c): account,
+ * device, app, from, to (checked by adminFilters first). `none` when the
+ * query has a filter no click line can match: a match, a kind, a level.
+ */
+export function clickFilters(query, p) {
+  const get = (k) => queryValue(query, k)
+  if (get('match') || get('kind') || get('level')) return { none: true, where: [] }
+  const where = []
+  if (get('account')) where.push(`c.account_id = ${p(get('account'))}::uuid`)
+  if (get('device')) where.push(`c.device_id = ${p(get('device'))}`)
+  if (get('app')) where.push(`c.app = ${p(get('app'))}`)
+  for (const [k, op] of [['from', '>='], ['to', '<=']]) {
+    if (get(k)) where.push(`c.client_ts ${op} ${p(new Date(Date.parse(get(k))).toISOString())}`)
+  }
+  return { none: false, where }
+}
+
+const whereSql = (where) => (where.length ? `WHERE ${where.join(' AND ')}` : '')
 
 const clampLimit = (v, max) => {
   const n = Number(v)
@@ -225,6 +267,63 @@ const LIST_COLUMNS = `a.id, a.uid, a.at, a.client_ts, a.app, a.match_external_id
 const LIST_FROM = `public.activity_log a
   LEFT JOIN public.matches m ON m.external_id = a.match_external_id
   LEFT JOIN auth.users u ON u.id = a.account_id`
+// A click line in the list's shape: its tool, page load, line and action in data
+const CLICK_COLUMNS = `c.id, NULL::uuid AS uid, c.at, c.client_ts, c.app, NULL::text AS match_external_id, NULL::integer AS game_n,
+  c.account_id, u.email AS account_email, NULL::uuid AS uploader_id, c.device_id, c.app_version, c.platform, c.kind,
+  'info'::text AS level, NULL::integer AS set_index, NULL::numeric AS event_seq, NULL::text AS event_external_id,
+  jsonb_build_object('tool', c.tool, 'sid', c.sid, 'seq', c.seq, 'a', c.act, 'd', c.data) AS data`
+const CLICK_FROM = 'public.click_log c LEFT JOIN auth.users u ON u.id = c.account_id'
+const CLICK_CURSOR_SELECT = '(extract(epoch FROM c.client_ts) * 1000000)::bigint AS cursor_us'
+
+/**
+ * One page of the admin list, newest first: { entries, next } or { error }.
+ * what=activity: the activity log alone, as before. clicks: the click log.
+ * all: both in one order (client_ts, then click lines before activity
+ * entries of the same moment, then id); the cursor names the table of the
+ * last row (_c / _a), so the next page of each table starts at the right row.
+ */
+async function listPage(pool, query, limit) {
+  const what = whatOf(query)
+  if (!what) return { error: invalid('what') }
+  if (what === 'activity') {
+    const f = adminFilters(query)
+    if (f.error) return f
+    f.values.push(limit)
+    const { rows } = await pool.query(
+      `SELECT ${LIST_COLUMNS}, ${CURSOR_SELECT} FROM ${LIST_FROM}
+        ${whereSql(f.where)}
+        ORDER BY ${ACTIVITY_ORDER} LIMIT $${f.values.length}`, f.values)
+    return pageOf(rows, limit)
+  }
+  const f = adminFilters(query, { cursor: false })
+  if (f.error) return f
+  // clicks: the activity filters only checked (a parameter no statement uses has no type)
+  const values = what === 'all' ? f.values : []
+  const p = (v) => { values.push(v); return `$${values.length}` }
+  const before = queryValue(query, 'before')
+  const c = before ? parseCursor(before) : null
+  if (before && (!c || c.us == null)) return { error: invalid('before') }
+  const parts = []
+  if (what === 'all') {
+    const where = [...f.where]
+    if (c) where.push(c.src === 'c' ? `a.client_ts <= ${cursorTs(c, p)}` : cursorSql(c, p))
+    parts.push(`(SELECT 'activity'::text AS source, ${LIST_COLUMNS}, ${CURSOR_SELECT} FROM ${LIST_FROM}
+      ${whereSql(where)} ORDER BY ${ACTIVITY_ORDER} LIMIT ${p(limit)})`)
+  }
+  const cf = clickFilters(query, p)
+  if (!cf.none) {
+    const where = [...cf.where]
+    if (c) where.push(c.src === 'c' ? cursorSql(c, p, 'c') : `c.client_ts < ${cursorTs(c, p)}`)
+    parts.push(`(SELECT 'click'::text AS source, ${CLICK_COLUMNS}, ${CLICK_CURSOR_SELECT} FROM ${CLICK_FROM}
+      ${whereSql(where)} ORDER BY c.client_ts DESC, c.id DESC LIMIT ${p(limit)})`)
+  }
+  if (!parts.length) return { entries: [], next: null }
+  const sql = parts.length === 1
+    ? parts[0]
+    : `SELECT * FROM (${parts.join(' UNION ALL ')}) x ORDER BY x.client_ts DESC, x.source DESC, x.id DESC LIMIT ${p(limit)}`
+  const { rows } = await pool.query(sql, values)
+  return pageOf(rows, limit)
+}
 
 /**
  * @param {{ pool: import('pg').Pool, accounts?: { audit: Function }, log?: Console, dailyRowCap?: number, now?: () => number }} deps
@@ -385,18 +484,13 @@ export function createActivityLog({ pool, accounts = null, log = console, dailyR
 
   /** GET /api/admin/activity (a read of a match or an account is audited) */
   async function adminList({ actorId = null, query }) {
-    const f = adminFilters(query)
-    if (f.error) return f.error
     const limit = clampLimit(queryValue(query, 'limit'), LIST_MAX)
-    f.values.push(limit)
     try {
-      const { rows } = await pool.query(
-        `SELECT ${LIST_COLUMNS}, ${CURSOR_SELECT} FROM ${LIST_FROM}
-          ${f.where.length ? `WHERE ${f.where.join(' AND ')}` : ''}
-          ORDER BY ${ACTIVITY_ORDER} LIMIT $${f.values.length}`, f.values)
+      const page = await listPage(pool, query, limit)
+      if (page.error) return page.error
       const details = filterDetails(query)
-      if (details.match || details.account) await auditRead(actorId, { ...details, rows: rows.length }, details.account || null)
-      return answer(200, pageOf(rows, limit))
+      if (details.match || details.account || details.device) await auditRead(actorId, { ...details, rows: page.entries.length }, details.account || null)
+      return answer(200, page)
     } catch (err) {
       return dbError('admin list', err)
     }
@@ -409,13 +503,20 @@ export function createActivityLog({ pool, accounts = null, log = console, dailyR
    * Returns null, or the answer that refuses it (bad filter, database down).
    */
   async function auditExport({ actorId = null, query, format, emails = false }) {
+    const what = whatOf(query)
+    if (!what) return invalid('what')
     const f = adminFilters(query, { cursor: false })
     if (f.error) return f.error
     try {
-      f.values.push(EXPORT_MAX)
-      const { rows: [c] } = await pool.query(
-        `SELECT count(*)::int AS n FROM (SELECT 1 FROM public.activity_log a
-          ${f.where.length ? `WHERE ${f.where.join(' AND ')}` : ''} LIMIT $${f.values.length}) x`, f.values)
+      if (what === 'clicks') f.values.length = 0
+      const p = (v) => { f.values.push(v); return `$${f.values.length}` }
+      const counts = []
+      if (what !== 'clicks') counts.push(`(SELECT count(*) FROM (SELECT 1 FROM public.activity_log a ${whereSql(f.where)} LIMIT ${p(EXPORT_MAX)}) x)`)
+      const cf = what === 'activity' ? { none: true } : clickFilters(query, p)
+      if (!cf.none) counts.push(`(SELECT count(*) FROM (SELECT 1 FROM public.click_log c ${whereSql(cf.where)} LIMIT ${p(EXPORT_MAX)}) y)`)
+      const { rows: [c] } = counts.length
+        ? await pool.query(`SELECT least(${counts.join(' + ')}, ${p(EXPORT_MAX)})::int AS n`, f.values)
+        : { rows: [{ n: 0 }] }
       if (accounts?.audit) {
         const details = filterDetails(query)
         await accounts.audit(null, {
@@ -442,35 +543,33 @@ export function createActivityLog({ pool, accounts = null, log = console, dailyR
     for (;;) {
       const q = new URLSearchParams(typeof query?.toString === 'function' ? query.toString() : '')
       if (before != null) q.set('before', String(before))
-      const f = adminFilters(q)
-      if (f.error) throw Object.assign(new Error('bad query'), { result: f.error })
       const size = Math.min(pageSize, EXPORT_MAX - total)
       if (size <= 0) return
-      f.values.push(size)
-      const { rows } = await pool.query(
-        `SELECT ${LIST_COLUMNS}, ${CURSOR_SELECT} FROM ${LIST_FROM}
-          ${f.where.length ? `WHERE ${f.where.join(' AND ')}` : ''}
-          ORDER BY ${ACTIVITY_ORDER} LIMIT $${f.values.length}`, f.values)
-      if (!rows.length) return
-      total += rows.length
-      const page = pageOf(rows, size)
+      const page = await listPage(pool, q, size)
+      if (page.error) throw Object.assign(new Error('bad query'), { result: page.error })
+      if (!page.entries.length) return
+      total += page.entries.length
       yield emails ? page.entries : page.entries.map(({ account_email: _e, ...r }) => r)
-      if (rows.length < size) return
+      if (page.entries.length < size) return
       before = page.next
     }
   }
 
   /**
-   * DELETE /api/admin/activity?match=|account=[&kind=&level=&from=&to=&app=]&confirm=yes
-   * (delete on request): the rows the list shows for the same filters. A
-   * match or an account is required: never everything of a kind or a day.
+   * DELETE /api/admin/activity?match=|account=|device=[&kind=&level=&from=&to=&app=&what=]&confirm=yes
+   * (delete on request): the rows the list shows for the same filters (with
+   * what=clicks|all the click log's too). A match, an account or a device is
+   * required: never everything of a kind or a day.
    */
   async function adminDelete({ actorId, query }) {
     const get = (k) => queryValue(query, k)
     if (get('confirm') !== 'yes') return invalid('confirm=yes is required')
     const match = get('match')
     const account = get('account')
-    if (!match && !account) return invalid('match or account')
+    const device = get('device')
+    if (!match && !account && !device) return invalid('match, account or device')
+    const what = whatOf(query)
+    if (!what) return invalid('what')
     const f = adminFilters(query, { cursor: false })
     if (f.error) return f.error
     const { match: _m, account: _a, ...narrowedBy } = filterDetails(query)
@@ -478,17 +577,24 @@ export function createActivityLog({ pool, accounts = null, log = console, dailyR
       const client = await connectClient(pool, log)
       try {
         await client.query('BEGIN')
-        const r = await client.query(`DELETE FROM public.activity_log a WHERE ${f.where.join(' AND ')}`, f.values)
+        let rows = 0
+        let clicks = 0
+        if (what !== 'clicks') rows = (await client.query(`DELETE FROM public.activity_log a WHERE ${f.where.join(' AND ')}`, f.values)).rowCount
+        if (what !== 'activity') {
+          const values = []
+          const cf = clickFilters(query, (v) => { values.push(v); return `$${values.length}` })
+          if (!cf.none) clicks = (await client.query(`DELETE FROM public.click_log c WHERE ${cf.where.join(' AND ')}`, values)).rowCount
+        }
         if (accounts?.audit) {
           await accounts.audit(client, {
             actorId,
             action: 'activity.delete',
             targetUserId: account || null,
-            details: { match: match || null, account: account || null, ...narrowedBy, rows: r.rowCount }
+            details: { match: match || null, account: account || null, ...narrowedBy, rows, ...(what !== 'activity' ? { clicks } : {}) }
           })
         }
         await client.query('COMMIT')
-        return answer(200, { deleted: r.rowCount })
+        return answer(200, { deleted: rows + clicks })
       } catch (err) {
         try { await client.query('ROLLBACK') } catch { /* broken connection */ }
         throw err

@@ -391,18 +391,33 @@ export const admin = {
   deleteErrorEvents({ device, account, anonymous = false } = {}) {
     return apiRequest('DELETE', `/api/admin/errors/events${query({ device, account, anonymous: anonymous ? '1' : undefined, confirm: 'yes' })}`)
   },
-  /** The activity log (db/016): filters match (game no. or external id), account (id), kind (prefix), level, from, to, app, before, limit. */
-  listActivity({ match, account, kind, level, from, to, app, before, limit } = {}) {
-    return apiRequest('GET', `/api/admin/activity${query({ match, account, kind, level, from, to, app, before, limit })}`)
+  /**
+   * The activity log (db/016): filters match (game no. or external id), account (id), device, kind (prefix), level,
+   * from, to, app, before, limit; `what`: activity (default), clicks (the technical log, db/068) or all (both).
+   */
+  listActivity({ match, account, device, kind, level, from, to, app, what, before, limit } = {}) {
+    return apiRequest('GET', `/api/admin/activity${query({ match, account, device, kind, level, from, to, app, what, before, limit })}`)
   },
   /** CSV / NDJSON of the same filters (at most 50,000 rows; audited). The accounts' email addresses only with `emails`. */
   exportActivity({ format = 'csv', emails = false, ...filters } = {}) {
-    const { match, account, kind, level, from, to, app } = filters
-    return apiDownload(`/api/admin/activity/export${query({ match, account, kind, level, from, to, app, format, emails: emails ? '1' : undefined })}`)
+    const { match, account, device, kind, level, from, to, app, what } = filters
+    return apiDownload(`/api/admin/activity/export${query({ match, account, device, kind, level, from, to, app, what, format, emails: emails ? '1' : undefined })}`)
   },
-  /** Delete on request: the entries the list shows for the same filters (a match or an account; audited). */
-  deleteActivity({ match, account, kind, level, from, to, app } = {}) {
-    return apiRequest('DELETE', `/api/admin/activity${query({ match, account, kind, level, from, to, app, confirm: 'yes' })}`)
+  /** Delete on request: the entries the list shows for the same filters (a match, an account or a device; audited). */
+  deleteActivity({ match, account, device, kind, level, from, to, app, what } = {}) {
+    return apiRequest('DELETE', `/api/admin/activity${query({ match, account, device, kind, level, from, to, app, what, confirm: 'yes' })}`)
+  },
+  /** "Send to support" logs (db/068; super admins): newest first, `before` an ISO time. */
+  listSupportLogs({ before, limit } = {}) {
+    return apiRequest('GET', `/api/admin/support-logs${query({ before, limit })}`)
+  },
+  /** One support log as its .jsonl file (audited). */
+  downloadSupportLog(id) {
+    return apiDownload(`/api/admin/support-logs/${enc(id)}/download`)
+  },
+  /** Deletes one support log (audited). */
+  deleteSupportLog(id) {
+    return apiRequest('DELETE', `/api/admin/support-logs/${enc(id)}`)
   },
   /** Undone / deleted / edited events of a match (db/015). */
   listRevisions(matchId) {

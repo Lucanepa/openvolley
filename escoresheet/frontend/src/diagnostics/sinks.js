@@ -3,7 +3,8 @@
  *   desktop (Tauri):  <log dir>/diagnostics-YYYY-MM-DD.jsonl through the Rust
  *                     command diagnostics_append (src-tauri/src/diagnostics.rs:
  *                     20 MB a day, 7 days); the window's native events are
- *                     switched with diagnostics_native.
+ *                     switched with diagnostics_native; diagnostics_read
+ *                     reads the newest back ("Send to support").
  *   browser, Android: a ring buffer in its own IndexedDB database
  *                     (openvolley-diagnostics, at most RING_MAX_ROWS lines,
  *                     RING_MAX_AGE_MS), exported from Options as a .jsonl file.
@@ -28,7 +29,8 @@ export function tauriSink(invoke) {
     },
     setNative: (on) => invoke('diagnostics_native', { on }).catch(() => false),
     openFolder: () => invoke('activity_open_dir').then(() => true, () => false),
-    exportText: null,
+    /** The newest days' files ("Send to support"; diagnostics.rs diagnostics_read: 2 days, at most 3 MiB). */
+    exportText: () => invoke('diagnostics_read'),
     clear: null
   }
 }

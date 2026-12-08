@@ -14,6 +14,11 @@
  * so callers in hot paths need no guard. Lines are buffered and written
  * every second / 100 lines; on pagehide the unwritten ones also go into
  * sessionStorage and are written by the next load of this tab.
+ *
+ * Two levels: 'full' (diagnostics mode: everything) and 'light' (the
+ * always-on technical log: only LIGHT_KINDS, the taps, keys, dialogs, scorer
+ * actions, page loads and errors). Either way the LIGHT_KINDS lines also go
+ * to the tap (upload.js: the background upload of a signed-in device).
  */
 import { sanitizeDiagData } from './redact'
 
@@ -37,6 +42,11 @@ let perfNow = () => (typeof performance !== 'undefined' ? performance.now() : Da
 let wallNow = () => Date.now()
 let session = null
 let dropped = 0
+let level = 'full'
+let tap = null
+
+/** The always-on technical log's kinds (backend lib/supportLogs.js CLICK_KIND_RE). */
+export const LIGHT_KINDS = /^(ui\.(click|key)|dialog\.(open|close)|action\.[a-z_]{1,24}|page\.(load|hide|show|reload_request|error|rejection|resource_error))$/
 
 // Kinds that change what is on screen: a later size change names the last one
 const STATE_KINDS = /^(action\.(commit|ui)|lq\.emit|dialog\.(open|close|content)|css\.vars|geo\.window|page\.visibility)$/
@@ -45,20 +55,33 @@ const r1 = (n) => Math.round(n * 10) / 10
 
 export const diagActive = () => active
 export const diagSessionId = () => sid
+/** 'full' | 'light' while recording, else null. */
+export const diagLevel = () => (active ? level : null)
+
+/** Where the LIGHT_KINDS lines go too (the upload of a signed-in device), or null. */
+export function setDiagTap(fn) {
+  tap = typeof fn === 'function' ? fn : null
+}
 
 /** Record one line (no-op while off). */
 export function diag(kind, data) {
   if (!active) return
+  const light = LIGHT_KINDS.test(kind)
+  if (level === 'light' && !light) return
   try {
     const m = perfNow()
     const line = { ts: new Date(wallNow()).toISOString(), m: r1(m), sid, seq: ++seq, src: 'page', k: kind, a: action }
     if (data !== undefined) line.d = sanitizeDiagData(data)
     if (STATE_KINDS.test(kind)) lastState = { k: kind, m }
+    const text = JSON.stringify(line)
+    if (light && tap) {
+      try { tap(text) } catch { /* the upload never breaks the recording */ }
+    }
     if (buffer.length >= MAX_BUFFER) {
       dropped++
       return
     }
-    buffer.push(JSON.stringify(line))
+    buffer.push(text)
     if (buffer.length >= FLUSH_LINES) flushDiagnostics()
     else if (!timer) timer = setTimeout(flushDiagnostics, FLUSH_MS)
   } catch { /* diagnostics never breaks the app */ }
@@ -166,10 +189,11 @@ const randomSid = () => Math.random().toString(36).slice(2, 8).padEnd(6, '0')
 
 /**
  * Start recording into `sink`.
- * @param {{ sink: { write(lines: string[]): Promise<any> }, sessionId?: string, now?: () => number, perf?: () => number, storage?: Storage }} opts
+ * @param {{ sink: { write(lines: string[]): Promise<any> }, sessionId?: string, now?: () => number, perf?: () => number, storage?: Storage, level?: 'full'|'light' }} opts
  */
-export function startRecorder({ sink: s, sessionId = randomSid(), now, perf, storage = globalThis.sessionStorage } = {}) {
+export function startRecorder({ sink: s, sessionId = randomSid(), now, perf, storage = globalThis.sessionStorage, level: lv = 'full' } = {}) {
   sink = s || null
+  level = lv === 'light' ? 'light' : 'full'
   sid = sessionId
   if (now) wallNow = now
   if (perf) perfNow = perf

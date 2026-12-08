@@ -1,12 +1,21 @@
 // Diagnostics watchers in jsdom: the page.load line, dialogs (open, content
 // change, close / flash), clicks without their text, and box sizes with jumps
 // from a stand-in ResizeObserver (jsdom has none).
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { installWatchers, elementId, textHash, engineInfo } from '../watchers'
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
+import i18n from 'i18next'
+import { installWatchers, elementId, dialogTitle, textHash, engineInfo } from '../watchers'
 import { startRecorder, stopRecorder, flushDiagnostics } from '../recorder'
 import { sanitizeDiagData } from '../redact'
 
 const frame = () => new Promise(r => setTimeout(r, 40))
+
+// the UI texts a caption, label or dialog title must be one of (isUiText)
+beforeAll(async () => {
+  await i18n.init({
+    lng: 'en',
+    resources: { en: { translation: { a: { close: 'Close', confirm: 'Confirm time-out', cancel: 'Cancel', pin: 'Team PIN' }, t1: 'Time-out 1', t2: 'Time-out 2' } } }
+  })
+})
 
 describe('diagnostics watchers', () => {
   let sink, stop, observers
@@ -129,6 +138,16 @@ describe('diagnostics helpers', () => {
     expect(elementId(team).id).toBe('Team PIN')
     expect(elementId(document.querySelector('.row')).id).toBe('.row')
     expect(elementId(document.querySelector('input')).id).toBe('.f')
+    document.body.innerHTML = ''
+  })
+
+  it('never names an element or a dialog by a text that is not a UI text (a name, 08.12.2026)', () => {
+    document.body.innerHTML = '<div role="dialog" aria-label="Remove Claudia Moser?"><button class="inline-flex">Claudia Moser</button><button aria-label="Edit Claudia Moser" class="row-edit">e</button><button title="Volley Solothurn" class="club">v</button></div>'
+    const [name, edit, club] = document.querySelectorAll('button')
+    expect(elementId(name).id).toBe('.inline-flex')
+    expect(elementId(edit).id).toBe('.row-edit')
+    expect(elementId(club).id).toBe('.club')
+    expect(dialogTitle(document.querySelector('[role="dialog"]'))).toBe('')
     document.body.innerHTML = ''
   })
 

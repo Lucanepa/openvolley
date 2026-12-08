@@ -16,11 +16,15 @@
  *             a row's text; keys typed into a field are not recorded)
  *   perf.*    long tasks and layout shifts where the engine has them
  *             (WebKitGTK has neither: geo.jump is the measure there)
+ * `light` (the always-on technical log, recorder.js LIGHT_KINDS): only the
+ * page lifecycle, errors, dialogs opening and closing, clicks and keys; no
+ * service worker, geometry, CSS, box or engine observers.
  * Returns the cleanup.
  */
 import { diag, noteAction, sinceAction, sinceState, stashAndFlush, diagSessionId } from './recorder'
 import { createJumpDetector } from './jumps'
 import { takeReloadReason } from './reload'
+import i18n from 'i18next'
 import { redactDiagText } from './redact'
 
 // [name, selector]: the boxes whose size changes are recorded. An element
@@ -57,7 +61,31 @@ export function textHash(text) {
   return (h >>> 0).toString(16).padStart(8, '0').replace(/[0-9a-f]/g, (c) => String.fromCharCode(97 + parseInt(c, 16)))
 }
 
-/** A dialog's title key: aria-label, its labelling element or first heading (redacted, short). */
+// The app's own texts in the current language. A caption, label or dialog title
+// is logged only when it is one of them: a player's, account's or club's name
+// on a button or in a title never leaves the device (owner 08.12.2026: the log
+// is always on). Not kept while the language's texts are still loading.
+let uiTexts = new Set()
+let uiTextsLng = null
+const squash = (v) => String(v).replace(/\s+/g, ' ').trim()
+export function isUiText(text) {
+  const lng = i18n.language
+  if (lng && lng !== uiTextsLng) {
+    const found = new Set()
+    const walk = (o) => {
+      for (const v of Object.values(o || {})) {
+        if (typeof v === 'string') found.add(squash(v))
+        else if (v && typeof v === 'object') walk(v)
+      }
+    }
+    walk(i18n.getResourceBundle?.(lng, 'translation'))
+    uiTexts = found
+    if (found.size) uiTextsLng = lng
+  }
+  return uiTexts.has(squash(text))
+}
+
+/** A dialog's title key: aria-label, its labelling element or first heading, if a UI text (redacted, short). */
 export function dialogTitle(el) {
   try {
     const doc = el.ownerDocument
@@ -66,7 +94,8 @@ export function dialogTitle(el) {
       (byId && doc?.getElementById(byId.split(' ')[0])?.textContent) ||
       el.querySelector('h1, h2, h3, h4, [data-dialog-title]')?.textContent ||
       ''
-    return redactDiagText(label.replace(/\s+/g, ' ').trim()).slice(0, 60)
+    const title = label.replace(/\s+/g, ' ').trim()
+    return isUiText(title) ? redactDiagText(title).slice(0, 60) : ''
   } catch {
     return ''
   }
@@ -75,14 +104,15 @@ export function dialogTitle(el) {
 /**
  * The id a click or key is recorded under: test id, help id, id, aria-label or
  * title, and for a button or link without any of them its short caption; a
- * label or caption with a digit never (a keypad's "7", a shown PIN).
+ * label or caption with a digit never (a keypad's "7", a shown PIN), nor one
+ * that is not a UI text (a name: isUiText).
  */
 export function elementId(el) {
   if (!el || el.nodeType !== 1) return null
   const pick = el.closest?.('[data-testid], [data-help-id], button, a, [role="button"], [role="switch"], [role="tab"], [role="menuitem"], input, select, textarea, label, [id]') || el
   const attr = (n) => pick.getAttribute?.(n)
   // a label with a digit (a keypad's "7") could spell a PIN over several clicks
-  const label = (v) => (v && !/\d/.test(v) ? redactDiagText(v).slice(0, 40) : null)
+  const label = (v) => (v && !/\d/.test(v) && isUiText(v) ? redactDiagText(v).slice(0, 40) : null)
   // the kit's dialog buttons have no id or label: "Confirm time-out" and
   // "Cancel" would both be ".inline-flex" (a field's or a row's text never)
   const caption = () => (/^(BUTTON|A)$/.test(pick.tagName) || /^(button|menuitem|tab)$/.test(attr('role') || '')
@@ -117,7 +147,7 @@ export function engineInfo(ua = '') {
   }
 }
 
-export function installWatchers({ win = window, appVersion = null, platform = null, source = null } = {}) {
+export function installWatchers({ win = window, appVersion = null, platform = null, source = null, light = false } = {}) {
   const doc = win.document
   const cleanups = []
   const on = (target, type, fn, opts) => {
@@ -176,7 +206,7 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
   })
 
   // ---- service worker -------------------------------------------------------
-  const swc = win.navigator?.serviceWorker
+  const swc = light ? null : win.navigator?.serviceWorker
   if (swc) {
     const state = (w) => (w ? w.state : null)
     const watchWorker = (w, role) => {
@@ -223,28 +253,30 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
     winFrame = (win.requestAnimationFrame || ((f) => setTimeout(f, 16)))(() => checkWin(why))
   }
   lastWin = JSON.stringify(readWin())
-  on(win, 'resize', scheduleWin('resize'))
-  on(win.visualViewport, 'resize', scheduleWin('vv'))
-  on(win.visualViewport, 'scroll', scheduleWin('vv-scroll'))
-  on(win, 'orientationchange', () => diag('geo.orientation', { type: win.screen?.orientation?.type || null }))
-  const onFullscreen = () => diag('geo.fullscreen', { on: !!(doc.fullscreenElement || doc.webkitFullscreenElement) })
-  on(doc, 'fullscreenchange', onFullscreen)
-  on(doc, 'webkitfullscreenchange', onFullscreen)
-  // devicePixelRatio (zoom, a move to another screen): a media query per value
-  let dprQuery = null
-  const watchDpr = () => {
-    try {
-      dprQuery?.removeEventListener?.('change', onDpr)
-      dprQuery = win.matchMedia?.(`(resolution: ${win.devicePixelRatio}dppx)`) || null
-      dprQuery?.addEventListener?.('change', onDpr)
-    } catch { /* old engine */ }
-  }
-  function onDpr() {
-    diag('geo.dpr', { dpr: win.devicePixelRatio, after: sinceAction() })
+  if (!light) {
+    on(win, 'resize', scheduleWin('resize'))
+    on(win.visualViewport, 'resize', scheduleWin('vv'))
+    on(win.visualViewport, 'scroll', scheduleWin('vv-scroll'))
+    on(win, 'orientationchange', () => diag('geo.orientation', { type: win.screen?.orientation?.type || null }))
+    const onFullscreen = () => diag('geo.fullscreen', { on: !!(doc.fullscreenElement || doc.webkitFullscreenElement) })
+    on(doc, 'fullscreenchange', onFullscreen)
+    on(doc, 'webkitfullscreenchange', onFullscreen)
+    // devicePixelRatio (zoom, a move to another screen): a media query per value
+    let dprQuery = null
+    const watchDpr = () => {
+      try {
+        dprQuery?.removeEventListener?.('change', onDpr)
+        dprQuery = win.matchMedia?.(`(resolution: ${win.devicePixelRatio}dppx)`) || null
+        dprQuery?.addEventListener?.('change', onDpr)
+      } catch { /* old engine */ }
+    }
+    const onDpr = () => {
+      diag('geo.dpr', { dpr: win.devicePixelRatio, after: sinceAction() })
+      watchDpr()
+    }
     watchDpr()
+    cleanups.push(() => dprQuery?.removeEventListener?.('change', onDpr))
   }
-  watchDpr()
-  cleanups.push(() => dprQuery?.removeEventListener?.('change', onDpr))
 
   // ---- the app's scale variables -------------------------------------------
   const html = doc.documentElement
@@ -273,8 +305,8 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
     for (const [k, v] of Object.entries(next)) if (!prev || prev[k] !== v) changed[k] = v
     diag('css.vars', { changed, after: sinceAction() })
   }
-  checkVars()
-  if (win.MutationObserver) {
+  if (!light) checkVars()
+  if (win.MutationObserver && !light) {
     const mo = new win.MutationObserver(checkVars)
     mo.observe(html, { attributes: true, attributeFilter: ['style', 'class'] })
     if (doc.body) mo.observe(doc.body, { attributes: true, attributeFilter: ['class', 'style'] })
@@ -287,7 +319,7 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
   const sizes = new WeakMap() // element -> [w, h]
   let boxSeq = 0
   const nameOf = (el) => names.get(el)
-  const ro = win.ResizeObserver
+  const ro = win.ResizeObserver && !light
     ? new win.ResizeObserver((entries) => {
       const t = win.performance?.now?.() ?? Date.now()
       for (const entry of entries) {
@@ -373,12 +405,12 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
     scanDialogs()
     if (contentDirty) {
       contentDirty = false
-      checkDialogContent()
+      if (!light) checkDialogContent()
     }
   }
   if (win.MutationObserver && doc.body) {
     const mo = new win.MutationObserver((records) => {
-      if (dialogs.size && !contentDirty) {
+      if (!light && dialogs.size && !contentDirty) {
         for (const r of records) {
           for (const el of dialogs.keys()) {
             if (el.contains(r.target)) { contentDirty = true; break }
@@ -388,7 +420,8 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
       }
       if (!domFrame) domFrame = (win.requestAnimationFrame || ((f) => setTimeout(f, 16)))(onDom)
     })
-    mo.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['role', 'aria-label', 'data-diag'] })
+    // light: dialogs coming and going only (a running clock's text changes nothing here)
+    mo.observe(doc.body, { childList: true, subtree: true, characterData: !light, attributes: true, attributeFilter: ['role', 'aria-label', 'data-diag'] })
     cleanups.push(() => mo.disconnect())
   }
   onDom()
@@ -407,7 +440,7 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
   }, true)
 
   // ---- engine timing ------------------------------------------------------------
-  const PO = win.PerformanceObserver
+  const PO = light ? null : win.PerformanceObserver
   const types = PO?.supportedEntryTypes || []
   if (PO && types.includes('longtask')) {
     try {
@@ -430,7 +463,7 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
       cleanups.push(() => po.disconnect())
     } catch { /* not supported after all */ }
   }
-  diag('diag.capabilities', {
+  if (!light) diag('diag.capabilities', {
     resizeObserver: !!ro,
     longtask: types.includes('longtask'),
     layoutShift: types.includes('layout-shift'),

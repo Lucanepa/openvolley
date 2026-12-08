@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-**OpenVolley und OpenBeach** · Version 1.33 · Stand: 28. November 2026
+**OpenVolley und OpenBeach** · Version 1.34 · Stand: 8. Dezember 2026
 
 Diese Erklärung gibt es auf Deutsch, Englisch, Französisch und Italienisch.
 Massgebend ist die englische Fassung.
@@ -47,10 +47,15 @@ Massgebend ist die englische Fassung.
   19. November 2026 gespeicherten wurden gelöscht, auch aus vergangenen
   Spielberichten (Abschnitt 16).
 - Die OpenVolley-App führt ein Aktivitätsprotokoll jedes Spiels, ohne PINs
-  und Passwörter. Mit Anmeldung geht es auf den Server. Was du anklickst oder
-  tippst, bleibt auf deinem Gerät, ausser einer Zusammenfassung ohne den
-  eingetippten Text, wenn du einer Support-Anfrage die Diagnosedaten
-  mitsendest (Abschnitte 5 und 13).
+  und Passwörter. Mit Anmeldung geht es auf den Server. Der Text, den du
+  eintippst, bleibt auf deinem Gerät; sendest du einer Support-Anfrage die
+  Diagnosedaten mit, geht eine Zusammenfassung ohne diesen Text mit
+  (Abschnitte 5 und 13).
+- Technisches Protokoll von Klicks, Tasten und Aktionen, nur um Fehler zu
+  finden und zu beheben; nie für Werbung, nie verkauft oder weitergegeben;
+  90 Tage aufbewahrt. Was du eingetippt hast, steht nie darin. Angemeldete
+  Geräte senden es an meinen Server; ohne Konto bleibt es auf deinem Gerät,
+  ausser du schickst es selbst an den Support (Abschnitt 5).
 - Wenn etwas schiefgeht, senden die Apps, die Webseiten und der Server einen
   Fehlerbericht an meinen Server, auch ohne Anmeldung: was schiefging und wo
   im Programm, die Schritte kurz davor (nie, was du eingetippt hast), die App
@@ -239,6 +244,35 @@ Feedback: «Fehlerberichte automatisch senden»); bereits gesendete Berichte
 bleiben, bis ihre Frist abläuft, oder ich lösche sie auf Anfrage (gib die
 dort angezeigte Gerätekennung an).
 
+**Technisches Protokoll (OpenVolley, seit Dezember 2026).** Um Fehler zu
+finden und zu beheben, führen die OpenVolley-App und der Manager auf dem
+Gerät ein technisches Protokoll: welche Schaltflächen und anderen Elemente
+angetippt oder angeklickt wurden, Tasten ausserhalb von Textfeldern (zum
+Beispiel Enter oder Escape), geöffnete und geschlossene Dialoge, geladene,
+neu geladene oder ausgeblendete Seiten, Aktionen beim Schreiben des Spiels
+(Punkt, Auszeit, Wechsel und Ähnliches) und Fehler auf der Seite. Jede Zeile
+wird auf dem Gerät maskiert: Sie enthält nie eingetippten Text, Namen,
+Nummern, PINs, Passwörter oder Anmelde-Token.
+
+- **Mit Anmeldung:** Das Gerät sendet das Protokoll automatisch an meinen
+  Server, gebündelt im Hintergrund, mit deinem Konto, der zufälligen
+  Gerätekennung, der App-Version und der Plattform.
+- **Ohne Konto:** Nichts wird automatisch gesendet; das Protokoll bleibt auf
+  deinem Gerät.
+- **An den Support senden** (in den Optionen unter «Protokolle» und im
+  Manager): Alle, mit oder ohne Anmeldung, können das Protokoll dieses Geräts
+  an den Support schicken, nur wenn sie auf «Senden» tippen, auf Wunsch mit
+  einer Notiz. Ist der Diagnosemodus eingeschaltet, enthält das Protokoll
+  auch Bildschirm- und Layoutgrössen und Zeitmessungen (ebenfalls maskiert).
+  Ein kurzer Referenzcode wird angezeigt, den du dem Support angeben kannst.
+
+Das Protokoll wird auf meinem Server bei Infomaniak in der Schweiz
+gespeichert und nur von der Administration (Support) gelesen. Es dient nur
+dazu, Fehler zu finden und zu beheben: nie für Werbung, nie verkauft oder
+weitergegeben. Es bleibt 90 Tage und wird dann automatisch gelöscht; das
+Protokoll eines Kontos wird früher gelöscht, zusammen mit dem Konto
+(Abschnitt 16).
+
 **Ereignisgeschichte (OpenVolley ab Version 2.4.0).** Wird ein Punkt oder ein
 anderes Ereignis rückgängig gemacht oder korrigiert, hält die App das alte
 Ereignis (bei einer Änderung auch das neue) mit Grund, Zeitpunkt,
@@ -248,7 +282,7 @@ bewahrt die Änderung auf, damit der Spielverlauf nachvollziehbar bleibt. Die
 Ereignisgeschichte gehört zum Spiel und wird mit ihm gelöscht. Auf dem Server
 sieht sie nur die Administration.
 
-**Bedienprotokoll: Was du anklickst oder tippst, bleibt auf deinem Gerät.**
+**Bedienprotokoll auf dem Gerät.**
 Zur Fehlersuche zeichnet die App auf dem Gerät auf, was du anklickst und
 eintippst (auch Text in Eingabefeldern, zum Beispiel Namen). Dieses Protokoll
 wird nicht von selbst übertragen. Nur wenn du einer Support-Anfrage die
@@ -258,6 +292,8 @@ herunterladen (in den Einstellungen oder am Spielende in der ZIP-Datei) und
 zum Beispiel dem Support schicken. In OpenVolley ab Version 2.4.0 zeichnet es
 keine Eingaben in Passwort- und PIN-Feldern und keine auf dem Bildschirm
 angezeigten PINs auf und wird nach 30 Tagen oder ab 50 000 Einträgen gelöscht.
+Ausser in dieser Zusammenfassung erreichen Klicks und Tasten meinen Server nur
+maskiert, im technischen Protokoll (oben).
 
 **Desktop-App.** Die Desktop-App speichert zusätzlich automatische
 Sicherungsdateien der Spiele in deinem Benutzerordner (Linux:
@@ -1113,6 +1149,7 @@ Anfrage erhältst du eine Kopie dieser Garantien.
 | Aktivitätsprotokoll eines Spiels (Server) | 24 Monate, längstens bis das Spiel gelöscht wird; auf Anfrage früher |
 | Aktivitätsprotokoll ohne Spiel (Server) | 90 Tage; die unter deinem Konto aufgezeichneten Einträge werden mit dem Konto gelöscht |
 | Fehlerberichte (Server) | 90 Tage; die mit Anmeldung gesendeten werden mit deinem Konto gelöscht; auf Anfrage früher |
+| Technisches Protokoll (Server), auch an den Support gesendete Protokolle | 90 Tage; das Protokoll eines Kontos wird früher gelöscht, mit dem Konto |
 | Ereignisgeschichte (rückgängig gemachte und korrigierte Ereignisse) | Mit dem Spiel, als Teil des Spielberichts |
 | Aktivitätsprotokoll auf dem Gerät | Übertragene Einträge 180 Tage (höchstens 100 000); noch nicht übertragene bis zur Übertragung (höchstens 200 000); höchstens 30 Tagesdateien und 50 MB |
 | Bedienprotokoll (nur auf dem Gerät) | OpenVolley ab 2.4.0: 30 Tage, höchstens 50 000 Einträge |
@@ -1251,7 +1288,8 @@ Soweit die DSGVO gilt, stütze ich mich auf:
   offizieller Spiele ergänzte gespeicherte Teams und Vereinslisten,
   Zustellung des fertigen Spielberichts an Offizielle und Vereine,
   Livescore für das Publikum, Organisation von Turnieren, Fehlersuche
-  (auch die Fehlerberichte der Apps, die du ausschalten kannst),
+  (auch die Fehlerberichte der Apps, die du ausschalten kannst, und das
+  technische Protokoll),
   Sicherheit und Missbrauchsschutz, Datensicherungen.
 - **Einwilligung** (Art. 6 Abs. 1 lit. a DSGVO): Update-Prüfung der direkt
   installierten Android-App.

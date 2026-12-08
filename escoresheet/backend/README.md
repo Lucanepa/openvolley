@@ -1407,6 +1407,15 @@ The error reports of every page and app, signed in or not, and the server's own 
 - **Readable stacks** (`lib/sourceMaps.js`): the web builds Cloudflare Pages makes carry hidden source maps (`scripts/build-subdomains.js`, `CF_PAGES=1`). The Errors tab's reports and the digest show `src/…/File.jsx:line:col (fn)` beside each minified frame. The map is fetched from the tool's own site (never a URL from a report), at most 20 MB, without `sourcesContent`, at most 4 kept, and a missing one is remembered for 10 minutes. The desktop and phone apps' bundles have no map on the web. `ERROR_SOURCE_MAPS=off` turns it off.
 - Every answer carries `X-Request-Id`; a report names the request it failed on, and the server's own report carries the same id.
 
+### The technical log: `POST /api/click-log` and `POST /api/support/logs` (`lib/supportLogs.js`, `db/068`)
+
+Owner, 2026-12-08: always on for signed-in devices, "Send to support" on every device, both kept 90 days, only for finding and fixing bugs (privacy 1.34; `docs/diagnostics-mode.md`).
+
+- **`POST /api/click-log`** (signed in): `{ device_id, app, tool, app_version, platform, lines: [<= 500] }`, ≤ 512 KB; the device's light log lines (`ui.click`, `ui.key`, `dialog.open|close`, `action.*`, `page.load|hide|show|reload_request|error|rejection|resource_error`; other kinds and lines older than 90 days are dropped and counted). `d` is masked again (`cleanData`). A line is kept once (account, `sid`, `seq`), so a batch sent again is harmless. 240 requests a minute per address, 30 per account, 30,000 lines a day per account. Answers `{ taken, dropped }`. Admins read them in the Activity tab: `GET /api/admin/activity?what=clicks|all` (and `device=`; the export and the delete on request take the same filters).
+- **`POST /api/support/logs`** (anyone; a valid Bearer names the account): `{ text, note, device_id, app, tool, app_version, platform }`, ≤ 7 MB; the newest 20,000 lines / 3 MiB of `text` are stored gzipped as sent, never parsed, with the note (≤ 500 characters). 6 requests a minute per address here; 5 uploads an hour per address, 10 per account, 60 an hour without an account in all; 507 `OV_SUPPORT_FULL` past 1 GB stored. Answers `{ reference, lines }` (`K7QF-3MXA`, the person quotes it).
+- **Errors tab › Support logs** (super admins): `GET /api/admin/support-logs?before=&limit=` (a page naming accounts is audited `support_log.read`), `GET /api/admin/support-logs/:id/download` (the `.jsonl`, audited `support_log.read`), `DELETE /api/admin/support-logs/:id` (`support_log.delete`).
+- **Retention**: 90 days (click lines from when they happened, support logs from the upload; daily `purge`). Account deletion takes both.
+
 ### `POST /api/contact`
 
 The support form of the app (Support & feedback) and of openvolley.app/support (`lib/contact.js`). `multipart/form-data` (a JSON object is still read, without files):
