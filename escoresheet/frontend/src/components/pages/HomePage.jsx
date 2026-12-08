@@ -6,7 +6,7 @@ import { useToolMode } from '../../utils/toolMode'
 import { downloadGlobalTemplate } from '../../utils/globalTemplates'
 import PendingApprovalBanner from '../auth/PendingApprovalBanner'
 import CloudBlockNotice from '../CloudBlockNotice'
-import { Download, LifeBuoy, Loader2, LogIn, Presentation, Settings, Trash2 } from 'lucide-react'
+import { Download, LifeBuoy, Loader2, LogIn, Settings, Trash2 } from 'lucide-react'
 import { Button, Card, cn, dayLabel, FOCUS_RING, Notice, Row, RowList, RowTool, SectionHeader, StatusPill } from '../../ui'
 import { duplicateGameNumbers } from '../../utils/deviceMatches'
 import { formatTakeOver, scoreText } from '../ScorerMovedModal'
@@ -63,8 +63,6 @@ export default function HomePage({
   easyMatchLoading = false,
   // Global tool: a full match kept on this device, no sign-in (App createGlobalMatch)
   onGlobalMatch = null,
-  // Scoreboard: points and sets only, no match (SimpleScoreboard)
-  onOpenScoreboard = null,
   currentOfficialMatch,
   currentTestMatch,
   deviceMatches,
@@ -286,19 +284,6 @@ export default function HomePage({
                 </Button>
               )}
             </div>
-            {onOpenScoreboard && (
-              <Button
-                variant="secondary"
-                block
-                icon={Presentation}
-                data-help-id="home-scoreboard-button"
-                onClick={onOpenScoreboard}
-                title={t('home.scoreboardHint', 'Points and sets only · no match')}
-                className="h-12 rounded-xl text-base font-semibold"
-              >
-                {t('home.scoreboard', 'Scoreboard')}
-              </Button>
-            )}
           </div>
           {testOnly && !globalMode && (
             <div className="rounded-xl bg-stone-50 px-3 py-3 text-center" data-testid="home-sign-in-note">

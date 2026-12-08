@@ -1559,8 +1559,6 @@
     "downloads": "Télécharger OpenVolley",
     "easyMatch": "Match simplifié",
     "easyMatchHint": "Non officiel · sans listes ni signatures",
-    "scoreboard": "Tableau de score",
-    "scoreboardHint": "Points et sets seulement · pas de match",
     "deviceMatches": {
       "title": "Sur cet appareil",
       "game": "Match {{game}}",
@@ -3168,7 +3166,7 @@
     "home": {
       "q_createMatch": "Comment créer un nouveau match ?",
       "a_createMatch": "Connecté, appuie sur « Match SV » : choisis le match à domicile de ton club du jour dans la liste, ou saisis le match toi-même. Déconnecté, appuie sur « Nouveau match » : un match complet sans compte. Tu peux choisir le match dans le calendrier et importer l'Einsatzliste ; les équipes enregistrées, les listes du club et le répertoire des arbitres demandent une connexion. Le match reste sur cet appareil, avec une sauvegarde sous son code de sauvegarde. « Match test » et « Match simplifié » se trouvent en dessous. Un match officiel a des effectifs, des officiels et des signatures. Un match test sert à s'entraîner. Un match simplifié n'est pas officiel : pas d'effectifs ni de signatures. « Tableau de score » n'est pas un match : seulement les points et les sets de deux équipes sur tout l'écran, pour un match entre amis ou un entraînement. Il reste sur cet appareil. Dans l'outil Global, « Match » lance un match complet sans connexion.",
-      "tip_createMatch": "Commence un nouveau match ici : Match SV (connecté), Nouveau match (déconnecté), test ou simplifié, ou ouvre un tableau de score.",
+      "tip_createMatch": "Commence un nouveau match ici : Match SV (connecté), Nouveau match (déconnecté), test ou simplifié.",
       "q_officialVsTest": "Quelle est la différence entre les matchs officiels et tests ?",
       "a_officialVsTest": "Un match officiel demande les deux effectifs (au moins 6 joueurs chacun), les officiels et, avant le premier service, les signatures. Si tu es connecté, il est enregistré sur le serveur pour l'arbitre, le livescore et les sauvegardes. Un match test a des équipes inventées pour s'entraîner. Il n'est jamais enregistré sur le serveur ; les tablettes de l'arbitre et des bancs peuvent quand même le suivre (« Passer aux matchs de test » sur la tablette).",
       "q_continueMatch": "Comment reprendre un match ?",
@@ -3198,8 +3196,8 @@
       "a_login": "Touche « Connexion » sur l'accueil. Avec un compte, l'app charge les matchs des ligues de Swiss Volley (« Charger match depuis le calendrier »), tes équipes enregistrées, les listes de licences de ton club (« Ajouter du club ») et l'annuaire des arbitres, et tes matchs officiels sont sauvegardés dans le cloud pendant que tu marques. Sans compte, les matchs test, easy et nouveaux marchent aussi ; ils restent sur cet appareil.",
       "q_support": "Où trouver de l'aide ou signaler un problème ?",
       "a_support": "Le bouton « ? » ouvre l'aide de l'écran où tu es, avec une courte vidéo et « Montrer ». « Support & feedback » sur l'accueil a les pages d'aide et un formulaire pour une question ou un problème : laisse « Joindre les diagnostics » activé, il ajoute ce qui a été fait dans l'app ces deux dernières heures et ses erreurs (jamais de mots de passe, de PIN ni de texte saisi), pour qu'on voie ce qui s'est passé.",
-      "q_scoreboardTool": "Qu'est-ce que le « Tableau de score » sur l'accueil ?",
-      "a_scoreboardTool": "Un tableau de score simple pour n'importe quel match, sans feuille de match : « Point pour … » ajoute un point, « Un point de moins pour … » en retire un, plus « Changer de côté », « Set suivant » et « Nouveau match ». Rien n'est enregistré comme match. Pour montrer un match marqué sur une TV, utilise Match › « Afficher sur un tableau » dans l'écran de marque.",
+      "q_scoreboardTool": "Où est le « Tableau de score » simple ?",
+      "a_scoreboardTool": "Sur openvolley.app/scoreboard : un tableau de score simple pour n'importe quel match, sans feuille de match : « Point pour … » ajoute un point, « Un point de moins pour … » en retire un, plus « Changer de côté », « Set suivant » et « Nouveau match ». Rien n'est enregistré comme match. Pour montrer un match marqué sur une TV, utilise Match › « Afficher sur un tableau » dans l'écran de marque.",
       "q_liveScreen": "Qu'est-ce que l'écran en direct dans les options ?",
       "a_liveScreen": "« Lancer un écran en direct » montre le score de chaque terrain de ton événement sur des TV ou un projecteur, pour tout match. Lance-le sur un appareil de marque et saisis son « Code de l’écran en direct » sur les autres (« Rejoindre »). Seul le score va en ligne (noms des équipes, points, sets). Sur une smart TV, ouvre son navigateur à l'adresse affichée.",
       "q_effects": "L'app est lente sur ma tablette : que faire ?",
