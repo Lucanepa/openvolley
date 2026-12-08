@@ -52,7 +52,7 @@ import { deriveTeamShortLabel } from '../domain/teamIdentity'
 import { missingConnectionPins, connectionPinsSyncJob, fetchPendingRoster, clearPendingRosterJob, isKnownDob, cleanLicence, scorerIdentified } from '../utils/remoteRoster'
 import { ClipboardIcon } from './icons'
 import { AlertTriangle, Loader2 } from 'lucide-react'
-import { Button, Checkbox, DateField, Field, Input, Select, TimeField, SegmentedControl, SectionHeader, KeyValue, CountBadge, Switch, ScreenLoading, IconButton, InfoDot, cn, confirmDialog, toast } from '../ui'
+import { Button, Checkbox, DateField, Field, Input, Select, TimeField, SegmentedControl, SectionHeader, KeyValue, CountBadge, Switch, ScreenLoading, IconButton, InfoDot, cn, FOCUS_RING, confirmDialog, toast } from '../ui'
 import { sponsorsOf, sponsorsToMatchInfo } from '../domain/sponsors'
 import { sheetInputsToMatchInfo } from '../domain/sheetInputs'
 import LongIntervalSwitch from './LongIntervalSwitch'
@@ -96,7 +96,7 @@ import { addClubPlayersToRoster, applyClubFill, benchOfficialOfRole, benchRolesO
 import ClubShield from './manage/ClubShield'
 import { officialCheck, OFFICIAL_CHECK_CONFIRM_TIMEOUT_MS } from '../lib/accountApi'
 import { openRestore } from '../utils/manageNav'
-import { Users, Trash2, ListChecks, UserPlus, RefreshCw, FileText, Camera, CloudDownload, Undo2, X } from 'lucide-react'
+import { Users, Trash2, ListChecks, UserPlus, RefreshCw, FileText, Camera, CloudDownload, Undo2, X, Pointer } from 'lucide-react'
 import CaptainToggle from './CaptainToggle'
 import StackLabel from './StackLabel'
 import TeamShirt from './TeamShirt'
@@ -4790,8 +4790,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 {/* Header row: Trikot container + Title */}
                 <div className="mb-4 flex items-center gap-3">
                   {/* Trikot container */}
-                  <div
-                    className="m-[16px] flex cursor-pointer items-center justify-center"
+                  <button
+                    type="button"
+                    className={cn('mx-[16px] flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg text-stone-500 hover:text-stone-800', FOCUS_RING)}
                     onClick={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect()
                       setColorPickerModal({
@@ -4805,7 +4806,11 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                       numberColor={getContrastColor(homeColor)}
                       style={{ transform: 'scale(0.65)', margin: '-10px' }}
                     />
-                  </div>
+                    <span className="flex items-center gap-1 whitespace-nowrap text-xs font-medium">
+                      <Pointer size={14} aria-hidden="true" />
+                      {t('matchSetup.changeColour')}
+                    </span>
+                  </button>
                   {/* Title: team-colour bar (frozen) */}
                   <div
                     style={{
@@ -4879,8 +4884,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                     {t('matchSetup.awayTeam').toUpperCase()}
                   </div>
                   {/* Trikot container */}
-                  <div
-                    className="m-[16px] flex cursor-pointer items-center justify-center"
+                  <button
+                    type="button"
+                    className={cn('mx-[16px] flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg text-stone-500 hover:text-stone-800', FOCUS_RING)}
                     onClick={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect()
                       setColorPickerModal({
@@ -4894,7 +4900,11 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                       numberColor={getContrastColor(awayColor)}
                       style={{ transform: 'scale(0.65)', margin: '-10px' }}
                     />
-                  </div>
+                    <span className="flex items-center gap-1 whitespace-nowrap text-xs font-medium">
+                      <Pointer size={14} aria-hidden="true" />
+                      {t('matchSetup.changeColour')}
+                    </span>
+                  </button>
                 </div>
                 <div className="flex items-end gap-4 stack:flex-col stack:items-stretch stack:gap-3">
                   <Field tone="form" className={cn(FIELD, 'flex-1 stack:basis-auto')} label={t('matchSetup.teamName')}>

@@ -518,6 +518,7 @@
     "numbersMissingNote_other": "{{count}} Spieler haben noch keine Trikotnummer: gespeichert, aber die Auslosung wartet, bis jeder eine hat.",
     "chooseTeamColor": "Farbe für Team {{team}} wählen",
     "chooseTeamColour": "Wähle {{team}} Teamfarbe",
+    "changeColour": "Farbe ändern",
     "customColour": "Eigene Farbe",
     "customColourHex": "Hex-Code",
     "customColourInvalid": "Hex-Code wie #1a7f5a eingeben",

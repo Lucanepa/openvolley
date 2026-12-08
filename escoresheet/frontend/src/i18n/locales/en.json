@@ -526,6 +526,7 @@
     "numbersMissingNote_other": "{{count}} players have no shirt number yet: saved, but the coin toss waits until every player has one.",
     "chooseTeamColor": "Choose {{team}} team colour",
     "chooseTeamColour": "Choose {{team}} team colour",
+    "changeColour": "Change colour",
     "customColour": "Custom colour",
     "customColourHex": "Hex code",
     "customColourInvalid": "Enter a hex code like #1a7f5a",

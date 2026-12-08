@@ -525,6 +525,7 @@
     "numbersMissingNote_other": "{{count}} giocatori non hanno ancora un numero di maglia: sono salvati, ma il sorteggio aspetta finché ognuno ne ha uno.",
     "chooseTeamColor": "Scegli colore squadra {{team}}",
     "chooseTeamColour": "Scegliere {{team}} colore della squadra",
+    "changeColour": "Cambia colore",
     "customColour": "Colore personalizzato",
     "customColourHex": "Codice esadecimale",
     "customColourInvalid": "Inserisci un codice esadecimale come #1a7f5a",

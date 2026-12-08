@@ -525,6 +525,7 @@
     "numbersMissingNote_other": "{{count}} Spieler händ no kei Trikotnummere: gspeicheret, aber d Usloosig wartet, bis jede eini hät.",
     "chooseTeamColor": "Teamfarb für {{team}} wähle",
     "chooseTeamColour": "Teamfarb für {{team}} wähle",
+    "changeColour": "Farb ändere",
     "customColour": "Eigeti Farb",
     "customColourHex": "Hex-Code",
     "customColourInvalid": "Hex-Code wie #1a7f5a iigäh",
