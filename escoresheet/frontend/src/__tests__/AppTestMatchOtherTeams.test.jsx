@@ -23,7 +23,7 @@ vi.mock('../components/LoadOfficialMatchModal', async (orig) => ({
     ? <button type="button" onClick={() => { onSelectMatch(schedule.game); onClose() }}>pick-schedule-game</button>
     : null)
 }))
-// App mounts no UiHost (main.jsx does): the questions answer here
+// The questions (confirmDialog) answer here, not in the UiHost mountApp shows
 const ui = vi.hoisted(() => ({ confirm: vi.fn(async () => true) }))
 vi.mock('../ui', async (orig) => ({ ...(await orig()), confirmDialog: (...a) => ui.confirm(...a) }))
 import { db } from '../db/db'

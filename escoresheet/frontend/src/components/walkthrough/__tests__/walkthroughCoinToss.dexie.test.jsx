@@ -20,6 +20,7 @@ import '../../../i18n'
 import i18n from '../../../i18n'
 import { AlertProvider } from '../../../contexts/AlertContext'
 import { ScaleProvider } from '../../../contexts/ScaleContext'
+import { UiHost } from '../../../ui'
 import { db } from '../../../db/db'
 import CoinToss from '../../CoinToss'
 import { startWalkthrough, setWalkthroughMatch, resetWalkthroughForTests, isWalkthroughMatch } from '../walkthroughStore'
@@ -62,7 +63,7 @@ async function storeTestMatch () {
   })
 }
 
-const Page = (props) => <ScaleProvider><AlertProvider><CoinToss onConfirm={() => {}} onBack={() => {}} {...props} /></AlertProvider></ScaleProvider>
+const Page = (props) => <ScaleProvider><AlertProvider><CoinToss onConfirm={() => {}} onBack={() => {}} {...props} /><UiHost /></AlertProvider></ScaleProvider>
 const signA = () => screen.findByTestId('cointoss-sign-a')
 
 describe('walkthrough: its coin toss starts unsigned', () => {
@@ -76,6 +77,8 @@ describe('walkthrough: its coin toss starts unsigned', () => {
     expect((await screen.findByTestId('cointoss-sign-b')).textContent).toMatch(/\(0\/2\)/)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm coin toss result' }))
+    // its check (teams, sides, first serve): Confirm
+    fireEvent.click(await screen.findByTestId('confirm-accept'))
     await waitFor(async () => expect((await db.matches.get(id)).coinTossConfirmed).toBe(true))
     const stored = await db.matches.get(id)
     expect(stored.homeCaptainSignature).toBeTruthy()

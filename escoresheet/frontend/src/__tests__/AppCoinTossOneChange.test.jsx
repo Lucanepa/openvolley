@@ -5,7 +5,7 @@
 // scoreboard replaces it, filled.
 import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { waitFor, fireEvent } from '@testing-library/react'
+import { waitFor, fireEvent, screen } from '@testing-library/react'
 vi.mock('../utils/parseRosterPdf', () => ({ parseRosterPdf: vi.fn() })) // pdf.js worker import
 import { db } from '../db/db'
 import { offline, online, mountApp, button, sleep, track } from './appMount'
@@ -44,6 +44,8 @@ describe('App: confirming the coin toss', () => {
       }
     })
     fireEvent.click(button('Confirm coin toss result'))
+    // its check (teams, sides, first serve): Confirm
+    fireEvent.click(await screen.findByTestId('confirm-accept'))
     // offline, the connection checks fail: the scorer goes on
     await waitFor(() => expect(button('Proceed anyway')).toBeTruthy(), { timeout: 15000 })
     fireEvent.click(button('Proceed anyway'))

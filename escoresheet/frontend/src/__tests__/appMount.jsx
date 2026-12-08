@@ -9,6 +9,7 @@ import { AuthProvider } from '../contexts/AuthContext'
 import { LoggingProvider } from '../contexts/LoggingContext'
 import { ScaleProvider } from '../contexts/ScaleContext'
 import App from '../App'
+import { UiHost } from '../ui/UiHost.jsx'
 
 class OfflineSocket {
   constructor() { this.readyState = 3 }
@@ -40,8 +41,12 @@ export function online() {
   vi.restoreAllMocks()
 }
 
+// With the confirm dialog and toasts beside App, as main.jsx mounts them
 export const mountApp = () => render(
-  <ScaleProvider><AuthProvider><AlertProvider><LoggingProvider><App /></LoggingProvider></AlertProvider></AuthProvider></ScaleProvider>
+  <>
+    <ScaleProvider><AuthProvider><AlertProvider><LoggingProvider><App /></LoggingProvider></AlertProvider></AuthProvider></ScaleProvider>
+    <div className="ov-kit ov-kit-host"><UiHost /></div>
+  </>
 )
 
 export const button = (text) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === text && !b.disabled)

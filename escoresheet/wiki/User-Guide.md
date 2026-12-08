@@ -48,7 +48,7 @@ Home always opens first. **Continue match** goes back to the match on this devic
 
 ### 3. Coin toss
 
-Record who won the toss, the sides and the first serve, then **Confirm coin toss result**. The captain and the coach of each team sign on the screen or on their phone ("Sign on phone"). They can also sign later during the warm-up: the scoring screen shows "Missing signature", and set 1 starts only once all four have signed.
+Record who won the toss, the sides and the first serve, then **Confirm coin toss result**: a check shows Team A and Team B, the side each is on and who serves first; **Confirm** it, or **Cancel** to change the toss. The captain and the coach of each team sign on the screen or on their phone ("Sign on phone"). They can also sign later during the warm-up: the scoring screen shows "Missing signature", and set 1 starts only once all four have signed.
 
 ### 4. Line-ups
 

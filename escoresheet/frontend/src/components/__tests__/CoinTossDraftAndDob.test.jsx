@@ -23,6 +23,7 @@ import '../../i18n'
 import i18n from '../../i18n'
 import { AlertProvider } from '../../contexts/AlertContext'
 import { ScaleProvider } from '../../contexts/ScaleContext'
+import { UiHost } from '../../ui'
 import { db } from '../../db/db'
 import CoinToss from '../CoinToss'
 
@@ -69,7 +70,7 @@ async function storeMatch (extra = {}) {
 }
 
 const Page = (props) => (
-  <ScaleProvider><AlertProvider><CoinToss onConfirm={() => {}} onBack={() => {}} {...props} /></AlertProvider></ScaleProvider>
+  <ScaleProvider><AlertProvider><CoinToss onConfirm={() => {}} onBack={() => {}} {...props} /><UiHost /></AlertProvider></ScaleProvider>
 )
 const button = (name) => screen.findByRole('button', { name })
 const row = (id) => db.matches.get(id)
@@ -120,6 +121,8 @@ describe('coin toss: dates of birth on 1 January', () => {
     render(<Page matchId={id} onConfirm={onConfirm} />)
     await loaded()
     fireEvent.click(await button('Confirm coin toss result'))
+    // its check (teams, sides, first serve): Confirm
+    fireEvent.click(await screen.findByTestId('confirm-accept'))
     await waitFor(async () => expect((await row(id)).coinTossConfirmed).toBe(true))
     expect(screen.queryByText(/birthdates/i)).toBeNull()
     expect(screen.queryByText(/January/i)).toBeNull()

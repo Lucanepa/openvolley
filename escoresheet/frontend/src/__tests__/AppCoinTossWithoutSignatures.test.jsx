@@ -49,6 +49,8 @@ describe('App: the coin toss of an official match without signatures', () => {
     await waitFor(() => expect(document.body.textContent).toMatch(/Home VC[\s\S]*Away VC|Away VC[\s\S]*Home VC/), { timeout: 10000 })
     await sleep(300)
     fireEvent.click(button('Confirm coin toss result'))
+    // its check (teams, sides, first serve): Confirm
+    fireEvent.click(await screen.findByTestId('confirm-accept'))
     // no "Please complete all signatures": on to the scoring screen
     await waitFor(() => expect(button('Proceed anyway') || screen.queryByTestId('missing-signature-left')).toBeTruthy(), { timeout: 20000 })
     expect(document.body.textContent).not.toContain('complete all signatures')

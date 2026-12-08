@@ -34,6 +34,8 @@ export const T = {
   pool: { dialog: { has: '[data-testid="player-pool-apply"]' } },
   coinTossButton: { helpId: 'setup-proceed-cointoss' },
   coinTossConfirm: { helpId: 'cointoss-confirm-button' },
+  // its check: teams, sides, first serve (confirmDialog)
+  tossCheck: { dialog: { has: '[data-testid="coin-toss-check"]' } },
   proceedAnyway: { role: 'button', name: (t) => t('coinToss.proceedAnyway') },
   startRally: { helpId: 'scoreboard-start-rally' },
   points: { union: [{ helpId: 'scoreboard-point-left' }, { helpId: 'scoreboard-point-right' }] },
@@ -215,10 +217,12 @@ export async function toScoreboard(ctx) {
   if (!m || m.coinTossConfirmed !== true) {
     m = await toCoinToss(ctx)
     await clickTarget({ selector: '[data-help-id="cointoss-confirm-button"] button' }, ctx)
-    // the connection checks (Proceed anyway), then the scoring screen; once
-    // the toss is stored, the screen is opened when it does not come by itself
+    // its check (Confirm), the connection checks (Proceed anyway), then the
+    // scoring screen; once the toss is stored, the screen is opened when it
+    // does not come by itself
     let storedAt = null
     const there = await waitUntil(async () => {
+      if (resolveTarget(T.tossCheck, ctx).length) await clickTarget({ testId: 'confirm-accept', within: T.tossCheck }, ctx, { timeoutMs: 500 })
       if (resolveTarget(T.proceedAnyway, ctx).length) await clickTarget(T.proceedAnyway, ctx, { timeoutMs: 500 })
       if (ctx.page() === 'scoreboard') return true
       const now = await walkthroughMatch(ctx)

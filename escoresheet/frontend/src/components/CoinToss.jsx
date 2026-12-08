@@ -45,6 +45,7 @@ import { focusLeaves, steadyOrder } from '../utils/rosterOrder'
 import { isShirtNumber, shirtNumberDigits } from '../domain/roster'
 import { liberoChoices, liberoValueOf, newPlayerLibero, withLoneLiberoAsL1 } from '../domain/liberoChoices'
 import { isWalkthroughMatch } from './walkthrough/walkthroughStore'
+import { askConfirm } from '../utils/askConfirm.js'
 
 // volleyui (RESTYLE-SPEC P3b). Sign A/B and the coach/captain sign buttons are
 // the kit outline button until signed, then the emerald success state: a
@@ -1321,6 +1322,11 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
       // screen, whose first serve waits for them (domain/preMatchSignatures)
     }
 
+    // Teams, sides and first serve spelled out before the toss is stored: a
+    // scorer put the teams on the wrong sides and saw it only at the first
+    // serve (owner 08.12.2026). Cancel leaves the page as it was.
+    if (!(await askConfirm({ title: t('coinToss.check.title'), message: tossCheck() }))) return
+
     // All validations passed, proceed
     await proceedWithStartButton()
   }
@@ -1408,6 +1414,27 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
   const teamACaptainSig = teamA === 'home' ? homeCaptainSignature : awayCaptainSignature
   const teamBCoachSig = teamB === 'home' ? homeCoachSignature : awayCoachSignature
   const teamBCaptainSig = teamB === 'home' ? homeCaptainSignature : awayCaptainSignature
+
+  // The coin toss check (confirmCoinToss): each team on its side as this page
+  // shows it (Team A left), and who serves first
+  const tossCheck = () => (
+    <div data-testid="coin-toss-check" className="flex flex-col gap-3">
+      <p className="m-0">{t('coinToss.check.seenFrom')}</p>
+      <div className="grid grid-cols-2 gap-2">
+        {[['left', 'teamA', teamAInfo], ['right', 'teamB', teamBInfo]].map(([side, letter, info]) => (
+          <div key={side} data-testid={`coin-toss-check-${side}`} className="min-w-0 rounded-xl border border-stone-200 p-2.5">
+            <div className="text-xs text-stone-500">{t(`coinToss.check.${side}`)}</div>
+            <div className="font-semibold text-stone-900">{t(`coinToss.${letter}`)}</div>
+            <div className="mt-1.5 rounded-lg px-2 py-1.5 font-semibold break-words" style={teamBoxStyle(info.color)}>{info.name}</div>
+          </div>
+        ))}
+      </div>
+      <p data-testid="coin-toss-check-serve" className="m-0 flex items-center gap-2 font-medium text-stone-900">
+        <img src={ballImage} alt="" className="h-5 w-5 shrink-0" />
+        {t('coinToss.check.firstServe', { team: t(serveA ? 'coinToss.teamA' : 'coinToss.teamB'), name: (serveA ? teamAInfo : teamBInfo).name })}
+      </p>
+    </div>
+  )
 
   // By number, in the order taken when focus entered the list while it is
   // in it (sorting on every digit moved the edited row away from the cursor)
