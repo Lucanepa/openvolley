@@ -109,4 +109,17 @@ describe('public match API (server.js)', { skip: SKIP }, () => {
     assert.equal(r.headers.get('access-control-allow-origin'), '*')
     assert.match(await r.text(), /ov-livescore/)
   })
+  it('the list takes ?club= as a club id or Swiss Volley number and ?team= as a Swiss Volley team id', async () => {
+    for (const q of ['club=907926', 'team=7644', 'club=907926&team=7644']) assert.equal((await get(`/api/public/v1/matches?${q}`)).status, 200, q)
+    assert.deepEqual(await (await get('/api/public/v1/matches?team=x')).json(), { error: 'bad team id' })
+    assert.deepEqual(await (await get('/api/public/v1/matches?club=x')).json(), { error: 'bad club id' })
+  })
+  it('the framable page takes a match, a club or a Swiss Volley team id', async () => {
+    for (const [kind, id] of [['match', 'pub_e2e'], ['club', '907926'], ['team', '7644']]) {
+      const r = await get(`/embed/${kind}/${id}?theme=dark`)
+      assert.equal(r.status, 200, kind)
+      assert.match(await r.text(), new RegExp(`<ov-livescore ${kind}="${id}" theme="dark">`))
+    }
+    assert.equal((await get('/embed/teams/7644')).status, 404)
+  })
 })

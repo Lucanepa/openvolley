@@ -40,8 +40,8 @@
  *   parseSignUpRequests(raw, { app })   the body's `requests`, or { error }
  *   storeSignUpRequests(client, userId, rows)  checks the clubs and teams, inserts
  * Public (no account, no personal data, server.js rate-limits it per IP):
- *   publicClubs()                       GET /api/public/clubs: club ids and names
- *                                       with their teams' ids and names
+ *   publicClubs()                       GET /api/public/clubs: club ids, names and
+ *                                       Swiss Volley numbers with their teams' ids and names
  *
  * Every handler answers the { status, body } shape of lib/accounts.js and never
  * throws. A database without db/025 reads as "no requests" and stores none.
@@ -373,13 +373,14 @@ export function createAccountRequests ({ pool, accounts, access = null, logger =
     return guarded('public-clubs', async () => {
       try {
         const { rows } = await pool.query(
-          `SELECT c.id, c.name,
+          `SELECT c.id, c.name, to_jsonb(c) ->> 'sv_club_number' AS sv_club_number,
                   coalesce((SELECT json_agg(json_build_object('id', ct.id, 'name', ct.team_name) ORDER BY lower(ct.team_name))
                               FROM public.club_teams ct WHERE ct.club_id = c.id), '[]') AS teams
              FROM public.clubs c
             ORDER BY lower(c.name)
             LIMIT 2000`)
-        return ok({ clubs: rows.map((r) => ({ id: r.id, name: r.name, teams: (r.teams || []).map((t) => ({ id: t.id, name: t.name })) })) })
+        // sv_club_number (db/063, read through to_jsonb: none before it): the Swiss Volley club, public data
+        return ok({ clubs: rows.map((r) => ({ id: r.id, name: r.name, sv_club_number: r.sv_club_number ?? null, teams: (r.teams || []).map((t) => ({ id: t.id, name: t.name })) })) })
       } catch (err) {
         if (MISSING.has(err?.code)) return ok({ clubs: [] })
         throw err

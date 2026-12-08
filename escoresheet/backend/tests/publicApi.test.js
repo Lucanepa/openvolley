@@ -350,3 +350,29 @@ describe('the <ov-livescore> widget reads the API\'s statuses', () => {
     for (const s of ['setup', 'scheduled', 'pre_match', 'not_started', null]) assert.equal(label(s), 'Upcoming', String(s))
   })
 })
+
+// Owner 08.12.2026: the widget's club and team attributes take Swiss Volley ids
+describe('the <ov-livescore> widget: club and team attributes', () => {
+  it('asks the list for that club\'s or team\'s games of the day', () => {
+    let Live = null
+    const g = {
+      customElements: { get: () => undefined, define: (_n, c) => { Live = c } },
+      document: { createElement: () => ({ appendChild () {} }), currentScript: null },
+      HTMLElement: function () {},
+      window: {}
+    }
+    new Function('customElements', 'document', 'HTMLElement', 'window', LIVESCORE_JS)(g.customElements, g.document, g.HTMLElement, g.window)
+    const asked = (attrs) => {
+      const urls = []
+      const saved = globalThis.fetch
+      globalThis.fetch = (u) => { urls.push(u); return new Promise(() => {}) }
+      const el = Object.create(Live.prototype)
+      el.getAttribute = (k) => attrs[k] ?? null
+      try { el._start() } finally { globalThis.fetch = saved; el._stop() }
+      return urls[0]
+    }
+    assert.match(asked({ club: '907926' }), /^\/api\/public\/v1\/matches\?limit=6&club=907926&from=/)
+    assert.match(asked({ team: '7644' }), /^\/api\/public\/v1\/matches\?limit=6&team=7644&from=/)
+    assert.match(asked({ club: '907926', team: '7644' }), /\?limit=6&club=907926&team=7644&from=/)
+  })
+})

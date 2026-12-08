@@ -15,7 +15,7 @@ Base: `https://backend.openvolley.app/api/public/v1`. A match id is the match's
 
 | Request | What |
 |---|---|
-| `GET /matches?from=&to=&status=&limit=&club=` | Match infos (no rosters) in a window (default: yesterday to +7 days, max 62 days; `status` = `scheduled,live,finished`; limit ≤ 200); `club=<club id>`: only that club's matches |
+| `GET /matches?from=&to=&status=&limit=&club=&team=` | Match infos (no rosters) in a window (default: yesterday to +7 days, max 62 days; `status` = `scheduled,live,finished`; limit ≤ 200); `club=`: only that club's matches, by its OpenVolley club id or its Swiss Volley club number (`907926`); `team=`: only the matches of that Swiss Volley team id (`7644`). Both together: both must hold |
 | `GET /matches/:id` | Match info: teams, league, venue, best of, `officials` (roles only), rosters (numbers, captain, libero), staff (roles), result |
 | `GET /matches/:id/live` | Livescore snapshot: sets, points, serving team and server's number, timeouts, the number of regular substitutions of the current set (`teams.A.substitutions`, `null` from a scorer app up to 3.3.6), challenges, set results (`setResults: [{ set, pointsA, pointsB, winner }]`, by Team A / B), timeout / interval flags. No line-ups, no substitution details (who for whom) and no sanctions: like every anonymous live read (`LIVE_STATE_PRIVATE_COLUMNS` in `lib/publicColumns.js`) they need the match PIN |
 | `GET /matches/:id/stream` | The same snapshot as Server-Sent Events (`event: live`), a frame on every change, a keep-alive comment every 20 s (every 30 s once the match is finished). `EventSource` reconnects by itself |
@@ -33,6 +33,46 @@ scoresheet: the start the scorer confirmed (or corrected after the match) and th
 recorded end, each to the minute, `minutes` their difference
 (`lib/sheetTimes.js`, a copy of the app's rules).
 
+## Clubs and teams by id
+
+Every match (list, `/matches/:id`, `/live`, `/stream`, `/stats`) carries, on
+`home` and `away`:
+
+| Field | What |
+|---|---|
+| `svClubNumber` | The side's Swiss Volley club number (`"907926"`) |
+| `svTeamId` | The side's Swiss Volley team id (`"7644"`) |
+| `clubId` | The side's OpenVolley club id: the club with that Swiss Volley number, else the club whose team carries the side's name (unless the side's number is another club's) |
+
+The Swiss Volley ids come from the official schedule row of the match's game
+number. They are strings of digits, or `null` when not known: a match without
+a schedule row (a friendly, an OpenBeach match), an older schedule row the sync
+has not updated since the ids came (December 2026), a club that is not on OpenVolley.
+
+Team names are not unique: one club can play several teams of the same name,
+one per league. The ids tell them apart, so prefer them over names:
+
+- `club=` picks a club's matches by the schedule's club number. A match
+  whose schedule row has no number (or that has no schedule row) is the
+  club's when one of its team names plays in it, as before. A Swiss Volley
+  club number no OpenVolley club has gives the matches with that number.
+- `team=` picks by the schedule row only: a match without one is not found
+  by team id.
+
+```sh
+curl 'https://backend.openvolley.app/api/public/v1/matches?club=907926&team=7644'
+```
+```json
+{ "matches": [{
+  "id": "m_…", "sport": "indoor", "gameNumber": 990001, "status": "scheduled", "league": "2. Liga",
+  "home": { "name": "Volley Solothurn", "shortName": null, "color": null,
+            "clubId": "6f1c…", "svClubNumber": "907926", "svTeamId": "7644" },
+  "away": { "name": "VBC Nord H1", "shortName": null, "color": null,
+            "clubId": null, "svClubNumber": "912345", "svTeamId": "8001" },
+  "…": "…"
+}] }
+```
+
 In the live snapshot the teams are labelled A / B as in the scoresheet:
 `score.pointsA`, `teams.A.name`, `serving` is `"A"` / `"B"`. In `stats` and the
 match info they are `home` / `away`.
@@ -44,10 +84,10 @@ match info they are `home` / `away`.
 <ov-livescore match="MATCH_ID"></ov-livescore>
 ```
 
-Attributes: `match` (a match id) or `club` (a club id: that club's games of the day as a ticker, refreshed every 10 s), `api` (another backend's origin), `theme`
+Attributes: `match` (a match id), or `club` (an OpenVolley club id or a Swiss Volley club number) and / or `team` (a Swiss Volley team id): those games of the day as a ticker, refreshed every 10 s; `api` (another backend's origin), `theme`
 (`light` / `dark`, default: the visitor's setting). It draws in a shadow root,
 so the page's CSS cannot break it, uses the stream and falls back to polling
-every 5 s. A site that cannot add a script can use an iframe: `<iframe src="https://backend.openvolley.app/embed/match/MATCH_ID?theme=dark" style="border:0;width:100%;height:160px">` (or `/embed/club/CLUB_ID`). Or call the JSON yourself:
+every 5 s. A site that cannot add a script can use an iframe: `<iframe src="https://backend.openvolley.app/embed/match/MATCH_ID?theme=dark" style="border:0;width:100%;height:160px">` (or `/embed/club/CLUB_ID`, `/embed/team/TEAM_ID`). Or call the JSON yourself:
 
 ```js
 const es = new EventSource('https://backend.openvolley.app/api/public/v1/matches/MATCH_ID/stream')
@@ -72,4 +112,5 @@ admin change or reopen makes a new version).
 
 `tests/publicApi.test.js` (no database: privacy of every builder, statistics,
 stream, widget), `tests/publicApi.pg.test.js` (SQL on the real schema under the
-app role), `tests/publicApi.e2e.test.js` (CORS, SSE and widget through server.js).
+app role), `tests/publicApi.ids.pg.test.js` (clubs and teams by id, each side's
+ids), `tests/publicApi.e2e.test.js` (CORS, SSE and widget through server.js).

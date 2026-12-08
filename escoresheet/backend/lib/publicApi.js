@@ -14,6 +14,12 @@
  * are club data and stay. Every key is built here from an allowlist, so a field
  * added to a row later is hidden until it is listed.
  *
+ * Ids (owner 08.12.2026): each side carries its OpenVolley club id, Swiss
+ * Volley club number and Swiss Volley team id (the schedule row of the game
+ * number, db/063, db/064); the list takes a club as either id (?club=) and a
+ * Swiss Volley team id (?team=). Team names are not unique (one club plays
+ * twelve teams of the same name, one per league): the ids tell them apart.
+ *
  * The live snapshot follows the anonymous live projection (publicColumns.js
  * LIVE_STATE_PRIVATE_COLUMNS): no line-ups, substitutions or sanctions, which
  * need the match PIN. The statistics of a finished match say when a team
@@ -43,6 +49,8 @@ const POSITIONS = ['I', 'II', 'III', 'IV', 'V', 'VI']
 
 /** External ids are free text up to 200 characters; nothing else is accepted. */
 export const MATCH_ID_RE = /^[A-Za-z0-9_.:-]{1,200}$/
+/** A Swiss Volley club number or team id: digits, as the schedule keeps them (db/063, db/064). */
+export const SV_ID_RE = /^[0-9]{1,10}$/
 
 // ---------------------------------------------------------------- builders
 
@@ -54,6 +62,17 @@ function team(t, fallback) {
     color: str(o.color, 20)
   }
 }
+
+/**
+ * A side's ids (ID_COLUMNS): its OpenVolley club, Swiss Volley club number and
+ * Swiss Volley team id, each null when not known (no schedule row, a row
+ * synced before db/063, a club not on OpenVolley).
+ */
+const sideIds = (row, s) => ({
+  clubId: row[`club_${s}_id`] ?? null,
+  svClubNumber: row[`club_${s}_number`] ?? null,
+  svTeamId: row[`team_${s}_sv_id`] ?? null
+})
 
 /** Officials as roles only. Accepts the array form, the old role-keyed object, or nothing. */
 export function publicOfficials(raw) {
@@ -131,8 +150,8 @@ export function publicMatchInfo(row, { withRosters = true } = {}) {
     league: str(info.league),
     venue: { hall: str(info.hall), city: str(info.city) },
     bestOf: num(info.best_of),
-    home: team(jsonOf(home), 'Home'),
-    away: team(jsonOf(away), 'Away'),
+    home: { ...team(jsonOf(home), 'Home'), ...sideIds(row, 'home') },
+    away: { ...team(jsonOf(away), 'Away'), ...sideIds(row, 'away') },
     officials: publicOfficials(row.officials),
     updatedAt: iso(row.updated_at)
   }
@@ -189,8 +208,8 @@ export function publicLive(input) {
     sport: row.sport_type || 'indoor',
     currentSet: num(row.current_set),
     bestOf: num(row.best_of),
-    home: team(jsonOf(row.home_team), row.team_a_name || 'Home'),
-    away: team(jsonOf(row.away_team), row.team_b_name || 'Away'),
+    home: { ...team(jsonOf(row.home_team), row.team_a_name || 'Home'), ...sideIds(row, 'home') },
+    away: { ...team(jsonOf(row.away_team), row.team_b_name || 'Away'), ...sideIds(row, 'away') },
     // The live row labels the teams A / B; `sideA` says which half A plays on.
     score: { setsA: num(row.sets_won_a), setsB: num(row.sets_won_b), pointsA: num(row.points_a), pointsB: num(row.points_b) },
     teams: {
@@ -332,6 +351,22 @@ const LIST_COLUMNS = `m.external_id, m.sport_type, m.game_n, m.status, m.schedul
   m.match_info, m.officials, m.home_team, m.away_team, m.team1_data, m.team2_data, m.updated_at`
 const MATCH_COLUMNS = `${LIST_COLUMNS},
   m.players_home, m.players_away, m.players_team1, m.players_team2, m.bench_home, m.bench_away, m.closed_at`
+// The schedule row of an indoor match, by its game number (svrz_games.game_number
+// is unique): each side's Swiss Volley club number and team id (db/063, db/064;
+// NULL on rows synced before them). Not of an OpenBeach match: OpenBeach
+// numbers its games per tournament (audit LOG-22).
+const SCHEDULE_JOIN = `LEFT JOIN public.svrz_games g ON g.game_number = m.game_n::text AND coalesce(m.sport_type, 'indoor') <> 'beach'`
+// Each side's OpenVolley club: the one with the side's club number, else the
+// one whose team carries the side's name (club_teams names are unique), unless
+// the side's number says it is another club
+const sideJoins = (s) => `
+  LEFT JOIN public.clubs c_${s} ON c_${s}.sv_club_number = g.club_${s}_number
+  LEFT JOIN public.club_teams t_${s} ON lower(btrim(t_${s}.team_name)) = lower(btrim(m.${s}_team->>'name'))
+  LEFT JOIN public.clubs n_${s} ON n_${s}.id = t_${s}.club_id`
+const FROM_MATCHES = `public.matches m ${SCHEDULE_JOIN}${sideJoins('home')}${sideJoins('away')}`
+const sideColumns = (s) => `g.club_${s}_number, g.team_${s}_sv_id,
+  coalesce(c_${s}.id, CASE WHEN g.club_${s}_number IS NULL OR n_${s}.sv_club_number IS NULL THEN n_${s}.id END) AS club_${s}_id`
+const ID_COLUMNS = `${sideColumns('home')}, ${sideColumns('away')}`
 // Built statistics of CLOSED matches, by id and updated_at: up to 20000 events
 // are read once, not on every anonymous request. Only closed ones: a correction
 // (lib/eventRevisions.js) or an event that syncs late from an offline scorer
@@ -371,6 +406,48 @@ export async function clubTeamNames(db, clubId, teamId = null) {
   }
 }
 
+/**
+ * Which matches are a club's (list(), involves()): `number`, its Swiss Volley
+ * club number (db/063) when known, and `names` (clubTeamNames) for the sides
+ * the schedule gives no number. `club`: an OpenVolley club id, or a Swiss
+ * Volley club number (the OpenVolley club with that number gives the names;
+ * no such club: the number alone). `teamId`: one team of the club (a club API
+ * team token), `teamOnly`: a side must carry its names as well.
+ */
+export async function clubScope(db, club, teamId = null) {
+  const byNumber = SV_ID_RE.test(String(club))
+  const { rows: [c] } = await db.query(
+    `SELECT id, sv_club_number FROM public.clubs WHERE ${byNumber ? 'sv_club_number' : 'id'} = $1`, [String(club)])
+  return {
+    number: c ? c.sv_club_number : (byNumber ? String(club) : null),
+    names: c ? await clubTeamNames(db, c.id, teamId) : [],
+    teamOnly: !!teamId
+  }
+}
+
+/**
+ * " AND (…)": one side of the match is `scope`'s (clubScope), on SCHEDULE_JOIN.
+ * A club with a number: a side with the schedule's number is the club's when
+ * the numbers match, a side without one when its name is one of the club's
+ * (older rows, matches without a schedule row). Pushes its values to `args`.
+ */
+function scopeSql(scope, args) {
+  args.push(scope.names)
+  const names = `$${args.length}`
+  let num = null
+  if (scope.number) {
+    args.push(scope.number)
+    num = `$${args.length}`
+  }
+  const side = (s) => {
+    const name = `m.${s}_team->>'name' = ANY(${names})`
+    const n = `g.club_${s}_number`
+    if (!num) return name
+    return scope.teamOnly ? `(${name} AND (${n} IS NULL OR ${n} = ${num}))` : `(${n} = ${num} OR (${n} IS NULL AND ${name}))`
+  }
+  return ` AND (${side('home')} OR ${side('away')})`
+}
+
 export function createPublicApi({ pool, logger = console } = {}) {
   const statsCache = new Map() // `${id}|${updated_at}` -> body
   async function guarded(what, fn) {
@@ -386,12 +463,17 @@ export function createPublicApi({ pool, logger = console } = {}) {
   // test rows (rehearsals) are never public
   async function matchRow(id) {
     const { rows } = await pool.query(
-      `SELECT ${MATCH_COLUMNS}, m.id AS _id FROM public.matches m
+      `SELECT ${MATCH_COLUMNS}, ${ID_COLUMNS}, m.id AS _id FROM ${FROM_MATCHES}
         WHERE m.external_id = $1 AND coalesce(m.test, false) = false LIMIT 1`, [id])
     return rows[0] || null
   }
 
-  async function list({ from, to, status, limit, teams = null, club = null }) {
+  /**
+   * `club`: the public ?club= (an OpenVolley club id or a Swiss Volley club
+   * number); `scope`: the club API's token ({ clubId, teamId }), instead of it;
+   * `team`: a Swiss Volley team id (db/064), by the schedule row only.
+   */
+  async function list({ from, to, status, limit, club = null, team = null, scope = null }) {
     return guarded('list', async () => {
       const lim = Math.min(Math.max(Number(limit) || 50, 1), 200)
       const now = Date.now()
@@ -406,22 +488,23 @@ export function createPublicApi({ pool, logger = console } = {}) {
         args.push(list.flatMap((x) => (x === 'finished' ? FINISHED_DB : [x])))
         statusSql = ` AND m.status = ANY($${args.length})`
       }
-      // one club's matches: its team names (the club API) or a club id (the
-      // public ?club=), former names included (clubTeamNames, LOG-24)
-      let names = Array.isArray(teams) ? teams : null
-      if (!names && club) {
-        if (!UUID_RE.test(club)) return fail(400, 'bad club id')
-        names = await clubTeamNames(pool, club)
-      }
+      if (club && !scope && !UUID_RE.test(club) && !SV_ID_RE.test(club)) return fail(400, 'bad club id')
+      if (team && !SV_ID_RE.test(team)) return fail(400, 'bad team id')
+      // one club's matches: by its Swiss Volley club number, and its team
+      // names (former names included, LOG-24) where the schedule has none
       let clubSql = ''
-      if (names) {
-        if (!names.length) return ok({ matches: [] }, { 'Cache-Control': 'public, max-age=15' })
-        args.push(names)
-        clubSql = ` AND (m.home_team->>'name' = ANY($${args.length}) OR m.away_team->>'name' = ANY($${args.length}))`
+      if (scope || club) {
+        const s = scope ? await clubScope(pool, scope.clubId, scope.teamId) : await clubScope(pool, club)
+        if (!s.number && !s.names.length) return ok({ matches: [] }, { 'Cache-Control': 'public, max-age=15' })
+        clubSql = scopeSql(s, args)
+      }
+      if (team) {
+        args.push(team)
+        clubSql += ` AND $${args.length} IN (g.team_home_sv_id, g.team_away_sv_id)`
       }
       args.push(lim)
       const { rows } = await pool.query(
-        `SELECT ${LIST_COLUMNS} FROM public.matches m
+        `SELECT ${LIST_COLUMNS}, ${ID_COLUMNS} FROM ${FROM_MATCHES}
           WHERE coalesce(m.test, false) = false AND m.external_id IS NOT NULL
             AND m.scheduled_at >= $1 AND m.scheduled_at < $2${statusSql}${clubSql}
           ORDER BY m.scheduled_at, m.game_n LIMIT $${args.length}`, args)
@@ -429,12 +512,16 @@ export function createPublicApi({ pool, logger = console } = {}) {
     })
   }
 
-  /** Is one of `names` playing in match `id`? (the club API's check before it serves a match) */
-  async function involves(id, names) {
-    if (!MATCH_ID_RE.test(id) || !names?.length) return false
+  /** Does the club (team) of `scope` ({ clubId, teamId }) play match `id`? (the club API's check before it serves a match) */
+  async function involves(id, scope) {
+    if (!MATCH_ID_RE.test(id) || !scope?.clubId) return false
+    const s = await clubScope(pool, scope.clubId, scope.teamId)
+    if (!s.number && !s.names.length) return false
+    const args = [id]
+    const where = scopeSql(s, args)
     const { rows } = await pool.query(
-      `SELECT 1 FROM public.matches m WHERE m.external_id = $1 AND coalesce(m.test, false) = false
-          AND (m.home_team->>'name' = ANY($2) OR m.away_team->>'name' = ANY($2))`, [id, names])
+      `SELECT 1 FROM public.matches m ${SCHEDULE_JOIN}
+        WHERE m.external_id = $1 AND coalesce(m.test, false) = false${where}`, args)
     return rows.length > 0
   }
 
@@ -468,8 +555,8 @@ export function createPublicApi({ pool, logger = console } = {}) {
   /** The raw snapshot (also what the stream polls). */
   async function liveSnapshot(id) {
     const { rows } = await pool.query(
-      `SELECT l.*, m.external_id, m.home_team, m.away_team, m.status
-         FROM public.matches m LEFT JOIN public.match_live_state l ON l.match_id = m.id
+      `SELECT l.*, m.external_id, m.home_team, m.away_team, m.status, ${ID_COLUMNS}
+         FROM ${FROM_MATCHES} LEFT JOIN public.match_live_state l ON l.match_id = m.id
         WHERE m.external_id = $1 AND coalesce(m.test, false) = false LIMIT 1`, [id])
     const r = rows[0]
     if (!r) return null
@@ -621,7 +708,8 @@ export function createLiveStreams({
   }
 }
 
-/** `?from`, `?to`, `?status`, `?limit` from a URL. */
+/** `?from`, `?to`, `?status`, `?limit`, `?club`, `?team` from a URL. */
 export const listParams = (u) => ({
-  from: u.searchParams.get('from'), to: u.searchParams.get('to'), status: u.searchParams.get('status'), limit: u.searchParams.get('limit'), club: u.searchParams.get('club')
+  from: u.searchParams.get('from'), to: u.searchParams.get('to'), status: u.searchParams.get('status'), limit: u.searchParams.get('limit'),
+  club: u.searchParams.get('club'), team: u.searchParams.get('team')
 })
