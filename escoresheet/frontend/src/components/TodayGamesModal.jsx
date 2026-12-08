@@ -11,7 +11,6 @@ import { timeLabel } from '../ui/format'
 // shows the games), without the referees' dates of birth
 import { cacheTodayGames, readCachedTodayGames } from '../lib/todayGamesCache'
 import { readOfflinePrep } from '../lib/offlinePrep'
-import { PrepareOfflineEntry } from './PrepareOffline'
 
 export { readCachedTodayGames }
 const zurichToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
@@ -22,10 +21,9 @@ const zurichToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Z
  * picker's, matchDataFromSchedule) to onPick; "Not in the list?" to onManual
  * (a blank match setup: schedule search, typing, Einsatzliste). Offline or on
  * a failed request the day's last list is shown, else only the manual way.
- * `onPrepare`: "Prepare for offline" for these games (App opens its dialog
- * in place of this one); left out, no such button.
+ * ("Prepare for offline" is on Home, not here.)
  */
-export default function TodayGamesModal({ open, userId, onPick, onManual, onClose, onPrepare = null }) {
+export default function TodayGamesModal({ open, userId, onPick, onManual, onClose }) {
   const { t } = useTranslation()
   const [state, setState] = useState({ loading: true, data: null, failed: false, cached: false })
 
@@ -33,7 +31,9 @@ export default function TodayGamesModal({ open, userId, onPick, onManual, onClos
     if (!open) return
     let gone = false
     const cached = readCachedTodayGames(userId, zurichToday())
-    setState({ loading: true, data: cached, failed: false, cached: !!cached })
+    // the copy shows at once; "No connection" only once the request failed
+    // (or the device says it is offline), not while it is still on its way
+    setState({ loading: true, data: cached, failed: false, cached: !!cached && navigator.onLine === false })
     // db/023: the rosters teams sent for these games, kept for Match Setup
     // (offline first: this only adds to the device's copy, nothing waits)
     refreshGameRosters({ userId, force: true }).catch(() => {})
@@ -111,7 +111,6 @@ export default function TodayGamesModal({ open, userId, onPick, onManual, onClos
           </ul>
         )}
 
-        {onPrepare && <PrepareOfflineEntry userId={userId} onOpen={onPrepare} compact className="mt-3" />}
 
         <div className="mt-4 flex flex-col gap-2 border-t border-stone-200/70 pt-3">
           <p className="text-xs text-stone-500">{t('home.todayGames.notListed')}</p>

@@ -142,17 +142,20 @@ describe('TodayGamesModal', () => {
     expect(onPick.mock.lastCall[0].referee2Dob).toBeFalsy()
   })
 
-  it('"Prepare for offline" for these games, when App offers it', async () => {
+  it('online with the day\'s copy: the list at once, no "No connection" while the request is on its way; no "Prepare for offline" (it is on Home)', async () => {
     api.fetchTodayGames.mockResolvedValue(answer({ day: TODAY, clubs: ['VBC Musterdorf'], games: [GAME] }))
-    const onPrepare = vi.fn()
-    const first = render(<TodayGamesModal open userId="u1" onPick={noop} onManual={noop} onClose={noop} onPrepare={onPrepare} />)
+    const first = render(<TodayGamesModal open userId="u1" onPick={noop} onManual={noop} onClose={noop} />)
     await screen.findAllByTestId('today-game')
-    fireEvent.click(screen.getByTestId('offline-prep-open'))
-    expect(onPrepare).toHaveBeenCalled()
     first.unmount()
+    let reply
+    api.fetchTodayGames.mockReturnValue(new Promise((r) => { reply = r }))
     render(<TodayGamesModal open userId="u1" onPick={noop} onManual={noop} onClose={noop} />)
-    await screen.findAllByTestId('today-game')
+    expect(screen.getAllByTestId('today-game')).toHaveLength(1)
+    expect(screen.queryByText('home.todayGames.offline')).toBeNull()
     expect(screen.queryByTestId('offline-prep-open')).toBeNull()
+    reply(answer({ day: TODAY, clubs: ['VBC Musterdorf'], games: [GAME] }))
+    await waitFor(() => expect(api.fetchTodayGames).toHaveBeenCalled())
+    expect(screen.queryByText('home.todayGames.offline')).toBeNull()
   })
 
   it('offline after "Prepare for offline": the list is the one prepared then', async () => {
