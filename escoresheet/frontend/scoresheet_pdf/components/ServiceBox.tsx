@@ -1,6 +1,6 @@
 import React from 'react';
 import { SubRecord } from '../types_scoresheet';
-import { CrossMark, LINEUP_NUMBER_PT, MARK_STROKE, NumberCircle, SERVICE_NUMBER_DROP_MM, SERVICE_NUMBER_PX, SUB_CIRCLE_MM } from './Marks';
+import { CrossMark, LINEUP_NUMBER_PT, MARK_STROKE, NumberCircle, SERVICE_NUMBER_DROP_MM, SERVICE_NUMBER_PX, SUB_CIRCLE_MM, SUB_SCORE_PX } from './Marks';
 
 /** A thin white edge round written digits (~0.25 mm), so a stroke under them stops short of their ink. */
 const DIGIT_HALO = ['1px 0', '-1px 0', '0 1px', '0 -1px', '0.7px 0.7px', '-0.7px 0.7px', '0.7px -0.7px', '-0.7px -0.7px'].map((o) => `${o} 0 #fff`).join(', ');
@@ -69,13 +69,13 @@ export const ServiceBox: React.FC<{
 const ScoreLine: React.FC<{ score?: string; lastCol: boolean }> = ({ score, lastCol }) => (
   <div className={`flex items-center justify-center border-b border-black ${lastCol ? '' : 'border-r'}`} style={{ height: '5mm' }}>
     {score ? (
-      <div className="text-[12px] text-center leading-tight flex items-center gap-0.5 tabular-nums">
+      <div className="text-center leading-tight flex items-center gap-0.5 tabular-nums" style={{ fontSize: `${SUB_SCORE_PX}px` }}>
         <span>{score.split(':')[0]}</span>
         <span>:</span>
         <span>{score.split(':')[1]}</span>
       </div>
     ) : (
-      <div className="text-[12px] text-center leading-tight">:</div>
+      <div className="text-center leading-tight" style={{ fontSize: `${SUB_SCORE_PX}px` }}>:</div>
     )}
   </div>
 );

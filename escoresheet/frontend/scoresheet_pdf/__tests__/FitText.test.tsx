@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
-import { FitText } from '../components/FitText'
+import { FitText, useFitGroup } from '../components/FitText'
 
 // A browser with a minimum font size (Android's WebView: 8px; a user's minimum
 // in Chrome, Safari or Firefox) draws any smaller font-size at that minimum.
@@ -83,5 +83,35 @@ describe('FitText and the browser\'s minimum font size', () => {
     const { getByTestId } = render(<FitText max={9} min={5} data-testid="t" onClipped={c => clipped.push(c)}>{NAME + NAME}</FitText>)
     expect(getByTestId('t').querySelector<HTMLElement>('[data-fit-scale]')!.dataset.fitScale).toBe('0.625')
     expect(clipped.at(-1)).toBe(true)
+  })
+})
+
+// The team names of a set header (owner 2026-12-08): one size, the longer name's
+const Pair = ({ a, b }: { a: string; b: string }) => {
+  const names = useFitGroup(2)
+  return (
+    <>
+      <FitText max={9} min={5} cap={names.cap} onFit={names.fit[0]} data-testid="a">{a}</FitText>
+      <FitText max={9} min={5} cap={names.cap} onFit={names.fit[1]} data-testid="b">{b}</FitText>
+    </>
+  )
+}
+
+describe('a group of FitTexts (useFitGroup)', () => {
+  it('both are drawn at the size the longer one needs, and grow back with it', () => {
+    const { getByTestId, rerender } = render(<Pair a={NAME} b="Anna Player" />)
+    expect(getByTestId('a').style.fontSize).toBe('6px')
+    expect(getByTestId('b').style.fontSize).toBe('6px')
+    rerender(<Pair a="Anna" b="Anna Player" />)
+    expect(getByTestId('a').style.fontSize).toBe('9px')
+    expect(getByTestId('b').style.fontSize).toBe('9px')
+  })
+
+  it('held at 8px: the short name is scaled to the group size too', () => {
+    minimum = 8
+    const { getByTestId } = render(<Pair a={NAME} b="Anna Player" />)
+    const inner = getByTestId('b').querySelector<HTMLElement>('[data-fit-scale]')!
+    expect(inner.dataset.fitScale).toBe('0.75')
+    expect(inner.style.fontSize).toBe('8px')
   })
 })

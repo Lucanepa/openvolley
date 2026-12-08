@@ -1,9 +1,9 @@
 import React from 'react';
 import { CircleLetter } from './CircleLetter';
-import { LINEUP_NUMBER_PT, MARK_STROKE } from './Marks';
+import { LINEUP_NUMBER_PT, MARK_STROKE, SET_TEAM_NAME_PX } from './Marks';
 import { SubRecord } from '../types_scoresheet';
 import { PointsColumn } from './PointsColumn';
-import { FitText } from './FitText';
+import { FitText, useFitGroup } from './FitText';
 import { ServiceBox, SubstitutionCells } from './ServiceBox';
 import { propsEqual } from '../utils/propsEqual';
 
@@ -215,6 +215,8 @@ const StandardSetView: React.FC<StandardSetProps> = ({
 
   // Calculate max score for dynamic points column sizing
   const maxScore = Math.max(leftPoints || 0, rightPoints || 0);
+  // both team names at one size, the one the longer name needs
+  const names = useFitGroup(2);
 
   return (
     <div className="bg-white flex flex-col overflow-hidden shadow-sm shrink-0 border border-black relative" style={{ width: 'calc(150mm + 2px)' }} data-testid="set-box">
@@ -234,14 +236,14 @@ const StandardSetView: React.FC<StandardSetProps> = ({
                          <CircleLetter letter={leftTeamLabel} size={24} fontPx={14} className="bg-gray-200 text-black" />
                          <SRSelector initialSelection={leftServes} />
                      </div>
-                     <FitText max={12} min={5} multiline style={{ height: '0.7cm' }} className="w-full uppercase leading-none flex items-center justify-center text-center font-bold bg-white ml-1">{teamNameLeft}</FitText>
+                     <FitText max={SET_TEAM_NAME_PX} min={5} cap={names.cap} onFit={names.fit[0]} multiline style={{ height: '0.7cm' }} className="w-full uppercase leading-none flex items-center justify-center text-center font-bold bg-white ml-1">{teamNameLeft}</FitText>
                  </div>
              </div>
              <div className="flex items-center justify-between px-2 bg-white shrink-0 text-center text-[8px] border-l border-r border-black" style={{ width: '15mm' }}>Points</div>
               {/* Team Right (B or A) - matches TeamServiceGrid (60mm) + PointsColumn (15mm) = 75mm */}
              <div className="flex items-center justify-between px-2 bg-white shrink-0 border-r border-black" style={{ width: '40mm' }}>
                  <div className="flex items-center gap-1 w-full justify-end">
-                     <FitText max={12} min={5} multiline style={{ height: '0.7cm' }} className="w-full uppercase leading-none flex items-center justify-center font-bold text-center bg-white mr-1">{teamNameRight}</FitText>
+                     <FitText max={SET_TEAM_NAME_PX} min={5} cap={names.cap} onFit={names.fit[1]} multiline style={{ height: '0.7cm' }} className="w-full uppercase leading-none flex items-center justify-center font-bold text-center bg-white mr-1">{teamNameRight}</FitText>
                      <div className="flex items-center gap-1">
                         <SRSelector initialSelection={rightServes} />
                         <CircleLetter letter={rightTeamLabel} size={24} fontPx={14} className="bg-gray-200 text-black" />

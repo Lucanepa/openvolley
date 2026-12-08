@@ -29,6 +29,22 @@ export const SERVICE_NUMBER_PX = 10.5;
 export const SERVICE_NUMBER_DROP_MM = 0.7;
 
 /**
+ * The scores of a substitution and of the return ("14:17" under a position):
+ * owner 2026-12-08, at 12 px two two-digit scores touched the cell's rules.
+ * At 10 px "dd:dd" is ~32.6 px wide (2.86 em of tabular digits and colon, plus
+ * the two 2 px gaps; measured in Chromium) in a 10 mm cell (~36.8 px inside its
+ * rule): ~0.55 mm clear on each side.
+ */
+export const SUB_SCORE_PX = 10;
+
+/**
+ * A team name in a set header: the most it is drawn at, both names of a set at
+ * the size the longer one needs (owner 2026-12-08: one size, and one smaller
+ * than the 12 px before).
+ */
+export const SET_TEAM_NAME_PX = 11;
+
+/**
  * Starting line-up and substitute numbers, the circled substitute included
  * (owner 2026-10-13: one size in those rows; of 9.5, 9 and 8.5 pt the owner
  * chose 8.5 pt, the size at which the ring can clear both digits and rules).

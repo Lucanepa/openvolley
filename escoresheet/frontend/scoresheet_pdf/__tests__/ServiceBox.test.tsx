@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
-import { ServiceBox, TICK_START } from '../components/ServiceBox'
-import { SERVICE_NUMBER_DROP_MM, SERVICE_NUMBER_PX } from '../components/Marks'
+import { ServiceBox, SubstitutionCells, TICK_START } from '../components/ServiceBox'
+import { SERVICE_NUMBER_DROP_MM, SERVICE_NUMBER_PX, SUB_SCORE_PX } from '../components/Marks'
 import { cssValue } from '../../src/__tests__/cssValue.js'
 
 // The owner (2026-10-24): the tick through the round number ran into the team
@@ -36,5 +36,19 @@ describe('a service box', () => {
     const inkHalfMm = pxToMm(SERVICE_NUMBER_PX) * 0.72 / 2
     expect(2.5 - inkHalfMm + SERVICE_NUMBER_DROP_MM).toBeGreaterThan(tickEndMm + 0.1)
     expect(2.5 + inkHalfMm + SERVICE_NUMBER_DROP_MM).toBeLessThan(5 - 0.2)
+  })
+})
+
+// The owner (2026-12-08): at 12 px two two-digit scores touched the cell's rules
+describe('the scores of a substitution', () => {
+  afterEach(() => cleanup())
+
+  it('two two-digit scores stay clear of the 10 mm cell\'s rules', () => {
+    const { getByText } = render(<SubstitutionCells subs={[{ playerOut: 7, playerIn: 3, score: '14:17', isCircled: true }, { playerOut: 3, playerIn: 7, score: '19:23', isCircled: false }]} lastCol={false} />)
+    expect((getByText('14').parentElement as HTMLElement).style.fontSize).toBe(`${SUB_SCORE_PX}px`)
+    // "dd:dd" in tabular digits is 2.86 em (measured in Chromium), plus the two 2 px gaps
+    const widthPx = SUB_SCORE_PX * 2.86 + 4
+    const insidePx = 10 * 96 / 25.4 - 1
+    expect((insidePx - widthPx) / 2 * 25.4 / 96).toBeGreaterThan(0.5)
   })
 })
