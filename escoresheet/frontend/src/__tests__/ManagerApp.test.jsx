@@ -149,6 +149,20 @@ describe('ManagerApp (manager.openvolley.app)', () => {
     await waitFor(() => expect(auth.value.signOut).toHaveBeenCalled())
   })
 
+  it('Logs: signed in or not, the header opens diagnostics mode and "Send to support"', async () => {
+    setAuth({ user: null })
+    const { unmount } = render(<ManagerApp />)
+    fireEvent.click(screen.getByTestId('manager-logs'))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByTestId('manager-diagnostics-switch')).toBeInTheDocument()
+    expect(within(dialog).getByTestId('manager-support-log-open')).toBeInTheDocument()
+    unmount()
+    setAuth({ roles: ['admin'] })
+    render(<ManagerApp />)
+    expect(screen.getByTestId('manager-logs')).toBeInTheDocument()
+    await waitFor(() => expect(api.admin.listAccounts).toHaveBeenCalled())
+  })
+
   it('admin: the tab follows the URL hash both ways', async () => {
     window.history.replaceState(null, '', '/#audit')
     setAuth({ roles: ['admin'] })

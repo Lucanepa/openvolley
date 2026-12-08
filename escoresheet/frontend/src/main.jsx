@@ -38,8 +38,10 @@ setAppEntry('scorer')
 setErrorTool('scorer')
 
 // Diagnostics mode (off unless Options, ?diag=1 or OPENVOLLEY_DIAGNOSTICS=1
-// in the desktop app): first, so it sees this load and the database opening
-installDiagnostics({ db })
+// in the desktop app): first, so it sees this load and the database opening.
+// Off, the always-on technical log (taps, keys, dialogs, scorer actions; a
+// signed-in device uploads it, src/diagnostics/upload.js)
+installDiagnostics({ db, light: true, tool: 'scorer', app: 'indoor' })
 
 // Clean up cache_bust query parameter (added by cache clear / update flow).
 // Keep the rest of the query: ?match=&team= attach tablets to the live match.

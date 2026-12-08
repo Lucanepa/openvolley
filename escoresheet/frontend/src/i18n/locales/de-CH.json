@@ -1973,7 +1973,35 @@
     "diagnosticsOnByEnv": "Für dä Start dur OPENVOLLEY_DIAGNOSTICS=1 iigschalte.",
     "exportDiagnostics": "Diagnose exportiere (.jsonl)",
     "diagnosticsEmpty": "No nüüt ufzeichnet.",
-    "diagnosticsExportFailed": "D Diagnose hät nöd chönne exportiert werde."
+    "diagnosticsExportFailed": "D Diagnose hät nöd chönne exportiert werde.",
+    "technicalLog": "Technischs Protokoll vo Aatippe, Taste und Aktione, nur zum Fähler finde und behebe; nie für Wärbig, nie verchauft oder wiitergä; 90 Täg ufbewahrt. Aagmeldet schickt s Grät s im Hintergrund; ohni Konto blibt s da, usser du schicksch s an Support.",
+    "supportLog": {
+      "open": "An Support schicke",
+      "title": "An Support schicke",
+      "what": "S technische Protokoll vo däm Grät gaht an Support vo OpenVolley: was aatippt und drückt worde isch, Dialög, Spielaktione (Punkt, Time-out, Wächsel) und Fähler, maskiert: nie Iigabe, Näme oder Nummere. Nur zum Fähler finde und behebe, nie für Wärbig, nie verchauft oder wiitergä; 90 Täg ufbewahrt.",
+      "fullOn": "De Diagnosemodus isch aa: S Protokoll het au Bildschirm- und Layoutgrösse und Ziitabläuf drin.",
+      "fullOff": "De Diagnosemodus isch us: S Protokoll het nur Aatippe, Taste, Dialög und Aktione drin. Für meh Details schalt en ii, mach nomal, was schiefgange isch, und schick dänn.",
+      "switchOn": "Diagnosemodus iischalte",
+      "empty": "S Protokoll vo däm Grät isch leer.",
+      "lines_one": "{{count}} Ziile",
+      "lines_other": "{{count}} Ziile",
+      "note": "Notiz (optional)",
+      "notePlaceholder": "Was isch schiefgange?",
+      "send": "Schicke",
+      "cancel": "Abbräche",
+      "sent": "Gschickt. Dini Referänz:",
+      "quote": "Gib si aa, wänn du am Support schriibsch.",
+      "copy": "Kopiere",
+      "copied": "Referänz kopiert.",
+      "done": "Fertig",
+      "errors": {
+        "empty": "S Protokoll vo däm Grät isch leer.",
+        "offline": "Kei Verbindig. Probier s nomal, wänn s Grät online isch.",
+        "rate": "Vo da us sind z vill Protokoll gschickt worde. Probier s in ere Stund nomal.",
+        "full": "De Support cha grad kei Protokoll aanäh. Probier s spöter nomal.",
+        "failed": "S Protokoll het nöd chöne gschickt werde. Probier s nomal."
+      }
+    }
   },
   "matchEnd": {
     "technicalRemarks": {
@@ -3980,6 +4008,7 @@
     "openApp": "Schreiber-App",
     "openAppLong": "Schreiber-App öffnen",
     "signOut": "Abmelden",
+    "logs": "Protokolle",
     "signedInAs": "Angemeldet als {{name}}",
     "noAccessTitle": "Kein Zugang zur Verwaltung",
     "noAccessBody": "Dein Konto hat weder die Rolle Admin noch Wettbewerbsverantwortlicher. Bitte einen Admin deines Vereins um Zugang oder gib einen erhaltenen Einladungscode ein.",
@@ -4566,8 +4595,22 @@
         "errors_read": "Fehlerberichte gelesen",
         "errors_update": "Fehler bearbeitet",
         "errors_delete": "Fehlerberichte gelöscht",
-        "errors_alert": "Fehlerübersicht verschickt"
+        "errors_alert": "Fehlerübersicht verschickt",
+        "support_log_read": "Support-Protokoll gelesen",
+        "support_log_delete": "Support-Protokoll gelöscht"
       }
+    },
+    "supportLogs": {
+      "title": "Support-Protokolle",
+      "intro": "Protokolle, die mit «An den Support senden» geschickt wurden, auf dem Gerät maskiert. 90 Tage aufbewahrt. Jeder Download wird im Audit-Protokoll vermerkt.",
+      "empty": "Keine Support-Protokolle.",
+      "lines_one": "{{count}} Zeile",
+      "lines_other": "{{count}} Zeilen",
+      "noAccount": "Ohne Konto",
+      "download": "Herunterladen (.jsonl)",
+      "deleteTitle": "Dieses Support-Protokoll löschen?",
+      "deleteBody": "Das Protokoll {{reference}} wird endgültig vom Server gelöscht. Es wird im Audit-Protokoll vermerkt.",
+      "deleted": "Support-Protokoll {{reference}} gelöscht."
     },
     "activity": {
       "match": "Spielnr. oder Match-ID",
@@ -4598,6 +4641,12 @@
       "deleteNarrowed": "Gelöscht werden nur die Einträge, die diese Suche mit allen ihren Filtern findet.",
       "noAccount": "Kein Konto mit dieser E-Mail.",
       "device": "Gerät {{id}}",
+      "deviceFilter": "Gerät",
+      "devicePlaceholder": "Geräte-ID",
+      "ofDevice": "des Geräts {{id}}",
+      "whatAll": "Alles, mit Antippen und Bildschirmen",
+      "whatClicks": "Antippen und Bildschirme",
+      "clicksHint": "Antippen, Tasten, Dialoge, Spielaktionen und Seitenaufrufe angemeldeter Geräte (das technische Protokoll, 90 Tage aufbewahrt). Sie haben kein Spiel, keine Art und keine Stufe: Suche nach Konto oder Gerät.",
       "levels": {
         "info": "Info",
         "warn": "Warnung",
@@ -6688,6 +6737,22 @@
     },
     "kinds": {
       "event_add": "Ereignis erfasst",
+      "ui_click": "Aatippe",
+      "ui_key": "Taste",
+      "dialog_open": "Dialog uftaa",
+      "dialog_close": "Dialog zuetaa",
+      "page_load": "Siite glade",
+      "page_hide": "Siite versteckt",
+      "page_show": "Siite wieder gsehbar",
+      "page_reload_request": "Neu lade",
+      "page_error": "Siitefähler",
+      "page_rejection": "Unbehandlete Fähler",
+      "page_resource_error": "Datei nöd glade",
+      "action_start": "Aktion aagfange",
+      "action_commit": "Aktion gspeicheret",
+      "action_ui": "Aktion aazeigt",
+      "action_drop": "Aktion verworfe",
+      "action_fail": "Aktion fählgschlage",
       "event_bulk_add": "Ereignis glade",
       "event_undo": "Rückgängig gmacht",
       "event_delete": "Ereignis entfernt",

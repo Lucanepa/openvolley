@@ -14,30 +14,42 @@
  *   commits.js   React commits per action (useDiagCommits)
  *   dexie.js     Dexie transactions
  *   popupForward.js  desktop pop-up windows: their lines into the scoretable's file
+ *   upload.js    the always-on technical log of a signed-in device, uploaded
+ *   support.js   "Send to support": this device's log to OpenVolley's support
  *
- * installDiagnostics() runs first in the scorer app (main.jsx),
- * installPopupDiagnostics() in the scoresheet and referee entries (desktop
- * pop-up windows only). Off, it only reads the switch: nothing is observed or
- * stored.
+ * installDiagnostics() runs first in the scorer app (main.jsx) and the
+ * manager (manager-main.jsx, manager-beach-main.jsx) with `light`: off, the
+ * always-on technical log runs (owner 2026-12-08: taps, keys, dialogs, scorer
+ * actions, page loads and errors, recorder.js LIGHT_KINDS) into the same
+ * device store, and a signed-in device uploads it (upload.js). On (diagnostics
+ * mode), everything is recorded as before, and the same kinds are uploaded.
+ * installPopupDiagnostics() runs in the scoresheet and referee entries
+ * (desktop pop-up windows only). Without `light` and off, it only reads the
+ * switch: nothing is observed or stored.
  */
 import { diagnosticsSwitch, diagnosticsOptionOn, setDiagnosticsOption } from './switch'
-import { startRecorder, stopRecorder, diag, diagActive, diagSink, flushDiagnostics, appendLines, diagSessionId } from './recorder'
+import { startRecorder, stopRecorder, diag, diagActive, diagSink, flushDiagnostics, appendLines, diagSessionId, setDiagTap } from './recorder'
 import { createDiagnosticsSink } from './sinks'
 import { installWatchers } from './watchers'
 import { setCommitProfiling, flushCommitCounts } from './commits'
 import { installDexieDiagnostics } from './dexie'
 import { isDesktopApp, desktopDiagnosticsSink, receivePopupLines } from './popupForward'
-import { appVersion, platformName } from '../utils/identity'
+import { appVersion, platformName, deviceId, currentSession } from '../utils/identity'
+import { getCloudApiUrl } from '../utils/backendConfig'
+import { createClickUpload } from './upload'
 
 export { diag, diagActive, noteAction } from './recorder'
 export { reloadWithReason } from './reload'
 export { useDiagCommits } from './commits'
 
-let state = { on: false, source: null }
+let state = { on: false, source: null, level: null }
 let stopWatchers = null
 let stopReceiver = null
+// the entry's wish for the always-on light log ({ win }), and its upload
+let lightWanted = null
+let upload = null
 
-function start({ db, win, source, page = null }) {
+function start({ db, win, source, page = null, level = 'full' }) {
   if (diagActive()) return
   // desktop: the scoretable writes the file and takes the pop-up windows'
   // lines; a pop-up may not write it and sends its lines to the scoretable
@@ -53,23 +65,55 @@ function start({ db, win, source, page = null }) {
       }
     })
     : createDiagnosticsSink(win)
-  startRecorder({ sink })
-  Promise.resolve(sink.setNative?.(true)).catch(() => {})
-  if (db) installDexieDiagnostics(db)
-  stopWatchers = installWatchers({ win, appVersion: appVersion(), platform: platformName(win), source })
-  state = { on: true, source }
+  const light = level === 'light'
+  startRecorder({ sink, level })
+  if (!light) {
+    Promise.resolve(sink.setNative?.(true)).catch(() => {})
+    if (db) installDexieDiagnostics(db)
+  }
+  stopWatchers = installWatchers({ win, appVersion: appVersion(), platform: platformName(win), source, light })
+  state = { on: !light, source: light ? null : source, level }
 }
 
 /**
- * Start diagnostics when the switch says so (once, before the first render).
- * @param {{ db?: import('dexie').Dexie, win?: Window, page?: string }} [opts]
- * @returns {{ on: boolean, source: string|null }}
+ * The background upload of a signed-in device (upload.js), once a page:
+ * fed by the recorder's tap, sent on its own timer, on page hide and when
+ * the device is back online.
  */
-export function installDiagnostics({ db = null, win = typeof window !== 'undefined' ? window : undefined, page = null } = {}) {
+function startUpload({ win, tool, app }) {
+  if (upload) return
+  upload = createClickUpload({
+    url: () => getCloudApiUrl('/api/click-log'),
+    session: () => currentSession(),
+    meta: () => ({ device_id: deviceId(), app, tool, app_version: appVersion(), platform: platformName(win) })
+  })
+  setDiagTap(upload.add)
+  try {
+    win.addEventListener('pagehide', () => upload?.hide())
+    win.document.addEventListener('visibilitychange', () => { if (win.document.visibilityState === 'hidden') upload?.hide() })
+    win.addEventListener('online', () => { void upload?.flush() })
+  } catch { /* no window events: the timer still sends */ }
+  void upload.flush()
+}
+
+/**
+ * Start diagnostics when the switch says so (once, before the first render);
+ * with `light`, the always-on technical log when it does not, and the
+ * upload of a signed-in device either way (`tool`: scorer | manager, `app`:
+ * indoor | beach).
+ * @param {{ db?: import('dexie').Dexie, win?: Window, page?: string, light?: boolean, tool?: string, app?: string }} [opts]
+ * @returns {{ on: boolean, source: string|null, level: 'full'|'light'|null }}
+ */
+export function installDiagnostics({ db = null, win = typeof window !== 'undefined' ? window : undefined, page = null, light = false, tool = 'scorer', app = 'indoor' } = {}) {
   if (!win) return state
+  if (light) {
+    lightWanted = { win }
+    startUpload({ win, tool, app })
+  }
   const sw = diagnosticsSwitch({ win })
   if (!sw.on) {
-    state = { on: false, source: sw.source }
+    state = { on: false, source: sw.source, level: null }
+    if (light) start({ win, source: null, page, level: 'light' })
     return state
   }
   // React commits are counted only when on from the start (commits.js)
@@ -90,9 +134,9 @@ export function installPopupDiagnostics({ db = null, win = typeof window !== 'un
   return installDiagnostics({ db, win, page: app })
 }
 
-/** Stop recording, whatever switched it on. */
+/** Stop recording, whatever switched it on (the light log too). */
 export async function stopDiagnostics(by = 'stop') {
-  if (!state.on) return
+  if (!state.level && !state.on) return
   diag('diag.stop', { by })
   flushCommitCounts()
   try { stopWatchers?.() } catch { /* ignore */ }
@@ -103,10 +147,10 @@ export async function stopDiagnostics(by = 'stop') {
   await Promise.resolve(sink?.setNative?.(false)).catch(() => {})
   await stopRecorder()
   try { sink?.close?.() } catch { /* ignore */ }
-  state = { on: false, source: null }
+  state = { on: false, source: null, level: null }
 }
 
-/** { on, source, option, sink: 'file'|'ring'|'forward'|null } for Options. */
+/** { on, source, level, option, sink: 'file'|'ring'|'forward'|null } for Options. */
 export function diagnosticsState() {
   return { ...state, option: diagnosticsOptionOn(), sink: diagSink()?.kind || null }
 }
@@ -118,9 +162,34 @@ export function diagnosticsState() {
  */
 export async function setDiagnosticsEnabled(on, { db = null, win = typeof window !== 'undefined' ? window : undefined } = {}) {
   setDiagnosticsOption(on)
-  if (on && !state.on) start({ db, win, source: 'options' })
-  else if (!on && state.on && state.source === 'options') await stopDiagnostics('options')
+  if (on && !state.on) {
+    // the light log gives way to the full one (a new page-load id)
+    if (state.level === 'light') await stopDiagnostics('options')
+    start({ db, win, source: 'options' })
+  } else if (!on && state.on && state.source === 'options') {
+    await stopDiagnostics('options')
+    if (lightWanted) start({ win: lightWanted.win, source: null, level: 'light' })
+  }
   return diagnosticsState()
+}
+
+/**
+ * This device's log as JSONL text ("Send to support"): the browser's and the
+ * Android app's ring, the desktop app's newest files (diagnostics_read).
+ * '' when there is nothing; null in a desktop pop-up window (its lines are in
+ * the scoretable's files).
+ */
+export async function diagnosticsText({ win = typeof window !== 'undefined' ? window : undefined } = {}) {
+  await flushDiagnostics()
+  const running = diagSink()
+  const sink = (running && (await running.ready?.catch(() => null))) || running || createDiagnosticsSink(win)
+  if (typeof sink.exportText !== 'function') return null
+  return (await sink.exportText()) || ''
+}
+
+/** A session ended on this device: its lines not uploaded yet are dropped. */
+export function discardUnsentClicks() {
+  return upload ? upload.discard() : Promise.resolve()
 }
 
 /**

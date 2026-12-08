@@ -16,6 +16,9 @@
  *             a row's text; keys typed into a field are not recorded)
  *   perf.*    long tasks and layout shifts where the engine has them
  *             (WebKitGTK has neither: geo.jump is the measure there)
+ * `light` (the always-on technical log, recorder.js LIGHT_KINDS): only the
+ * page lifecycle, errors, dialogs opening and closing, clicks and keys; no
+ * service worker, geometry, CSS, box or engine observers.
  * Returns the cleanup.
  */
 import { diag, noteAction, sinceAction, sinceState, stashAndFlush, diagSessionId } from './recorder'
@@ -117,7 +120,7 @@ export function engineInfo(ua = '') {
   }
 }
 
-export function installWatchers({ win = window, appVersion = null, platform = null, source = null } = {}) {
+export function installWatchers({ win = window, appVersion = null, platform = null, source = null, light = false } = {}) {
   const doc = win.document
   const cleanups = []
   const on = (target, type, fn, opts) => {
@@ -176,7 +179,7 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
   })
 
   // ---- service worker -------------------------------------------------------
-  const swc = win.navigator?.serviceWorker
+  const swc = light ? null : win.navigator?.serviceWorker
   if (swc) {
     const state = (w) => (w ? w.state : null)
     const watchWorker = (w, role) => {
@@ -223,28 +226,30 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
     winFrame = (win.requestAnimationFrame || ((f) => setTimeout(f, 16)))(() => checkWin(why))
   }
   lastWin = JSON.stringify(readWin())
-  on(win, 'resize', scheduleWin('resize'))
-  on(win.visualViewport, 'resize', scheduleWin('vv'))
-  on(win.visualViewport, 'scroll', scheduleWin('vv-scroll'))
-  on(win, 'orientationchange', () => diag('geo.orientation', { type: win.screen?.orientation?.type || null }))
-  const onFullscreen = () => diag('geo.fullscreen', { on: !!(doc.fullscreenElement || doc.webkitFullscreenElement) })
-  on(doc, 'fullscreenchange', onFullscreen)
-  on(doc, 'webkitfullscreenchange', onFullscreen)
-  // devicePixelRatio (zoom, a move to another screen): a media query per value
-  let dprQuery = null
-  const watchDpr = () => {
-    try {
-      dprQuery?.removeEventListener?.('change', onDpr)
-      dprQuery = win.matchMedia?.(`(resolution: ${win.devicePixelRatio}dppx)`) || null
-      dprQuery?.addEventListener?.('change', onDpr)
-    } catch { /* old engine */ }
-  }
-  function onDpr() {
-    diag('geo.dpr', { dpr: win.devicePixelRatio, after: sinceAction() })
+  if (!light) {
+    on(win, 'resize', scheduleWin('resize'))
+    on(win.visualViewport, 'resize', scheduleWin('vv'))
+    on(win.visualViewport, 'scroll', scheduleWin('vv-scroll'))
+    on(win, 'orientationchange', () => diag('geo.orientation', { type: win.screen?.orientation?.type || null }))
+    const onFullscreen = () => diag('geo.fullscreen', { on: !!(doc.fullscreenElement || doc.webkitFullscreenElement) })
+    on(doc, 'fullscreenchange', onFullscreen)
+    on(doc, 'webkitfullscreenchange', onFullscreen)
+    // devicePixelRatio (zoom, a move to another screen): a media query per value
+    let dprQuery = null
+    const watchDpr = () => {
+      try {
+        dprQuery?.removeEventListener?.('change', onDpr)
+        dprQuery = win.matchMedia?.(`(resolution: ${win.devicePixelRatio}dppx)`) || null
+        dprQuery?.addEventListener?.('change', onDpr)
+      } catch { /* old engine */ }
+    }
+    const onDpr = () => {
+      diag('geo.dpr', { dpr: win.devicePixelRatio, after: sinceAction() })
+      watchDpr()
+    }
     watchDpr()
+    cleanups.push(() => dprQuery?.removeEventListener?.('change', onDpr))
   }
-  watchDpr()
-  cleanups.push(() => dprQuery?.removeEventListener?.('change', onDpr))
 
   // ---- the app's scale variables -------------------------------------------
   const html = doc.documentElement
@@ -273,8 +278,8 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
     for (const [k, v] of Object.entries(next)) if (!prev || prev[k] !== v) changed[k] = v
     diag('css.vars', { changed, after: sinceAction() })
   }
-  checkVars()
-  if (win.MutationObserver) {
+  if (!light) checkVars()
+  if (win.MutationObserver && !light) {
     const mo = new win.MutationObserver(checkVars)
     mo.observe(html, { attributes: true, attributeFilter: ['style', 'class'] })
     if (doc.body) mo.observe(doc.body, { attributes: true, attributeFilter: ['class', 'style'] })
@@ -287,7 +292,7 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
   const sizes = new WeakMap() // element -> [w, h]
   let boxSeq = 0
   const nameOf = (el) => names.get(el)
-  const ro = win.ResizeObserver
+  const ro = win.ResizeObserver && !light
     ? new win.ResizeObserver((entries) => {
       const t = win.performance?.now?.() ?? Date.now()
       for (const entry of entries) {
@@ -373,12 +378,12 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
     scanDialogs()
     if (contentDirty) {
       contentDirty = false
-      checkDialogContent()
+      if (!light) checkDialogContent()
     }
   }
   if (win.MutationObserver && doc.body) {
     const mo = new win.MutationObserver((records) => {
-      if (dialogs.size && !contentDirty) {
+      if (!light && dialogs.size && !contentDirty) {
         for (const r of records) {
           for (const el of dialogs.keys()) {
             if (el.contains(r.target)) { contentDirty = true; break }
@@ -388,7 +393,8 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
       }
       if (!domFrame) domFrame = (win.requestAnimationFrame || ((f) => setTimeout(f, 16)))(onDom)
     })
-    mo.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['role', 'aria-label', 'data-diag'] })
+    // light: dialogs coming and going only (a running clock's text changes nothing here)
+    mo.observe(doc.body, { childList: true, subtree: true, characterData: !light, attributes: true, attributeFilter: ['role', 'aria-label', 'data-diag'] })
     cleanups.push(() => mo.disconnect())
   }
   onDom()
@@ -407,7 +413,7 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
   }, true)
 
   // ---- engine timing ------------------------------------------------------------
-  const PO = win.PerformanceObserver
+  const PO = light ? null : win.PerformanceObserver
   const types = PO?.supportedEntryTypes || []
   if (PO && types.includes('longtask')) {
     try {
@@ -430,7 +436,7 @@ export function installWatchers({ win = window, appVersion = null, platform = nu
       cleanups.push(() => po.disconnect())
     } catch { /* not supported after all */ }
   }
-  diag('diag.capabilities', {
+  if (!light) diag('diag.capabilities', {
     resizeObserver: !!ro,
     longtask: types.includes('longtask'),
     layoutShift: types.includes('layout-shift'),

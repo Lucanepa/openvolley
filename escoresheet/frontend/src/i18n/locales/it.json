@@ -1973,7 +1973,35 @@
     "diagnosticsOnByEnv": "Attivata da OPENVOLLEY_DIAGNOSTICS=1 per questo avvio.",
     "exportDiagnostics": "Esporta la diagnostica (.jsonl)",
     "diagnosticsEmpty": "Ancora nulla di registrato.",
-    "diagnosticsExportFailed": "Non è stato possibile esportare la diagnostica."
+    "diagnosticsExportFailed": "Non è stato possibile esportare la diagnostica.",
+    "technicalLog": "Registro tecnico di tocchi, tasti e azioni, usato solo per trovare e correggere errori; mai per pubblicità, mai venduto né condiviso; conservato 90 giorni. Con l’accesso, il dispositivo lo invia in background; senza account resta qui, a meno che tu non lo invii al supporto.",
+    "supportLog": {
+      "open": "Invia al supporto",
+      "title": "Invia al supporto",
+      "what": "Il registro tecnico di questo dispositivo va al supporto di OpenVolley: cosa è stato toccato e premuto, i dialoghi, le azioni di gioco (punto, time-out, sostituzione) e gli errori, mascherati: mai il testo digitato, i nomi o i numeri. Usato solo per trovare e correggere errori, mai per pubblicità, mai venduto né condiviso; conservato 90 giorni.",
+      "fullOn": "La modalità diagnostica è attiva: il registro contiene anche le dimensioni dello schermo e del layout e i tempi.",
+      "fullOff": "La modalità diagnostica è disattivata: il registro contiene solo tocchi, tasti, dialoghi e azioni. Per più dettagli attivala, rifai ciò che non ha funzionato, poi invia.",
+      "switchOn": "Attiva la modalità diagnostica",
+      "empty": "Il registro di questo dispositivo è vuoto.",
+      "lines_one": "{{count}} riga",
+      "lines_other": "{{count}} righe",
+      "note": "Nota (facoltativa)",
+      "notePlaceholder": "Cosa non ha funzionato?",
+      "send": "Invia",
+      "cancel": "Annulla",
+      "sent": "Inviato. Il tuo riferimento:",
+      "quote": "Indicalo quando scrivi al supporto.",
+      "copy": "Copia",
+      "copied": "Riferimento copiato.",
+      "done": "Fatto",
+      "errors": {
+        "empty": "Il registro di questo dispositivo è vuoto.",
+        "offline": "Nessuna connessione. Riprova quando il dispositivo è online.",
+        "rate": "Troppi registri inviati da qui. Riprova tra un’ora.",
+        "full": "Il supporto non può ricevere registri al momento. Riprova più tardi.",
+        "failed": "Non è stato possibile inviare il registro. Riprova."
+      }
+    }
   },
   "matchEnd": {
     "technicalRemarks": {
@@ -3985,6 +4013,7 @@
     "openApp": "App del segnapunti",
     "openAppLong": "Apri l’app del segnapunti",
     "signOut": "Esci",
+    "logs": "Registri",
     "signedInAs": "Accesso come {{name}}",
     "noAccessTitle": "Nessun accesso alla gestione",
     "noAccessBody": "Il tuo account non ha il ruolo di admin o di responsabile di competizione. Chiedi l’accesso a un admin del tuo club o inserisci un codice d’invito ricevuto.",
@@ -4571,8 +4600,22 @@
         "errors_read": "Segnalazioni di errore lette",
         "errors_update": "Errore gestito",
         "errors_delete": "Segnalazioni di errore eliminate",
-        "errors_alert": "Riepilogo errori inviato"
+        "errors_alert": "Riepilogo errori inviato",
+        "support_log_read": "Registro per il supporto letto",
+        "support_log_delete": "Registro per il supporto eliminato"
       }
+    },
+    "supportLogs": {
+      "title": "Registri per il supporto",
+      "intro": "Registri inviati con «Invia al supporto», mascherati sul dispositivo. Conservati 90 giorni. Ogni download viene registrato nel registro di audit.",
+      "empty": "Nessun registro per il supporto.",
+      "lines_one": "{{count}} riga",
+      "lines_other": "{{count}} righe",
+      "noAccount": "Senza account",
+      "download": "Scarica (.jsonl)",
+      "deleteTitle": "Eliminare questo registro?",
+      "deleteBody": "Il registro {{reference}} viene eliminato definitivamente dal server. Viene registrato nel registro di audit.",
+      "deleted": "Registro {{reference}} eliminato."
     },
     "activity": {
       "match": "N. partita o id",
@@ -4603,6 +4646,12 @@
       "deleteNarrowed": "Vengono eliminate solo le voci trovate da questa ricerca, con tutti i suoi filtri.",
       "noAccount": "Nessun account con questa e-mail.",
       "device": "Dispositivo {{id}}",
+      "deviceFilter": "Dispositivo",
+      "devicePlaceholder": "ID del dispositivo",
+      "ofDevice": "del dispositivo {{id}}",
+      "whatAll": "Tutto, con tocchi e schermate",
+      "whatClicks": "Tocchi e schermate",
+      "clicksHint": "Tocchi, tasti, dialoghi, azioni di gioco e caricamenti di pagina dei dispositivi con accesso (il registro tecnico, conservato 90 giorni). Non hanno partita, tipo né livello: cerca per account o dispositivo.",
       "levels": {
         "info": "Info",
         "warn": "Avviso",
@@ -6693,6 +6742,22 @@
     },
     "kinds": {
       "event_add": "Evento registrato",
+      "ui_click": "Tocco",
+      "ui_key": "Tasto",
+      "dialog_open": "Dialogo aperto",
+      "dialog_close": "Dialogo chiuso",
+      "page_load": "Pagina caricata",
+      "page_hide": "Pagina nascosta",
+      "page_show": "Pagina di nuovo visibile",
+      "page_reload_request": "Ricaricamento",
+      "page_error": "Errore della pagina",
+      "page_rejection": "Errore non gestito",
+      "page_resource_error": "File non caricato",
+      "action_start": "Azione iniziata",
+      "action_commit": "Azione salvata",
+      "action_ui": "Azione mostrata",
+      "action_drop": "Azione scartata",
+      "action_fail": "Azione non riuscita",
       "event_bulk_add": "Eventi caricati",
       "event_undo": "Annullato",
       "event_delete": "Evento rimosso",

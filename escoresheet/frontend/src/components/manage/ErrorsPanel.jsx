@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, BellOff, CheckCircle2, Copy, RefreshCw, RotateCcw, Search, Star, Trash2 } from 'lucide-react'
+import { ArrowLeft, BellOff, CheckCircle2, Copy, Download, LifeBuoy, RefreshCw, RotateCcw, Search, Star, Trash2 } from 'lucide-react'
 import { admin } from '../../lib/accountApi'
 import { useOnline, OfflineBanner, PanelHead, useErrorText, useKitLang, usePanelData, usePanelRoute } from './common'
 import {
@@ -20,6 +20,8 @@ import {
  * flood of junk reports the errors only guests reported (not those marked
  * important).
  * The mail and the push name no member: this page is where names are.
+ * #errors/support: the logs people sent with "Send to support" (db/068,
+ * lib/supportLogs.js; 90 days): download (audited) and delete.
  */
 const STATUS_OPTIONS = ['open', 'resolved', 'muted', 'all']
 const TOOLS = ['scorer', 'referee', 'bench', 'livescore', 'scoresheet', 'dictate', 'roster', 'manager', 'tv', 'scoreboard', 'board', 'other', 'server', 'render']
@@ -59,12 +61,13 @@ export default function ErrorsPanel({ route, onRoute }) {
   const [segments, go] = usePanelRoute(route, onRoute)
   const groupId = segments[0] && segments[0] !== 'device' ? segments[0] : null
   const device = segments[0] === 'device' ? segments[1] || '' : ''
+  if (segments[0] === 'support') return <SupportLogsView onBack={() => go('', { push: true })} />
   if (device) return <DeviceView device={device} onBack={() => go('', { push: true })} onOpenGroup={(id) => go([id])} />
   if (groupId) return <GroupView id={groupId} onBack={() => go('', { push: true })} onOpenDevice={(d) => go(['device', d])} />
-  return <GroupList onOpen={(id) => go([id])} />
+  return <GroupList onOpen={(id) => go([id])} onSupport={() => go(['support'])} />
 }
 
-function GroupList({ onOpen }) {
+function GroupList({ onOpen, onSupport }) {
   const { t } = useTranslation()
   const lang = useKitLang()
   const online = useOnline()
@@ -107,6 +110,7 @@ function GroupList({ onOpen }) {
     <section>
       <PanelHead title={t('manage.tabs.errors')}>
         <Button variant="ghost" size="sm" icon={RefreshCw} disabled={!online || loading} onClick={() => reload()}>{t('manage.errorsTab.refresh')}</Button>
+        <Button variant="secondary" size="sm" icon={LifeBuoy} onClick={onSupport} data-testid="errors-support-logs">{t('manage.supportLogs.title')}</Button>
         <Button variant="danger-outline" size="sm" icon={Trash2} disabled={!online} onClick={removeGuestErrors}>{t('manage.errorsTab.deleteGuestEllipsis')}</Button>
       </PanelHead>
       <OfflineBanner online={online} />
@@ -524,6 +528,132 @@ function DeviceView({ device, onBack, onOpenGroup }) {
           {events.next && (
             <div className="mt-3 flex justify-center">
               <Button variant="secondary" loading={events.loading} disabled={!online || events.loading} onClick={() => loadEvents(events.next)}>{t('manage.errorsTab.loadMore')}</Button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** "Send to support" logs: newest first; download (audited) and delete. */
+function SupportLogsView({ onBack }) {
+  const { t } = useTranslation()
+  const lang = useKitLang()
+  const online = useOnline()
+  const errorText = useErrorText()
+  const [logs, setLogs] = useState([])
+  const [next, setNext] = useState(null)
+  const [loading, setLoading] = useState(online)
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(null)
+
+  const load = async (before = null) => {
+    setLoading(true)
+    const res = await admin.listSupportLogs({ before: before ?? undefined })
+    setLoading(false)
+    if (res.error) {
+      setError(errorText(res.error))
+      return
+    }
+    setError(null)
+    const page = res.data?.logs || []
+    setLogs((prev) => (before ? [...prev, ...page] : page))
+    setNext(res.data?.next ?? null)
+  }
+  useEffect(() => {
+    if (online) load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online])
+
+  const download = async (log) => {
+    setBusy(log.id)
+    const res = await admin.downloadSupportLog(log.id)
+    setBusy(null)
+    if (res.error) {
+      toast.error(errorText(res.error))
+      return
+    }
+    saveBlob(res.blob, res.filename || `openvolley-support-${log.reference}.jsonl`)
+  }
+  const remove = async (log) => {
+    const ok = await confirmDialog({
+      title: t('manage.supportLogs.deleteTitle'),
+      message: t('manage.supportLogs.deleteBody', { reference: log.reference }),
+      confirmLabel: t('manage.errorsTab.delete'),
+      tone: 'danger'
+    })
+    if (!ok) return
+    setBusy(log.id)
+    const res = await admin.deleteSupportLog(log.id)
+    setBusy(null)
+    if (res.error) {
+      toast.error(errorText(res.error))
+      return
+    }
+    toast.success(t('manage.supportLogs.deleted', { reference: log.reference }))
+    setLogs((prev) => prev.filter((l) => l.id !== log.id))
+  }
+
+  return (
+    <section data-testid="support-logs">
+      <div className="mb-3">
+        <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={onBack}>{t('manage.errorsTab.back')}</Button>
+      </div>
+      <PanelHead title={t('manage.supportLogs.title')}>
+        <Button variant="ghost" size="sm" icon={RefreshCw} disabled={!online || loading} onClick={() => load()}>{t('manage.errorsTab.refresh')}</Button>
+      </PanelHead>
+      <OfflineBanner online={online} />
+      <p className="mb-3 text-sm text-stone-600">{t('manage.supportLogs.intro')}</p>
+      {error && <Notice className="mb-3">{error}</Notice>}
+      {error && !logs.length ? null : loading && !logs.length ? (
+        <SkeletonRows rows={4} pill={false} />
+      ) : logs.length === 0 ? (
+        <EmptyInset>{t('manage.supportLogs.empty')}</EmptyInset>
+      ) : (
+        <>
+          <RowList>
+            {logs.map((l) => (
+              <Row
+                key={l.id}
+                stripe={false}
+                label={l.reference}
+                leading={<DateRail weekday={weekdayLabel(l.created_at, lang)} date={dayLabel(l.created_at)} time={timeWithSeconds(l.created_at).slice(0, 5)} />}
+                title={
+                  <p className="break-words text-sm font-semibold text-stone-900">
+                    <span className="font-mono">{l.reference}</span>
+                    {l.note && <span className="ml-2 font-normal text-stone-600">{l.note}</span>}
+                  </p>
+                }
+                meta={<>
+                  <span>{l.app === 'beach' ? 'OpenBeach' : 'OpenVolley'} · {toolLabel(t, l.tool)}</span>
+                  {l.app_version && <span className="tabular-nums">v{l.app_version}</span>}
+                  {l.platform && <span>{l.platform}</span>}
+                  <span className="tabular-nums">{t('manage.supportLogs.lines', { count: l.line_count })}</span>
+                  <span>{l.account_email || t('manage.supportLogs.noAccount')}</span>
+                  {l.device_id && <span title={l.device_id}>{t('manage.activity.device', { id: shortId(l.device_id) })}</span>}
+                </>}
+                tools={<>
+                  <Button variant="secondary" size="sm" icon={Download} disabled={!online || busy === l.id} onClick={() => download(l)}>{t('manage.supportLogs.download')}</Button>
+                  <Button variant="danger-outline" size="sm" icon={Trash2} disabled={!online || busy === l.id} onClick={() => remove(l)}>{t('manage.errorsTab.delete')}</Button>
+                </>}
+              />
+            ))}
+          </RowList>
+          {next && (
+            <div className="mt-3 flex justify-center">
+              <Button variant="secondary" loading={loading} disabled={!online || loading} onClick={() => load(next)}>{t('manage.errorsTab.loadMore')}</Button>
             </div>
           )}
         </>

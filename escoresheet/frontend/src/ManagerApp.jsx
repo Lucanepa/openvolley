@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CircleCheck, ExternalLink, KeyRound, LogIn, LogOut, MailCheck, RotateCw, ShieldOff, UserPlus, Users } from 'lucide-react'
+import { CircleCheck, ExternalLink, KeyRound, LogIn, LogOut, MailCheck, RotateCw, ScrollText, ShieldOff, UserPlus, Users } from 'lucide-react'
 import { useAuth } from './contexts/AuthContext'
 import ManageConsole, { manageTabsFor } from './components/manage/ManageConsole'
 import LoginModal from './components/auth/LoginModal'
@@ -19,6 +19,7 @@ import { accessForApp } from './lib/access'
 import { requestPartLabel, sortRequestParts } from './domain/signUpRequests'
 import { errorKeyOf, fetchMe, joinApp, previewInvite } from './lib/accountApi'
 import { toast } from './ui/uiStore'
+import DiagnosticsSection from './diagnostics/DiagnosticsSection'
 
 /**
  * manager.openvolley.app: the manage console as a site of its own, for
@@ -200,7 +201,7 @@ function Gate({ width, className, children }) {
       className={className}
       logo={<Logo className="h-9 w-auto" />}
       eyebrow={t('managerSite.eyebrow')}
-      corner={<LanguageSelect compact />}
+      corner={<span className="flex items-center gap-2"><ManagerLogsButton /><LanguageSelect compact /></span>}
       footer={managerFooter(brand)}
       below={<LegalLinks className="text-[11px] text-stone-400" />}
     >
@@ -344,6 +345,29 @@ function SignUpScreen({ onSignedUp, onBack, teamLink = false, onForgetLink = nul
         </div>
       </Gate>
       <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} onSwitchToSignUp={() => setLoginOpen(false)} />
+    </>
+  )
+}
+
+/**
+ * The header's Logs (OpenVolley's manager; manager-main.jsx installs the
+ * technical log): diagnostics mode, its export and "Send to support", the
+ * same section as the scorer app's Options › Logs. Signed in or not.
+ */
+function ManagerLogsButton() {
+  const { t } = useTranslation()
+  const text = useBrandText()
+  const [open, setOpen] = useState(false)
+  if (text.beach) return null
+  return (
+    <>
+      <button type="button" className={consoleHeaderBtn} onClick={() => setOpen(true)} aria-label={t('managerSite.logs')} title={t('managerSite.logs')} data-testid="manager-logs">
+        <ScrollText size={14} aria-hidden />
+        <span className="hidden sm:inline">{t('managerSite.logs')}</span>
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} title={t('managerSite.logs')} icon={ScrollText} closeLabel={t('common.close', 'Close')}>
+        <DiagnosticsSection testIdPrefix="manager" tool="manager" app="indoor" db={null} showAlert={(message, type) => (type === 'error' ? toast.error(message) : toast.info(message))} />
+      </Modal>
     </>
   )
 }
@@ -567,6 +591,7 @@ function ConsoleHeaderActions() {
         <ExternalLink size={14} aria-hidden />
         <span className="hidden sm:inline">{text.openApp}</span>
       </a>
+      <ManagerLogsButton />
       <LanguageSelect compact />
       <SignOutButton />
     </>

@@ -135,6 +135,8 @@ describe('ManagerApp as OpenBeach\'s manager', () => {
     expect(screen.getByAltText('OpenBeach')).toBeInTheDocument()
     expect(screen.queryByAltText('OpenVolley')).toBeNull()
     expect(screen.getByText(/^OpenBeach/)).toBeInTheDocument()
+    // the technical log is OpenVolley's manager's only (privacy 1.34)
+    expect(screen.queryByTestId('manager-logs')).toBeNull()
     expect(api.fetchMe).not.toHaveBeenCalled()
   })
 

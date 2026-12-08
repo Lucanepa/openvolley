@@ -3,6 +3,7 @@ import { apiFrom, apiAuth } from '../lib/apiClient'
 import { getCloudApiUrl } from '../utils/backendConfig'
 import { profileUpdateColumns, confirmedProfileRow, PROFILE_NOT_SAVED } from '../components/auth/profileWrite'
 import { discardUnsentLogs } from '../utils/logger'
+import { discardUnsentClicks } from '../diagnostics'
 import { accessFromRoles, accessChanged, NO_ACCESS, ACCESS_CHANGED_EVENT } from '../lib/access'
 import { fetchMe, redeemInvite as apiRedeemInvite } from '../lib/accountApi'
 import { clearSavedTeams, refreshSavedTeams } from '../db/savedTeams'
@@ -120,6 +121,8 @@ export function clearLocalAccountData({ keepUserId = null } = {}) {
   // Console lines not uploaded yet belong to this account: never upload
   // them under the next one signing in on this device
   discardUnsentLogs()
+  // the technical log's lines not uploaded yet, the same way
+  void discardUnsentClicks()
   dropOldApiCache()
 }
 

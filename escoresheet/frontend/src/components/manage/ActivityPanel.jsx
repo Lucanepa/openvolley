@@ -11,10 +11,27 @@ import {
 
 const PAGE = 100
 const KIND_PREFIXES = ['', 'event.', 'event.undo', 'set.', 'match.', 'match.manual_change', 'sync.', 'app.', 'app.error', 'auth.', 'backup.']
+// "What" choices that read the technical log (db/068 click_log; owner
+// 2026-12-08): the taps, keys, dialogs, scorer actions and page loads of
+// signed-in devices, alone or in one time order with the activity
+const WHAT_CHOICES = { '@all': 'all', '@clicks': 'clicks' }
 const LEVEL_TONE = { info: 'neutral', warn: 'todo', error: 'brand' }
 
 const kindKey = (kind) => String(kind || '').replace(/\./g, '_')
 const shortId = (id) => (id ? String(id).slice(0, 8) : '')
+const rowKey = (e) => `${e.source === 'click' ? 'c' : 'a'}${e.id}`
+
+/** A technical log line in one line: what was tapped, the key, the dialog, the action, the page. */
+export function clickLine(e) {
+  const d = e?.data?.d || {}
+  const pick = (...v) => v.find((x) => typeof x === 'string' && x) || ''
+  const text = String(e?.kind || '').startsWith('ui.click') ? pick(d.id, d.tag)
+    : e?.kind === 'ui.key' ? [...(Array.isArray(d.mods) ? d.mods : []), d.key].filter(Boolean).join('+')
+      : String(e?.kind || '').startsWith('dialog.') ? pick(d.title, d.testid)
+        : String(e?.kind || '').startsWith('action.') ? pick(d.key, d.action)
+          : pick(d.message, d.url, d.reason, d.src)
+  return [e?.data?.tool, text].filter(Boolean).join(' · ')
+}
 
 function timeWithSeconds(ts) {
   try {
@@ -48,8 +65,8 @@ export default function ActivityPanel({ app, initialMatch = '' }) {
   const lang = useKitLang()
   const online = useOnline()
   const errorText = useErrorText()
-  const [form, setForm] = useState({ match: initialMatch || '', email: '', kind: '', level: '', from: '', to: '' })
-  const [filters, setFilters] = useState(null) // applied: { match, account, kind, level, from, to, app }
+  const [form, setForm] = useState({ match: initialMatch || '', email: '', device: '', kind: '', level: '', from: '', to: '' })
+  const [filters, setFilters] = useState(null) // applied: { match, account, device, kind, level, from, to, app, what }
   const [searchedEmail, setSearchedEmail] = useState('') // the address the applied account was found by
   const [withEmails, setWithEmails] = useState(false)
   const [entries, setEntries] = useState([])
@@ -67,7 +84,15 @@ export default function ActivityPanel({ app, initialMatch = '' }) {
   }, [initialMatch])
 
   const resolveFilters = async () => {
-    const out = { match: form.match.trim() || undefined, kind: form.kind || undefined, level: form.level || undefined, app: app || undefined }
+    const what = WHAT_CHOICES[form.kind]
+    const out = {
+      match: form.match.trim() || undefined,
+      device: form.device.trim() || undefined,
+      kind: what ? undefined : form.kind || undefined,
+      what,
+      level: form.level || undefined,
+      app: app || undefined
+    }
     if (form.from) out.from = new Date(`${form.from}T00:00:00`).toISOString()
     if (form.to) out.to = new Date(`${form.to}T23:59:59`).toISOString()
     const email = form.email.trim().toLowerCase()
@@ -132,10 +157,11 @@ export default function ActivityPanel({ app, initialMatch = '' }) {
   // What the list shows is what goes: the applied search, every filter of it
   const removeAll = async () => {
     const applied = filters
-    if (!applied?.match && !applied?.account) return
+    if (!applied?.match && !applied?.account && !applied?.device) return
     const what = [
       applied.match ? t('manage.activity.ofMatch', { match: applied.match }) : '',
-      applied.account ? t('manage.activity.ofAccount', { email: searchedEmail }) : ''
+      applied.account ? t('manage.activity.ofAccount', { email: searchedEmail }) : '',
+      applied.device ? t('manage.activity.ofDevice', { id: shortId(applied.device) }) : ''
     ].filter(Boolean).join(' ')
     const narrowed = !!(applied.kind || applied.level || applied.from || applied.to)
     const ok = await confirmDialog({
@@ -159,7 +185,7 @@ export default function ActivityPanel({ app, initialMatch = '' }) {
   }
 
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
-  const canDelete = !!(filters?.match || filters?.account)
+  const canDelete = !!(filters?.match || filters?.account || filters?.device)
 
   return (
     <section>
@@ -170,12 +196,16 @@ export default function ActivityPanel({ app, initialMatch = '' }) {
         <Button variant="danger-outline" size="sm" icon={Trash2} disabled={!online || busy || !canDelete} onClick={removeAll} title={canDelete ? undefined : t('manage.activity.deleteNeedsFilter')}>{t('manage.activity.deleteEllipsis')}</Button>
       </PanelHead>
       <OfflineBanner online={online} />
-      <form onSubmit={search} className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
+      <form onSubmit={search} className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
         <Field label={t('manage.activity.match')} tone="compact"><Input value={form.match} onChange={set('match')} placeholder={t('manage.activity.matchPlaceholder')} /></Field>
         <Field label={t('manage.activity.account')} tone="compact"><Input type="email" value={form.email} onChange={set('email')} placeholder="name@example.ch" /></Field>
+        <Field label={t('manage.activity.deviceFilter')} tone="compact"><Input value={form.device} onChange={set('device')} placeholder={t('manage.activity.devicePlaceholder')} /></Field>
         <Field label={t('manage.activity.kind')} tone="compact">
           <Select value={form.kind} onChange={set('kind')} block>
-            {KIND_PREFIXES.map(k => <option key={k} value={k}>{k ? t(`manage.activity.kinds.${kindKey(k.replace(/\.$/, ''))}`, k) : t('manage.activity.allKinds')}</option>)}
+            {KIND_PREFIXES.slice(0, 1).map(k => <option key={k} value={k}>{t('manage.activity.allKinds')}</option>)}
+            <option value="@all">{t('manage.activity.whatAll')}</option>
+            <option value="@clicks">{t('manage.activity.whatClicks')}</option>
+            {KIND_PREFIXES.slice(1).map(k => <option key={k} value={k}>{t(`manage.activity.kinds.${kindKey(k.replace(/\.$/, ''))}`, k)}</option>)}
           </Select>
         </Field>
         <Field label={t('manage.activity.level')} tone="compact">
@@ -192,6 +222,7 @@ export default function ActivityPanel({ app, initialMatch = '' }) {
           <Button type="submit" variant="dark" icon={Search} disabled={!online || loading}>{t('manage.activity.search')}</Button>
         </div>
       </form>
+      {WHAT_CHOICES[form.kind] && <p className="-mt-2 mb-3 text-xs text-stone-500">{t('manage.activity.clicksHint')}</p>}
       {error && <Notice className="mb-3">{error}</Notice>}
       {error && !entries.length ? null : loading && !entries.length ? (
         <SkeletonRows rows={6} pill={false} />
@@ -202,13 +233,13 @@ export default function ActivityPanel({ app, initialMatch = '' }) {
           <RowList>
             {entries.map(e => (
               <Row
-                key={e.id}
+                key={rowKey(e)}
                 stripe={false}
-                selected={open === e.id}
-                onOpen={() => setOpen(open === e.id ? null : e.id)}
+                selected={open === rowKey(e)}
+                onOpen={() => setOpen(open === rowKey(e) ? null : rowKey(e))}
                 label={t(`activity.kinds.${kindKey(e.kind)}`, e.kind)}
                 leading={<DateRail weekday={weekdayLabel(e.client_ts, lang)} date={dayLabel(e.client_ts)} time={timeWithSeconds(e.client_ts)} />}
-                title={<p className="text-sm font-semibold text-stone-900">{t(`activity.kinds.${kindKey(e.kind)}`, e.kind)} <span className="font-normal text-stone-500">{activityLine(e)}</span></p>}
+                title={<p className="text-sm font-semibold text-stone-900">{t(`activity.kinds.${kindKey(e.kind)}`, e.kind)} <span className="font-normal text-stone-500">{e.source === 'click' ? clickLine(e) : activityLine(e)}</span></p>}
                 status={e.level !== 'info' ? <StatusPill tone={LEVEL_TONE[e.level] || 'neutral'}>{t(`manage.activity.levels.${e.level}`)}</StatusPill> : null}
                 meta={<>
                   {e.game_n ? <span className="tabular-nums">#{e.game_n}</span> : e.match_external_id ? <span className="break-all">{e.match_external_id}</span> : null}
@@ -219,7 +250,7 @@ export default function ActivityPanel({ app, initialMatch = '' }) {
                   {e.platform && <span>{e.platform}</span>}
                 </>}
               >
-                {open === e.id && (
+                {open === rowKey(e) && (
                   <RowExpansion>
                     <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-stone-50 p-3 text-xs text-stone-700">{JSON.stringify(e, null, 2)}</pre>
                   </RowExpansion>

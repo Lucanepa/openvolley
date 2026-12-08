@@ -1972,7 +1972,35 @@
     "diagnosticsOnByEnv": "Activé par OPENVOLLEY_DIAGNOSTICS=1 pour ce démarrage.",
     "exportDiagnostics": "Exporter le diagnostic (.jsonl)",
     "diagnosticsEmpty": "Rien n’a encore été enregistré.",
-    "diagnosticsExportFailed": "Le diagnostic n’a pas pu être exporté."
+    "diagnosticsExportFailed": "Le diagnostic n’a pas pu être exporté.",
+    "technicalLog": "Journal technique des appuis, des touches et des actions, utilisé seulement pour trouver et corriger des bugs ; jamais pour la publicité, jamais vendu ni partagé ; conservé 90 jours. Connecté, l’appareil l’envoie en arrière-plan ; sans compte, il reste ici, sauf si tu l’envoies au support.",
+    "supportLog": {
+      "open": "Envoyer au support",
+      "title": "Envoyer au support",
+      "what": "Le journal technique de cet appareil part au support d’OpenVolley : ce qui a été touché et appuyé, les dialogues, les actions de jeu (point, temps mort, remplacement) et les erreurs, masqués : jamais le texte saisi, les noms ni les numéros. Utilisé seulement pour trouver et corriger des bugs, jamais pour la publicité, jamais vendu ni partagé ; conservé 90 jours.",
+      "fullOn": "Le mode diagnostic est activé : le journal contient aussi les tailles de l’écran et de la mise en page, et les temps.",
+      "fullOff": "Le mode diagnostic est désactivé : le journal ne contient que les appuis, les touches, les dialogues et les actions. Pour plus de détails, active-le, refais ce qui n’a pas marché, puis envoie.",
+      "switchOn": "Activer le mode diagnostic",
+      "empty": "Le journal de cet appareil est vide.",
+      "lines_one": "{{count}} ligne",
+      "lines_other": "{{count}} lignes",
+      "note": "Note (facultative)",
+      "notePlaceholder": "Qu’est-ce qui n’a pas marché ?",
+      "send": "Envoyer",
+      "cancel": "Annuler",
+      "sent": "Envoyé. Ta référence :",
+      "quote": "Indique-la quand tu écris au support.",
+      "copy": "Copier",
+      "copied": "Référence copiée.",
+      "done": "Terminé",
+      "errors": {
+        "empty": "Le journal de cet appareil est vide.",
+        "offline": "Pas de connexion. Réessaie quand l’appareil est en ligne.",
+        "rate": "Trop de journaux envoyés d’ici. Réessaie dans une heure.",
+        "full": "Le support ne peut pas recevoir de journaux pour l’instant. Réessaie plus tard.",
+        "failed": "Le journal n’a pas pu être envoyé. Réessaie."
+      }
+    }
   },
   "matchEnd": {
     "technicalRemarks": {
@@ -3979,6 +4007,7 @@
     "openApp": "Application du marqueur",
     "openAppLong": "Ouvrir l’application du marqueur",
     "signOut": "Se déconnecter",
+    "logs": "Journaux",
     "signedInAs": "Connecté en tant que {{name}}",
     "noAccessTitle": "Pas d’accès à la gestion",
     "noAccessBody": "Ton compte n’a pas le rôle admin ou responsable de compétition. Demande l’accès à un admin de ton club ou saisis un code d’invitation reçu.",
@@ -4565,8 +4594,22 @@
         "errors_read": "Rapports d'erreur lus",
         "errors_update": "Erreur traitée",
         "errors_delete": "Rapports d'erreur supprimés",
-        "errors_alert": "Résumé d'erreurs envoyé"
+        "errors_alert": "Résumé d'erreurs envoyé",
+        "support_log_read": "Journal pour le support lu",
+        "support_log_delete": "Journal pour le support supprimé"
       }
+    },
+    "supportLogs": {
+      "title": "Journaux pour le support",
+      "intro": "Journaux envoyés avec « Envoyer au support », masqués sur l’appareil. Conservés 90 jours. Chaque téléchargement est consigné dans le journal d’audit.",
+      "empty": "Aucun journal pour le support.",
+      "lines_one": "{{count}} ligne",
+      "lines_other": "{{count}} lignes",
+      "noAccount": "Sans compte",
+      "download": "Télécharger (.jsonl)",
+      "deleteTitle": "Supprimer ce journal ?",
+      "deleteBody": "Le journal {{reference}} est supprimé définitivement du serveur. C’est consigné dans le journal d’audit.",
+      "deleted": "Journal {{reference}} supprimé."
     },
     "activity": {
       "match": "N° de match ou id",
@@ -4597,6 +4640,12 @@
       "deleteNarrowed": "Seules les entrées trouvées par cette recherche, avec tous ses filtres, sont supprimées.",
       "noAccount": "Aucun compte avec cet e-mail.",
       "device": "Appareil {{id}}",
+      "deviceFilter": "Appareil",
+      "devicePlaceholder": "ID de l’appareil",
+      "ofDevice": "de l’appareil {{id}}",
+      "whatAll": "Tout, avec appuis et écrans",
+      "whatClicks": "Appuis et écrans",
+      "clicksHint": "Appuis, touches, dialogues, actions de jeu et chargements de page des appareils connectés (le journal technique, conservé 90 jours). Ils n’ont ni match, ni type, ni niveau : cherche par compte ou par appareil.",
       "levels": {
         "info": "Info",
         "warn": "Avertissement",
@@ -6687,6 +6736,22 @@
     },
     "kinds": {
       "event_add": "Événement saisi",
+      "ui_click": "Appui",
+      "ui_key": "Touche",
+      "dialog_open": "Dialogue ouvert",
+      "dialog_close": "Dialogue fermé",
+      "page_load": "Page chargée",
+      "page_hide": "Page masquée",
+      "page_show": "Page de nouveau affichée",
+      "page_reload_request": "Rechargement",
+      "page_error": "Erreur de page",
+      "page_rejection": "Erreur non traitée",
+      "page_resource_error": "Fichier non chargé",
+      "action_start": "Action commencée",
+      "action_commit": "Action enregistrée",
+      "action_ui": "Action affichée",
+      "action_drop": "Action abandonnée",
+      "action_fail": "Action échouée",
       "event_bulk_add": "Événements chargés",
       "event_undo": "Annulé",
       "event_delete": "Événement supprimé",
