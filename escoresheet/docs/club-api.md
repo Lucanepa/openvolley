@@ -36,9 +36,9 @@ revoked or expired) that address gets 429 for the rest of the minute, whatever t
 
 | Request | Scope | What |
 |---|---|---|
-| `GET /club` | read | The club: id, name, teams, contact address (not its managers) |
-| `GET /teams` | read | `{ id, name }` of the club's teams |
-| `GET /games` | read | The club's games from today, all teams (from the VolleyManager schedule) |
+| `GET /club` | read | The club: id, name, `sv_club_number` (its Swiss Volley club number, or `null`), teams, contact address (not its managers) |
+| `GET /teams` | read | `{ id, name, sv_team_ids }` of the club's teams: `sv_team_ids` are the Swiss Volley team ids the schedule gives that name (several when the club plays several teams of one name, one per league) |
+| `GET /games` | read | The club's games from today, all teams (from the official schedule) |
 | `GET /teams/:team/games` | read | One team's games, each with its roster summary (counts and times; `updated_by_name` / `used_by_name` are always `null` here: who sent or accepted a roster is personal data) |
 | `GET /teams/:team/games/:game/roster` | rosters:write | The roster sent for a game, or `null` |
 | `PUT /teams/:team/games/:game/roster` | rosters:write | `{ players, staff, coach_signature?, captain_signature? }` |
@@ -46,10 +46,19 @@ revoked or expired) that address gets 429 for the rest of the minute, whatever t
 | `GET` / `PUT /teams/:team/squad` | teams:write | The team's saved team (`{ players, staff }`) |
 | `GET /licences` | licences:write | The club's licence lists and people |
 | `PUT /licences/players` `scorers` `coaches` | licences:write | `{ people: [{ sv_number, last_name, first_name, gender }] }` replaces that list (a `dob` an older client still sends is accepted and dropped) |
-| `GET /matches?from&to&status&limit` | read | The club's matches (home or away), as the public API shows them: a match is the club's when its home or away team carries one of the club's team names, or a name the schedule sync renamed one from (a Romandie or Ticino team's German name; older matches keep it) |
+| `GET /matches?from&to&status&limit&team` | read | The club's matches (home or away), as the public API shows them, each side with its ids (`clubId`, `svClubNumber`, `svTeamId`, see `public-api.md`). A match is the club's by the official schedule's club number when the club has its Swiss Volley number set and the match's schedule row has one; otherwise when its home or away team carries one of the club's team names, or a name the schedule sync renamed one from (a Romandie or Ticino team's German name; older matches keep it). `team=<Swiss Volley team id>`: that team's matches only |
 | `GET /matches/:id`, `/live`, `/stats` | read | One of the club's matches |
 
-**Games are read-only.** Official games come from the VolleyManager schedule; a club cannot create or
+**`:team` is the OpenVolley team id or a Swiss Volley team id** (digits, as on svrz.ch). An
+OpenVolley team is one team name of the club; a Swiss Volley team id finds the club's team that
+carries its name in the official schedule (404 when the schedule gives that id to another club).
+One name can stand for several Swiss Volley teams (one per league). By a Swiss Volley team id,
+`/games` lists that team's games only, and a roster route takes only that team's games (404
+`OV_GAME_NOT_YOURS` for a game of another team of the same name). The squad belongs to the
+OpenVolley team, whatever Swiss Volley teams share its name: `/teams/:team/squad` takes the
+OpenVolley id only (400 `OV_TEAM_ID_REQUIRED` for a Swiss Volley team id).
+
+**Games are read-only.** Official games come from the official Swiss Volley schedule; a club cannot create or
 change one. A roster for a game of the team's schedule can be sent any time before the scorer accepts it;
 accepted rosters are deleted (the row stays without personal data) and every one goes 14 days after the game.
 
@@ -70,6 +79,8 @@ route, team and game; never a name).
 ```sh
 T=ovk_…
 curl -H "Authorization: Bearer $T" https://backend.openvolley.app/api/club/v1/teams
+# {"data":{"teams":[{"id":"<team id>","name":"Volley Solothurn","sv_team_ids":["7644","7645"]}]},"error":null}
+curl -H "Authorization: Bearer $T" https://backend.openvolley.app/api/club/v1/teams/7644/games
 curl -X PUT -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
   -d '{"players":[{"number":7,"first_name":"Anna","last_name":"Muster","active":true}],"staff":[]}' \
   https://backend.openvolley.app/api/club/v1/teams/<team id>/games/<game number>/roster

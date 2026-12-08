@@ -16,7 +16,9 @@
  * manager console uses (lib/teams.js, lib/licences.js, lib/clubs.js), which
  * hold all the rules (the team must be the club's, the game the team's, the
  * gender rule, limits). Nothing here re-implements them. Games are read-only:
- * official games come from the VolleyManager schedule.
+ * official games come from the VolleyManager schedule. A team route takes the
+ * OpenVolley team id or a Swiss Volley team id (db/064; not the squad, which
+ * is one per OpenVolley team whatever Swiss Volley teams share its name).
  *
  * Manager console (a session; server.js -> lib/manageApi.js):
  *   list({ clubId })                      the club's tokens (never the secret)
@@ -37,7 +39,8 @@ import { createHash, randomBytes } from 'node:crypto'
 import { fail, invalid, isUuid, notFound, ok, unavailable } from './accounts.js'
 import { LICENCE_LISTS } from './licences.js'
 import { accessFromRoles } from './access.js'
-import { clubTeamNames } from './publicApi.js'
+import { SV_ID_RE } from './publicApi.js'
+import { NOT_YOUR_GAME } from './teams.js'
 
 export const SCOPES = Object.freeze(['read', 'rosters:write', 'teams:write', 'licences:write'])
 export const WRITE_SCOPES = Object.freeze(['rosters:write', 'teams:write', 'licences:write'])
@@ -58,6 +61,7 @@ const OWN_TEAM_ONLY = () => fail(403, 'OV_TOKEN_TEAM_ONLY', 'This token is limit
 const MANAGER_GONE = () => fail(403, 'OV_TOKEN_OWNER', 'The manager who made this token no longer manages the club')
 const PASSWORD_NEEDED = () => fail(403, 'OV_PASSWORD_REQUIRED', 'A token that can write needs your account password')
 const PASSWORD_INVALID = () => fail(403, 'OV_PASSWORD_INVALID', 'Wrong password')
+const SQUAD_TEAM_ID = () => fail(400, 'OV_TEAM_ID_REQUIRED', 'A squad belongs to the OpenVolley team (one per team name): use its id from GET /teams')
 
 export function createClubApi ({ pool, audit, clubs, teams, licences = null, publicApi = null, auth = null, logger = console } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new Error('createClubApi: pool is required')
@@ -204,23 +208,80 @@ export function createClubApi ({ pool, audit, clubs, teams, licences = null, pub
   }
 
   // ------------------------------------------------------------ the API
-  const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'
+  // a team: its OpenVolley id, or a Swiss Volley team id (digits, db/064)
+  const TEAM = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9]{1,10})'
   const GAME = '([0-9]{1,12})'
   const MATCH = '([A-Za-z0-9_.:-]{1,200})'
   const q = (query, k) => { const v = query?.get?.(k); return v == null ? undefined : v }
 
-  // the club's team names (what matches carry as home / away), with the names
-  // the schedule sync renamed them from (LOG-24: older matches keep those)
-  const teamNames = (clubId, teamId = null) => clubTeamNames(pool, clubId, teamId)
+  // the matches routes' club (lib/publicApi.js clubScope): the token's club, or its one team
+  const scopeOf = (p) => ({ clubId: p.clubId, teamId: p.teamId })
 
-  // [method, regex, scope, handler(match, ctx), personal?]; ctx = { p: principal, query, body }
+  /**
+   * db/064: the club's team of a Swiss Volley team id, by the name the newest
+   * schedule row gives it, unless that row's club number is another club's;
+   * or null. One club team can stand for several Swiss Volley teams (one name,
+   * one per league): their games and rosters are told apart by the id
+   * (svGames), the squad (one per club team) is not.
+   */
+  async function svTeamOf (clubId, sv) {
+    const { rows: [t] } = await pool.query(
+      `SELECT ct.id FROM (
+         SELECT CASE WHEN g.team_home_sv_id = $2 THEN g.team_home ELSE g.team_away END AS name,
+                CASE WHEN g.team_home_sv_id = $2 THEN g.club_home_number ELSE g.club_away_number END AS n
+           FROM public.svrz_games g WHERE $2 IN (g.team_home_sv_id, g.team_away_sv_id)
+          ORDER BY g.id DESC LIMIT 1) s
+       JOIN public.club_teams ct ON lower(btrim(ct.team_name)) = lower(btrim(s.name))
+       JOIN public.clubs c ON c.id = ct.club_id
+      WHERE ct.club_id = $1 AND (s.n IS NULL OR c.sv_club_number IS NULL OR s.n = c.sv_club_number)`, [clubId, sv])
+    return t?.id ?? null
+  }
+  /** The schedule's game numbers of a Swiss Volley team id (only `game`, when given). */
+  const svGames = async (sv, game = null) => new Set((await pool.query(
+    `SELECT game_number FROM public.svrz_games WHERE $1 IN (team_home_sv_id, team_away_sv_id)${game ? ' AND game_number = $2' : ''}`,
+    game ? [sv, game] : [sv])).rows.map((r) => r.game_number))
+  /** db/064: the Swiss Volley team ids of the club's teams (Map team id -> ids; a name can stand for several). */
+  async function svTeamIds (clubId) {
+    const { rows } = await pool.query(
+      `SELECT DISTINCT ct.id, x.sv FROM (
+         SELECT lower(btrim(g.team_home)) AS k, g.team_home_sv_id AS sv, g.club_home_number AS n FROM public.svrz_games g WHERE g.team_home_sv_id IS NOT NULL
+         UNION ALL
+         SELECT lower(btrim(g.team_away)), g.team_away_sv_id, g.club_away_number FROM public.svrz_games g WHERE g.team_away_sv_id IS NOT NULL) x
+       JOIN public.club_teams ct ON lower(btrim(ct.team_name)) = x.k
+       JOIN public.clubs c ON c.id = ct.club_id
+      WHERE ct.club_id = $1 AND (x.n IS NULL OR c.sv_club_number IS NULL OR x.n = c.sv_club_number)`, [clubId])
+    const out = new Map()
+    for (const r of rows) out.set(r.id, [...(out.get(r.id) || []), r.sv])
+    for (const ids of out.values()) ids.sort((a, b) => Number(a) - Number(b))
+    return out
+  }
+
+  // [method, regex, scope, handler(match, ctx), personal?]; ctx = { p: principal, query, body, sv }
   // personal: the answer has names / licence numbers (read with that data's write scope, audited)
-  // team routes check the team is the club's (and the token's team); the module does the rest
+  // team routes check the team is the club's (and the token's team); the module does the rest.
+  // A Swiss Volley team id becomes its club team's id in m[1] (what the audit
+  // row names), the id itself goes on as ctx.sv
   const ownTeam = (fn) => async (m, c) => {
+    let sv = null
+    if (SV_ID_RE.test(m[1])) {
+      sv = m[1]
+      m[1] = await svTeamOf(c.p.clubId, sv)
+      if (!m[1]) return notFound()
+    }
     if (c.p.teamId && c.p.teamId !== m[1]) return OWN_TEAM_ONLY()
     if (!(await teams.teamOfClub(c.p.clubId, m[1]))) return notFound()
-    return fn(m, c)
+    return fn(m, { ...c, sv })
   }
+  // a Swiss Volley team id's games only (its club team's name may stand for several teams)
+  const svGamesOnly = async (sv, r) => {
+    if (!sv || r.status !== 200) return r
+    const own = await svGames(sv)
+    return ok({ ...r.body.data, games: r.body.data.games.filter((g) => own.has(String(g.game_number))) })
+  }
+  // a roster by a Swiss Volley team id: the game must be that team's
+  const svGame = (fn) => async (m, c) => (c.sv && !(await svGames(c.sv, m[2])).size ? NOT_YOUR_GAME() : fn(m, c))
+  // a squad is the club team's, whatever Swiss Volley team of that name: its OpenVolley id only
+  const squad = (fn) => (m, c) => (SV_ID_RE.test(m[1]) ? SQUAD_TEAM_ID() : ownTeam(fn)(m, c))
   const clubWide = (fn) => (m, c) => (c.p.teamId ? OWN_TEAM_ONLY() : fn(m, c))
   // PERM-13: read scope reaches no personal data. A game's roster summary
   // (lib/teams.js games) names the team manager who sent it and the scorer
@@ -236,21 +297,22 @@ export function createClubApi ({ pool, audit, clubs, teams, licences = null, pub
       const r = await clubs.clubDetail({ id: c.p.clubId })
       if (r.status !== 200) return r
       // the club, its teams and contact address: not its managers' accounts (e-mail, name, id)
-      const { id, name, teams: names, contact_email: contact } = r.body.data.club
-      return ok({ club: { id, name, teams: names, contact_email: contact ?? null } })
+      const { id, name, teams: names, contact_email: contact, sv_club_number: sv } = r.body.data.club
+      return ok({ club: { id, name, sv_club_number: sv ?? null, teams: names, contact_email: contact ?? null } })
     })],
     ['GET', /^\/teams$/, 'read', async (m, c) => {
       const r = await teams.clubTeams({ clubId: c.p.clubId })
       if (r.status !== 200) return r
+      const sv = await svTeamIds(c.p.clubId)
       // ids and names only: the team managers' accounts are not the API's business
-      return ok({ teams: r.body.data.teams.filter((t) => !c.p.teamId || t.id === c.p.teamId).map((t) => ({ id: t.id, name: t.name })) })
+      return ok({ teams: r.body.data.teams.filter((t) => !c.p.teamId || t.id === c.p.teamId).map((t) => ({ id: t.id, name: t.name, sv_team_ids: sv.get(t.id) || [] })) })
     }],
-    ['GET', new RegExp(`^/teams/${ID}/games$`), 'read', ownTeam(async (m) => gamesWithoutNames(await teams.games({ teamId: m[1] })))],
-    ['GET', new RegExp(`^/teams/${ID}/games/${GAME}/roster$`), 'rosters:write', ownTeam((m) => teams.getRoster({ teamId: m[1], game: m[2] })), true],
-    ['PUT', new RegExp(`^/teams/${ID}/games/${GAME}/roster$`), 'rosters:write', ownTeam((m, c) => teams.putRoster({ actorId: c.p.userId, teamId: m[1], game: m[2], body: c.body }))],
-    ['DELETE', new RegExp(`^/teams/${ID}/games/${GAME}/roster$`), 'rosters:write', ownTeam((m, c) => teams.deleteRoster({ actorId: c.p.userId, teamId: m[1], game: m[2] }))],
-    ['GET', new RegExp(`^/teams/${ID}/squad$`), 'teams:write', ownTeam((m) => teams.squad({ teamId: m[1] })), true],
-    ['PUT', new RegExp(`^/teams/${ID}/squad$`), 'teams:write', ownTeam((m, c) => teams.putSquad({ actorId: c.p.userId, teamId: m[1], body: c.body }))],
+    ['GET', new RegExp(`^/teams/${TEAM}/games$`), 'read', ownTeam(async (m, c) => gamesWithoutNames(await svGamesOnly(c.sv, await teams.games({ teamId: m[1] }))))],
+    ['GET', new RegExp(`^/teams/${TEAM}/games/${GAME}/roster$`), 'rosters:write', ownTeam(svGame((m) => teams.getRoster({ teamId: m[1], game: m[2] }))), true],
+    ['PUT', new RegExp(`^/teams/${TEAM}/games/${GAME}/roster$`), 'rosters:write', ownTeam(svGame((m, c) => teams.putRoster({ actorId: c.p.userId, teamId: m[1], game: m[2], body: c.body })))],
+    ['DELETE', new RegExp(`^/teams/${TEAM}/games/${GAME}/roster$`), 'rosters:write', ownTeam(svGame((m, c) => teams.deleteRoster({ actorId: c.p.userId, teamId: m[1], game: m[2] })))],
+    ['GET', new RegExp(`^/teams/${TEAM}/squad$`), 'teams:write', squad((m) => teams.squad({ teamId: m[1] })), true],
+    ['PUT', new RegExp(`^/teams/${TEAM}/squad$`), 'teams:write', squad((m, c) => teams.putSquad({ actorId: c.p.userId, teamId: m[1], body: c.body }))],
     ['GET', /^\/licences$/, 'licences:write', clubWide((m, c) => (licences ? licences.clubList({ clubId: c.p.clubId }) : notFound())), true],
     ...LICENCE_LISTS.map((list) => ['PUT', new RegExp(`^/licences/${list}$`), 'licences:write',
       clubWide((m, c) => (licences ? licences.putList({ clubId: c.p.clubId, list, people: isObj(c.body) ? c.body.people : undefined, userId: c.p.userId }) : notFound()))]),
@@ -265,16 +327,16 @@ export function createClubApi ({ pool, audit, clubs, teams, licences = null, pub
       out.sort((a, b) => String(a.datetime ?? '').localeCompare(String(b.datetime ?? '')))
       return ok({ games: out })
     }],
-    // the club's matches as the public API shows them (no names), filtered to the club's teams
+    // the club's matches as the public API shows them (no names): by its Swiss
+    // Volley club number, and its team names where the schedule has none
+    // (lib/publicApi.js clubScope); ?team= a Swiss Volley team id
     ['GET', /^\/matches$/, 'read', async (m, c) => {
       if (!publicApi) return notFound()
-      const names = await teamNames(c.p.clubId, c.p.teamId)
-      return publicApi.list({ from: q(c.query, 'from'), to: q(c.query, 'to'), status: q(c.query, 'status'), limit: q(c.query, 'limit'), teams: names })
+      return publicApi.list({ from: q(c.query, 'from'), to: q(c.query, 'to'), status: q(c.query, 'status'), limit: q(c.query, 'limit'), team: q(c.query, 'team'), scope: scopeOf(c.p) })
     }],
     ['GET', new RegExp(`^/matches/${MATCH}(?:/(live|stats))?$`), 'read', async (m, c) => {
       if (!publicApi) return notFound()
-      const names = await teamNames(c.p.clubId, c.p.teamId)
-      if (!(await publicApi.involves(m[1], names))) return notFound()
+      if (!(await publicApi.involves(m[1], scopeOf(c.p)))) return notFound()
       return m[2] === 'live' ? publicApi.live(m[1]) : m[2] === 'stats' ? publicApi.stats(m[1]) : publicApi.info(m[1])
     }]
   ]

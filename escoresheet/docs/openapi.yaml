@@ -17,7 +17,9 @@ components:
       description: A club token (ovk_...) from the manager, My club, API.
   parameters:
     matchId: { name: id, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_.:-]{1,200}$' } }
-    teamId: { name: team, in: path, required: true, schema: { type: string, format: uuid } }
+    teamId: { name: team, in: path, required: true, description: "The OpenVolley team id, or a Swiss Volley team id (digits): that team's games and rosters only", schema: { type: string, pattern: '^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9]{1,10})$' } }
+    squadTeamId: { name: team, in: path, required: true, description: "The OpenVolley team id (a squad is one per team name, whatever Swiss Volley teams share it)", schema: { type: string, format: uuid } }
+    svTeam: { name: team, in: query, description: "A Swiss Volley team id: only that team's matches (by the official schedule row)", schema: { type: string, pattern: '^[0-9]{1,10}$' } }
     game: { name: game, in: path, required: true, schema: { type: string, pattern: '^[0-9]{1,12}$' } }
     from: { name: from, in: query, schema: { type: string, format: date-time } }
     to: { name: to, in: query, schema: { type: string, format: date-time } }
@@ -25,6 +27,25 @@ components:
     limit: { name: limit, in: query, schema: { type: integer, maximum: 200 } }
   schemas:
     Error: { type: object, properties: { error: { type: object, properties: { code: { type: string }, message: { type: string } } } } }
+    Side:
+      type: object
+      description: A side of a match (home / away). The ids are null when not known (no schedule row, an older row, a club not on OpenVolley).
+      properties:
+        name: { type: string }
+        shortName: { type: string, nullable: true }
+        color: { type: string, nullable: true }
+        clubId: { type: string, format: uuid, nullable: true, description: "The OpenVolley club: the one with svClubNumber, else the one whose team carries the name" }
+        svClubNumber: { type: string, pattern: '^[0-9]{1,10}$', nullable: true, description: The Swiss Volley club number }
+        svTeamId: { type: string, pattern: '^[0-9]{1,10}$', nullable: true, description: The Swiss Volley team id }
+    Match:
+      type: object
+      description: "A match as the public API shows it (no names of people). /live and /stream carry home and away the same way."
+      properties:
+        id: { type: string }
+        gameNumber: { type: integer, nullable: true }
+        status: { type: string }
+        home: { $ref: '#/components/schemas/Side' }
+        away: { $ref: '#/components/schemas/Side' }
     Roster:
       type: object
       required: [players, staff]
@@ -47,10 +68,13 @@ paths:
         - $ref: '#/components/parameters/to'
         - $ref: '#/components/parameters/status'
         - $ref: '#/components/parameters/limit'
-        - { name: club, in: query, description: Club id, schema: { type: string, format: uuid } }
-      responses: { '200': { description: "{ matches: [...] }" } }
+        - { name: club, in: query, description: "An OpenVolley club id or a Swiss Volley club number (digits)", schema: { type: string, pattern: '^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9]{1,10})$' } }
+        - $ref: '#/components/parameters/svTeam'
+      responses:
+        '200': { description: "{ matches: [...] }", content: { application/json: { schema: { type: object, properties: { matches: { type: array, items: { $ref: '#/components/schemas/Match' } } } } } } }
+        '400': { description: Bad club or team id }
   /api/public/v1/matches/{id}:
-    get: { summary: Match info with officials as roles, parameters: [{ $ref: '#/components/parameters/matchId' }], responses: { '200': { description: Match }, '404': { description: Not found } } }
+    get: { summary: Match info with officials as roles, parameters: [{ $ref: '#/components/parameters/matchId' }], responses: { '200': { description: Match, content: { application/json: { schema: { $ref: '#/components/schemas/Match' } } } }, '404': { description: Not found } } }
   /api/public/v1/matches/{id}/live:
     get: { summary: Livescore snapshot, parameters: [{ $ref: '#/components/parameters/matchId' }], responses: { '200': { description: Snapshot } } }
   /api/public/v1/matches/{id}/stream:
@@ -58,13 +82,17 @@ paths:
   /api/public/v1/matches/{id}/stats:
     get: { summary: End-of-match statistics, parameters: [{ $ref: '#/components/parameters/matchId' }], responses: { '200': { description: Statistics }, '409': { description: Match not finished } } }
   /embed/livescore.js:
-    get: { summary: The ov-livescore widget (match or club attribute), responses: { '200': { description: text/javascript } } }
+    get: { summary: "The ov-livescore widget (match, club or team attribute)", responses: { '200': { description: text/javascript } } }
   /embed/match/{id}:
     get: { summary: The widget on a framable page, parameters: [{ $ref: '#/components/parameters/matchId' }], responses: { '200': { description: text/html } } }
+  /embed/club/{id}:
+    get: { summary: "A club's games of the day on a framable page (OpenVolley club id or Swiss Volley club number)", parameters: [{ $ref: '#/components/parameters/matchId' }], responses: { '200': { description: text/html } } }
+  /embed/team/{id}:
+    get: { summary: "A Swiss Volley team's games of the day on a framable page", parameters: [{ $ref: '#/components/parameters/matchId' }], responses: { '200': { description: text/html } } }
   /api/club/v1/club:
-    get: { summary: "The club: id, name, teams, contact address", security: [{ clubToken: [] }], responses: { '200': { description: Club } } }
+    get: { summary: "The club: id, name, sv_club_number (Swiss Volley), teams, contact address", security: [{ clubToken: [] }], responses: { '200': { description: Club } } }
   /api/club/v1/teams:
-    get: { summary: The club's teams, security: [{ clubToken: [] }], responses: { '200': { description: "{ data: { teams: [{ id, name }] } }" } } }
+    get: { summary: The club's teams, security: [{ clubToken: [] }], responses: { '200': { description: "{ data: { teams: [{ id, name, sv_team_ids }] } }: sv_team_ids, the Swiss Volley team ids the schedule gives that name" } } }
   /api/club/v1/games:
     get: { summary: The club's games from today (read-only), security: [{ clubToken: [] }], responses: { '200': { description: Games } } }
   /api/club/v1/teams/{team}/games:
@@ -75,8 +103,8 @@ paths:
     put: { summary: Send or replace the roster (scope rosters:write), security: [{ clubToken: [] }], requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Roster' } } } }, responses: { '200': { description: Saved }, '400': { description: Invalid }, '403': { description: Scope or team }, '404': { description: Not the team's game } } }
     delete: { summary: Remove it (scope rosters:write), security: [{ clubToken: [] }], responses: { '200': { description: Deleted } } }
   /api/club/v1/teams/{team}/squad:
-    parameters: [{ $ref: '#/components/parameters/teamId' }]
-    get: { summary: The team's saved team (scope teams:write), security: [{ clubToken: [] }], responses: { '200': { description: Squad } } }
+    parameters: [{ $ref: '#/components/parameters/squadTeamId' }]
+    get: { summary: The team's saved team (scope teams:write), security: [{ clubToken: [] }], responses: { '200': { description: Squad }, '400': { description: "OV_TEAM_ID_REQUIRED: a Swiss Volley team id" } } }
     put: { summary: Replace the saved team (scope teams:write), security: [{ clubToken: [] }], requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Roster' } } } }, responses: { '200': { description: Saved } } }
   /api/club/v1/licences:
     get: { summary: The club's licence lists (scope licences:write), security: [{ clubToken: [] }], responses: { '200': { description: Lists and people } } }
@@ -88,6 +116,6 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/People' } } } }
       responses: { '200': { description: Replaced }, '400': { description: Invalid } }
   /api/club/v1/matches:
-    get: { summary: The club's matches (home or away), security: [{ clubToken: [] }], parameters: [{ $ref: '#/components/parameters/from' }, { $ref: '#/components/parameters/to' }, { $ref: '#/components/parameters/status' }], responses: { '200': { description: Matches } } }
+    get: { summary: The club's matches (home or away), security: [{ clubToken: [] }], parameters: [{ $ref: '#/components/parameters/from' }, { $ref: '#/components/parameters/to' }, { $ref: '#/components/parameters/status' }, { $ref: '#/components/parameters/limit' }, { $ref: '#/components/parameters/svTeam' }], responses: { '200': { description: Matches, content: { application/json: { schema: { type: object, properties: { matches: { type: array, items: { $ref: '#/components/schemas/Match' } } } } } } } } }
   /api/club/v1/matches/{id}:
     get: { summary: One of the club's matches (also /live and /stats), security: [{ clubToken: [] }], parameters: [{ $ref: '#/components/parameters/matchId' }], responses: { '200': { description: Match }, '404': { description: Not the club's } } }

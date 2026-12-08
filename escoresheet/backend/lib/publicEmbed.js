@@ -4,8 +4,9 @@
  *   <script src="https://backend.openvolley.app/embed/livescore.js" async></script>
  *   <ov-livescore match="MATCH_ID"></ov-livescore>
  *
- * Attributes: match (a match id) or club (a club id: that club's games of the day
- * as a ticker, refreshed every 10 s), api (default: the origin the script came
+ * Attributes: match (a match id), or club (an OpenVolley club id or a Swiss
+ * Volley club number) and / or team (a Swiss Volley team id): those games of the
+ * day as a ticker, refreshed every 10 s; api (default: the origin the script came
  * from), theme ("light" | "dark" | unset = the visitor's setting). The widget draws in
  * a shadow root, so the host page's CSS cannot break it and it cannot break the
  * page. Server-Sent Events, with polling when EventSource is missing or fails.
@@ -45,9 +46,9 @@ export const LIVESCORE_JS = `(function () {
   Live.prototype._start = function () {
     var self = this; this._stop();
     var api = (this.getAttribute('api') || origin).replace(/\\/$/, '') + '/api/public/v1';
-    var club = this.getAttribute('club'), id = this.getAttribute('match');
-    if (club) { this._ticker(api, club); return; }
-    if (!id) { this._msg('Set the match or club attribute.'); return; }
+    var club = this.getAttribute('club'), team = this.getAttribute('team'), id = this.getAttribute('match');
+    if (club || team) { this._ticker(api, (club ? '&club=' + encodeURIComponent(club) : '') + (team ? '&team=' + encodeURIComponent(team) : '')); return; }
+    if (!id) { this._msg('Set the match, club or team attribute.'); return; }
     var base = api + '/matches/' + encodeURIComponent(id);
     var poll = function () { fetch(base + '/live').then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }).then(function (d) { self._box.textContent = ''; self._box.appendChild(self._card(d)); }).catch(function () { self._msg('Score not available.'); }); };
     if (window.EventSource) {
@@ -56,12 +57,12 @@ export const LIVESCORE_JS = `(function () {
       this._es.onerror = function () { if (self._es && self._es.readyState === 2) { self._es = null; poll(); self._t = setInterval(poll, 5000); } };
     } else { poll(); this._t = setInterval(poll, 5000); }
   };
-  // a club's games of the day: the list, then each game's live score
-  Live.prototype._ticker = function (api, club) {
+  // a club's or team's games of the day (filter: '&club=…&team=…'): the list, then each game's live score
+  Live.prototype._ticker = function (api, filter) {
     var self = this;
     var run = function () {
       var from = new Date(Date.now() - 6 * 3600e3).toISOString(), to = new Date(Date.now() + 24 * 3600e3).toISOString();
-      fetch(api + '/matches?club=' + encodeURIComponent(club) + '&from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to) + '&limit=6')
+      fetch(api + '/matches?limit=6' + filter + '&from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to))
         .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
         .then(function (d) {
           if (!d.matches.length) { self._msg('No games today.'); return; }
@@ -94,9 +95,10 @@ export const LIVESCORE_JS = `(function () {
 `
 
 /**
- * The page of GET /embed/match/:id and /embed/club/:id: for a site that can only
- * <iframe> (no script tags). It is just the widget on a bare page. `kind` is
- * 'match' or 'club'; `id` is checked by the caller, escaped here again.
+ * The page of GET /embed/match/:id, /embed/club/:id and /embed/team/:id: for a
+ * site that can only <iframe> (no script tags). It is just the widget on a bare
+ * page. `kind` is 'match', 'club' or 'team'; `id` is checked by the caller,
+ * escaped here again.
  */
 export function embedPage(kind, id, { theme = '' } = {}) {
   const esc = (v) => String(v).replace(/[^A-Za-z0-9_.:-]/g, '')
