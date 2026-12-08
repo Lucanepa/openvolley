@@ -5914,6 +5914,33 @@
   "brand": {
     "madeBy": "Von Schweizer Schiedsrichtern entwickelt"
   },
+  "festive": {
+    "xmas": {
+      "title": "Frohe Weihnachten!",
+      "body": "OpenVolley wünscht dir und deinen Liebsten schöne Festtage."
+    },
+    "nye": {
+      "title": "Guten Rutsch!",
+      "body": "Danke für ein tolles Volleyballjahr."
+    },
+    "newYear": {
+      "title": "Ein gutes neues Jahr!",
+      "body": "Wir freuen uns auf die Rückrunde."
+    },
+    "easter": {
+      "title": "Frohe Ostern!",
+      "body": "Schöne Feiertage, bis bald in der Halle."
+    },
+    "aug1": {
+      "title": "Schönen 1. August!",
+      "body": "OpenVolley wünscht dir einen schönen Nationalfeiertag."
+    },
+    "halloween": {
+      "title": "Happy Halloween!",
+      "body": "Süsses oder Saures, aber zuerst das Spiel."
+    },
+    "close": "Schliessen"
+  },
   "legal": {
     "nav": "Rechtliches",
     "privacy": "Datenschutzerklärung",

@@ -5925,6 +5925,33 @@
   "brand": {
     "madeBy": "Conçu par des arbitres suisses"
   },
+  "festive": {
+    "xmas": {
+      "title": "Joyeux Noël !",
+      "body": "OpenVolley te souhaite de belles fêtes, à toi et à tes proches."
+    },
+    "nye": {
+      "title": "Bonne fin d'année !",
+      "body": "Merci pour une belle année de volley."
+    },
+    "newYear": {
+      "title": "Bonne année !",
+      "body": "On se réjouit du deuxième tour."
+    },
+    "easter": {
+      "title": "Joyeuses Pâques !",
+      "body": "Bonnes fêtes, à bientôt à la salle."
+    },
+    "aug1": {
+      "title": "Bonne fête nationale !",
+      "body": "OpenVolley te souhaite un beau 1er août."
+    },
+    "halloween": {
+      "title": "Joyeux Halloween !",
+      "body": "Un bonbon ou un sort, mais d'abord le match."
+    },
+    "close": "Fermer"
+  },
   "legal": {
     "nav": "Informations légales",
     "privacy": "Protection des données",

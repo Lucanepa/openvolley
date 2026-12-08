@@ -1167,6 +1167,7 @@ html[data-no-motion] .turn-upright-icon,
 html[data-no-motion] .animate-pulse,
 html[data-no-motion] .animate-ping,
 html[data-no-motion] .animate-bounce,
+html[data-no-motion] .festive-twinkle,
 html[data-no-motion] [style*='animation']:not([style*='spin']) {
   animation: none !important;
 }
@@ -1218,3 +1219,8 @@ html[data-no-motion] .missing-signature-button {
 html[data-no-motion] .missing-signature-button::before {
   display: none;
 }
+
+/* Holiday looks on Home (components/festive): the star by the Christmas hat */
+@keyframes festive-twinkle { 50% { transform: scale(.86) rotate(10deg); opacity: .8 } }
+.festive-twinkle { transform-box: fill-box; transform-origin: center; animation: festive-twinkle 2.4s ease-in-out infinite }
+@media (prefers-reduced-motion: reduce) { .festive-twinkle { animation: none } }

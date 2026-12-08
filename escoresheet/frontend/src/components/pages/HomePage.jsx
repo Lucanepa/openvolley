@@ -14,6 +14,8 @@ import { isServedFromLocalServer } from '../../utils/backendConfig'
 import { detectOs } from '../../utils/deviceKind'
 import { BRAND } from '../../brand'
 import { MadeBy } from '../../legal/LegalLinks'
+import { currentHoliday } from '../festive/holidays'
+import { FestiveEffects, FestiveGreeting, FestiveLogo } from '../festive/Festive'
 
 // Where every OpenVolley app is installed from (desktop, Android, Linux
 // repositories): one link on Home (owner 2026-11-09: "just link the
@@ -93,6 +95,12 @@ export default function HomePage({
   const globalMode = toolMode === 'global' && !!onGlobalMatch
   const desktopOS = useMemo(() => detectDesktopOS(), [])
   const inDesktopApp = useMemo(() => isInsideDesktopApp(), [])
+  // Holiday look of the day (components/festive); 1 August is Swiss, so the
+  // Global tool skips it
+  const holiday = useMemo(() => {
+    const h = currentHoliday()
+    return h.theme === 'aug1' && toolMode !== 'swiss' ? { theme: null, greeting: null } : h
+  }, [toolMode])
 
 
   return (
@@ -102,11 +110,17 @@ export default function HomePage({
     // (the desktop app's window, a laptop, a phone on its side) two columns,
     // brand and downloads left, the actions right (home-wide, tailwind.css).
     <div className="ov-kit flex w-full flex-1 flex-col items-center justify-center px-4 py-2">
+      <FestiveEffects theme={holiday.theme} />
       <div className="w-full max-w-md home-wide:grid home-wide:max-w-4xl home-wide:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] home-wide:grid-rows-[1fr_auto_auto_1fr] home-wide:gap-x-12">
         <div className="home-wide:col-start-1 home-wide:row-start-2">
+          <FestiveGreeting greeting={holiday.greeting} className="mb-4" />
           <h1 className="text-center text-2xl sm:text-3xl font-bold tracking-tight text-stone-900">{t('home.title')}</h1>
           <div className="mt-4 flex justify-center home-short:mt-2">
-            <img src={BRAND.lockupStacked} alt="OpenVolley" className="ov-ink h-24 w-auto sm:h-28 home-short:h-16 sm:home-short:h-16" />
+            <span className="relative">
+              <img src={BRAND.lockupStacked} alt="OpenVolley" className="ov-ink block h-24 w-auto sm:h-28 home-short:h-16 sm:home-short:h-16" />
+              {/* the ball of brand/lockup-stacked.svg: centre 276.85/134, radius 110 */}
+              <FestiveLogo theme={holiday.theme} viewBox="0 0 553.7 416.8" cx={276.85} cy={134} r={110} />
+            </span>
           </div>
           {/* Who makes it: a quiet line under the lockup (owner 2026-11-10) */}
           <MadeBy className="mt-2 mb-4 text-center text-sm text-stone-500 home-short:mt-1 home-short:mb-2 home-short:text-xs" />
