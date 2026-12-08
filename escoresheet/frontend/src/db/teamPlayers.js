@@ -65,6 +65,22 @@ export async function writeTeamPlayers(teamId, roster = []) {
 }
 
 /**
+ * A side's roster and bench set on Match setup's main page (a saved team
+ * loaded, players chosen from the pool): stored at once, as the roster
+ * editor's Confirm stores them. Until 08.12.2026 a saved team that fit went
+ * in on the screen only, and setup's Back dropped it without a word (a
+ * scorer loaded her home team in the tram; in the hall it was gone).
+ * @param {{ matchId: string|number, teamId: number|null|undefined, side: 'home'|'away', roster: object[], bench?: object[] }} o
+ * @returns {Promise<Array<number|null>>} the stored id of each entry (writeTeamPlayers)
+ */
+export async function storeSetupSide({ matchId, teamId, side, roster, bench }) {
+  if (!matchId || teamId === null || teamId === undefined) return []
+  const ids = await writeTeamPlayers(teamId, roster)
+  if (Array.isArray(bench)) await db.matches.update(matchId, { [side === 'home' ? 'bench_home' : 'bench_away']: bench })
+  return ids
+}
+
+/**
  * A test match's side given another team (a schedule game, a name typed):
  * the seeded test players and officials go, the scorer's own stay. A side
  * still on a shared seed team gets a team of its own, so the seed team keeps
