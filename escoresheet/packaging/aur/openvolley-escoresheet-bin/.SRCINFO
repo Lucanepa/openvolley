@@ -1,6 +1,6 @@
 pkgbase = openvolley-escoresheet-bin
 	pkgdesc = Open source volleyball eScoresheet: offline scoretable with a LAN server for referee, bench and livescore tablets
-	pkgver = 26.12.1
+	pkgver = 26.12.2
 	pkgrel = 1
 	url = https://openvolley.app
 	arch = x86_64
@@ -22,12 +22,12 @@ pkgbase = openvolley-escoresheet-bin
 	optdepends = xdg-utils: open links, the PDF and the backup folder
 	provides = openvolley-escoresheet
 	conflicts = openvolley-escoresheet
-	noextract = openvolley-escoresheet-26.12.1-amd64.deb
+	noextract = openvolley-escoresheet-26.12.2-amd64.deb
 	options = !strip
 	options = !debug
-	source = LICENSE-26.12.1::https://raw.githubusercontent.com/Lucanepa/openvolley/desktop-v26.12.1/escoresheet/LICENSE
+	source = LICENSE-26.12.2::https://raw.githubusercontent.com/Lucanepa/openvolley/desktop-v26.12.2/escoresheet/LICENSE
 	sha256sums = 4916eae672b6d1d5ec8d97c2bb9838815fdd4e313473d2c16ff759c51d9b7aec
-	source_x86_64 = openvolley-escoresheet-26.12.1-amd64.deb::https://github.com/Lucanepa/openvolley/releases/download/desktop-v26.12.1/openvolley-escoresheet_26.12.1_amd64.deb
-	sha256sums_x86_64 = 79d7a3bac656023c9c1ee9b208caa2cbd8db22669d1eccce8d034b9bdd6713df
+	source_x86_64 = openvolley-escoresheet-26.12.2-amd64.deb::https://github.com/Lucanepa/openvolley/releases/download/desktop-v26.12.2/openvolley-escoresheet_26.12.2_amd64.deb
+	sha256sums_x86_64 = 72df73d6172f56f579bcfec679348a88d0ccb3239e2e205a05230fd882d3d108
 
 pkgname = openvolley-escoresheet-bin
