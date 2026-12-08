@@ -5,7 +5,7 @@ import { admin, clubsApi, fetchPublicClubs } from '../../lib/accountApi'
 import { API_GRANTABLE_ROLES, BEACH_ROLES, plainRole } from '../../lib/access'
 import { requestPartLabel, sortRequestParts } from '../../domain/signUpRequests'
 import { SCHEDULE_REGIONS } from '../../domain/scheduleRegions'
-import { ListFilterBar, regionLabel, useListFilter } from '../ListFilterBar'
+import { ListFilterBar, RegionSelect, regionLabel, useListFilter, useStoredRegion } from '../ListFilterBar'
 import RoleChips from '../auth/RoleChips'
 import KitModal from './KitModal'
 import { licenceInput, licenceOk, licenceValue } from '../auth/licenceNumber'
@@ -80,15 +80,18 @@ export default function AccountsPanel({ selfId, selfIsSuperAdmin = false, app, f
   const [clubsOf, setClubsOf] = useState(null)
 
   const scope = app ? { app } : {}
+  // owner 2026-12-08: the region drop-down (accounts of a club of that region, or asking to join one); OpenVolley only
+  const [storedRegion, setRegion] = useStoredRegion()
+  const region = withClubs ? storedRegion : ''
   const { data, error, loading, reload } = usePanelData(
-    () => admin.listAccounts({ filter, q: query || undefined, ...scope }),
-    [filter, query, app],
+    () => admin.listAccounts({ filter, q: query || undefined, region: region || undefined, ...scope }),
+    [filter, query, app, region],
     { enabled: online }
   )
   const pending = usePanelData(() => admin.listAccounts({ filter: 'pending', ...scope }), [app], { enabled: online })
   const accounts = data?.accounts || []
   // the list itself when it is the pending one: the label and the rows change together
-  const pendingList = filter === 'pending' && !query && data ? data : pending.data
+  const pendingList = filter === 'pending' && !query && !region && data ? data : pending.data
   const pendingCount = pendingList?.accounts?.length ?? null
   // the menu's Pending child shows it (ManageConsole)
   useEffect(() => { onPendingCount?.(pendingCount) }, [pendingCount, onPendingCount])
@@ -333,8 +336,9 @@ export default function AccountsPanel({ selfId, selfIsSuperAdmin = false, app, f
             ]}
           />
         )}
-        <form className="sm:ml-auto sm:w-80" onSubmit={e => { e.preventDefault(); setQuery(q.trim()) }}>
-          <SearchInput size="md" value={q} onChange={e => { setQ(e.target.value); if (!e.target.value) setQuery('') }} placeholder={t('manage.accounts.search')} aria-label={t('manage.accounts.search')} maxLength={80} />
+        <form className="flex flex-col gap-2 sm:ml-auto sm:flex-row" onSubmit={e => { e.preventDefault(); setQuery(q.trim()) }}>
+          {withClubs && <RegionSelect value={region} onChange={setRegion} testid="accounts-region" />}
+          <SearchInput size="md" value={q} onChange={e => { setQ(e.target.value); if (!e.target.value) setQuery('') }} placeholder={t('manage.accounts.search')} aria-label={t('manage.accounts.search')} maxLength={80} className="sm:w-80" />
         </form>
       </div>
       {error && <Notice className="mb-3">{errorText(error)}</Notice>}

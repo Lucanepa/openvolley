@@ -140,7 +140,7 @@ describe('team managers and sent game rosters', { skip: SKIP }, () => {
     const used = await call(users.stranger, 'POST', '/api/account/redeem-invite', { code })
     assert.equal(used.status, 409, used.text)
     const me = (await call(users.coach, 'GET', '/api/me')).json.data
-    assert.deepEqual(me.managedTeams, [{ id: h1.id, name: 'VBC Musterdorf H1', club_id: musterdorf.id, club_name: 'VBC Musterdorf', via: 'team', gender: 'm', active: true }])
+    assert.deepEqual(me.managedTeams, [{ id: h1.id, name: 'VBC Musterdorf H1', club_id: musterdorf.id, club_name: 'VBC Musterdorf', region: null, via: 'team', gender: 'm', active: true }])
     assert.deepEqual(me.roles, ['team_manager'])
     // db/036 (var-roleless-reads-1): no member of the team's club; its reads go through the team
     assert.deepEqual(me.clubs, [])

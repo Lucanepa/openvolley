@@ -321,14 +321,14 @@ export function createTeams ({ pool, audit, savedTeams, clubs, licences = null, 
       if (all) {
         const own = new Map((await managedTeamsOf(client, userId)).map((t) => [t.id, t.via]))
         const { rows } = await (client || pool).query(
-          `SELECT ct.id, ct.team_name AS name, c.id AS club_id, c.name AS club_name
+          `SELECT ct.id, ct.team_name AS name, c.id AS club_id, c.name AS club_name, to_jsonb(c) ->> 'region' AS region
              FROM public.club_teams ct JOIN public.clubs c ON c.id = ct.club_id`)
         return withGenders(client, rows
-          .map((r) => ({ id: r.id, name: r.name, club_id: r.club_id, club_name: r.club_name, via: own.get(r.id) || 'admin' }))
+          .map((r) => ({ id: r.id, name: r.name, club_id: r.club_id, club_name: r.club_name, region: r.region ?? null, via: own.get(r.id) || 'admin' }))
           .sort((a, b) => a.club_name.localeCompare(b.club_name) || a.name.localeCompare(b.name)))
       }
       const { rows } = await (client || pool).query(
-        `SELECT DISTINCT ON (ct.id) ct.id, ct.team_name AS name, c.id AS club_id, c.name AS club_name, x.via
+        `SELECT DISTINCT ON (ct.id) ct.id, ct.team_name AS name, c.id AS club_id, c.name AS club_name, to_jsonb(c) ->> 'region' AS region, x.via
            FROM (SELECT tm.team_id, 'team' AS via, 2 AS rank FROM public.team_managers tm WHERE tm.user_id = $1
                  UNION ALL
                  SELECT ct2.id, 'club', 1 FROM public.club_managers cm JOIN public.club_teams ct2 ON ct2.club_id = cm.club_id
@@ -337,7 +337,7 @@ export function createTeams ({ pool, audit, savedTeams, clubs, licences = null, 
            JOIN public.clubs c ON c.id = ct.club_id
           ORDER BY ct.id, x.rank`, [userId])
       return withGenders(client, rows
-        .map((r) => ({ id: r.id, name: r.name, club_id: r.club_id, club_name: r.club_name, via: r.via }))
+        .map((r) => ({ id: r.id, name: r.name, club_id: r.club_id, club_name: r.club_name, region: r.region ?? null, via: r.via }))
         .sort((a, b) => a.club_name.localeCompare(b.club_name) || a.name.localeCompare(b.name)))
     } catch (err) {
       if (MISSING.has(err?.code)) return []

@@ -4313,6 +4313,7 @@
       },
       "empty": "No invite codes yet.",
       "clubHint": "Whoever redeems the code joins this club.",
+      "search": "Search: label, club or team",
       "noClub": "No club",
       "pickClub": "Choose a club",
       "team": "Team",

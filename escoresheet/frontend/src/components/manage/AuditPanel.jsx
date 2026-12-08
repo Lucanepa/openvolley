@@ -4,6 +4,7 @@ import { admin } from '../../lib/accountApi'
 import { plainRole } from '../../lib/access'
 import { useOnline, OfflineBanner, PanelHead, personName, useErrorText, useKitLang } from './common'
 import { RowList, Row, DateRail, EmptyInset, SkeletonRows, Notice, Button, dayLabel, timeLabel, weekdayLabel } from '../../ui'
+import { ListFilterBar, useListFilter } from '../ListFilterBar'
 
 const PAGE = 50
 
@@ -200,6 +201,11 @@ export default function AuditPanel({ app }) {
   const [error, setError] = useState(null)
   // OpenBeach's console names its roles plainly (beach:scorer -> "Scorer")
   const roleLabel = app === 'beach' ? (r) => t(`access.roles.${plainRole(r)}`, plainRole(r)) : undefined
+  // owner 2026-12-08: a search above every list (here: the entries loaded so far)
+  const filter = useListFilter(entries, {
+    region: () => null,
+    text: (e) => [auditActionLabel(e.action, t), e.actor_name, e.actor_email, e.target_name, e.target_email, auditDetailsLine(e, { roleLabel, t })]
+  })
 
   const load = async (before = null) => {
     setLoading(true)
@@ -231,8 +237,9 @@ export default function AuditPanel({ app }) {
         <EmptyInset>{t('manage.audit.empty')}</EmptyInset>
       ) : (
         <>
+          <ListFilterBar filter={filter} className="mb-2" testid="audit-filter" />
           <RowList>
-            {entries.map(e => {
+            {filter.shown.map(e => {
               const actor = personName(e.actor_name, '', e.actor_email)
               const target = personName(e.target_name, '', e.target_email)
               const details = auditDetailsLine(e, { roleLabel, t })

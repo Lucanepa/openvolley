@@ -25,8 +25,33 @@ const storedRegion = () => {
 /** "SVRBESO" -> "Bern/Solothurn (SVRBESO)" (the code itself when unknown). */
 export const regionLabel = (code) => SCHEDULE_REGIONS.find((r) => r.code === code)?.label ?? code ?? ''
 
-export function useListFilter(items, { region: regionOf = (x) => x?.region, text = (x) => [x?.name] } = {}) {
+/** The region picked last on this device ('' for all), kept for every list. */
+export function useStoredRegion() {
   const [picked, setPicked] = useState(storedRegion)
+  const set = (v) => {
+    setPicked(v)
+    try { localStorage.setItem(KEY, v) } catch { /* not kept */ }
+  }
+  return [picked, set]
+}
+
+/**
+ * A region drop-down alone, for a list the server filters (?region=): every
+ * region, or `regions` when given.
+ */
+export function RegionSelect({ value, onChange, regions = null, className, testid = 'region-select' }) {
+  const { t } = useTranslation()
+  const codes = regions || SCHEDULE_REGIONS.map((r) => r.code)
+  return (
+    <Select value={codes.includes(value) ? value : ''} onChange={(e) => onChange(e.target.value)} aria-label={t('common.region')} className={cn('sm:w-60 sm:shrink-0', className)} data-testid={testid}>
+      <option value="">{t('common.allRegions')}</option>
+      {codes.map((code) => <option key={code} value={code}>{regionLabel(code)}</option>)}
+    </Select>
+  )
+}
+
+export function useListFilter(items, { region: regionOf = (x) => x?.region, text = (x) => [x?.name] } = {}) {
+  const [picked, setRegion] = useStoredRegion()
   const [q, setQ] = useState('')
   const list = items || []
   const regions = useMemo(() => {
@@ -40,10 +65,6 @@ export function useListFilter(items, { region: regionOf = (x) => x?.region, text
     (!region || regionOf(x) === region) &&
     (!term || text(x).some((v) => String(v ?? '').toLowerCase().includes(term)))
   ), [list, region, term])
-  const setRegion = (v) => {
-    setPicked(v)
-    try { localStorage.setItem(KEY, v) } catch { /* not kept */ }
-  }
   return { region, setRegion, q, setQ, regions, shown, active: !!(region || term) }
 }
 

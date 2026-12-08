@@ -6,6 +6,7 @@ import { teamLinkUrl } from '../../utils/managerSite'
 import KitModal from './KitModal'
 import { usePanelData, useOnline, PanelHead, InlineError, useErrorText } from './common'
 import { Button, Chip, EmptyInset, Notice, Row, RowList, RowTool, SkeletonRows, confirmDialog, dayLabel, toast } from '../../ui'
+import { ListFilterBar, useListFilter } from '../ListFilterBar'
 
 /**
  * My club → Teams (db/023, docs/team-managers-spec.md section 2): the club's
@@ -19,6 +20,8 @@ export default function ClubTeamsSection({ club, onOpenTeam = null }) {
   const errorText = useErrorText()
   const { data, error, loading, reload } = usePanelData(() => clubApi.teams(club.id), [club.id], { enabled: online })
   const teams = data?.teams || []
+  // owner 2026-12-08: a search above every list (shown from six teams on)
+  const filter = useListFilter(teams, { region: () => null, text: (team) => [team.name, ...(team.managers || []).flatMap((m) => [m.name, m.email])] })
   const [busy, setBusy] = useState(null) // team id
   const [rowError, setRowError] = useState({})
   const [created, setCreated] = useState(null) // { team, url, invite }
@@ -90,8 +93,10 @@ export default function ClubTeamsSection({ club, onOpenTeam = null }) {
       ) : teams.length === 0 ? (
         <EmptyInset>{t('manage.clubTeams.none')}</EmptyInset>
       ) : (
+        <>
+        {teams.length > 5 && <ListFilterBar filter={filter} className="mb-2" testid="club-teams-filter" />}
         <RowList data-testid="club-teams">
-          {teams.map((team) => (
+          {filter.shown.map((team) => (
             <Row
               key={team.id}
               stripe={false}
@@ -119,6 +124,7 @@ export default function ClubTeamsSection({ club, onOpenTeam = null }) {
             />
           ))}
         </RowList>
+        </>
       )}
       <KitModal
         open={!!created}

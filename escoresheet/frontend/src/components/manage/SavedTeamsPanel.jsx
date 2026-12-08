@@ -12,6 +12,7 @@ import KitModal from './KitModal'
 import TeamEditor from './TeamEditor'
 import { usePanelData, usePanelRoute, useOnline, OfflineBanner, PageMissing, PanelHead, InlineError, useErrorText } from './common'
 import { Button, Field, Input, Select, Switch, RowList, Row, Chip, EmptyInset, SkeletonRows, Notice, FilterPill, SegmentedControl, confirmDialog, toast } from '../../ui'
+import { ListFilterBar, useListFilter } from '../ListFilterBar'
 
 const GENDERS = ['men', 'women', 'mixed']
 const SPORT_KEY = 'ov_saved_teams_sport'
@@ -96,6 +97,10 @@ export default function SavedTeamsPanel({ userId, sport: fixedSport, sportFilter
     .sort((a, b) => (b.season || '').localeCompare(a.season || '') || a.name.localeCompare(b.name))
   const competition = competitions.find(c => c.id === competitionId) || null
   const team = teams.find(x => x.id === teamId) || null
+  // owner 2026-12-08: a search above every list (the competitions; a competition's teams)
+  const compTeams = competition ? teams.filter(x => x.competition_id === competition.id).sort((a, b) => a.name.localeCompare(b.name)) : []
+  const teamFilter = useListFilter(compTeams, { region: () => null, text: x => [x.name, x.club, x.svrz_team_name] })
+  const compFilter = useListFilter(visible, { region: () => null, text: c => [c.name, c.season, c.category, ...(c.vm_leagues || [])] })
 
   const afterWrite = async () => {
     setActionError('')
@@ -151,7 +156,6 @@ export default function SavedTeamsPanel({ userId, sport: fixedSport, sportFilter
 
   // ── Teams of one competition ──
   if (competition) {
-    const compTeams = teams.filter(x => x.competition_id === competition.id).sort((a, b) => a.name.localeCompare(b.name))
     const beach = sportOf(competition) === 'beach'
     return (
       <section>
@@ -175,8 +179,10 @@ export default function SavedTeamsPanel({ userId, sport: fixedSport, sportFilter
         {compTeams.length === 0 ? (
           <EmptyInset>{t('savedTeams.emptyTeams')}</EmptyInset>
         ) : (
+          <>
+          <ListFilterBar filter={teamFilter} className="mb-2" testid="saved-teams-filter" />
           <RowList>
-            {compTeams.map(x => {
+            {teamFilter.shown.map(x => {
               const active = beach ? (x.players || []).length : (x.players || []).filter(p => p.active !== false).length
               return (
                 <Row
@@ -197,6 +203,7 @@ export default function SavedTeamsPanel({ userId, sport: fixedSport, sportFilter
               )
             })}
           </RowList>
+          </>
         )}
         <div className="mt-6 flex justify-end">
           <Button variant="danger-outline" size="sm" icon={Trash2} onClick={() => deleteCompetition(competition)} disabled={!online}>{t('savedTeams.deleteCompetition')}</Button>
@@ -250,8 +257,10 @@ export default function SavedTeamsPanel({ userId, sport: fixedSport, sportFilter
       ) : visible.length === 0 ? (
         <EmptyInset>{t('savedTeams.emptyCompetitions')}</EmptyInset>
       ) : (
+        <>
+        <ListFilterBar filter={compFilter} className="mb-2" testid="competitions-filter" />
         <RowList>
-          {visible.map(c => {
+          {compFilter.shown.map(c => {
             const count = teams.filter(x => x.competition_id === c.id).length
             return (
               <Row
@@ -271,6 +280,7 @@ export default function SavedTeamsPanel({ userId, sport: fixedSport, sportFilter
             )
           })}
         </RowList>
+        </>
       )}
       <CompetitionModal form={competitionForm} sport={sport} onClose={() => setCompetitionForm(null)} onSaved={() => { setCompetitionForm(null); afterWrite() }} />
     </section>

@@ -5,6 +5,7 @@ import { admin } from '../../lib/accountApi'
 import { usePanelData, usePanelRoute, useOnline, OfflineBanner, PageMissing, PanelHead, MatchStatusPill, ReasonModal, InputModal, useErrorText, useKitLang } from './common'
 import { usePageItem } from './usePageItem'
 import { Button, DateField, Field, Input, KeyValue, SearchInput, RowList, Row, RowTool, DateRail, StatusPill, EmptyInset, SkeletonRows, Notice, weekdayLabel, dayLabel, timeLabel, dayTimeLabel, shiftDayKey, todayKey, toast } from '../../ui'
+import { RegionSelect, useStoredRegion } from '../ListFilterBar'
 
 // The server reads at most 120 days of games at a time
 const LOOKUP_DAYS = 120
@@ -45,10 +46,12 @@ export default function OfficialGamesPanel({ route = '', onRoute = null, navigat
   const [query, setQuery] = useState('')
   const [editorFor, setEditorFor] = useState(null)
   const [releaseFor, setReleaseFor] = useState(null)
+  // owner 2026-12-08: the region drop-down (the schedule holds every region's games)
+  const [region, setRegion] = useStoredRegion()
 
   const { data, error, loading, reload } = usePanelData(
-    () => admin.listOfficialGames({ from, to, q: query || undefined }),
-    [from, to, query],
+    () => admin.listOfficialGames({ from, to, q: query || undefined, region: region || undefined }),
+    [from, to, query, region],
     { enabled: online }
   )
   const games = data?.games || []
@@ -123,12 +126,15 @@ export default function OfficialGamesPanel({ route = '', onRoute = null, navigat
     <section>
       <PanelHead title={t('manage.tabs.games')} />
       <OfflineBanner online={online} />
-      <form className="mb-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-[10rem_10rem_1fr_auto] sm:items-end" onSubmit={e => { e.preventDefault(); setQuery(q.trim()) }}>
+      <form className="mb-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-[10rem_10rem_14rem_1fr_auto] sm:items-end" onSubmit={e => { e.preventDefault(); setQuery(q.trim()) }}>
         <Field tone="compact" label={t('manage.games.from')}>
           <DateField value={from} onChange={v => v && setFrom(v)} />
         </Field>
         <Field tone="compact" label={t('manage.games.to')}>
           <DateField value={to} onChange={v => v && setTo(v)} />
+        </Field>
+        <Field tone="compact" label={t('common.region')} className="min-[420px]:col-span-2 sm:col-span-1">
+          <RegionSelect value={region} onChange={setRegion} className="w-full sm:w-full" testid="games-region" />
         </Field>
         <SearchInput size="md" value={q} onChange={e => { setQ(e.target.value); if (!e.target.value) setQuery('') }} placeholder={t('manage.games.search')} aria-label={t('manage.games.search')} className="min-[420px]:col-span-2 sm:col-span-1" />
         <Button type="submit" variant="secondary" className="hidden sm:inline-flex">{t('manage.games.searchButton')}</Button>

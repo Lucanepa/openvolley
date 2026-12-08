@@ -501,6 +501,7 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
           AND EXISTS (SELECT 1 FROM public.club_managers cm WHERE cm.club_id = ${i}.club_id AND cm.user_id = ${i}.created_by))))`
   const INVITE_SELECT = `
     SELECT i.id, i.code_hint, i.label, i.club, to_jsonb(i) ->> 'club_id' AS club_id, to_jsonb(i) ->> 'team_id' AS team_id,
+           (SELECT to_jsonb(cc) ->> 'region' FROM public.clubs cc WHERE cc.id::text = to_jsonb(i) ->> 'club_id') AS club_region,
            i.role, i.sport, i.max_uses, i.uses, i.expires_at, i.revoked_at, i.created_at,
            ${nameSql('p')} AS created_by_name,
            CASE WHEN i.revoked_at IS NOT NULL OR NOT ${creatorMaySql('i')} THEN 'revoked'
@@ -515,6 +516,8 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
     label: r.label,
     club: r.club ?? null,
     club_id: r.club_id ?? null,
+    // db/065: the club's region (the codes list's region drop-down)
+    club_region: r.club_region ?? null,
     team_id: r.team_id ?? null,
     team_name: r.team_name ?? null,
     role: r.role,
@@ -928,7 +931,7 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
    * a part of it), and the Pending filter also lists every account with an
    * open sign-up request (db/025), whose parts each row carries (`requests`).
    */
-  async function listAccounts ({ filter = 'pending', q = '', limit, app, regions = null } = {}) {
+  async function listAccounts ({ filter = 'pending', q = '', limit, app, regions = null, region = null } = {}) {
     if (!['pending', 'all'].includes(filter || 'pending')) return invalid('filter: pending or all')
     if (typeof q !== 'string' || q.length > 80) return invalid('q: at most 80 characters')
     const lim = intIn(limit, 1, 500, 200)
@@ -954,9 +957,11 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
         where.push(`(u.email ILIKE ${pat} OR p.first_name ILIKE ${pat} OR p.last_name ILIKE ${pat} OR p.license_number ILIKE ${pat})`)
       }
       // db/067: a regional admin's list: the members of its regions' clubs and
-      // the accounts asking to join one (lib/regionAdmins.js accountInRegions)
-      if (regions) {
-        const rg = p(regions)
+      // the accounts asking to join one (lib/regionAdmins.js accountInRegions);
+      // `region` (the list's drop-down, owner 2026-12-08): the same for that region
+      const scope = regions ? (region ? regions.filter((x) => x === region) : regions) : (region ? [region] : null)
+      if (scope) {
+        const rg = p(scope)
         where.push(`(EXISTS (SELECT 1 FROM public.account_clubs ac JOIN public.clubs c ON c.id = ac.club_id WHERE ac.user_id = u.id AND c.region = ANY(${rg}::text[]))
                      OR EXISTS (SELECT 1 FROM public.account_requests ar JOIN public.clubs c ON c.id = ar.club_id WHERE ar.user_id = u.id AND c.region = ANY(${rg}::text[])))`)
       }
