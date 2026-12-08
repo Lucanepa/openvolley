@@ -1,6 +1,6 @@
 # Informativa sulla protezione dei dati
 
-**OpenVolley e OpenBeach** · Versione 1.34 · Aggiornata all'8 dicembre 2026
+**OpenVolley e OpenBeach** · Versione 1.35 · Aggiornata all'8 dicembre 2026
 
 Questa informativa esiste in tedesco, inglese, francese e italiano. Fa fede
 la versione inglese.
@@ -244,14 +244,15 @@ feedback: «Invia automaticamente le segnalazioni di errore»); le
 segnalazioni già inviate restano fino alla scadenza, oppure le cancello su
 richiesta (indica l'identificativo del dispositivo mostrato lì).
 
-**Registro tecnico (OpenVolley, da dicembre 2026).** Per trovare e correggere
-errori, l'app OpenVolley e il manager tengono un registro tecnico sul
+**Registro tecnico (da dicembre 2026).** Per trovare e correggere
+errori, l'app OpenVolley e i manager di OpenVolley e OpenBeach tengono un registro tecnico sul
 dispositivo: quali pulsanti e altri elementi sono stati toccati o cliccati, i
 tasti premuti fuori dai campi di testo (per esempio Invio o Esc), le finestre
 di dialogo aperte e chiuse, le pagine caricate, ricaricate o nascoste, le
 azioni del segnapunti (punto, time-out, sostituzione e simili) e gli errori
 sulla pagina. Ogni riga viene mascherata sul dispositivo: non contiene mai
 testo digitato, nomi, numeri, PIN, password o token di accesso.
+Sul dispositivo stesso tiene solo gli ultimi 7 giorni, poi si svuota da solo.
 
 - **Con l'accesso:** il dispositivo invia il registro automaticamente al mio
   server, a blocchi in background, con il tuo account, l'identificativo
@@ -1111,6 +1112,7 @@ ricevi una copia di queste garanzie.
 | Registro attività senza partita (server) | 90 giorni; le voci registrate con il tuo account vengono cancellate con esso |
 | Segnalazioni di errore (server) | 90 giorni; quelle inviate con l'accesso vengono cancellate con il tuo account; prima su richiesta |
 | Registro tecnico (server), anche i registri inviati al supporto | 90 giorni; il registro di un account viene cancellato prima, con l'account |
+| Registro tecnico sul dispositivo | Gli ultimi 7 giorni; si svuota da solo |
 | Cronologia degli eventi (eventi annullati e corretti) | Con la partita, come parte del verbale della partita |
 | Registro attività sul dispositivo | Voci caricate 180 giorni (al massimo 100 000); voci non ancora caricate fino al caricamento (al massimo 200 000); al massimo 30 file giornalieri e 50 MB |
 | Registro d'uso (solo sul dispositivo) | OpenVolley dalla 2.4.0: 30 giorni, al massimo 50 000 voci |

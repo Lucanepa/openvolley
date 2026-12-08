@@ -356,9 +356,7 @@ function SignUpScreen({ onSignedUp, onBack, teamLink = false, onForgetLink = nul
  */
 function ManagerLogsButton() {
   const { t } = useTranslation()
-  const text = useBrandText()
   const [open, setOpen] = useState(false)
-  if (text.beach) return null
   return (
     <>
       <button type="button" className={consoleHeaderBtn} onClick={() => setOpen(true)} aria-label={t('managerSite.logs')} title={t('managerSite.logs')} data-testid="manager-logs">
