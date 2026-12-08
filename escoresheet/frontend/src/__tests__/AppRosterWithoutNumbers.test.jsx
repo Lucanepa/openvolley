@@ -14,7 +14,7 @@ import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import { waitFor, fireEvent, cleanup, within } from '@testing-library/react'
 vi.mock('../utils/parseRosterPdf', () => ({ parseRosterPdf: vi.fn() })) // pdf.js worker import
-// App mounts no UiHost (main.jsx does): the questions answer here
+// The questions (confirmDialog) answer here, not in the UiHost mountApp shows
 const ui = vi.hoisted(() => ({ confirm: vi.fn(async () => true) }))
 vi.mock('../ui', async (orig) => ({ ...(await orig()), confirmDialog: (...a) => ui.confirm(...a) }))
 import { db } from '../db/db'
