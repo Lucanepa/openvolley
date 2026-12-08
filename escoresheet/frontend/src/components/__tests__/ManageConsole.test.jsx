@@ -58,6 +58,15 @@ describe('ManageConsole', () => {
     expect(manageTabsFor(accessFromRoles(['scorer']))).toEqual([])
   })
 
+  // db/067 (owner 2026-12-08): "regional competition admin that can do admin but for the region only"
+  it('a regional admin sees Accounts, Clubs, Games and Matches, My club for its region\'s clubs, never OpenBeach\'s', () => {
+    const ra = { ...accessFromRoles(['region_admin']), managedClubs: [{ id: 'c1', name: 'Volley Solothurn' }] }
+    expect(ra.isRegionAdmin).toBe(true)
+    expect(ra.isPending).toBe(false)
+    expect(manageTabsFor(ra)).toEqual(['accounts', 'clubs', 'myclub', 'games', 'matches'])
+    expect(manageTabsFor(ra, { app: 'beach', tabs: ['accounts', 'invites', 'matches', 'scoresheets', 'teams', 'tournaments'] })).toEqual([])
+  })
+
   it('renders the tabs in the nav for an admin', async () => {
     asUser(['admin'])
     render(<ManageConsole tab="accounts" onTab={() => {}} onClose={() => {}} />)

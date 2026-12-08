@@ -1,0 +1,186 @@
+/**
+ * Regional competition admins (db/067, lib/regionAdmins.js), end to end
+ * (owner 2026-12-08: "regional competition admin that can do admin but for
+ * the region only"): appointed by an admin; for the clubs and games of its
+ * regions a club manager of every club, the clubs' managers and contact, the
+ * accounts' club links, the official matches (release, reopen) and the scorer
+ * role; nothing of another region, no other admin route.
+ *
+ * Needs PG_TEST_URL (see tests/helpers/pgTestDb.js) or OV_E2E_DOCKER=1.
+ */
+import { describe, it, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
+import pg from 'pg'
+import { SKIP, bootServer, api, provisionDatabase, sleep } from './helpers/e2eServer.js'
+import { grantRoles } from './helpers/pgTestDb.js'
+import { regionList } from '../lib/regionAdmins.js'
+
+describe('regional admins (unit)', () => {
+  it('a region list: unique upper-case codes, sorted; anything else refused', () => {
+    assert.deepEqual(regionList(['svrbeso', 'SVRZ', 'SVRZ']), ['SVRBESO', 'SVRZ'])
+    assert.deepEqual(regionList([]), [])
+    assert.equal(regionList(['SVR Z']), undefined)
+    assert.equal(regionList('SVRZ'), undefined)
+    assert.equal(regionList([7]), undefined)
+  })
+})
+
+describe('regional admins end to end', { skip: SKIP }, () => {
+  let db, srv, sql
+  let ipSeq = 1
+  const users = {}
+  const clubs = {}
+  const matches = {}
+
+  async function account (name, roles) {
+    const email = `${name}-${randomBytes(3).toString('hex')}@example.ch`
+    const password = 'correct-horse-battery'
+    const ip = `198.51.100.${ipSeq++}`
+    const up = await api(srv.base, '/api/auth/sign-up', { headers: { 'cf-connecting-ip': ip }, body: { email, password, metadata: { first_name: name, last_name: 'Test' } } })
+    assert.equal(up.status, 200, up.text)
+    let inn
+    for (let attempt = 0; attempt < 10; attempt++) {
+      inn = await api(srv.base, '/api/auth/sign-in', { headers: { 'cf-connecting-ip': ip }, body: { email, password } })
+      if (!(inn.status === 503 && inn.json?.error?.code === 'auth_busy')) break
+      await sleep(1100)
+    }
+    assert.equal(inn.status, 200, inn.text)
+    const u = { id: inn.json.data.user.id, token: inn.json.data.session.access_token, email }
+    if (roles) await grantRoles(sql, u.id, roles)
+    users[name] = u
+    return u
+  }
+  const call = (user, method, path, body) => api(srv.base, path, { method, token: user?.token, body, proto: method === 'GET' ? null : '2' })
+  const expectCode = (r, status, code) => {
+    assert.equal(r.status, status, r.text)
+    if (code) assert.equal(r.json?.error?.code, code, r.text)
+  }
+  const replica = async (fn) => {
+    await sql.query('SET session_replication_role = replica')
+    try { return await fn() } finally { await sql.query('SET session_replication_role = origin') }
+  }
+  const closedMatch = (gameN) => replica(async () => {
+    const { rows: [m] } = await sql.query(
+      `INSERT INTO public.matches (external_id, status, game_n, scheduled_at, home_team, away_team, officials, closed_at, sport_type)
+       VALUES ($1, 'final', $2, now() - interval '2 hours', '{"name":"Home"}', '{"name":"Away"}', '[]', now() - interval '1 hour', 'indoor') RETURNING id`,
+      [`match_${randomBytes(6).toString('hex')}`, gameN])
+    return m.id
+  })
+
+  before(async () => {
+    db = await provisionDatabase()
+    sql = new pg.Client({ connectionString: db.url })
+    await sql.connect()
+    srv = await bootServer({ DATABASE_URL: db.url, TRUST_PROXY: 'cloudflare', TRUST_PROXY_FROM: '127.0.0.1/32,::1/128' })
+    for (const [key, name, number, region] of [['solothurn', 'Volley Solothurn', '907926', 'SVRBESO'], ['lyss', 'VBC Lyss', '907400', 'SVRBESO'], ['zurich', 'KSC Muster', '912999', 'SVRZ']]) {
+      const { rows: [c] } = await sql.query('INSERT INTO public.clubs (name, sv_club_number, region) VALUES ($1, $2, $3) RETURNING id', [name, number, region])
+      clubs[key] = c.id
+    }
+    await sql.query(`INSERT INTO public.svrz_games (game_number, team_home, team_away, league, datetime, region) VALUES
+      ('970001', 'Volley Solothurn', 'VBC Lyss', '3L', '2026-12-05T14:00:00', 'SVRBESO'),
+      ('970002', 'KSC Muster D1', 'Other D1', '2L', '2026-12-05T16:00:00', 'SVRZ')`)
+    await account('admin', ['admin'])
+    await account('ra')
+    await account('member', ['referee'])
+    await account('zh', ['referee'])
+    await account('asker')
+    await sql.query('INSERT INTO public.account_clubs (user_id, club_id) VALUES ($1, $2), ($1, $3), ($4, $3)', [users.member.id, clubs.solothurn, clubs.zurich, users.zh.id])
+    await sql.query("INSERT INTO public.account_requests (user_id, kind, club_id) VALUES ($1, 'scorer', $2)", [users.asker.id, clubs.lyss])
+    matches.be = await closedMatch(970001)
+    matches.zh = await closedMatch(970002)
+  })
+
+  after(async () => {
+    await sql?.end().catch(() => {})
+    await srv?.stop()
+    await db?.drop()
+  })
+
+  it('an admin appoints a regional admin on the account; nobody else can', async () => {
+    const path = `/api/admin/accounts/${users.ra.id}/regions`
+    expectCode(await call(users.ra, 'PUT', path, { regions: ['SVRBESO'] }), 403)
+    expectCode(await call(users.admin, 'PUT', path, { regions: 'SVRBESO' }), 400, 'OV_INVALID_REQUEST')
+    const set = await call(users.admin, 'PUT', path, { regions: ['svrbeso'] })
+    assert.equal(set.status, 200, set.text + srv.output.join('').slice(-1500))
+    assert.deepEqual(set.json.data.regions, ['SVRBESO'])
+    const { rows: [p] } = await sql.query('SELECT roles FROM public.profiles WHERE user_id = $1', [users.ra.id])
+    assert.ok(p.roles.includes('region_admin'))
+    const { rows: logged } = await sql.query("SELECT details FROM public.audit_log WHERE action = 'account.regions'")
+    assert.deepEqual(logged.map((r) => [r.details.before, r.details.after]), [[[], ['SVRBESO']]])
+    const me = await call(users.ra, 'GET', '/api/me')
+    assert.equal(me.status, 200, me.text)
+    assert.deepEqual(me.json.data.adminRegions, ['SVRBESO'])
+    assert.equal(me.json.data.isPending, false, 'not pending')
+    assert.deepEqual(me.json.data.managedClubs.map((c) => c.name).sort(), ['VBC Lyss', 'Volley Solothurn'], 'manager of every club of its region')
+  })
+
+  it('is a club manager of every club of its region, of no other', async () => {
+    const members = await call(users.ra, 'GET', `/api/club/${clubs.solothurn}/members`)
+    assert.equal(members.status, 200, members.text)
+    assert.deepEqual(members.json.data.members.map((m) => m.id), [users.member.id])
+    expectCode(await call(users.ra, 'GET', `/api/club/${clubs.zurich}/members`), 403)
+  })
+
+  it('the Clubs tab: its region\'s clubs; the contact address and the managers of those; nothing else', async () => {
+    const list = await call(users.ra, 'GET', '/api/admin/clubs')
+    assert.equal(list.status, 200, list.text)
+    assert.deepEqual(list.json.data.clubs.map((c) => c.name), ['VBC Lyss', 'Volley Solothurn'])
+    const contact = await call(users.ra, 'PATCH', `/api/admin/clubs/${clubs.solothurn}`, { contact_email: 'club@example.ch' })
+    assert.equal(contact.status, 200, contact.text)
+    expectCode(await call(users.ra, 'PATCH', `/api/admin/clubs/${clubs.solothurn}`, { name: 'Renamed' }), 403, 'OV_FORBIDDEN')
+    expectCode(await call(users.ra, 'PATCH', `/api/admin/clubs/${clubs.zurich}`, { contact_email: 'x@example.ch' }), 403, 'OV_NOT_YOUR_REGION')
+    const picked = await call(users.ra, 'PUT', `/api/admin/clubs/${clubs.solothurn}/managers`, { user_ids: [users.member.id] })
+    assert.equal(picked.status, 200, picked.text)
+    expectCode(await call(users.ra, 'PUT', `/api/admin/clubs/${clubs.zurich}/managers`, { user_ids: [users.member.id] }), 403, 'OV_NOT_YOUR_REGION')
+    expectCode(await call(users.ra, 'GET', `/api/admin/clubs/${clubs.zurich}/manager-candidates`), 403, 'OV_NOT_YOUR_REGION')
+    expectCode(await call(users.ra, 'POST', '/api/admin/clubs', { name: 'New club' }), 403, 'OV_FORBIDDEN')
+    expectCode(await call(users.ra, 'DELETE', `/api/admin/clubs/${clubs.solothurn}`), 403, 'OV_FORBIDDEN')
+    expectCode(await call(users.ra, 'PUT', '/api/admin/club-rule', { enabled: false }), 403, 'OV_FORBIDDEN')
+  })
+
+  it('the Accounts tab: the accounts of its region\'s clubs; their links to those clubs and the scorer role only', async () => {
+    const list = await call(users.ra, 'GET', '/api/admin/accounts?filter=all')
+    assert.equal(list.status, 200, list.text)
+    assert.deepEqual(list.json.data.accounts.map((a) => a.id).sort(), [users.asker.id, users.member.id].sort(), 'members and askers of its region, not the Zürich-only account')
+    // the account's Zürich club stays, whatever the list says
+    const links = await call(users.ra, 'PUT', `/api/admin/accounts/${users.member.id}/clubs`, { club_ids: [clubs.lyss], manager_club_ids: [clubs.lyss] })
+    assert.equal(links.status, 200, links.text)
+    assert.deepEqual(links.json.data.clubs.map((c) => c.name).sort(), ['KSC Muster', 'VBC Lyss'])
+    assert.deepEqual(links.json.data.managed_clubs.map((c) => c.name), ['VBC Lyss'])
+    const scorer = await call(users.ra, 'POST', `/api/admin/accounts/${users.member.id}/roles`, { add: ['scorer'] })
+    assert.equal(scorer.status, 200, scorer.text)
+    expectCode(await call(users.ra, 'POST', `/api/admin/accounts/${users.member.id}/roles`, { add: ['competition_manager'] }), 403, 'OV_FORBIDDEN')
+    expectCode(await call(users.ra, 'POST', `/api/admin/accounts/${users.member.id}/roles`, { remove: ['referee'] }), 403, 'OV_FORBIDDEN')
+    expectCode(await call(users.ra, 'POST', `/api/admin/accounts/${users.zh.id}/roles`, { add: ['scorer'] }), 403, 'OV_NOT_YOUR_REGION')
+    expectCode(await call(users.ra, 'PATCH', `/api/admin/accounts/${users.member.id}`, { first_name: 'X' }), 403, 'OV_FORBIDDEN')
+    expectCode(await call(users.ra, 'POST', `/api/admin/accounts/${users.member.id}/deactivate`), 403, 'OV_FORBIDDEN')
+    expectCode(await call(users.ra, 'PUT', `/api/admin/accounts/${users.member.id}/regions`, { regions: ['SVRBESO'] }), 403, 'OV_FORBIDDEN')
+  })
+
+  it('the official matches of its region\'s games: listed, released, reopened; another region\'s not', async () => {
+    const list = await call(users.ra, 'GET', '/api/admin/matches?state=all')
+    assert.equal(list.status, 200, list.text)
+    assert.deepEqual(list.json.data.matches.map((m) => m.id), [matches.be])
+    const games = await call(users.ra, 'GET', '/api/admin/official-games?from=2026-12-01&to=2026-12-10')
+    assert.equal(games.status, 200, games.text)
+    assert.deepEqual(games.json.data.games.map((g) => g.game_number), ['970001'])
+    const reopened = await call(users.ra, 'POST', `/api/admin/matches/${matches.be}/reopen`, { reason: 'wrong result' })
+    assert.equal(reopened.status, 200, reopened.text)
+    expectCode(await call(users.ra, 'POST', `/api/admin/matches/${matches.zh}/reopen`, { reason: 'wrong result' }), 403)
+    const released = await call(users.ra, 'POST', `/api/admin/matches/${matches.be}/release-game`, { reason: 'played again' })
+    assert.equal(released.status, 200, released.text)
+    expectCode(await call(users.ra, 'POST', `/api/admin/matches/${matches.zh}/release-game`, { reason: 'played again' }), 403, 'OV_NOT_YOUR_REGION')
+    expectCode(await call(users.ra, 'GET', `/api/admin/matches/${matches.be}/pin`), 403, 'OV_FORBIDDEN')
+    expectCode(await call(users.ra, 'GET', '/api/admin/invites'), 403, 'OV_FORBIDDEN')
+  })
+
+  it('without regions the account is an admin of nothing again', async () => {
+    const off = await call(users.admin, 'PUT', `/api/admin/accounts/${users.ra.id}/regions`, { regions: [] })
+    assert.equal(off.status, 200, off.text)
+    const { rows: [p] } = await sql.query('SELECT roles FROM public.profiles WHERE user_id = $1', [users.ra.id])
+    assert.ok(!p.roles.includes('region_admin'))
+    expectCode(await call(users.ra, 'GET', '/api/admin/clubs'), 403)
+    expectCode(await call(users.ra, 'GET', `/api/club/${clubs.solothurn}/members`), 403)
+  })
+})

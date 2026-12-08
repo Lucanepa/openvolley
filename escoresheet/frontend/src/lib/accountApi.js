@@ -458,6 +458,10 @@ export const admin = {
   setAccountClubs(userId, clubIds = [], managerClubIds) {
     return apiRequest('PUT', `/api/admin/accounts/${enc(userId)}/clubs`, { club_ids: clubIds, ...(managerClubIds ? { manager_club_ids: managerClubIds } : {}) })
   },
+  /** db/067: the regions an account is the regional competition admin of (the whole list; admins). */
+  setRegions(userId, regions = []) {
+    return apiRequest('PUT', `/api/admin/accounts/${enc(userId)}/regions`, { regions })
+  },
   listInvites({ app } = {}) {
     return apiRequest('GET', `/api/admin/invites${query({ app })}`)
   },

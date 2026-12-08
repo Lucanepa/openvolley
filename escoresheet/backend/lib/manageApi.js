@@ -184,6 +184,16 @@ const ERRORS_PATH_RE = /^\/api\/admin\/errors(?:\/(events|[0-9a-fA-F-]{36})(\/ev
 const DATA_PATH_RE = /^\/api\/admin\/data\/tables(?:\/([a-z_][a-z0-9_]{0,62})(\/rows|\/row|\/row\/delete)?)?$/
 const beachManager = (access) => accessForSport(access, 'beach').canManageTeams === true
 const ID = '([0-9a-fA-F-]{36})'
+const UUID_PART = '[0-9a-fA-F-]{36}'
+// db/067: the /api/admin routes a regional competition admin may call (each
+// route below then checks the target is of its regions, adminOr)
+const REGION_ADMIN_PATHS = [
+  /^\/api\/admin\/accounts$/, new RegExp(`^/api/admin/accounts/${UUID_PART}/(roles|clubs)$`),
+  /^\/api\/admin\/clubs$/, new RegExp(`^/api/admin/clubs/${UUID_PART}(/managers|/manager-candidates|/manager-invites)?$`),
+  /^\/api\/admin\/sv-clubs$/, /^\/api\/admin\/official-games$/, /^\/api\/admin\/matches$/,
+  new RegExp(`^/api/admin/matches/${UUID_PART}/(release-game|reopen)$`)
+]
+const NOT_YOUR_REGION = () => fail(403, 'OV_NOT_YOUR_REGION', 'This is not of your region')
 
 /** Which family a path belongs to, or null (also used by server.js, before the module loads). */
 export function manageFamilyOf (pathname) {
@@ -209,7 +219,7 @@ export function manageFamilyOf (pathname) {
   return null
 }
 
-export function createManageApi ({ accounts, savedTeams, beach = null, revisions = null, activity = null, scoresheets = null, clubs = null, finalMail = null, teams = null, licences = null, requests = null, notices = null, clubApi = null, dataAdmin = null, sqlWorkspace = null, errors = null, saveBack = null }) {
+export function createManageApi ({ accounts, savedTeams, beach = null, revisions = null, activity = null, scoresheets = null, clubs = null, finalMail = null, teams = null, licences = null, requests = null, notices = null, clubApi = null, dataAdmin = null, sqlWorkspace = null, errors = null, saveBack = null, regionAdmins = null }) {
   const q = (query, k) => {
     const v = query?.get?.(k)
     return v == null ? undefined : v
@@ -247,12 +257,33 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     if (!SPORTS.includes(sport)) return null // the handler answers 400
     return accessForSport(c.access, sport).canReadTeams ? null : FORBIDDEN()
   }
+  // db/067: an admin, or a regional admin whose regions `inScope(m, c, regions)`
+  // holds the target in (ctx.regions then names them for the handler)
+  const adminOr = (inScope) => async (m, c) => {
+    if (c.access?.isAdmin) return null
+    if (!c.access?.isRegionAdmin || !regionAdmins) return FORBIDDEN()
+    const regions = await regionAdmins.regionsOf(c.user.id)
+    if (!regions.length) return FORBIDDEN()
+    if (!(await inScope(m, c, regions))) return NOT_YOUR_REGION()
+    c.regions = regions
+    return null
+  }
+  const anyRegion = () => true
+  const clubOfRegion = (m, c, regions) => regionAdmins.clubInRegions(m[1], regions)
+  const accountOfRegion = (m, c, regions) => regionAdmins.accountInRegions(m[1], regions)
+  const matchOfRegion = (m, c, regions) => regionAdmins.matchInRegions(m[1], regions)
+
   // POST /api/admin/matches/:id/reopen: an admin any match; a beach competition
-  // manager a beach match it manages (owner decision 5, PERM-09). An unknown
+  // manager a beach match it manages (owner decision 5, PERM-09); a regional
+  // admin an indoor match of its regions' games (db/067). An unknown
   // match is the handler's 404; reopenMatch checks the sport again under the
   // match's row lock.
   const reopenAllowed = async (m, c) => {
     if (c.access?.isAdmin) return null
+    if (c.access?.isRegionAdmin && regionAdmins) {
+      const refusal = await adminOr(matchOfRegion)(m, c)
+      if (!refusal) return null
+    }
     if (!beachManager(c.access) || typeof beach?.managesMatch !== 'function') return FORBIDDEN()
     const r = await beach.managesMatch({ userId: c.user.id, matchId: m[1] })
     if (r?.error) return r.error
@@ -315,7 +346,12 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
 
   // [method, regex, need, handler(match, ctx)]
   const routes = [
-    ['GET', /^\/api\/me$/, 'any', (m, c) => accounts.me({ userId: c.user.id, access: c.access })],
+    ['GET', /^\/api\/me$/, 'any', async (m, c) => {
+      const r = await accounts.me({ userId: c.user.id, access: c.access })
+      // db/067: a regional admin's regions (the manager's tabs and pages)
+      if (r.status === 200 && r.body?.data && c.access?.isRegionAdmin && regionAdmins) r.body.data.adminRegions = await regionAdmins.regionsOf(c.user.id)
+      return r
+    }],
     ['POST', /^\/api\/account\/join$/, 'any', (m, c) => accounts.joinApp({ userId: c.user.id, body: c.body })],
     ['POST', /^\/api\/account\/redeem-invite$/, 'any', (m, c) => accounts.redeemInvite({ userId: c.user.id, code: c.body?.code })],
     ['POST', /^\/api\/account\/invite-preview$/, 'any', (m, c) => accounts.redeemInvite({ userId: c.user.id, code: c.body?.code, preview: true })],
@@ -324,8 +360,11 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     ['POST', /^\/api\/notifications\/read$/, 'any', (m, c) => (notices ? notices.markRead({ userId: c.user.id, app: q(c.query, 'app'), body: c.body }) : notFound())],
     ['POST', /^\/api\/match\/official-check$/, scoreInBodySport, (m, c) => accounts.officialCheck({ userId: c.user.id, access: c.access, body: c.body })],
 
-    ['GET', /^\/api\/admin\/accounts$/, 'admin', (m, c) => accounts.listAccounts({ filter: q(c.query, 'filter') || 'pending', q: q(c.query, 'q') ?? '', limit: q(c.query, 'limit'), app: q(c.query, 'app') })],
-    ['POST', new RegExp(`^/api/admin/accounts/${ID}/roles$`), 'admin', (m, c) => accounts.setRoles({ actor: { id: c.user.id, access: c.access }, userId: m[1], body: c.body })],
+    // db/067: a regional admin lists the accounts of its regions' clubs and gives or takes the scorer role
+    ['GET', /^\/api\/admin\/accounts$/, adminOr(anyRegion), (m, c) => accounts.listAccounts({ filter: q(c.query, 'filter') || 'pending', q: q(c.query, 'q') ?? '', limit: q(c.query, 'limit'), app: q(c.query, 'app'), regions: c.regions })],
+    ['POST', new RegExp(`^/api/admin/accounts/${ID}/roles$`), adminOr(accountOfRegion), (m, c) => accounts.setRoles({ actor: { id: c.user.id, access: c.access }, userId: m[1], body: c.body, scorerOnly: !!c.regions })],
+    // db/067: an admin appoints regional admins
+    ['PUT', new RegExp(`^/api/admin/accounts/${ID}/regions$`), 'admin', (m, c) => (regionAdmins ? regionAdmins.setRegions({ actorId: c.user.id, userId: m[1], body: c.body }) : notFound())],
     ['PATCH', new RegExp(`^/api/admin/accounts/${ID}$`), 'admin', (m, c) => accounts.updateProfile({ actor: { id: c.user.id, access: c.access }, userId: m[1], body: c.body })],
     // Deleting an account (lib/accounts.js deleteAccount): delete, or reject a sign-up without a role
     ['POST', new RegExp(`^/api/admin/accounts/${ID}/deactivate$`), 'admin', (m, c) => accounts.setActive({ actor: { id: c.user.id, access: c.access }, userId: m[1], active: false })],
@@ -333,17 +372,24 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     ['POST', new RegExp(`^/api/admin/accounts/${ID}/delete$`), 'admin', (m, c) => accounts.deleteAccount({ actor: { id: c.user.id, access: c.access }, userId: m[1], body: c.body })],
     ['POST', new RegExp(`^/api/admin/accounts/${ID}/reject$`), 'admin', (m, c) => accounts.deleteAccount({ actor: { id: c.user.id, access: c.access }, userId: m[1], body: c.body, reject: true })],
     // db/018: clubs (lib/clubs.js); 404 on a server built without it
-    ['PUT', new RegExp(`^/api/admin/accounts/${ID}/clubs$`), 'admin', (m, c) => (clubs ? clubs.setAccountClubs({ actorId: c.user.id, userId: m[1], body: c.body }) : notFound())],
-    ['GET', /^\/api\/admin\/clubs$/, 'admin', () => (clubs ? clubs.list() : notFound())],
+    // db/067: a regional admin changes the account's links to its regions' clubs only
+    ['PUT', new RegExp(`^/api/admin/accounts/${ID}/clubs$`), adminOr(anyRegion), (m, c) => (clubs ? clubs.setAccountClubs({ actorId: c.user.id, userId: m[1], body: c.body, regions: c.regions }) : notFound())],
+    ['GET', /^\/api\/admin\/clubs$/, adminOr(anyRegion), (m, c) => (clubs ? clubs.list({ regions: c.regions }) : notFound())],
     ['POST', /^\/api\/admin\/clubs$/, 'admin', (m, c) => (clubs ? clubs.create({ actorId: c.user.id, body: c.body }) : notFound())],
-    ['PATCH', new RegExp(`^/api/admin/clubs/${ID}$`), 'admin', (m, c) => (clubs ? clubs.update({ actorId: c.user.id, id: m[1], body: c.body }) : notFound())],
+    // db/067: a regional admin changes a club's contact address only (its name and teams are Swiss Volley's)
+    ['PATCH', new RegExp(`^/api/admin/clubs/${ID}$`), adminOr(clubOfRegion), (m, c) => {
+      if (!clubs) return notFound()
+      if (c.regions && !(isPlainObject(c.body) && Object.keys(c.body).every((k) => k === 'contact_email'))) return FORBIDDEN()
+      return clubs.update({ actorId: c.user.id, id: m[1], body: c.body })
+    }],
     ['DELETE', new RegExp(`^/api/admin/clubs/${ID}$`), 'admin', (m, c) => (clubs ? clubs.remove({ actorId: c.user.id, id: m[1] }) : notFound())],
     ['GET', /^\/api\/admin\/club-teams$/, 'admin', (m, c) => (clubs ? clubs.vmTeams({ q: q(c.query, 'q') ?? '' }) : notFound())],
-    ['GET', /^\/api\/admin\/sv-clubs$/, 'admin', (m, c) => (clubs ? clubs.svClubs({ q: q(c.query, 'q') ?? '' }) : notFound())],
+    ['GET', /^\/api\/admin\/sv-clubs$/, adminOr(anyRegion), (m, c) => (clubs ? clubs.svClubs({ q: q(c.query, 'q') ?? '' }) : notFound())],
     ['PUT', /^\/api\/admin\/club-rule$/, 'admin', (m, c) => (clubs ? clubs.setRule({ actorId: c.user.id, body: c.body }) : notFound())],
-    ['PUT', new RegExp(`^/api/admin/clubs/${ID}/managers$`), 'admin', (m, c) => club((cl) => cl.setManagers({ actorId: c.user.id, id: m[1], body: c.body }))],
-    ['GET', new RegExp(`^/api/admin/clubs/${ID}/manager-candidates$`), 'admin', (m) => club((cl) => cl.managerCandidates({ id: m[1] }))],
-    ['POST', new RegExp(`^/api/admin/clubs/${ID}/manager-invites$`), 'admin', (m, c) => club((cl) => cl.inviteManager({ actorId: c.user.id, id: m[1], body: c.body, lang: c.lang }))],
+    // db/067: a regional admin picks the managers of its regions' clubs
+    ['PUT', new RegExp(`^/api/admin/clubs/${ID}/managers$`), adminOr(clubOfRegion), (m, c) => club((cl) => cl.setManagers({ actorId: c.user.id, id: m[1], body: c.body }))],
+    ['GET', new RegExp(`^/api/admin/clubs/${ID}/manager-candidates$`), adminOr(clubOfRegion), (m) => club((cl) => cl.managerCandidates({ id: m[1] }))],
+    ['POST', new RegExp(`^/api/admin/clubs/${ID}/manager-invites$`), adminOr(clubOfRegion), (m, c) => club((cl) => cl.inviteManager({ actorId: c.user.id, id: m[1], body: c.body, lang: c.lang }))],
     // db/025: an admin decides any part of a sign-up request
     ['POST', new RegExp(`^/api/admin/accounts/${ID}/requests$`), 'admin', (m, c) => req((r) => r.decide({ actorId: c.user.id, userId: m[1], body: c.body, scope: { admin: true } }))],
     // The app's switches (db/021): OpenVolley's admins and competition managers
@@ -422,17 +468,18 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     ['GET', /^\/api\/admin\/invites$/, 'admin', (m, c) => accounts.listInvites({ app: q(c.query, 'app') })],
     ['POST', /^\/api\/admin\/invites$/, 'admin', (m, c) => accounts.createInvite({ actorId: c.user.id, body: c.body, app: q(c.query, 'app') })],
     ['POST', new RegExp(`^/api/admin/invites/${ID}/revoke$`), 'admin', (m, c) => accounts.revokeInvite({ actorId: c.user.id, id: m[1] })],
-    ['GET', /^\/api\/admin\/official-games$/, 'admin', (m, c) => accounts.listOfficialGames({ from: q(c.query, 'from'), to: q(c.query, 'to'), q: q(c.query, 'q') ?? '' })],
-    ['GET', /^\/api\/admin\/matches$/, 'admin', (m, c) => accounts.listMatches({ state: q(c.query, 'state') || 'closed', q: q(c.query, 'q') ?? '', limit: q(c.query, 'limit'), app: q(c.query, 'app') })],
+    // db/067: a regional admin sees, releases and reopens the official matches of its regions' games
+    ['GET', /^\/api\/admin\/official-games$/, adminOr(anyRegion), (m, c) => accounts.listOfficialGames({ from: q(c.query, 'from'), to: q(c.query, 'to'), q: q(c.query, 'q') ?? '', regions: c.regions })],
+    ['GET', /^\/api\/admin\/matches$/, adminOr(anyRegion), (m, c) => accounts.listMatches({ state: q(c.query, 'state') || 'closed', q: q(c.query, 'q') ?? '', limit: q(c.query, 'limit'), app: q(c.query, 'app'), regions: c.regions })],
     ['POST', new RegExp(`^/api/admin/matches/${ID}/reopen$`), reopenAllowed,
-      (m, c) => accounts.reopenMatch({ actorId: c.user.id, matchId: m[1], body: c.body, access: c.access })],
+      (m, c) => accounts.reopenMatch({ actorId: c.user.id, matchId: m[1], body: c.body, access: c.access, regionOk: !!c.regions })],
     // db/039: the record of each reopened close, before and after
     ['GET', new RegExp(`^/api/admin/matches/${ID}/closures$`), 'admin', (m, c) => accounts.listMatchClosures({ matchId: m[1] })],
     // the accounts that edit a match: its creator (or an admin) lists and removes them
     ['GET', new RegExp(`^/api/match-editors/${ID}$`), 'any', (m, c) => accounts.listMatchEditors({ actorId: c.user.id, matchId: m[1], isAdmin: !!c.access?.isAdmin })],
     ['DELETE', new RegExp(`^/api/match-editors/${ID}/${ID}$`), 'any', (m, c) => accounts.removeMatchEditor({ actorId: c.user.id, matchId: m[1], userId: m[2], isAdmin: !!c.access?.isAdmin })],
     ['POST', new RegExp(`^/api/admin/matches/${ID}/editors$`), 'admin', (m, c) => accounts.addMatchEditor({ actorId: c.user.id, matchId: m[1], body: c.body })],
-    ['POST', new RegExp(`^/api/admin/matches/${ID}/release-game$`), 'admin', (m, c) => accounts.releaseGame({ actorId: c.user.id, matchId: m[1], body: c.body })],
+    ['POST', new RegExp(`^/api/admin/matches/${ID}/release-game$`), adminOr(matchOfRegion), (m, c) => accounts.releaseGame({ actorId: c.user.id, matchId: m[1], body: c.body })],
     // the game PIN the scorer app's restore asks for (read audited; a hashed one cannot be read: a new one)
     ['GET', new RegExp(`^/api/admin/matches/${ID}/pin$`), 'admin', (m, c) => accounts.readGamePin({ actorId: c.user.id, matchId: m[1] })],
     ['POST', new RegExp(`^/api/admin/matches/${ID}/pin$`), 'admin', (m, c) => accounts.resetGamePin({ actorId: c.user.id, matchId: m[1] })],
@@ -547,6 +594,8 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
   function familyRefusal (family, method, access, pathname) {
     if (family === 'admin') {
       if (method === 'POST' && REOPEN_RE.test(pathname) && beachManager(access)) return null
+      // db/067: a regional admin's routes (each checks its regions, adminOr)
+      if (access?.isRegionAdmin && !access?.isAdmin && REGION_ADMIN_PATHS.some((re) => re.test(pathname))) return null
       return refuse('admin', access)
     }
     if (family === 'savedTeams') return sportsWith(access, method === 'GET' ? 'canReadTeams' : 'canManageTeams').length ? null : FORBIDDEN()

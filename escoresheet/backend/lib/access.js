@@ -5,6 +5,7 @@
  *
  *   isAdmin        roles include 'admin' or 'super_admin'
  *   isSuperAdmin   roles include 'super_admin'
+ *   isRegionAdmin  roles include 'region_admin'        (db/067: admin of the clubs and games of its regions)
  *   canScore       isAdmin or 'scorer'                (may write NON-test indoor matches)
  *   canManageTeams isAdmin or 'competition_manager'   (indoor saved teams: write)
  *   canReadTeams   canScore or canManageTeams         (indoor saved teams: read)
@@ -36,7 +37,8 @@ export const BEACH_ROLES = Object.freeze(Object.values(SPORT_ROLES.beach))
 // database from club_managers / team_managers (never granted by hand): they
 // grant nothing here (the club and team checks do), but an account with one
 // is not pending
-export const MANAGER_ROLES = Object.freeze(['club_manager', 'team_manager'])
+// db/067: a regional competition admin the same way (lib/regionAdmins.js writes it with its regions)
+export const MANAGER_ROLES = Object.freeze(['club_manager', 'team_manager', 'region_admin'])
 export const KNOWN_ROLES = Object.freeze([...INDOOR_ROLES, ...ADMIN_ROLES, ...BEACH_ROLES, ...MANAGER_ROLES])
 // Roles an admin may add or remove through POST /api/admin/accounts/:id/roles
 // (super_admin is SQL only).
@@ -102,6 +104,8 @@ export function accessFromRoles (raw) {
     roles,
     isAdmin,
     isSuperAdmin: has('super_admin'),
+    // db/067: a regional competition admin (lib/regionAdmins.js regionsOf: which regions)
+    isRegionAdmin: has('region_admin'),
     canScore: apps.indoor.canScore,
     canManageTeams: apps.indoor.canManageTeams,
     canReadTeams: apps.indoor.canReadTeams,

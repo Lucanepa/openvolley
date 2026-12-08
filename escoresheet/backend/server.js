@@ -681,8 +681,9 @@ function getDataLayer() {
     import('./lib/rosterSaveBack.js'),
     import('./lib/errorTracker.js'),
     import('./lib/errorAlerts.js'),
-    import('./lib/sourceMaps.js')
-  ]).then(([pgq, mr, au, st, ph, ac, acc, svt, mg, og, ml, bt, evr, act, ss, cl, sd, fm, tms, lic, arq, sn, pub, ret, cla, dta, sqw, rsb, ert, era, smp]) => {
+    import('./lib/sourceMaps.js'),
+    import('./lib/regionAdmins.js')
+  ]).then(([pgq, mr, au, st, ph, ac, acc, svt, mg, og, ml, bt, evr, act, ss, cl, sd, fm, tms, lic, arq, sn, pub, ret, cla, dta, sqw, rsb, ert, era, smp, rga]) => {
     const poolMax = Number(process.env.PG_POOL_MAX) > 0 ? Math.floor(Number(process.env.PG_POOL_MAX)) : undefined
     const db = pgq.createPgQuery({
       connectionString: DATABASE_URL,
@@ -847,7 +848,9 @@ function getDataLayer() {
       // tests only: a shorter cooldown than the hour
       ...(process.env.NODE_ENV !== 'production' && Number(process.env.ERROR_ALERT_COOLDOWN_MS) >= 0 && process.env.ERROR_ALERT_COOLDOWN_MS ? { cooldownMs: Number(process.env.ERROR_ALERT_COOLDOWN_MS) } : {})
     })
-    const manage = mg.createManageApi({ accounts, savedTeams, beach, revisions, activity, scoresheets, clubs, finalMail, teams, licences, requests, notices, clubApi, dataAdmin, sqlWorkspace, errors, saveBack })
+    // db/067: regional competition admins (lib/regionAdmins.js): the clubs and official games of their regions
+    const regionAdmins = rga.createRegionAdmins({ pool: db.pool, audit: accounts.audit, access })
+    const manage = mg.createManageApi({ accounts, savedTeams, beach, revisions, activity, scoresheets, clubs, finalMail, teams, licences, requests, notices, clubApi, dataAdmin, sqlWorkspace, errors, saveBack, regionAdmins })
     // The active scoring device of each match (db/019, the scoring-device handover)
     const scorer = sd.createScorerDevices({ pool: db.pool, db, audit: accounts.audit })
     // The end of the match records (db/042, lib/retention.js): the daily sweep below

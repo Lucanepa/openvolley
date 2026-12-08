@@ -3914,7 +3914,8 @@
       "super_admin": "Super-Admin",
       "pending": "Freigabe ausstehend",
       "team_manager": "Teamverantwortliche/r",
-      "club_manager": "Vereinsverantwortliche/r"
+      "club_manager": "Vereinsverantwortliche/r",
+      "region_admin": "Regionaler Admin"
     },
     "signUpPendingNote": "Neue Konten brauchen eine Freigabe, bevor offizielle Spiele in die Cloud synchronisiert werden. Frage deinen Verein nach einem Einladungscode.",
     "officialMatchLocalOnly": "Dieses Spiel bleibt auf diesem Gerät, bis dein Konto als Schreiber freigegeben ist.",
@@ -4186,6 +4187,7 @@
         "roles": "Rollen",
         "clubs": "Vereine",
         "manages": "Verantwortlich für",
+        "regions": "Regionaler Admin",
         "request": "Anfrage bei der Registrierung"
       },
       "reject": "Ablehnen",
@@ -4231,6 +4233,9 @@
       "clubManager": "Vereinsverantwortliche/r",
       "managersNeedServer": "Die Vereine sind gespeichert, die Verantwortlichen noch nicht: Der Server ist noch nicht aktualisiert. Versuche es nach dem Update nochmals.",
       "searchClubs": "Verein zum Hinzufügen suchen: Name, Nummer oder Team",
+      "editRegions": "Regionen",
+      "regionsTitle": "Regionaler Admin: {{name}}",
+      "regionsHint": "Für die Vereine und offiziellen Spiele dieser Regionen: Vereinsverantwortliche/r jedes Vereins, seine Verantwortlichen, die Schreiber-Rolle, Spiele freigeben und wieder öffnen.",
       "noClubsYet": "Noch keine Vereine: Lege sie im Reiter Vereine an.",
       "editDetails": "Name und E-Mail",
       "detailsTitle": "Name und E-Mail: {{name}}",
@@ -4505,6 +4510,7 @@
         "club_update": "Vereinsangaben geändert",
         "club_delete": "Verein gelöscht",
         "account_clubs": "Vereine geändert",
+        "account_regions": "Regionaler Admin geändert",
         "club_rule_set": "Vereinsregel umgeschaltet",
         "club_managers": "Vereinsverantwortliche geändert",
         "club_contact": "Kontakt-E-Mail des Vereins geändert",

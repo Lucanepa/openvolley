@@ -33,7 +33,7 @@ export async function findOfficialGame(number) {
  * with what its row says, Add editor and Release game (dialogs, as on the
  * row), and its cloud match's page in Closed matches (usePanelRoute).
  */
-export default function OfficialGamesPanel({ route = '', onRoute = null, navigate = null, canOpen = null }) {
+export default function OfficialGamesPanel({ route = '', onRoute = null, navigate = null, canOpen = null, limited = false }) {
   const { t } = useTranslation()
   const lang = useKitLang()
   const online = useOnline()
@@ -106,7 +106,8 @@ export default function OfficialGamesPanel({ route = '', onRoute = null, navigat
             game={page.item}
             online={online}
             onBack={() => go([])}
-            onAddEditor={(g) => setEditorFor({ game: g.game_number, matchId: g.claim.match_id })}
+            // db/067: a regional admin releases; adding an editor is an admin's
+            onAddEditor={limited ? null : (g) => setEditorFor({ game: g.game_number, matchId: g.claim.match_id })}
             onRelease={(g) => setReleaseFor({ game: g.game_number, matchId: g.claim.match_id })}
             onOpenMatch={openMatch}
           />
@@ -164,7 +165,7 @@ export default function OfficialGamesPanel({ route = '', onRoute = null, navigat
                   {claim.editors > 0 && <span className="text-xs text-stone-500">{t('manage.games.editors', { count: claim.editors })}</span>}
                 </> : null}
                 tools={claim ? <>
-                  <RowTool disabled={!online} onClick={() => setEditorFor({ game: g.game_number, matchId: claim.match_id })}>{t('manage.games.addEditor')}</RowTool>
+                  {!limited && <RowTool disabled={!online} onClick={() => setEditorFor({ game: g.game_number, matchId: claim.match_id })}>{t('manage.games.addEditor')}</RowTool>}
                   <RowTool disabled={!online} onClick={() => setReleaseFor({ game: g.game_number, matchId: claim.match_id })}>{t('manage.games.releaseGame')}</RowTool>
                 </> : null}
               />
@@ -222,7 +223,7 @@ function OfficialGamePage({ game: g, online, onBack, onAddEditor, onRelease, onO
         {claim && (
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-4">
             {onOpenMatch && <Button variant="dark" onClick={() => onOpenMatch(claim.match_id)} data-testid="official-game-match">{t('manage.games.openMatch')}</Button>}
-            <Button variant="secondary" disabled={!online} onClick={() => onAddEditor(g)} data-testid="official-game-add-editor">{t('manage.games.addEditor')}</Button>
+            {onAddEditor && <Button variant="secondary" disabled={!online} onClick={() => onAddEditor(g)} data-testid="official-game-add-editor">{t('manage.games.addEditor')}</Button>}
             <Button variant="danger-outline" disabled={!online} onClick={() => onRelease(g)} data-testid="official-game-release">{t('manage.games.releaseGame')}</Button>
           </div>
         )}

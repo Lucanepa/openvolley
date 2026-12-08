@@ -153,7 +153,8 @@ export default function ClubsPanel({ route = '', onRoute = null }) {
     <section data-testid="manage-clubs">
       <PanelHead title={t('manage.tabs.clubs')} />
       <OfflineBanner online={online} />
-      <div className="mb-4 flex items-start gap-3 rounded-lg border border-stone-200 bg-white px-3 py-3">
+      {/* db/067: the rule is an admin's switch (a regional admin's list says can_rule false) */}
+      {data?.can_rule !== false && <div className="mb-4 flex items-start gap-3 rounded-lg border border-stone-200 bg-white px-3 py-3">
         <Switch
           checked={ruleOn}
           onCheckedChange={setRule}
@@ -165,8 +166,8 @@ export default function ClubsPanel({ route = '', onRoute = null }) {
           <p id="club-rule-title" className="text-sm font-semibold text-stone-900">{t('manage.clubs.ruleTitle')}</p>
           <p className="mt-0.5 text-xs text-stone-600">{ruleOn ? t('manage.clubs.ruleOnHint') : t('manage.clubs.ruleOffHint')}</p>
         </div>
-      </div>
-      {data && !ruleOn && <Banner tone="warning" className="mb-4" data-testid="club-rule-off-warning">{t('manage.clubs.ruleOffWarning')}</Banner>}
+      </div>}
+      {data && !ruleOn && data.can_rule !== false && <Banner tone="warning" className="mb-4" data-testid="club-rule-off-warning">{t('manage.clubs.ruleOffWarning')}</Banner>}
       {heldOutside.length > 0 && (
         <div className="mb-4" data-testid="club-held-outside">
           <p className="text-sm font-semibold text-stone-900">{t('manage.clubs.heldOutsideTitle')}</p>

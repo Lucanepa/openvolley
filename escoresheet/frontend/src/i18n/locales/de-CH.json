@@ -3930,7 +3930,8 @@
       "super_admin": "Super-Admin",
       "pending": "Freigabe ausstehend",
       "team_manager": "Teamverantwortliche/r",
-      "club_manager": "Vereinsverantwortlichi/r"
+      "club_manager": "Vereinsverantwortlichi/r",
+      "region_admin": "Regionale Admin"
     },
     "signUpPendingNote": "Neui Konti bruuched e Freigab, bevor offizielli Spiil i d Cloud synchronisiert werded. Frag din Verein nach emne Iiladigscode.",
     "officialMatchLocalOnly": "Das Spiil bliibt uf däm Grät, bis dis Konto als Schriiber freigäh isch.",
@@ -4202,6 +4203,7 @@
         "roles": "Rollen",
         "clubs": "Vereine",
         "manages": "Verantwortlich für",
+        "regions": "Regionale Admin",
         "request": "Anfrage bei der Registrierung"
       },
       "reject": "Ablehnen",
@@ -4247,6 +4249,9 @@
       "clubManager": "Vereinsverantwortlichi/r",
       "managersNeedServer": "D Verein sind gspeicheret, d Verantwortliche no nöd: De Server isch no nöd aktualisiert. Probier’s nach em Update nomal.",
       "searchClubs": "Verein zum Dezuefüege sueche: Name, Nummere oder Team",
+      "editRegions": "Regione",
+      "regionsTitle": "Regionale Admin: {{name}}",
+      "regionsHint": "Für d Verein und offizielle Spiel vo dene Regione: Vereinsverantwortlichi/r vo jedem Verein, sini Verantwortliche, d Schriiber-Rolle, Spiel freigäh und wieder ufmache.",
       "noClubsYet": "Noch keine Vereine: Lege sie im Reiter Vereine an.",
       "editDetails": "Name und E-Mail",
       "detailsTitle": "Name und E-Mail: {{name}}",
@@ -4521,6 +4526,7 @@
         "club_update": "Vereinsangaben geändert",
         "club_delete": "Verein gelöscht",
         "account_clubs": "Vereine geändert",
+        "account_regions": "Regionale Admin gänderet",
         "club_rule_set": "Vereinsregel umgeschaltet",
         "club_managers": "Vereinsverantwortliche geändert",
         "club_contact": "Kontakt-E-Mail des Vereins geändert",

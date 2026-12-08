@@ -893,7 +893,8 @@ export function createLicences ({ pool, audit, clubs = null, logger = console, c
       const hits = mergeLicencePeople(rows).filter((p) => (licence ? p.sv_number === licence : named(p)))
       let free = !!unlimited
       if (!free && isUuid(userId)) {
-        const { rows: m } = await pool.query('SELECT 1 FROM public.club_managers WHERE club_id = $1 AND user_id = $2', [team.club_id, userId])
+        // db/067: the club's managers and its region's admins
+        const { rows: m } = await pool.query('SELECT 1 FROM public.club_manager_access WHERE club_id = $1 AND user_id = $2 LIMIT 1', [team.club_id, userId])
         free = m.length > 0
       }
       if (free) return ok({ people: hits.slice(0, MAX_SEARCH_RESULTS), more: hits.length > MAX_SEARCH_RESULTS })

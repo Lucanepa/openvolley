@@ -3935,7 +3935,8 @@
       "super_admin": "Super admin",
       "pending": "Approvazione in sospeso",
       "team_manager": "Responsabile della squadra",
-      "club_manager": "Responsabile della società"
+      "club_manager": "Responsabile della società",
+      "region_admin": "Admin regionale"
     },
     "signUpPendingNote": "I nuovi account devono essere approvati prima che le partite ufficiali vengano sincronizzate nel cloud. Chiedi un codice d’invito al tuo club.",
     "officialMatchLocalOnly": "Questa partita resta su questo dispositivo finché il tuo account non è approvato come segnapunti.",
@@ -4207,6 +4208,7 @@
         "roles": "Ruoli",
         "clubs": "Società",
         "manages": "Responsabile di",
+        "regions": "Admin regionale",
         "request": "Richiesta alla registrazione"
       },
       "reject": "Rifiuta",
@@ -4252,6 +4254,9 @@
       "clubManager": "Responsabile della società",
       "managersNeedServer": "Le società sono salvate, i responsabili non ancora: il server non è ancora aggiornato. Riprova dopo l’aggiornamento.",
       "searchClubs": "Cerca una società da aggiungere: nome, numero o squadra",
+      "editRegions": "Regioni",
+      "regionsTitle": "Admin regionale: {{name}}",
+      "regionsHint": "Per le società e le partite ufficiali di queste regioni: responsabile di ogni società, i suoi responsabili, il ruolo di refertista, liberare e riaprire le partite.",
       "noClubsYet": "Ancora nessuna società: creale nella scheda Società.",
       "editDetails": "Nome ed e-mail",
       "detailsTitle": "Nome ed e-mail: {{name}}",
@@ -4526,6 +4531,7 @@
         "club_update": "Dati della società modificati",
         "club_delete": "Società eliminata",
         "account_clubs": "Società modificate",
+        "account_regions": "Admin regionale modificato",
         "club_rule_set": "Regola delle società cambiata",
         "club_managers": "Responsabili della società modificati",
         "club_contact": "E-mail di contatto della società modificata",
