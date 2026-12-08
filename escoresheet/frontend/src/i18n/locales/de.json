@@ -4323,7 +4323,8 @@
       "releaseConfirmTitle": "Spiel {{game}} freigeben?",
       "releaseConfirmBody": "Das Spiel bleibt bestehen, aber ein anderer Schreiber kann dann ein neues Cloud-Spiel für diese Partie erstellen.",
       "reason": "Grund",
-      "empty": "Keine offiziellen Spiele in diesem Zeitraum."
+      "empty": "Keine offiziellen Spiele in diesem Zeitraum.",
+      "cut": "Die ersten {{shown}} von {{count}} Spielen: Wähle weniger Tage oder eine Region."
     },
     "matches": {
       "facts": {

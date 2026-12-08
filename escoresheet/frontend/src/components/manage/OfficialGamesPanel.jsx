@@ -148,6 +148,8 @@ export default function OfficialGamesPanel({ route = '', onRoute = null, navigat
         <EmptyInset>{t('manage.games.empty')}</EmptyInset>
       ) : (
         <>
+        {/* the server answers 5000 games at most: say so when the window holds more */}
+        {data?.total > games.length && <div className="mb-2" data-testid="games-cut"><Notice tone="warning">{t('manage.games.cut', { shown: games.length, count: data.total })}</Notice></div>}
         <RowList>
           {paged.shown.map(g => {
             const claim = g.claim

@@ -180,6 +180,8 @@ describe('regional admins end to end', { skip: SKIP }, () => {
     const ids = (r, key, field) => r.json.data[key].map((x) => x[field]).sort()
     const games = await call(users.admin, 'GET', '/api/admin/official-games?from=2026-12-01&to=2026-12-10&region=SVRZ')
     assert.deepEqual(ids(games, 'games', 'game_number'), ['970002'])
+    // owner 2026-12-08 ("are they 1000 or no more than 1000?"): the list says how many the window holds
+    assert.equal(games.json.data.total, 1)
     const matchesBe = await call(users.admin, 'GET', '/api/admin/matches?state=all&region=SVRBESO')
     assert.deepEqual(ids(matchesBe, 'matches', 'id'), [matches.be])
     const accountsZh = await call(users.admin, 'GET', '/api/admin/accounts?filter=all&region=SVRZ')
@@ -191,6 +193,16 @@ describe('regional admins end to end', { skip: SKIP }, () => {
     assert.deepEqual(other.json.data.games, [])
     const own = await call(users.ra, 'GET', '/api/admin/accounts?filter=all&region=SVRBESO')
     assert.ok(own.json.data.accounts.every((a) => a.id !== users.zh.id))
+  })
+
+  it('official games: at most 5000 in one answer, with the total the window holds', async () => {
+    await sql.query(`INSERT INTO public.svrz_games (game_number, team_home, team_away, league, datetime, region)
+      SELECT (980000 + i)::text, 'Home', 'Away', '4L', '2027-01-10T10:00:00', 'SVRV' FROM generate_series(1, 5001) i`)
+    const r = await call(users.admin, 'GET', '/api/admin/official-games?from=2027-01-10&to=2027-01-10&region=SVRV')
+    assert.equal(r.status, 200, r.text)
+    assert.equal(r.json.data.games.length, 5000)
+    assert.equal(r.json.data.total, 5001)
+    await sql.query("DELETE FROM public.svrz_games WHERE game_number::int BETWEEN 980001 AND 985001")
   })
 
   it('without regions the account is an admin of nothing again', async () => {

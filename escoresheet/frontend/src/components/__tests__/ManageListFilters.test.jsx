@@ -65,6 +65,15 @@ describe('lists the server cuts: a per-page choice and "Show N more"', () => {
   })
 })
 
+describe('Official games', () => {
+  it('says when the window holds more games than the answer (owner 2026-12-08: "1000 or no more than 1000?")', async () => {
+    const g = (n) => ({ game_number: String(n), datetime: '2026-12-10T18:00:00', team_home: 'A', team_away: 'B', league: '3L', claim: null })
+    api.admin.listOfficialGames.mockResolvedValue(ok({ games: [g(1), g(2)], total: 6000 }))
+    render(<OfficialGamesPanel />)
+    expect(await screen.findByTestId('games-cut')).toHaveTextContent('manage.games.cut')
+  })
+})
+
 describe('the invite codes list', () => {
   it('a region drop-down (the code\'s club) and a search', async () => {
     api.admin.listInvites.mockResolvedValue(ok({ invites: [
