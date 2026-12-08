@@ -4,6 +4,7 @@ import { clubApi, teamApi } from '../../lib/accountApi'
 import { requestPartLabel, sortRequestParts } from '../../domain/signUpRequests'
 import { usePanelData, useOnline, PanelHead, InlineError, useErrorText } from './common'
 import { Chip, EmptyInset, Notice, Row, RowList, RowTool, confirmDialog, dayLabel, toast } from '../../ui'
+import { ListFilterBar, useListFilter } from '../ListFilterBar'
 
 /**
  * Sign-up requests one approver decides (db/025, docs/account-approval-spec.md
@@ -32,11 +33,13 @@ export default function RequestsSection({ club = null, team = null }) {
   const { data, error, reload } = usePanelData(api.list, [scopeId], { enabled: online })
   const [busy, setBusy] = useState(null) // part id
   const [rowError, setRowError] = useState({})
+  const rows = (data?.requests || []).flatMap((r) => sortRequestParts(r.parts).map((part) => ({ user: r.user, part })))
+  // owner 2026-12-08: a search above every list (shown from six on); before the returns below (a hook)
+  const filter = useListFilter(rows, { region: () => null, text: ({ user, part }) => [user?.name, user?.email, part?.club_name, part?.team_name, part?.kind] })
   // An older server without db/025 answers 404: no section at all. So
   // nothing until the first answer either (not a skeleton that then goes)
   if (error?.status === 404 || error?.code === 'OV_NOT_FOUND') return null
   if (!data && !error) return null
-  const rows = (data?.requests || []).flatMap((r) => sortRequestParts(r.parts).map((part) => ({ user: r.user, part })))
 
   const decide = async ({ user, part }, approve) => {
     const name = user.name || user.email
@@ -75,8 +78,10 @@ export default function RequestsSection({ club = null, team = null }) {
       {error && !data ? null : rows.length === 0 ? (
         <EmptyInset>{t('manage.requests.empty')}</EmptyInset>
       ) : (
+        <>
+        {rows.length > 5 && <ListFilterBar filter={filter} className="mb-2" testid="requests-filter" />}
         <RowList>
-          {rows.map(({ user, part }) => (
+          {filter.shown.map(({ user, part }) => (
             <Row
               key={part.id}
               data-testid={`request-${part.id}`}
@@ -104,6 +109,7 @@ export default function RequestsSection({ club = null, team = null }) {
             />
           ))}
         </RowList>
+        </>
       )}
     </section>
   )

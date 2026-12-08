@@ -408,8 +408,9 @@ export const admin = {
   listRevisions(matchId) {
     return apiRequest('GET', `/api/admin/matches/${enc(matchId)}/revisions`)
   },
-  listAccounts({ filter = 'pending', q, limit, app } = {}) {
-    return apiRequest('GET', `/api/admin/accounts${query({ filter, q, limit, app })}`)
+  // `region` (db/065): the list's region drop-down
+  listAccounts({ filter = 'pending', q, limit, app, region } = {}) {
+    return apiRequest('GET', `/api/admin/accounts${query({ filter, q, limit, app, region })}`)
   },
   setRoles(userId, { add = [], remove = [] } = {}) {
     return apiRequest('POST', `/api/admin/accounts/${enc(userId)}/roles`, { add, remove })
@@ -477,11 +478,11 @@ export const admin = {
   revokeInvite(id) {
     return apiRequest('POST', `/api/admin/invites/${enc(id)}/revoke`, {})
   },
-  listOfficialGames({ from, to, q } = {}) {
-    return apiRequest('GET', `/api/admin/official-games${query({ from, to, q })}`)
+  listOfficialGames({ from, to, q, region } = {}) {
+    return apiRequest('GET', `/api/admin/official-games${query({ from, to, q, region })}`)
   },
-  listMatches({ state = 'closed', q, limit } = {}) {
-    return apiRequest('GET', `/api/admin/matches${query({ state, q, limit })}`)
+  listMatches({ state = 'closed', q, limit, region } = {}) {
+    return apiRequest('GET', `/api/admin/matches${query({ state, q, limit, region })}`)
   },
   reopenMatch(matchId, { reason }) {
     return apiRequest('POST', `/api/admin/matches/${enc(matchId)}/reopen`, { reason })
@@ -555,8 +556,8 @@ export const admin = {
 
 export const scoresheetsApi = {
   /** GET /api/scoresheets: `app` 'indoor' | 'beach', `state` 'closed' | 'open' | 'all'. */
-  list({ app = 'indoor', state = 'all', q, limit } = {}) {
-    return apiRequest('GET', `/api/scoresheets${query({ app, state, q, limit })}`)
+  list({ app = 'indoor', state = 'all', q, limit, region } = {}) {
+    return apiRequest('GET', `/api/scoresheets${query({ app, state, q, limit, region })}`)
   },
   /** The stored PDF of a match: { blob, filename } or { error }. */
   pdf(matchId, { download = false } = {}) {

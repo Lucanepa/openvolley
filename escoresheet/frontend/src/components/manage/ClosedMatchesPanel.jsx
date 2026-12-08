@@ -9,6 +9,7 @@ import RevisionsList from './RevisionsList'
 import ClosuresList from './ClosuresList'
 import MatchPinBox from './MatchPinBox'
 import FinalMailBox from './FinalMailBox'
+import { RegionSelect, useStoredRegion } from '../ListFilterBar'
 
 /**
  * The read behind a match's page that is not in the list (opened from a link,
@@ -36,9 +37,11 @@ export default function ClosedMatchesPanel({ onShowActivity = null, state: state
   const [q, setQ] = useState('')
   const [query, setQuery] = useState('')
   const [reopenFor, setReopenFor] = useState(null)
+  // owner 2026-12-08: the region drop-down (by the official game's region)
+  const [region, setRegion] = useStoredRegion()
   const { data, error, loading, reload } = usePanelData(
-    () => admin.listMatches({ state, q: query || undefined }),
-    [state, query],
+    () => admin.listMatches({ state, q: query || undefined, region: region || undefined }),
+    [state, query, region],
     { enabled: online }
   )
   const matches = data?.matches || []
@@ -108,8 +111,9 @@ export default function ClosedMatchesPanel({ onShowActivity = null, state: state
             ]}
           />
         )}
-        <form className="sm:ml-auto sm:w-80" onSubmit={e => { e.preventDefault(); setQuery(q.trim()) }}>
-          <SearchInput size="md" value={q} onChange={e => { setQ(e.target.value); if (!e.target.value) setQuery('') }} placeholder={t('manage.matches.search')} aria-label={t('manage.matches.search')} />
+        <form className="flex flex-col gap-2 sm:ml-auto sm:flex-row" onSubmit={e => { e.preventDefault(); setQuery(q.trim()) }}>
+          <RegionSelect value={region} onChange={setRegion} testid="matches-region" />
+          <SearchInput size="md" value={q} onChange={e => { setQ(e.target.value); if (!e.target.value) setQuery('') }} placeholder={t('manage.matches.search')} aria-label={t('manage.matches.search')} className="sm:w-80" />
         </form>
       </div>
       {error && <Notice className="mb-3">{errorText(error)}</Notice>}

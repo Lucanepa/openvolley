@@ -711,7 +711,7 @@ export function createScoresheets ({ pool, db = null, storage, accounts, readMat
   }
 
   /** GET /api/scoresheets?app=indoor|beach&state=closed|open|all&q=&limit= */
-  async function list ({ app, state = 'all', q = '', limit } = {}) {
+  async function list ({ app, state = 'all', q = '', limit, region = null } = {}) {
     const given = appParam(app)
     if (given === null) return invalid('app: indoor or beach')
     const a = given ?? 'indoor'
@@ -727,6 +727,8 @@ export function createScoresheets ({ pool, db = null, storage, accounts, readMat
       where.push(a === 'beach' ? "m.sport_type IS NOT DISTINCT FROM 'beach'" : "m.sport_type IS DISTINCT FROM 'beach'")
       if (st === 'closed') where.push('m.closed_at IS NOT NULL')
       if (st === 'open') where.push('m.closed_at IS NULL')
+      // the list's region drop-down (owner 2026-12-08): the official games of that region (db/062)
+      if (region && a !== 'beach') where.push(`EXISTS (SELECT 1 FROM public.svrz_games sg WHERE sg.game_number = m.game_n::text AND sg.region = ${p(region)})`)
       const term = q.trim()
       if (/^\d{1,9}$/.test(term)) where.push(`m.game_n = ${p(Number(term))}`)
       else if (term) {

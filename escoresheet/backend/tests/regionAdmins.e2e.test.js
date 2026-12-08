@@ -175,6 +175,24 @@ describe('regional admins end to end', { skip: SKIP }, () => {
     expectCode(await call(users.ra, 'GET', '/api/admin/invites'), 403, 'OV_FORBIDDEN')
   })
 
+  // owner 2026-12-08: every list's region drop-down (?region=)
+  it('the lists take ?region=: an admin any region, a regional admin within its own', async () => {
+    const ids = (r, key, field) => r.json.data[key].map((x) => x[field]).sort()
+    const games = await call(users.admin, 'GET', '/api/admin/official-games?from=2026-12-01&to=2026-12-10&region=SVRZ')
+    assert.deepEqual(ids(games, 'games', 'game_number'), ['970002'])
+    const matchesBe = await call(users.admin, 'GET', '/api/admin/matches?state=all&region=SVRBESO')
+    assert.deepEqual(ids(matchesBe, 'matches', 'id'), [matches.be])
+    const accountsZh = await call(users.admin, 'GET', '/api/admin/accounts?filter=all&region=SVRZ')
+    assert.deepEqual(ids(accountsZh, 'accounts', 'id'), [users.member.id, users.zh.id].sort())
+    assert.equal(accountsZh.json.data.can_delete, true, 'an admin\'s list stays an admin\'s')
+    // a regional admin asking for another region gets nothing of it
+    expectCode(await call(users.admin, 'PUT', `/api/admin/accounts/${users.ra.id}/regions`, { regions: ['SVRBESO'] }), 200)
+    const other = await call(users.ra, 'GET', '/api/admin/official-games?from=2026-12-01&to=2026-12-10&region=SVRZ')
+    assert.deepEqual(other.json.data.games, [])
+    const own = await call(users.ra, 'GET', '/api/admin/accounts?filter=all&region=SVRBESO')
+    assert.ok(own.json.data.accounts.every((a) => a.id !== users.zh.id))
+  })
+
   it('without regions the account is an admin of nothing again', async () => {
     const off = await call(users.admin, 'PUT', `/api/admin/accounts/${users.ra.id}/regions`, { regions: [] })
     assert.equal(off.status, 200, off.text)

@@ -4306,6 +4306,7 @@
       },
       "empty": "Pas encore de codes d’invitation.",
       "clubHint": "Qui utilise le code rejoint ce club.",
+      "search": "Chercher : libellé, club ou équipe",
       "noClub": "Aucun club",
       "pickClub": "Choisir un club",
       "team": "Équipe",

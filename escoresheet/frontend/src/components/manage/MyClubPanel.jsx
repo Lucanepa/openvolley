@@ -133,6 +133,8 @@ function ClubMembers({ club }) {
   const errorText = useErrorText()
   const { data, error, loading, reload } = usePanelData(() => clubApi.members(club.id), [club.id], { enabled: online })
   const members = data?.members || []
+  // owner 2026-12-08: a search above every list (shown from six members on)
+  const filter = useListFilter(members, { region: () => null, text: (m) => [m.name, m.email] })
   const [rowError, setRowError] = useState({})
   const remove = async (m) => {
     const ok = await confirmDialog({
@@ -160,8 +162,10 @@ function ClubMembers({ club }) {
       ) : members.length === 0 ? (
         <EmptyInset>{t('manage.myClub.noMembers')}</EmptyInset>
       ) : (
+        <>
+        {members.length > 5 && <ListFilterBar filter={filter} className="mb-2" testid="my-club-members-filter" />}
         <RowList data-testid="my-club-members">
-          {members.map((m) => (
+          {filter.shown.map((m) => (
             <Row
               key={m.id}
               stripe={false}
@@ -185,6 +189,7 @@ function ClubMembers({ club }) {
             />
           ))}
         </RowList>
+        </>
       )}
     </section>
   )

@@ -14,6 +14,8 @@ import ClubShield from './ClubShield'
 import SignaturePad from '../SignaturePad'
 import { usePanelData, usePanelRoute, useOnline, OfflineBanner, PageLoadGate, PageMissing, PageSpinner, PanelHead, InlineError, useErrorText } from './common'
 import { Button, Checkbox, Chip, EmptyInset, Field, Input, KeyValue, Notice, Row, RowList, RowTool, Select, SectionHeader, SkeletonRows, confirmDialog, dayLabel, timeLabel, toast, cn, FOCUS_RING } from '../../ui'
+import { SCHEDULE_REGIONS } from '../../domain/scheduleRegions'
+import { ListFilterBar, regionLabel, useListFilter } from '../ListFilterBar'
 
 const STAFF_ROLE_KEYS = {
   Coach: 'benchRoles.coach',
@@ -39,7 +41,8 @@ const genderKey = (x) => (x?.gender === 'm' || x?.gender === 'f' ? x.gender : 'o
 const GENDER_ORDER = ['f', 'm', 'other']
 
 /**
- * The team picker (owner 2026-11-11: "Club, Gender, Team"): a club, then the
+ * The team picker (owner 2026-11-11: "Club, Gender, Team"; 2026-12-08 the
+ * region first, db/065: the team's club's): a region, a club, then the
  * gender of its teams (from their games), then the team. A dropdown only where
  * there is a choice: one club, no club dropdown; one gender, no gender
  * dropdown. Teams without a game this season are left out, unless open.
@@ -49,12 +52,20 @@ const GENDER_ORDER = ['f', 'm', 'other']
 export function TeamPicker({ teams, team, onPick }) {
   const { t } = useTranslation()
   const offered = teams.filter((x) => playsThisSeason(x) || x.id === team.id)
-  const clubs = [...new Map(offered.map((x) => [x.club_id, x.club_name])).entries()]
+  const regions = SCHEDULE_REGIONS.filter((r) => offered.some((x) => x.region === r.code)).map((r) => r.code)
+  // with regions to choose from, the clubs are the region's
+  const inRegion = regions.length > 1 ? offered.filter((x) => x.region === team.region) : offered
+  const clubs = [...new Map(inRegion.map((x) => [x.club_id, x.club_name])).entries()]
   const ofClub = offered.filter((x) => x.club_id === team.club_id)
   const genders = GENDER_ORDER.filter((g) => ofClub.some((x) => genderKey(x) === g))
   const choices = ofClub.filter((x) => genders.length < 2 || genderKey(x) === genderKey(team))
   const pickClub = (clubId) => {
     const list = offered.filter((x) => x.club_id === clubId)
+    const next = list.find((x) => genderKey(x) === genderKey(team)) || list[0]
+    if (next) onPick(next.id)
+  }
+  const pickRegion = (code) => {
+    const list = offered.filter((x) => x.region === code)
     const next = list.find((x) => genderKey(x) === genderKey(team)) || list[0]
     if (next) onPick(next.id)
   }
@@ -64,6 +75,14 @@ export function TeamPicker({ teams, team, onPick }) {
   }
   return (
     <div className="flex flex-wrap gap-3" data-testid="my-teams-pickers">
+      {regions.length > 1 && (
+        <Field label={t('common.region')} className="min-w-[12rem] flex-1 sm:flex-none">
+          <Select value={team.region || ''} onChange={(e) => pickRegion(e.target.value)} data-testid="my-teams-region">
+            {!team.region && <option value="">–</option>}
+            {regions.map((code) => <option key={code} value={code}>{regionLabel(code)}</option>)}
+          </Select>
+        </Field>
+      )}
       {clubs.length > 1 && (
         <Field label={t('manage.myTeams.pickClub')} className="min-w-[12rem] flex-1 sm:flex-none">
           <Select value={team.club_id} onChange={(e) => pickClub(e.target.value)} data-testid="my-teams-club">
@@ -238,7 +257,10 @@ function TeamGames({ games: list, onOpen }) {
   const online = useOnline()
   const errorText = useErrorText()
   const { data, error, loading } = list
-  const games = data?.games || []
+  const all = data?.games || []
+  // owner 2026-12-08: a search above every list (opponent, game number, league, hall; from six games on)
+  const filter = useListFilter(all, { region: () => null, text: (g) => [g.team_home, g.team_away, g.game_number, g.league, g.hall, g.city] })
+  const games = filter.shown
   // Started games go under "Earlier games", closed, read-only (owner
   // 2026-11-15: a roster went to the finished 09:00 game, first in the list,
   // instead of the 15:15 one): the first game shown is the next one
@@ -290,10 +312,11 @@ function TeamGames({ games: list, onOpen }) {
       {error && <Notice className="mb-3">{errorText(error)}</Notice>}
       {error && !data ? null : loading && !data ? (
         <SkeletonRows rows={3} pill={false} />
-      ) : games.length === 0 ? (
+      ) : all.length === 0 ? (
         <EmptyInset>{t('manage.myTeams.noGames')}</EmptyInset>
       ) : (
         <>
+          {all.length > 5 && <ListFilterBar filter={filter} className="mb-2" testid="my-team-games-filter" />}
           {upcoming.length === 0 ? (
             <EmptyInset>{t('manage.myTeams.noUpcoming')}</EmptyInset>
           ) : (

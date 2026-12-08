@@ -7,6 +7,7 @@ import { usePanelData, useOnline, OfflineBanner, PanelHead, MatchStatusPill, Rea
 import { SegmentedControl, SearchInput, RowList, Row, RowTool, Chip, EmptyInset, SkeletonRows, Notice, dayTimeLabel, toast } from '../../ui'
 import RebuildScoresheet, { blobToBase64 } from './RebuildScoresheet'
 import { rebuildRemark } from '../../../scoresheet_pdf/utils/sheetRemarks'
+import { RegionSelect, useStoredRegion } from '../ListFilterBar'
 
 // A viewed PDF stays readable (and saveable from the browser's viewer) this long
 // (the server keeps a view link as long: lib/scoresheets.js VIEW_LINK_TTL_MS)
@@ -70,9 +71,12 @@ export default function ScoresheetsPanel({ app = 'indoor', canRebuild = false, s
     setRebuilding(job)
   }
   const canReopen = app === 'beach'
+  // owner 2026-12-08: the region drop-down (OpenVolley's official games; OpenBeach has none)
+  const [storedRegion, setRegion] = useStoredRegion()
+  const region = app === 'beach' ? '' : storedRegion
   const { data, error, loading, reload } = usePanelData(
-    () => scoresheetsApi.list({ app, state, q: query || undefined, limit: 200 }),
-    [app, state, query],
+    () => scoresheetsApi.list({ app, state, q: query || undefined, limit: 200, region: region || undefined }),
+    [app, state, query, region],
     { enabled: online }
   )
   const matches = data?.matches || []
@@ -219,8 +223,9 @@ export default function ScoresheetsPanel({ app = 'indoor', canRebuild = false, s
             ]}
           />
         )}
-        <form className="sm:ml-auto sm:w-80" onSubmit={e => { e.preventDefault(); setQuery(q.trim()) }}>
-          <SearchInput size="md" value={q} onChange={e => { setQ(e.target.value); if (!e.target.value) setQuery('') }} placeholder={t('manage.matches.search')} aria-label={t('manage.matches.search')} />
+        <form className="flex flex-col gap-2 sm:ml-auto sm:flex-row" onSubmit={e => { e.preventDefault(); setQuery(q.trim()) }}>
+          {app !== 'beach' && <RegionSelect value={region} onChange={setRegion} testid="scoresheets-region" />}
+          <SearchInput size="md" value={q} onChange={e => { setQ(e.target.value); if (!e.target.value) setQuery('') }} placeholder={t('manage.matches.search')} aria-label={t('manage.matches.search')} className="sm:w-80" />
         </form>
       </div>
       {error && <Notice className="mb-3">{errorText(error)}</Notice>}

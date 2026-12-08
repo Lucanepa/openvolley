@@ -41,4 +41,24 @@ describe('TeamPicker', () => {
     expect(screen.queryByTestId('my-teams-gender')).toBeNull()
     expect(options('my-teams-pick')).toEqual(['VBC Musterdorf H1', 'VBC Musterdorf H3', 'VBC Musterdorf H9'])
   })
+  // owner 2026-12-08: "and here also region selector"
+  it('a region first when the teams span several: its clubs only; another region opens its first team (same gender)', () => {
+    const R = (id, name, club, clubName, region, gender) => ({ id, name, club_id: club, club_name: clubName, region, gender, active: true, via: 'admin' })
+    const teams = [
+      R('ks', 'KSC Wiedikon D1', 'k', 'KSC Wiedikon', 'SVRZ', 'f'),
+      R('vb', 'Volley Solothurn', 'v', 'Volley Solothurn', 'SVRBESO', 'm'),
+      R('vf', 'Volley Solothurn a', 'v', 'Volley Solothurn', 'SVRBESO', 'f'),
+      R('ly', 'VBC Lyss H1', 'l', 'VBC Lyss', 'SVRBESO', 'm')
+    ]
+    const onPick = vi.fn()
+    render(<TeamPicker teams={teams} team={teams[1]} onPick={onPick} />)
+    expect(options('my-teams-region')).toEqual(['Bern/Solothurn (SVRBESO)', 'Zürich (SVRZ)'])
+    expect(options('my-teams-club')).toEqual(['Volley Solothurn', 'VBC Lyss'])
+    fireEvent.change(screen.getByTestId('my-teams-region'), { target: { value: 'SVRZ' } })
+    expect(onPick).toHaveBeenLastCalledWith('ks')
+  })
+  it('teams of one region: no region drop-down', () => {
+    render(<TeamPicker teams={TEAMS} team={TEAMS[0]} onPick={() => {}} />)
+    expect(screen.queryByTestId('my-teams-region')).toBeNull()
+  })
 })

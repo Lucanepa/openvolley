@@ -269,6 +269,14 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     return null
   }
   const anyRegion = () => true
+  // ?region= of a list (its region drop-down, owner 2026-12-08): a region code or nothing
+  const regionParam = (c) => { const r = q(c.query, 'region'); return typeof r === 'string' && /^[A-Z]{2,8}$/.test(r) ? r : null }
+  // the regions a list shows: the drop-down's, within a regional admin's own
+  const listRegions = (c) => {
+    const r = regionParam(c)
+    if (c.regions) return r ? c.regions.filter((x) => x === r) : c.regions
+    return r ? [r] : null
+  }
   const clubOfRegion = (m, c, regions) => regionAdmins.clubInRegions(m[1], regions)
   const accountOfRegion = (m, c, regions) => regionAdmins.accountInRegions(m[1], regions)
   const matchOfRegion = (m, c, regions) => regionAdmins.matchInRegions(m[1], regions)
@@ -361,7 +369,7 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     ['POST', /^\/api\/match\/official-check$/, scoreInBodySport, (m, c) => accounts.officialCheck({ userId: c.user.id, access: c.access, body: c.body })],
 
     // db/067: a regional admin lists the accounts of its regions' clubs and gives or takes the scorer role
-    ['GET', /^\/api\/admin\/accounts$/, adminOr(anyRegion), (m, c) => accounts.listAccounts({ filter: q(c.query, 'filter') || 'pending', q: q(c.query, 'q') ?? '', limit: q(c.query, 'limit'), app: q(c.query, 'app'), regions: c.regions })],
+    ['GET', /^\/api\/admin\/accounts$/, adminOr(anyRegion), (m, c) => accounts.listAccounts({ filter: q(c.query, 'filter') || 'pending', q: q(c.query, 'q') ?? '', limit: q(c.query, 'limit'), app: q(c.query, 'app'), regions: c.regions, region: regionParam(c) })],
     ['POST', new RegExp(`^/api/admin/accounts/${ID}/roles$`), adminOr(accountOfRegion), (m, c) => accounts.setRoles({ actor: { id: c.user.id, access: c.access }, userId: m[1], body: c.body, scorerOnly: !!c.regions })],
     // db/067: an admin appoints regional admins
     ['PUT', new RegExp(`^/api/admin/accounts/${ID}/regions$`), 'admin', (m, c) => (regionAdmins ? regionAdmins.setRegions({ actorId: c.user.id, userId: m[1], body: c.body }) : notFound())],
@@ -469,8 +477,8 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     ['POST', /^\/api\/admin\/invites$/, 'admin', (m, c) => accounts.createInvite({ actorId: c.user.id, body: c.body, app: q(c.query, 'app') })],
     ['POST', new RegExp(`^/api/admin/invites/${ID}/revoke$`), 'admin', (m, c) => accounts.revokeInvite({ actorId: c.user.id, id: m[1] })],
     // db/067: a regional admin sees, releases and reopens the official matches of its regions' games
-    ['GET', /^\/api\/admin\/official-games$/, adminOr(anyRegion), (m, c) => accounts.listOfficialGames({ from: q(c.query, 'from'), to: q(c.query, 'to'), q: q(c.query, 'q') ?? '', regions: c.regions })],
-    ['GET', /^\/api\/admin\/matches$/, adminOr(anyRegion), (m, c) => accounts.listMatches({ state: q(c.query, 'state') || 'closed', q: q(c.query, 'q') ?? '', limit: q(c.query, 'limit'), app: q(c.query, 'app'), regions: c.regions })],
+    ['GET', /^\/api\/admin\/official-games$/, adminOr(anyRegion), (m, c) => accounts.listOfficialGames({ from: q(c.query, 'from'), to: q(c.query, 'to'), q: q(c.query, 'q') ?? '', regions: listRegions(c) })],
+    ['GET', /^\/api\/admin\/matches$/, adminOr(anyRegion), (m, c) => accounts.listMatches({ state: q(c.query, 'state') || 'closed', q: q(c.query, 'q') ?? '', limit: q(c.query, 'limit'), app: q(c.query, 'app'), regions: listRegions(c) })],
     ['POST', new RegExp(`^/api/admin/matches/${ID}/reopen$`), reopenAllowed,
       (m, c) => accounts.reopenMatch({ actorId: c.user.id, matchId: m[1], body: c.body, access: c.access, regionOk: !!c.regions })],
     // db/039: the record of each reopened close, before and after
@@ -512,7 +520,7 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
 
     // The manager's Scoresheets tab (lib/scoresheets.js). A file answers
     // { status, file } (server.js sends it as is), every other answer JSON.
-    ['GET', /^\/api\/scoresheets$/, manageSheetsOfApp, (m, c) => sheets((s) => s.list({ app: q(c.query, 'app'), state: q(c.query, 'state') || 'all', q: q(c.query, 'q') ?? '', limit: q(c.query, 'limit') }))],
+    ['GET', /^\/api\/scoresheets$/, manageSheetsOfApp, (m, c) => sheets((s) => s.list({ app: q(c.query, 'app'), state: q(c.query, 'state') || 'all', q: q(c.query, 'q') ?? '', limit: q(c.query, 'limit'), region: regionParam(c) }))],
     ['GET', new RegExp(`^/api/scoresheets/${ID}/pdf$`), manageTeamsOf((m) => (scoresheets ? scoresheets.sportOf(m[1]) : { sport: null })), (m, c) => sheets((s) => s.readPdf({ actorId: c.user.id, matchId: m[1], download: q(c.query, 'download') === '1' }))],
     ['POST', new RegExp(`^/api/scoresheets/${ID}/view$`), manageTeamsOf((m) => (scoresheets ? scoresheets.sportOf(m[1]) : { sport: null })), (m, c) => sheets((s) => s.createViewLink({ actorId: c.user.id, matchId: m[1] }))],
     // "Rebuild PDF" (owner 2026-11-16): admins only, also of a closed match

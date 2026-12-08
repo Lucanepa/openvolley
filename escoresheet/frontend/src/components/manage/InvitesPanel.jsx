@@ -56,6 +56,8 @@ export default function InvitesPanel({ app, club = null, title }) {
     () => (clubId ? clubApi.listInvites(clubId) : app ? admin.listInvites({ app }) : admin.listInvites()),
     [app, clubId], { enabled: online })
   const invites = data?.invites || []
+  // owner 2026-12-08: the region (of the code's club) and a search over label, club and team
+  const listFilter = useListFilter(invites, { region: (inv) => inv.club_region, text: (inv) => [inv.label, inv.club, inv.team_name, inv.code_hint] })
 
   const revoke = async (invite) => {
     const ok = await confirmDialog({
@@ -86,8 +88,10 @@ export default function InvitesPanel({ app, club = null, title }) {
       ) : invites.length === 0 ? (
         <EmptyInset>{t('manage.invites.empty')}</EmptyInset>
       ) : (
+        <>
+        <ListFilterBar filter={listFilter} placeholder={t('manage.invites.search')} className="mb-2" testid="invites-filter" />
         <RowList>
-          {invites.map(inv => (
+          {listFilter.shown.map(inv => (
             <Row
               key={inv.id}
               stripe={false}
@@ -114,6 +118,7 @@ export default function InvitesPanel({ app, club = null, title }) {
             />
           ))}
         </RowList>
+        </>
       )}
       <CreateInviteModal
         app={app}
