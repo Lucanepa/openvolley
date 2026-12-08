@@ -13,6 +13,7 @@ import ClubOfferModal from './ClubOfferModal'
 import SearchSelect from './SearchSelect'
 import { InlineError } from './common'
 import { Button, Field, Input, Select, Checkbox, Switch, SectionHeader, EmptyInset, IconButton, confirmDialog, toast, cn } from '../../ui'
+import { ListFilterBar, useListFilter } from '../ListFilterBar'
 
 const HEX = /^#[0-9a-f]{6}$/i
 const STAFF_ROLE_KEYS = {
@@ -302,6 +303,8 @@ export default function TeamEditor({ team, competition, online, onBack, onChange
   // (offline, an older server): the plain fields as before.
   const [clubs, setClubs] = useState(null)
   const [scheduleNames, setScheduleNames] = useState(null)
+  // db/065: each schedule name's region, for the region drop-down
+  const [nameRegions, setNameRegions] = useState(null)
   const [allVmNames, setAllVmNames] = useState(false)
   const withLists = !beach && !fixedFields
   useEffect(() => {
@@ -314,6 +317,7 @@ export default function TeamEditor({ team, competition, online, onBack, onChange
     Promise.resolve().then(() => savedTeamsApi.vmTeams()).then((res) => {
       if (!alive || res?.error || !Array.isArray(res?.data?.teams)) return
       setScheduleNames([...new Set(res.data.teams.map((x) => x.name).filter(Boolean))].sort((a, b) => a.localeCompare(b)))
+      setNameRegions(new Map(res.data.teams.filter((x) => x.name && x.region).map((x) => [x.name, x.region])))
     }).catch(() => {})
     return () => { alive = false }
   }, [online, withLists])
@@ -344,7 +348,13 @@ export default function TeamEditor({ team, competition, online, onBack, onChange
     setFields(f => ({ ...f, svrz_team_name: name, name: f.name.trim() ? f.name : name }))
     setFieldsError('')
   }
-  const vm = vmNameOptions({ clubs, clubName: fields.club, scheduleNames: scheduleNames || svrzNames, all: allVmNames })
+  // owner 2026-12-08: a region drop-down and a search over the clubs; the region narrows the schedule's names too
+  const clubFilter = useListFilter(clubs, { text: (c) => [c.name, c.sv_club_number, ...(c.teams || []).map((x) => x.name)] })
+  const shownClubs = clubs && fields.club && !clubFilter.shown.some((c) => sameName(c.name, fields.club))
+    ? [...clubs.filter((c) => sameName(c.name, fields.club)), ...clubFilter.shown]
+    : clubFilter.shown
+  const regionNames = clubFilter.region && nameRegions && scheduleNames ? scheduleNames.filter((n) => nameRegions.get(n) === clubFilter.region) : scheduleNames
+  const vm = vmNameOptions({ clubs, clubName: fields.club, scheduleNames: regionNames || svrzNames, all: allVmNames })
   const fieldKeys = beach ? ['name', 'club', 'color'] : ['name', 'club', 'color', 'svrz_team_name']
   const fieldsDirty = fieldKeys.some(k => (fields[k] || '') !== (team[k] || ''))
 
@@ -601,13 +611,14 @@ export default function TeamEditor({ team, competition, online, onBack, onChange
       {/* Team fields */}
       {!fixedFields && (
       <section className="rounded-2xl border border-stone-200/70 bg-white p-4 shadow-card sm:p-5">
+        {clubs && !beach && <ListFilterBar filter={clubFilter} className="mb-3" testid="team-club-filter" />}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t('savedTeams.teamName')}>
             <Input value={fields.name} onChange={setField('name')} maxLength={120} required />
           </Field>
           <Field label={t('savedTeams.club')}>
             {clubs
-              ? <Select block value={fields.club} onChange={setField('club')} options={clubFieldOptions(clubs, fields.club, t)} data-testid="team-club-select" />
+              ? <Select block value={fields.club} onChange={setField('club')} options={clubFieldOptions(shownClubs, fields.club, t)} data-testid="team-club-select" />
               : <Input value={fields.club} onChange={setField('club')} maxLength={120} />}
           </Field>
           <Field label={t('savedTeams.color')}>

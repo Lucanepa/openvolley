@@ -69,6 +69,27 @@ describe('AccountsPanel: regional admins', () => {
   })
 })
 
+// owner 2026-12-08: "a bit tidier? can't see what it is club manager for"
+describe('AccountsPanel: the row says what the account manages', () => {
+  it('"Club manager · <club>" once, no bare role chip, the managed club not again among its clubs; its regions', async () => {
+    const gerd = {
+      id: 'u-g', email: 'g@club.ch', first_name: 'G', last_name: 'M', roles: ['scorer', 'referee', 'club_manager', 'region_admin'], pending: false,
+      clubs: [{ id: 'c1', name: 'Volley Solothurn' }, { id: 'c2', name: 'VBC Lyss' }], managed_clubs: [{ id: 'c1', name: 'Volley Solothurn' }], managed_teams: [], admin_regions: ['SVRBESO']
+    }
+    api.admin.listAccounts.mockResolvedValue(list([gerd], { can_delete: true, can_edit: true, can_regions: true }))
+    render(<AccountsPanel selfId="u-self" app="indoor" filter="all" />)
+    const row = await screen.findByTestId('account-u-g')
+    const chips = within(row).getAllByText(/./, { selector: 'span' }).map((x) => x.textContent)
+    expect(chips).toContain('access.roles.scorer')
+    expect(chips).not.toContain('access.roles.club_manager')
+    expect(chips).not.toContain('access.roles.region_admin')
+    expect(chips.filter((x) => x === 'manage.requests.managesClub')).toHaveLength(1)
+    expect(chips).toContain('manage.accounts.regionAdminOf')
+    expect(chips).toContain('VBC Lyss')
+    expect(chips).not.toContain('Volley Solothurn')
+  })
+})
+
 describe('ClosedMatchesPanel: a regional admin', () => {
   it('reopens, and sees no game PIN, final mail or history', async () => {
     const m = { id: 'm1', external_id: 'x1', game_n: 970001, status: 'final', closed_at: '2026-12-05T15:00:00Z', home_name: 'Volley Solothurn', away_name: 'VBC Lyss', sport: 'indoor', editors: 0 }

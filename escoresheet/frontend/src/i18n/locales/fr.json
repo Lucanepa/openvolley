@@ -50,7 +50,10 @@
     "saving": "Enregistrement...",
     "homeTeam": "Local",
     "awayTeam": "Visiteur",
-    "moreInfo": "Plus d'informations"
+    "moreInfo": "Plus d'informations",
+    "region": "Région",
+    "allRegions": "Toutes les régions",
+    "searchList": "Chercher : nom, numéro ou équipe"
   },
   "alert": {
     "error": "Erreur",
@@ -4251,6 +4254,7 @@
       "editRegions": "Régions",
       "regionsTitle": "Admin régional : {{name}}",
       "regionsHint": "Pour les clubs et les matchs officiels de ces régions : responsable de chaque club, ses responsables, le rôle de marqueur, libérer et rouvrir les matchs.",
+      "regionAdminOf": "Admin régional · {{region}}",
       "noClubsYet": "Pas encore de clubs : crée-les dans l'onglet Clubs.",
       "editDetails": "Nom et e-mail",
       "detailsTitle": "Nom et e-mail : {{name}}",

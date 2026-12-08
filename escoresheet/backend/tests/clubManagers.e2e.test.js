@@ -165,7 +165,7 @@ describe('club managers end to end', { skip: SKIP }, () => {
 
   it('/api/me names the clubs an account manages; the club manager role (db/030), nothing more', async () => {
     const me = await call(users.boss, 'GET', '/api/me')
-    assert.deepEqual(me.json.data.managedClubs, [{ id: musterdorf.id, name: 'VBC Musterdorf' }])
+    assert.deepEqual(me.json.data.managedClubs, [{ id: musterdorf.id, name: 'VBC Musterdorf', region: null }])
     assert.deepEqual(me.json.data.roles, ['club_manager'])
     assert.equal(me.json.data.canScore, false)
     assert.equal(me.json.data.isAdmin, false)

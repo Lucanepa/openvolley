@@ -73,7 +73,8 @@ export default function SignUpForm({ onSignedUp, onSwitchToLogin, existingAccoun
       return
     }
     setClubsFailed(false)
-    setClubs(res.data.clubs.map((c) => ({ id: c.id, name: c.name, teams: Array.isArray(c.teams) ? c.teams : [] })))
+    // db/065: the region and number for the pickers' filter
+    setClubs(res.data.clubs.map((c) => ({ id: c.id, name: c.name, region: c.region ?? null, sv_club_number: c.sv_club_number ?? null, teams: Array.isArray(c.teams) ? c.teams : [] })))
   }, [])
   useEffect(() => {
     if (askRoles) loadClubs()

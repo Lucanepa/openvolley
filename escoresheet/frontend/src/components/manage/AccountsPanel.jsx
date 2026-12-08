@@ -5,6 +5,7 @@ import { admin, clubsApi, fetchPublicClubs } from '../../lib/accountApi'
 import { API_GRANTABLE_ROLES, BEACH_ROLES, plainRole } from '../../lib/access'
 import { requestPartLabel, sortRequestParts } from '../../domain/signUpRequests'
 import { SCHEDULE_REGIONS } from '../../domain/scheduleRegions'
+import { ListFilterBar, regionLabel, useListFilter } from '../ListFilterBar'
 import RoleChips from '../auth/RoleChips'
 import KitModal from './KitModal'
 import { licenceInput, licenceOk, licenceValue } from '../auth/licenceNumber'
@@ -365,11 +366,13 @@ export default function AccountsPanel({ selfId, selfIsSuperAdmin = false, app, f
                 </>}
                 chips={<>
                   {a.deactivated && <Chip tone="urgent">{t('manage.accounts.deactivatedChip')}</Chip>}
-                  <RoleChips roles={a.roles} pending={a.pending} manages={{ clubs: a.managed_clubs, teams: a.managed_teams }} app={app} />
-                  {withClubs && clubChips(a)}
-                  {/* db/020 / db/023: what the account manages (the role chip says "Club / Team manager") */}
-                  {(a.managed_clubs || []).map(c => <Chip key={`mc-${c.id}`} tone="indigo" title={t('manage.requests.managesClub', { name: c.name })}>{c.name}</Chip>)}
-                  {(a.managed_teams || []).map(x => <Chip key={`mt-${x.id}`} tone="indigo" title={t('manage.requests.managesTeam', { name: x.name })}>{x.name}</Chip>)}
+                  {/* owner 2026-12-08 ("can't see what it is club manager for"): one chip per fact,
+                      "Club manager · Volley Solothurn" instead of a role chip and the club's name again */}
+                  <RoleChips roles={a.roles} pending={a.pending} manages={{ clubs: a.managed_clubs, teams: a.managed_teams }} app={app} hide={managerRolesShown(a)} />
+                  {(a.admin_regions || []).map(r => <Chip key={`ra-${r}`} tone="violet">{t('manage.accounts.regionAdminOf', { region: regionLabel(r) })}</Chip>)}
+                  {(a.managed_clubs || []).map(c => <Chip key={`mc-${c.id}`} tone="violet">{t('manage.requests.managesClub', { name: c.name })}</Chip>)}
+                  {(a.managed_teams || []).map(x => <Chip key={`mt-${x.id}`} tone="violet">{t('manage.requests.managesTeam', { name: x.name })}</Chip>)}
+                  {withClubs && clubChips(a, { except: (a.managed_clubs || []).map(c => c.id) })}
                   {/* db/025: what it asked for at sign-up and is still open */}
                   {sortRequestParts(a.requests).map(p => <Chip key={p.id} tone="amber">{t('manage.requests.asks', { part: requestPartLabel(p, t) })}</Chip>)}
                 </>}
@@ -615,7 +618,10 @@ function RequestReviewModal({ account, roleError, onClose }) {
     onClose(true)
   }
   const name = personName(account.first_name, account.last_name, account.email)
-  const clubOptions = list.map(c => ({ value: c.id, label: c.name }))
+  // owner 2026-12-08: a region drop-down and a search over the clubs (each part's club stays offered)
+  const filter = useListFilter(list, { text: c => [c.name, c.sv_club_number, ...(c.teams || []).map(x => x.name)] })
+  const clubOptions = (keep) => [...(keep && !filter.shown.some(c => c.id === keep) ? list.filter(c => c.id === keep) : []), ...filter.shown].map(c => ({ value: c.id, label: c.name }))
+  const picking = parts.some(p => choice[p.id]?.decision === 'approve' && p.kind !== 'referee')
   return (
     <KitModal
       open
@@ -630,6 +636,7 @@ function RequestReviewModal({ account, roleError, onClose }) {
     >
       <p className="mb-3 text-xs text-stone-600">{t('manage.requests.reviewHint')}</p>
       {clubs.error && <Notice className="mb-2">{errorText(clubs.error)}</Notice>}
+      {picking && list.length > 0 && <ListFilterBar filter={filter} className="mb-3" testid="review-club-filter" />}
       <div className="flex flex-col gap-3">
         {parts.map(p => {
           const c = choice[p.id]
@@ -650,7 +657,7 @@ function RequestReviewModal({ account, roleError, onClose }) {
               {c.decision === 'approve' && p.kind !== 'referee' && list.length > 0 && (
                 <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Field label={t('manage.requests.club')} tone="compact">
-                    <Select block value={c.club_id} options={clubOptions} onChange={e => set(p.id, { club_id: e.target.value, ...(p.kind === 'team_manager' ? { team_id: '' } : {}) })} data-testid={`review-club-${p.id}`} />
+                    <Select block value={c.club_id} options={clubOptions(c.club_id)} onChange={e => set(p.id, { club_id: e.target.value, ...(p.kind === 'team_manager' ? { team_id: '' } : {}) })} data-testid={`review-club-${p.id}`} />
                   </Field>
                   {p.kind === 'team_manager' && (
                     <Field label={t('manage.requests.team')} tone="compact">
@@ -694,12 +701,10 @@ function ClubsModal({ account, onClose, onSaved }) {
   // db/065: every Swiss Volley club is a club (hundreds): the account's own are
   // listed (and stay while the dialog is open, ticked or not), the others by search
   const [seen, setSeen] = useState(() => new Set((account.clubs || []).map(c => c.id)))
-  const [q, setQ] = useState('')
-  const term = q.trim().toLowerCase()
+  // owner 2026-12-08: a region drop-down and a search; the others show once one narrows the list
+  const filter = useListFilter(clubs, { text: c => [c.name, c.sv_club_number, ...(c.teams || [])] })
   const own = clubs.filter(c => seen.has(c.id))
-  const found = term.length >= 2
-    ? clubs.filter(c => !seen.has(c.id) && [c.name, c.sv_club_number, ...(c.teams || [])].some(x => String(x || '').toLowerCase().includes(term))).slice(0, 20)
-    : []
+  const found = filter.active ? filter.shown.filter(c => !seen.has(c.id)).slice(0, 50) : []
   const toggle = (id) => {
     const next = new Set(picked)
     if (next.has(id)) next.delete(id)
@@ -756,7 +761,7 @@ function ClubsModal({ account, onClose, onSaved }) {
         <EmptyInset>{t('manage.accounts.noClubsYet')}</EmptyInset>
       ) : (
         <div className="flex flex-col gap-1.5">
-          <SearchInput size="md" value={q} onChange={e => setQ(e.target.value)} placeholder={t('manage.accounts.searchClubs')} aria-label={t('manage.accounts.searchClubs')} maxLength={80} data-testid="account-club-search" />
+          <ListFilterBar filter={filter} placeholder={t('manage.accounts.searchClubs')} testid="account-club" />
           {[...own, ...found].map(c => (
             <div key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <Checkbox label={c.name} checked={picked.has(c.id)} onChange={() => toggle(c.id)} />
@@ -983,9 +988,17 @@ export function requestedClubs(account) {
 }
 
 /** The account's clubs (sky) and its requested ones (amber). */
-function clubChips(account) {
+/** The manager roles a row shows as "Club manager · <club>" etc. (RoleChips leaves them out). */
+const managerRolesShown = (a) => [
+  ...(a.managed_clubs?.length ? ['club_manager'] : []),
+  ...(a.managed_teams?.length ? ['team_manager'] : []),
+  ...(a.admin_regions?.length ? ['region_admin'] : [])
+]
+
+/** The clubs an account is a member of (`except`: shown already, e.g. as its managed clubs), then the ones it asked for. */
+function clubChips(account, { except = [] } = {}) {
   return [
-    ...(account?.clubs || []).map((c) => <Chip key={c.id} tone="sky">{c.name}</Chip>),
+    ...(account?.clubs || []).filter((c) => !except.includes(c.id)).map((c) => <Chip key={c.id} tone="sky">{c.name}</Chip>),
     ...requestedClubs(account).map((c) => <Chip key={`rq-${c.id}`} tone="amber" data-testid="requested-club">{c.name}</Chip>)
   ]
 }

@@ -50,7 +50,10 @@
     "saving": "Salvataggio...",
     "homeTeam": "Casa",
     "awayTeam": "Ospite",
-    "moreInfo": "Maggiori informazioni"
+    "moreInfo": "Maggiori informazioni",
+    "region": "Regione",
+    "allRegions": "Tutte le regioni",
+    "searchList": "Cerca: nome, numero o squadra"
   },
   "alert": {
     "error": "Errore",
@@ -4257,6 +4260,7 @@
       "editRegions": "Regioni",
       "regionsTitle": "Admin regionale: {{name}}",
       "regionsHint": "Per le società e le partite ufficiali di queste regioni: responsabile di ogni società, i suoi responsabili, il ruolo di refertista, liberare e riaprire le partite.",
+      "regionAdminOf": "Admin regionale · {{region}}",
       "noClubsYet": "Ancora nessuna società: creale nella scheda Società.",
       "editDetails": "Nome ed e-mail",
       "detailsTitle": "Nome ed e-mail: {{name}}",

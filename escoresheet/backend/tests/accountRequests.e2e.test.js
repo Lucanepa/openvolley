@@ -105,15 +105,15 @@ describe('sign-up requests and their approval', { skip: SKIP }, () => {
   })
 
   it('the public clubs list: club and team ids and names, the Swiss Volley club number, nothing else, cached, per-IP limited', async () => {
-    await sql.query("UPDATE public.clubs SET sv_club_number = '907001' WHERE id = $1", [must.id])
+    await sql.query("UPDATE public.clubs SET sv_club_number = '907001', region = 'SVRZ' WHERE id = $1", [must.id])
     const r = await api(srv.base, '/api/public/clubs', { method: 'GET', proto: null, headers: { 'cf-connecting-ip': '203.0.113.50' } })
     assert.equal(r.status, 200, r.text)
     assert.match(r.headers.get('cache-control') || '', /public/)
     assert.deepEqual(r.json.data.clubs, [
-      { id: must.id, name: 'VBC Musterdorf', sv_club_number: '907001', teams: [{ id: mustD2.id, name: 'VBC Musterdorf D2' }, { id: mustH1.id, name: 'VBC Musterdorf H1' }] },
-      { id: msh.id, name: 'VBC Mustershausen', sv_club_number: null, teams: [{ id: mshH1.id, name: 'VBC Mustershausen H1' }] }
+      { id: must.id, name: 'VBC Musterdorf', sv_club_number: '907001', region: 'SVRZ', teams: [{ id: mustD2.id, name: 'VBC Musterdorf D2' }, { id: mustH1.id, name: 'VBC Musterdorf H1' }] },
+      { id: msh.id, name: 'VBC Mustershausen', sv_club_number: null, region: null, teams: [{ id: mshH1.id, name: 'VBC Mustershausen H1' }] }
     ])
-    await sql.query('UPDATE public.clubs SET sv_club_number = NULL WHERE id = $1', [must.id])
+    await sql.query('UPDATE public.clubs SET sv_club_number = NULL, region = NULL WHERE id = $1', [must.id])
     // no address, no manager, no count
     assert.doesNotMatch(r.text, /@|manager|scorers|contact/)
     let last

@@ -193,7 +193,7 @@ describe('Swiss Volley club numbers end to end', { skip: SKIP }, () => {
 
     const made = await call(users.admin, 'PUT', path, { club_ids: [solothurn.id], manager_club_ids: [solothurn.id] })
     assert.equal(made.status, 200, made.text)
-    assert.deepEqual(made.json.data.managed_clubs, [{ id: solothurn.id, name: 'Volley Solothurn' }])
+    assert.deepEqual(made.json.data.managed_clubs, [{ id: solothurn.id, name: 'Volley Solothurn', region: null }])
     const { rows: [p] } = await sql.query('SELECT roles FROM public.profiles WHERE user_id = $1', [users.member.id])
     assert.ok(p.roles.includes('club_manager'), 'db/030 role')
     const { rows: audits } = await sql.query("SELECT details FROM public.audit_log WHERE action = 'club.managers'")
@@ -201,7 +201,7 @@ describe('Swiss Volley club numbers end to end', { skip: SKIP }, () => {
 
     // without the field the managers stay as they are
     const same = await call(users.admin, 'PUT', path, { club_ids: [solothurn.id] })
-    assert.deepEqual(same.json.data.managed_clubs, [{ id: solothurn.id, name: 'Volley Solothurn' }])
+    assert.deepEqual(same.json.data.managed_clubs, [{ id: solothurn.id, name: 'Volley Solothurn', region: null }])
 
     // no longer manager: still a member, as the admin kept the club ticked
     const off = await call(users.admin, 'PUT', path, { club_ids: [solothurn.id], manager_club_ids: [] })

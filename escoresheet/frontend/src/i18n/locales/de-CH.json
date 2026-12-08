@@ -50,7 +50,10 @@
     "saving": "Speichere...",
     "homeTeam": "Heim",
     "awayTeam": "Gascht",
-    "moreInfo": "Meh Informatione"
+    "moreInfo": "Meh Informatione",
+    "region": "Region",
+    "allRegions": "Alli Regione",
+    "searchList": "Sueche: Name, Nummere oder Team"
   },
   "alert": {
     "error": "Fähler",
@@ -4252,6 +4255,7 @@
       "editRegions": "Regione",
       "regionsTitle": "Regionale Admin: {{name}}",
       "regionsHint": "Für d Verein und offizielle Spiel vo dene Regione: Vereinsverantwortlichi/r vo jedem Verein, sini Verantwortliche, d Schriiber-Rolle, Spiel freigäh und wieder ufmache.",
+      "regionAdminOf": "Regionale Admin · {{region}}",
       "noClubsYet": "Noch keine Vereine: Lege sie im Reiter Vereine an.",
       "editDetails": "Name und E-Mail",
       "detailsTitle": "Name und E-Mail: {{name}}",
