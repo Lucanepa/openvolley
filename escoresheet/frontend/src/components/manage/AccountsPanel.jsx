@@ -672,11 +672,21 @@ function ClubsModal({ account, onClose, onSaved }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const clubs = list.data?.clubs || []
+  // db/065: every Swiss Volley club is a club (hundreds): the account's own are
+  // listed (and stay while the dialog is open, ticked or not), the others by search
+  const [seen, setSeen] = useState(() => new Set((account.clubs || []).map(c => c.id)))
+  const [q, setQ] = useState('')
+  const term = q.trim().toLowerCase()
+  const own = clubs.filter(c => seen.has(c.id))
+  const found = term.length >= 2
+    ? clubs.filter(c => !seen.has(c.id) && [c.name, c.sv_club_number, ...(c.teams || [])].some(x => String(x || '').toLowerCase().includes(term))).slice(0, 20)
+    : []
   const toggle = (id) => {
     const next = new Set(picked)
     if (next.has(id)) next.delete(id)
     else next.add(id)
     setPicked(next)
+    if (!seen.has(id)) setSeen(new Set([...seen, id]))
     if (!next.has(id) && managed.has(id)) toggleManaged(id)
     setError('')
   }
@@ -727,7 +737,8 @@ function ClubsModal({ account, onClose, onSaved }) {
         <EmptyInset>{t('manage.accounts.noClubsYet')}</EmptyInset>
       ) : (
         <div className="flex flex-col gap-1.5">
-          {clubs.map(c => (
+          <SearchInput size="md" value={q} onChange={e => setQ(e.target.value)} placeholder={t('manage.accounts.searchClubs')} aria-label={t('manage.accounts.searchClubs')} maxLength={80} data-testid="account-club-search" />
+          {[...own, ...found].map(c => (
             <div key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <Checkbox label={c.name} checked={picked.has(c.id)} onChange={() => toggle(c.id)} />
               {picked.has(c.id) && (

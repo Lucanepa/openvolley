@@ -92,21 +92,13 @@ describe('ClubsPanel', () => {
     await waitFor(() => expect(api.clubs.list).toHaveBeenCalledTimes(2))
   })
 
-  it('a new club takes a name and VolleyManager teams; another club\'s team cannot be picked', async () => {
-    api.clubs.create.mockResolvedValue({ data: { club: { id: 'c3' } }, error: null, status: 201 })
-    render(<ClubsPanel />)
+  // db/065 (owner 2026-12-08): "All clubs are there automatically, no more manual club name etc"
+  it('no club is made by hand: no "New club", and #clubs/new is a missing page', async () => {
+    const { rerender } = render(<ClubsPanel />)
     await screen.findByText('VBC Musterdorf')
-    fireEvent.click(screen.getByTestId('new-club'))
-    // a page of its own now (#clubs/new), not a dialog
-    const dialog = await screen.findByTestId('club-page')
-    fireEvent.change(within(dialog).getAllByRole('textbox')[0], { target: { value: 'VBC Musterdorf 2' } })
-    const options = await within(dialog).findByTestId('club-team-options')
-    await waitFor(() => expect(within(options).getAllByRole('checkbox').length).toBe(3))
-    const [d2, h1] = within(options).getAllByRole('checkbox')
-    expect(h1).toBeDisabled() // VBC Musterdorf H1 plays for VBC Musterdorf
-    fireEvent.click(d2)
-    fireEvent.click(within(dialog).getByTestId('save-club'))
-    await waitFor(() => expect(api.clubs.create).toHaveBeenCalledWith({ name: 'VBC Musterdorf 2', teams: ['VBC Musterdorf D2'] }))
+    expect(screen.queryByTestId('new-club')).toBeNull()
+    rerender(<ClubsPanel route="new" onRoute={vi.fn()} />)
+    expect(await screen.findByTestId('page-missing')).toBeInTheDocument()
   })
 
   it('a team another club has: the server\'s answer is shown', async () => {
@@ -129,25 +121,8 @@ describe('ClubsPanel', () => {
     expect(api.clubs.update.mock.calls[0][1]).not.toHaveProperty('contact_email')
   })
 
-  it('a new club whose contact step fails goes on as an edit of it, not a second create', async () => {
-    api.clubs.create.mockResolvedValue({ data: { club: { id: 'c3' } }, error: null, status: 201 })
-    api.clubs.update.mockResolvedValueOnce({ data: null, error: { code: 'OV_INVALID_REQUEST', status: 400 }, status: 400 })
-      .mockResolvedValue({ data: { club: { id: 'c3', name: 'VBC Neu' } }, error: null, status: 200 })
-    render(<ClubsPanel route="new" onRoute={vi.fn()} />)
-    const page = await screen.findByTestId('club-page')
-    const [nameBox, contactBox] = within(page).getAllByRole('textbox')
-    fireEvent.change(nameBox, { target: { value: 'VBC Neu' } })
-    fireEvent.change(contactBox, { target: { value: 'club@example.test' } })
-    fireEvent.click(within(page).getByTestId('save-club'))
-    await waitFor(() => expect(api.clubs.update).toHaveBeenCalledTimes(1))
-    fireEvent.click(within(page).getByTestId('save-club'))
-    await waitFor(() => expect(api.clubs.update).toHaveBeenCalledTimes(2))
-    expect(api.clubs.create).toHaveBeenCalledTimes(1)
-    expect(api.clubs.update.mock.calls[1]).toEqual(['c3', { name: 'VBC Neu', teams: [], contact_email: 'club@example.test' }])
-  })
-
   // db/063 (owner 2026-12-07): a club's teams by its Swiss Volley club number
-  it('a new club picks its Swiss Volley club by search: name filled, number saved; a club another one has cannot be picked', async () => {
+  it('an older club without a number picks its Swiss Volley club by search, and saves the number; a club another one has cannot be picked', async () => {
     api.clubs.svClubs.mockResolvedValue({
       data: { clubs: [
         { number: '907926', name: 'Volley Solothurn', teams: ['Volley Solothurn', 'Volley Solothurn a'], club_id: null, club_name: null },
@@ -155,8 +130,8 @@ describe('ClubsPanel', () => {
       ] },
       error: null, status: 200
     })
-    api.clubs.create.mockResolvedValue({ data: { club: { id: 'c3' } }, error: null, status: 201 })
-    render(<ClubsPanel route="new" onRoute={vi.fn()} />)
+    api.clubs.update.mockResolvedValue({ data: { club: VBCM }, error: null, status: 200 })
+    render(<ClubsPanel route="c1" onRoute={vi.fn()} />)
     const page = await screen.findByTestId('club-page')
     fireEvent.change(within(page).getByTestId('sv-club-search'), { target: { value: 'Soloth' } })
     const options = await within(page).findByTestId('sv-club-options', {}, { timeout: 2000 })
@@ -166,26 +141,45 @@ describe('ClubsPanel', () => {
     expect(taken).toHaveTextContent('manage.clubs.inClub')
     fireEvent.click(free)
     expect(await within(page).findByTestId('sv-club-picked')).toHaveTextContent('Volley Solothurn · 907926')
-    expect(within(page).getAllByRole('textbox')[0]).toHaveValue('Volley Solothurn')
     fireEvent.click(within(page).getByTestId('save-club'))
-    await waitFor(() => expect(api.clubs.create).toHaveBeenCalledWith({ name: 'Volley Solothurn', teams: [], sv_club_number: '907926' }))
+    await waitFor(() => expect(api.clubs.update).toHaveBeenCalledWith('c1', { name: 'VBC Musterdorf', teams: ['VBC Musterdorf H1'], sv_club_number: '907926' }))
   })
 
-  it('a club with a Swiss Volley number keeps that club\'s teams ticked; clearing the number sends null', async () => {
-    api.clubs.list.mockResolvedValue({ data: { clubs: [{ ...VBCM, sv_club_number: '912001' }, OTHER], rule: { enabled: true } }, error: null, status: 200 })
-    api.clubs.svClubs.mockResolvedValue({ data: { clubs: [{ number: '912001', name: 'VBC Musterdorf', teams: ['VBC Musterdorf H1', 'VBC Musterdorf D2'], club_id: 'c1', club_name: 'VBC Musterdorf' }] }, error: null, status: 200 })
-    api.clubs.update.mockResolvedValue({ data: { club: { ...VBCM, sv_club_number: null } }, error: null, status: 200 })
+  it('a Swiss Volley club\'s page: number and region shown, no name or team editor; only a changed contact address is sent', async () => {
+    api.clubs.list.mockResolvedValue({ data: { clubs: [{ ...VBCM, sv_club_number: '912001', region: 'SVRZ' }, OTHER], rule: { enabled: true } }, error: null, status: 200 })
+    api.clubs.svClubs.mockResolvedValue({ data: { clubs: [{ number: '912001', name: 'VBC Musterdorf', teams: ['VBC Musterdorf H1'], sv_teams: [], club_id: 'c1', club_name: 'VBC Musterdorf' }] }, error: null, status: 200 })
+    api.clubs.update.mockResolvedValue({ data: { club: VBCM }, error: null, status: 200 })
     render(<ClubsPanel route="c1" onRoute={vi.fn()} />)
     const page = await screen.findByTestId('club-page')
-    expect(await within(page).findByText('manage.clubs.svTeams')).toBeInTheDocument()
-    const options = await within(page).findByTestId('club-team-options')
-    await waitFor(() => expect(within(options).getByRole('checkbox', { name: /VBC Musterdorf H1/ })).toBeDisabled())
-    expect(within(options).getByRole('checkbox', { name: /VBC Musterdorf H1/ })).toBeChecked()
-    expect(within(options).getByRole('checkbox', { name: /VBC Musterdorf D2/ })).not.toBeDisabled()
-    fireEvent.click(within(page).getByTestId('sv-club-clear'))
-    expect(within(page).getByTestId('sv-club-search')).toBeInTheDocument()
+    expect(within(page).getByTestId('club-sv-facts')).toHaveTextContent('manage.clubs.svNumber · Zürich (SVRZ)')
+    expect(within(page).queryByTestId('club-team-options')).toBeNull()
+    expect(within(page).queryByTestId('sv-club-search')).toBeNull()
+    expect(within(page).queryByDisplayValue('VBC Musterdorf')).toBeNull() // no name field
     fireEvent.click(within(page).getByTestId('save-club'))
-    await waitFor(() => expect(api.clubs.update).toHaveBeenCalledWith('c1', { name: 'VBC Musterdorf', teams: ['VBC Musterdorf H1'], sv_club_number: null }))
+    await waitFor(() => expect(ui.toasts).toContainEqual(['ok', 'manage.clubs.saved']))
+    expect(api.clubs.update).not.toHaveBeenCalled()
+    fireEvent.change(within(page).getByTestId('club-contact'), { target: { value: 'club@example.test' } })
+    fireEvent.click(within(page).getByTestId('save-club'))
+    await waitFor(() => expect(api.clubs.update).toHaveBeenCalledWith('c1', { contact_email: 'club@example.test' }))
+  })
+
+  it('the list is searched by name, number, region or team, shows the clubs in use first and at most 50', async () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ id: `s${i}`, name: `Club ${String(i).padStart(2, '0')}`, sv_club_number: String(900100 + i), region: i < 30 ? 'SVRZ' : 'SVRV', scorers: 0, teams: [`Team ${i}`] }))
+    api.clubs.list.mockResolvedValue({ data: { clubs: [...many, { ...OTHER, scorers: 3 }], rule: { enabled: true } }, error: null, status: 200 })
+    render(<ClubsPanel />)
+    const list = await screen.findByTestId('club-list-limited')
+    expect(list).toHaveTextContent('manage.clubs.clubsShown')
+    const titles = () => screen.getAllByRole('button', { name: 'manage.clubs.edit' }).length
+    expect(titles()).toBe(50)
+    // in use first
+    expect(screen.getAllByText(/^(VBC Other|Club \d\d)$/)[0]).toHaveTextContent('VBC Other')
+    fireEvent.change(screen.getByTestId('club-search'), { target: { value: 'vaud' } })
+    await waitFor(() => expect(titles()).toBe(30))
+    expect(screen.queryByTestId('club-list-limited')).toBeNull()
+    fireEvent.change(screen.getByTestId('club-search'), { target: { value: '900107' } })
+    await waitFor(() => expect(titles()).toBe(1))
+    fireEvent.change(screen.getByTestId('club-search'), { target: { value: 'team 59' } })
+    await waitFor(() => expect(titles()).toBe(1))
   })
 
   // db/064 (owner 2026-12-08): the clubs and teams with their Swiss Volley ids
@@ -199,7 +193,7 @@ describe('ClubsPanel', () => {
     api.clubs.list.mockResolvedValue({ data: { clubs: [solothurn, older], rule: { enabled: true } }, error: null, status: 200 })
     api.clubs.svClubs.mockResolvedValue({ data: { clubs: [{
       number: '907926', name: 'Volley Solothurn', teams: ['Volley Solothurn', 'Volley Solothurn a'], club_id: 'c4', club_name: 'Volley Solothurn',
-      sv_teams: [{ id: '7644', name: 'Volley Solothurn', league: '3L', gender: 'women' }, { id: '7424', name: 'Volley Solothurn', league: 'U20', gender: 'men' }, { id: '7011', name: 'Volley Solothurn a', league: '3L', gender: 'women' }]
+      sv_teams: [{ id: '7644', name: 'Volley Solothurn', league: '3L', gender: 'women', region: 'SVRBESO' }, { id: '7424', name: 'Volley Solothurn', league: 'U20', gender: 'men', region: 'SVRBESO' }, { id: '7011', name: 'Volley Solothurn a', league: '3L', gender: 'women', region: null }]
     }] }, error: null, status: 200 })
     const { unmount } = render(<ClubsPanel />)
     expect(await screen.findByText('manage.clubs.svNumber')).toBeInTheDocument()
@@ -215,25 +209,20 @@ describe('ClubsPanel', () => {
     const table = await screen.findByTestId('sv-club-teams')
     const rows = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))
     expect(rows).toEqual([
-      ['Volley Solothurn', '3L ♀', '7644'],
-      ['Volley Solothurn', 'U20 ♂', '7424'],
-      ['Volley Solothurn a', '3L ♀', '7011']
+      ['Volley Solothurn', '3L ♀', 'SVRBESO', '7644'],
+      ['Volley Solothurn', 'U20 ♂', 'SVRBESO', '7424'],
+      ['Volley Solothurn a', '3L ♀', '', '7011']
     ])
   })
 
-  // owner 2026-11-10: "every page there gets their own page": #clubs/<club id>, #clubs/new
-  it('a club is a page of its own: opened from the URL, back to the list, a new club lands on its page', async () => {
-    api.clubs.create.mockResolvedValue({ data: { club: { id: 'c3', name: 'VBC Neu' } }, error: null, status: 201 })
+  // owner 2026-11-10: "every page there gets their own page": #clubs/<club id>
+  it('a club is a page of its own: opened from the URL, back to the list', async () => {
     const onRoute = vi.fn()
     const { rerender } = render(<ClubsPanel route="c1" onRoute={onRoute} />)
     const page = await screen.findByTestId('club-page')
     expect(within(page).getByRole('heading', { name: 'VBC Musterdorf' })).toBeInTheDocument()
     fireEvent.click(screen.getByTestId('club-page-back'))
     expect(onRoute).toHaveBeenLastCalledWith('', { push: true })
-    rerender(<ClubsPanel route="new" onRoute={onRoute} />)
-    fireEvent.change(within(await screen.findByTestId('club-page')).getAllByRole('textbox')[0], { target: { value: 'VBC Neu' } })
-    fireEvent.click(screen.getByTestId('save-club'))
-    await waitFor(() => expect(onRoute).toHaveBeenLastCalledWith('c3', { push: false }))
     rerender(<ClubsPanel route="gone" onRoute={onRoute} />)
     expect(await screen.findByTestId('page-missing')).toBeInTheDocument()
   })
@@ -248,10 +237,11 @@ describe('AccountsPanel: clubs', () => {
     expect(await screen.findByText('VBC Other')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'manage.accounts.editClubs' }))
     const dialog = await screen.findByRole('dialog')
+    // db/065: the account's own club (and, as it is ticked, its manager box); the others by search
     const boxes = await within(dialog).findAllByRole('checkbox')
-    // VBC Musterdorf; VBC Other and, as it is ticked, its manager box
-    expect(boxes.map((b) => b.checked)).toEqual([false, true, false])
-    fireEvent.click(boxes[0])
+    expect(boxes.map((b) => b.checked)).toEqual([true, false])
+    fireEvent.change(within(dialog).getByTestId('account-club-search'), { target: { value: 'muster' } })
+    fireEvent.click(await within(dialog).findByRole('checkbox', { name: 'VBC Musterdorf' }))
     fireEvent.click(within(dialog).getByTestId('save-account-clubs'))
     // the managers only when they changed
     await waitFor(() => expect(api.admin.setAccountClubs).toHaveBeenCalledWith('u1', ['c2', 'c1'], undefined))

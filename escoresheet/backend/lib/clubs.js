@@ -95,6 +95,8 @@ const nextDay = (day) => {
 }
 // db/064: a team's usual league, its most frequent outside the cups (else any), over rows `s` with league and match_type
 const USUAL_LEAGUE_SQL = "coalesce(mode() WITHIN GROUP (ORDER BY s.league) FILTER (WHERE s.match_type IS DISTINCT FROM 'cup'), mode() WITHIN GROUP (ORDER BY s.league))"
+// db/065: a team's region, the most frequent of its games (svrz_games.region, db/062)
+const USUAL_REGION_SQL = 'mode() WITHIN GROUP (ORDER BY s.region)'
 const nameSql = (alias) => `nullif(trim(coalesce(${alias}.first_name, '') || ' ' || coalesce(${alias}.last_name, '')), '')`
 // No db/018 yet: a relation or column that does not exist
 const MISSING = new Set(['42P01', '42703'])
@@ -366,7 +368,7 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   // ---------------------------------------------------------------- admin
   /**
    * db/064: the Swiss Volley teams the schedule gives each of `names`:
-   * Map lower(name) -> [{ id, league, gender }] (a name can stand for several
+   * Map lower(name) -> [{ id, league, gender, region }] (a name can stand for several
    * teams, one per league). The league is the team's usual one (its most
    * frequent outside the cups). Read through to_jsonb, so a schedule without
    * the columns gives none.
@@ -376,16 +378,16 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
     const out = new Map()
     if (!keys.length) return out
     const { rows } = await client.query(
-      `SELECT s.k, s.id, ${USUAL_LEAGUE_SQL} AS league, max(s.gender) AS gender FROM (
-         SELECT lower(btrim(g.team_home)) AS k, to_jsonb(g) ->> 'team_home_sv_id' AS id, g.league, g.gender, g.match_type
+      `SELECT s.k, s.id, ${USUAL_LEAGUE_SQL} AS league, max(s.gender) AS gender, ${USUAL_REGION_SQL} AS region FROM (
+         SELECT lower(btrim(g.team_home)) AS k, to_jsonb(g) ->> 'team_home_sv_id' AS id, g.league, g.gender, g.match_type, g.region
            FROM public.svrz_games g WHERE lower(btrim(g.team_home)) = ANY($1::text[])
          UNION ALL
-         SELECT lower(btrim(g.team_away)), to_jsonb(g) ->> 'team_away_sv_id', g.league, g.gender, g.match_type
+         SELECT lower(btrim(g.team_away)), to_jsonb(g) ->> 'team_away_sv_id', g.league, g.gender, g.match_type, g.region
            FROM public.svrz_games g WHERE lower(btrim(g.team_away)) = ANY($1::text[])) s
         WHERE s.id IS NOT NULL GROUP BY s.k, s.id`, [keys])
     for (const r of rows) {
       if (!out.has(r.k)) out.set(r.k, [])
-      out.get(r.k).push({ id: r.id, league: r.league ?? null, gender: r.gender || null })
+      out.get(r.k).push({ id: r.id, league: r.league ?? null, gender: r.gender || null, region: r.region ?? null })
     }
     for (const list of out.values()) list.sort((a, b) => Number(a.id) - Number(b.id))
     return out
@@ -394,6 +396,7 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   async function readClubs (client, where = '', values = []) {
     const { rows } = await client.query(
       `SELECT c.id, c.name, c.created_at, c.updated_at, c.contact_email, to_jsonb(c) ->> 'sv_club_number' AS sv_club_number,
+              to_jsonb(c) ->> 'region' AS region,
               coalesce((SELECT array_agg(ct.team_name ORDER BY lower(ct.team_name)) FROM public.club_teams ct WHERE ct.club_id = c.id), '{}') AS teams,
               -- db/030: club and team managers are members too; the count is of scorers
               (SELECT count(*)::int FROM public.account_clubs ac JOIN public.profiles sp ON sp.user_id = ac.user_id
@@ -409,12 +412,14 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
       id: r.id,
       name: r.name,
       teams: r.teams,
-      // db/064: each team's Swiss Volley teams ({ name: [{ id, league, gender }] }; several when one name stands for several teams)
+      // db/064: each team's Swiss Volley teams ({ name: [{ id, league, gender, region }] }; several when one name stands for several teams)
       team_ids: Object.fromEntries(r.teams.map((n) => [n, ids.get(n.trim().toLowerCase()) || []])),
       scorers: r.scorers,
       contact_email: r.contact_email ?? null,
       // db/063: the Swiss Volley club (null before it)
       sv_club_number: r.sv_club_number ?? null,
+      // db/065: the Swiss Volley region of its games
+      region: r.region ?? null,
       managers: r.managers,
       created_at: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at,
       updated_at: r.updated_at instanceof Date ? r.updated_at.toISOString() : r.updated_at
@@ -646,8 +651,8 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
 
   /**
    * GET /api/admin/sv-clubs?q=: the Swiss Volley clubs of the schedule (db/063,
-   * the Game Center's club of each team): { number, name, teams, sv_teams:
-   * [{ id, name, league, gender }] (db/064), club_id, club_name } (the club
+   * the Game Center's club of each team): { number, name, region (db/065), teams,
+   * sv_teams: [{ id, name, league, gender, region }] (db/064), club_id, club_name } (the club
    * here that has the number), by name or number, at most 50. [] without db/063.
    */
   async function svClubs ({ q = '' } = {}) {
@@ -658,25 +663,26 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
         const { rows } = await pool.query(
           `WITH s AS (
              SELECT g.club_home_number AS n, g.club_home_name AS name, btrim(g.team_home) AS team, to_jsonb(g) ->> 'team_home_sv_id' AS team_id,
-                    g.league, g.gender, g.match_type, g.datetime
+                    g.league, g.gender, g.match_type, g.region, g.datetime
                FROM public.svrz_games g WHERE g.club_home_number IS NOT NULL
              UNION ALL
-             SELECT g.club_away_number, g.club_away_name, btrim(g.team_away), to_jsonb(g) ->> 'team_away_sv_id', g.league, g.gender, g.match_type, g.datetime
+             SELECT g.club_away_number, g.club_away_name, btrim(g.team_away), to_jsonb(g) ->> 'team_away_sv_id', g.league, g.gender, g.match_type, g.region, g.datetime
                FROM public.svrz_games g WHERE g.club_away_number IS NOT NULL),
            named AS (
              SELECT DISTINCT ON (n) n, name FROM s WHERE coalesce(btrim(name), '') <> '' ORDER BY n, datetime DESC NULLS LAST),
            t AS (
-             SELECT n, array_agg(DISTINCT team ORDER BY team) FILTER (WHERE coalesce(team, '') <> '') AS teams FROM s GROUP BY n),
+             SELECT n, array_agg(DISTINCT team ORDER BY team) FILTER (WHERE coalesce(team, '') <> '') AS teams,
+                    ${USUAL_REGION_SQL} AS region FROM s GROUP BY n),
            -- db/064: each team id once, with the name of its newest game and its usual league
            st AS (
              SELECT n, team_id, (array_agg(team ORDER BY datetime DESC NULLS LAST))[1] AS team,
-                    ${USUAL_LEAGUE_SQL} AS league, max(gender) AS gender
+                    ${USUAL_LEAGUE_SQL} AS league, max(gender) AS gender, ${USUAL_REGION_SQL} AS region
                FROM s WHERE team_id IS NOT NULL GROUP BY n, team_id),
            stj AS (
-             SELECT n, jsonb_agg(jsonb_build_object('id', team_id, 'name', team, 'league', league, 'gender', gender)
+             SELECT n, jsonb_agg(jsonb_build_object('id', team_id, 'name', team, 'league', league, 'gender', gender, 'region', region)
                                  ORDER BY lower(team), gender, league, team_id::bigint) AS sv_teams
                FROM st GROUP BY n)
-           SELECT t.n AS number, nm.name, coalesce(t.teams, '{}') AS teams, coalesce(stj.sv_teams, '[]') AS sv_teams,
+           SELECT t.n AS number, nm.name, t.region, coalesce(t.teams, '{}') AS teams, coalesce(stj.sv_teams, '[]') AS sv_teams,
                   c.id AS club_id, c.name AS club_name
              FROM t LEFT JOIN named nm ON nm.n = t.n
              LEFT JOIN stj ON stj.n = t.n
@@ -684,7 +690,7 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
             WHERE $1 = '' OR t.n = $1 OR nm.name ILIKE $2
             ORDER BY lower(coalesce(nm.name, t.n)), t.n
             LIMIT 50`, [term, '%' + term.replace(/[\\%_]/g, (c) => '\\' + c) + '%'])
-        return ok({ clubs: rows.map((r) => ({ number: r.number, name: r.name ?? null, teams: r.teams, sv_teams: r.sv_teams, club_id: r.club_id ?? null, club_name: r.club_name ?? null })) })
+        return ok({ clubs: rows.map((r) => ({ number: r.number, name: r.name ?? null, region: r.region ?? null, teams: r.teams, sv_teams: r.sv_teams, club_id: r.club_id ?? null, club_name: r.club_name ?? null })) })
       } catch (err) {
         if (MISSING.has(err?.code)) return ok({ clubs: [] })
         throw err

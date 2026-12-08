@@ -985,7 +985,7 @@ export async function followTeamRenames(client, renames) {
  * db/063: every schedule team whose Swiss Volley club number is a club's
  * (clubs.sv_club_number) joins that club's teams (club_teams), unless a club
  * has that team already (a team plays for one club; a name the schedule gives
- * two numbers goes to the newer game's). Additive only: no team leaves a club
+ * two numbers goes to the newer game's of those a club has). Additive only: no team leaves a club
  * here. `clubId`: that club only (the admin's save), else every club with a
  * number (after a sync). Each club that gains teams is one audit row
  * (club.update { club_id, teams_added, by }). Nothing without db/063 (asked
@@ -1004,11 +1004,14 @@ export async function attachClubTeams(client, { clubId = null, actorId = null, b
          UNION ALL
          SELECT club_away_number, btrim(team_away), datetime FROM public.svrz_games WHERE club_away_number IS NOT NULL) s
         WHERE coalesce(s.team, '') <> '' GROUP BY s.n, s.team),
+     -- of the numbers a name has, the newest game's among those a club has (db/065: a
+     -- placeholder "999…" number has none, so "VBC Uetikon" stays VBC Uetikon's)
      latest AS (
-       SELECT DISTINCT ON (lower(team)) n, team FROM sched ORDER BY lower(team), last DESC NULLS LAST, n),
+       SELECT DISTINCT ON (lower(s.team)) c.id AS club_id, s.team FROM sched s JOIN public.clubs c ON c.sv_club_number = s.n
+        ORDER BY lower(s.team), s.last DESC NULLS LAST, s.n),
      want AS (
-       SELECT c.id AS club_id, l.team FROM latest l JOIN public.clubs c ON c.sv_club_number = l.n
-        WHERE ($1::uuid IS NULL OR c.id = $1::uuid)
+       SELECT l.club_id, l.team FROM latest l
+        WHERE ($1::uuid IS NULL OR l.club_id = $1::uuid)
           AND NOT EXISTS (SELECT 1 FROM public.club_teams ct WHERE lower(btrim(ct.team_name)) = lower(l.team))),
      added AS (
        INSERT INTO public.club_teams (club_id, team_name) SELECT club_id, team FROM want
@@ -1021,6 +1024,85 @@ export async function attachClubTeams(client, { clubId = null, actorId = null, b
          FROM added GROUP BY club_id)
      SELECT count(*)::int AS n FROM added`, [clubId, actorId, by])
   return r?.n ?? 0
+}
+
+// db/065: Swiss Volley's placeholder numbers for recreational teams without a member club
+const PLACEHOLDER_CLUB = "'^999'"
+// db/063: each side's club number and name with its game's time and region
+const CLUB_SIDES_SQL = `SELECT club_home_number AS n, club_home_name AS name, region, datetime FROM public.svrz_games WHERE club_home_number IS NOT NULL
+         UNION ALL
+         SELECT club_away_number, club_away_name, region, datetime FROM public.svrz_games WHERE club_away_number IS NOT NULL`
+// each member club number once, with the name of its newest game
+const CLUB_NAMES_SQL = `SELECT DISTINCT ON (n) n, left(btrim(name), 120) AS name FROM (${CLUB_SIDES_SQL}) cs
+        WHERE n !~ ${PLACEHOLDER_CLUB} AND coalesce(btrim(name), '') <> '' ORDER BY n, datetime DESC NULLS LAST`
+
+/**
+ * db/065 (owner 2026-12-08: "All clubs are there automatically, no more
+ * manual club name"): every member club of the schedule is a club here, in
+ * the region of its games. In order:
+ *   matched   an older club without a number gets the one of its teams (all
+ *             of them one number), else the one of its name, when no other
+ *             club has it and no other older club claims it
+ *   created   a club for each member club number no club has, named as the
+ *             schedule names it ("Name (number)" when another club has the
+ *             name); not the placeholder numbers ("999…", owner: real clubs
+ *             only)
+ *   regions   clubs.region follows the most frequent region of the club's
+ *             games
+ * Each match and creation is one audit row (club.update / club.create, by
+ * 'vm-sync'). Nothing without db/063 and db/065. { matched, created, regions }
+ */
+export async function ensureSvClubs(client) {
+  const out = { matched: 0, created: 0, regions: 0 }
+  const { rows: [has] } = await client.query(
+    `SELECT count(*)::int AS n FROM information_schema.columns
+      WHERE table_schema = 'public' AND ((table_name = 'clubs' AND column_name IN ('sv_club_number', 'region'))
+                                      OR (table_name = 'svrz_games' AND column_name = 'club_home_number'))`)
+  if ((has?.n ?? 0) < 3) return out
+  // one number per older club, claimed by no other: set it, one audit row each
+  const claim = (how, candidates) => `WITH cand AS (${candidates}),
+       one AS (SELECT club_id, min(n) AS n FROM cand GROUP BY club_id HAVING count(DISTINCT n) = 1),
+       free AS (SELECT o.club_id, o.n FROM one o
+                 WHERE NOT EXISTS (SELECT 1 FROM public.clubs c WHERE c.sv_club_number = o.n)
+                   AND (SELECT count(*) FROM one o2 WHERE o2.n = o.n) = 1),
+       upd AS (UPDATE public.clubs c SET sv_club_number = f.n FROM free f
+                WHERE c.id = f.club_id AND c.sv_club_number IS NULL RETURNING c.id, c.sv_club_number),
+       logged AS (INSERT INTO public.audit_log (actor_id, action, details)
+                  SELECT NULL, 'club.update', jsonb_build_object('club_id', id, 'sv_club_number', sv_club_number, 'matched', '${how}', 'by', 'vm-sync') FROM upd)
+     SELECT count(*)::int AS n FROM upd`
+  let r = await client.query(claim('teams', `SELECT DISTINCT ct.club_id, s.n
+         FROM public.club_teams ct JOIN public.clubs c ON c.id = ct.club_id AND c.sv_club_number IS NULL
+         JOIN (SELECT lower(btrim(team_home)) AS k, club_home_number AS n FROM public.svrz_games WHERE club_home_number IS NOT NULL
+               UNION
+               SELECT lower(btrim(team_away)), club_away_number FROM public.svrz_games WHERE club_away_number IS NOT NULL) s
+           ON s.k = lower(btrim(ct.team_name))
+        WHERE s.n !~ ${PLACEHOLDER_CLUB}`))
+  out.matched += r.rows[0]?.n ?? 0
+  r = await client.query(claim('name', `SELECT c.id AS club_id, nm.n FROM public.clubs c
+         JOIN (${CLUB_NAMES_SQL}) nm ON lower(nm.name) = lower(btrim(c.name))
+        WHERE c.sv_club_number IS NULL`))
+  out.matched += r.rows[0]?.n ?? 0
+  r = await client.query(`WITH missing AS (
+         SELECT nm.n, nm.name FROM (${CLUB_NAMES_SQL}) nm
+          WHERE NOT EXISTS (SELECT 1 FROM public.clubs c WHERE c.sv_club_number = nm.n)),
+       named AS (
+         SELECT m.n, CASE WHEN EXISTS (SELECT 1 FROM public.clubs c WHERE lower(btrim(c.name)) = lower(m.name))
+                            OR row_number() OVER (PARTITION BY lower(m.name) ORDER BY m.n) > 1
+                          THEN left(m.name, 110) || ' (' || m.n || ')' ELSE m.name END AS name
+           FROM missing m),
+       made AS (INSERT INTO public.clubs (name, sv_club_number) SELECT name, n FROM named
+                ON CONFLICT DO NOTHING RETURNING id, name, sv_club_number),
+       logged AS (INSERT INTO public.audit_log (actor_id, action, details)
+                  SELECT NULL, 'club.create', jsonb_build_object('club_id', id, 'name', name, 'sv_club_number', sv_club_number, 'by', 'vm-sync') FROM made)
+     SELECT count(*)::int AS n FROM made`)
+  out.created = r.rows[0]?.n ?? 0
+  r = await client.query(`WITH reg AS (
+         SELECT n, mode() WITHIN GROUP (ORDER BY region) AS region FROM (${CLUB_SIDES_SQL}) cs
+          WHERE region ~ '^[A-Z]{2,8}$' GROUP BY n)
+     UPDATE public.clubs c SET region = reg.region FROM reg
+      WHERE c.sv_club_number = reg.n AND c.region IS DISTINCT FROM reg.region`)
+  out.regions = r.rowCount ?? 0
+  return out
 }
 
 /**
@@ -1911,8 +1993,15 @@ export async function runVmSync({
       }
     }
 
-    // db/063: the teams of a club's Swiss Volley number join it; never fails the run
+    // db/063, db/065: every member club exists, in its region, and its teams join it; never fails the run
     if (!dryRun) {
+      try {
+        result.svClubs = await ensureSvClubs(client)
+        const c = result.svClubs
+        if (c.matched || c.created || c.regions) log.log(`vm-sync: clubs by Swiss Volley number: ${c.matched} matched, ${c.created} created, ${c.regions} region(s) set`)
+      } catch (err) {
+        log.warn(`vm-sync: the Swiss Volley clubs could not be made: ${redact(err)}`)
+      }
       try {
         result.attachedTeams = await attachClubTeams(client)
         if (result.attachedTeams) log.log(`vm-sync: ${result.attachedTeams} team(s) joined their club by its Swiss Volley number`)
@@ -1954,6 +2043,7 @@ export async function runVmSync({
     if (result.withoutFormat) parts.push(`${result.withoutFormat} without a format`)
     if (result.withheld) parts.push(`${result.withheld} referee / line judge place(s) left empty (erased on request)`)
     if (result.renamedTeams?.clubTeams || result.renamedTeams?.savedTeams) parts.push(`${result.renamedTeams.clubTeams} club and ${result.renamedTeams.savedTeams} saved team name(s) now in their region's language`)
+    if (result.svClubs?.matched || result.svClubs?.created) parts.push(`clubs by Swiss Volley number: ${result.svClubs.matched} matched, ${result.svClubs.created} created`)
     if (result.attachedTeams) parts.push(`${result.attachedTeams} team(s) joined their club by its Swiss Volley number`)
     if (prepared.excluded) parts.push(`${prepared.excluded} NL excluded (${prepared.excludedLeagues.slice(0, 10).join(', ')})`)
     if (result.removed) parts.push(`${result.removed} no longer in VolleyManager (${result.removedGames.slice(0, 20).join(', ')})`)

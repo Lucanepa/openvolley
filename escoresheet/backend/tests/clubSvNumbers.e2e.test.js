@@ -14,7 +14,7 @@ import pg from 'pg'
 import { SKIP, bootServer, api, provisionDatabase, sleep } from './helpers/e2eServer.js'
 import { grantRoles } from './helpers/pgTestDb.js'
 import { svClubNumber } from '../lib/clubs.js'
-import { attachClubTeams, gameCenterGameToRow } from '../lib/vmSync.js'
+import { attachClubTeams, ensureSvClubs, gameCenterGameToRow } from '../lib/vmSync.js'
 
 describe('Swiss Volley club numbers (unit)', () => {
   it('a number from a body: digits, null clears, anything else refused', () => {
@@ -123,13 +123,13 @@ describe('Swiss Volley club numbers end to end', { skip: SKIP }, () => {
     const found = await call(users.admin, 'GET', '/api/admin/sv-clubs?q=soloth')
     assert.equal(found.status, 200, found.text)
     assert.deepEqual(found.json.data.clubs, [{
-      number: '907926', name: 'Volley Solothurn', teams: ['Volley Solothurn', 'Volley Solothurn a', 'Volley Solothurn b'],
+      number: '907926', name: 'Volley Solothurn', region: null, teams: ['Volley Solothurn', 'Volley Solothurn a', 'Volley Solothurn b'],
       // db/064: one name, two teams (3L and U20), each with its id
       sv_teams: [
-        { id: '7644', name: 'Volley Solothurn', league: '3L', gender: 'women' },
-        { id: '7424', name: 'Volley Solothurn', league: 'U20', gender: 'women' },
-        { id: '7011', name: 'Volley Solothurn a', league: '3L', gender: 'women' },
-        { id: '603', name: 'Volley Solothurn b', league: '3L', gender: 'women' }
+        { id: '7644', name: 'Volley Solothurn', league: '3L', gender: 'women', region: null },
+        { id: '7424', name: 'Volley Solothurn', league: 'U20', gender: 'women', region: null },
+        { id: '7011', name: 'Volley Solothurn a', league: '3L', gender: 'women', region: null },
+        { id: '603', name: 'Volley Solothurn b', league: '3L', gender: 'women', region: null }
       ],
       club_id: null, club_name: null
     }])
@@ -150,8 +150,8 @@ describe('Swiss Volley club numbers end to end', { skip: SKIP }, () => {
     assert.equal(solothurn.sv_club_number, '907926')
     assert.deepEqual(solothurn.teams, ['Volley Solothurn', 'Volley Solothurn a'])
     assert.deepEqual(solothurn.team_ids, {
-      'Volley Solothurn': [{ id: '7424', league: 'U20', gender: 'women' }, { id: '7644', league: '3L', gender: 'women' }],
-      'Volley Solothurn a': [{ id: '7011', league: '3L', gender: 'women' }]
+      'Volley Solothurn': [{ id: '7424', league: 'U20', gender: 'women', region: null }, { id: '7644', league: '3L', gender: 'women', region: null }],
+      'Volley Solothurn a': [{ id: '7011', league: '3L', gender: 'women', region: null }]
     }, 'db/064, by number; the usual league, not the cup')
     assert.deepEqual(list.json.data.clubs.find((x) => x.id === other.id).teams, ['Volley Solothurn b'], 'stays with its club')
     const { rows } = await sql.query("SELECT details FROM public.audit_log WHERE action = 'club.update' AND details ? 'teams_added'")
@@ -220,5 +220,45 @@ describe('Swiss Volley club numbers end to end', { skip: SKIP }, () => {
     assert.equal(gone.status, 200, gone.text)
     assert.deepEqual(gone.json.data.clubs, [])
     assert.deepEqual(gone.json.data.managed_clubs, [])
+  })
+
+  // db/065 (owner 2026-12-08): "All clubs are there automatically, no more manual club name"
+  it('every member club of the schedule becomes a club in its region; older clubs are matched; placeholders are not clubs', async () => {
+    const side = (n, team, teamId, no, name, region, day) => sql.query(
+      `INSERT INTO public.svrz_games (game_number, team_home, team_home_sv_id, club_home_number, club_home_name, team_away, region, league, gender, datetime)
+       VALUES ($1, $2, $3, $4, $5, 'Somebody', $6, '4L', 'men', $7)`, [n, team, teamId, no, name, region, day])
+    // an older club whose team plays for 907100, one named like 907200, and a placeholder "999…" team named like VBC Lyss
+    await side('961001', 'VBC Biel H1', '8001', '907100', 'VBC Biel-Bienne', 'SVRJS', '2026-12-11T19:00:00')
+    await side('961002', 'VBC Seeland H1', '8002', '907200', 'VBC Seeland', 'SVRJS', '2026-12-11T20:00:00')
+    await side('961003', 'VBC Lyss', '8003', '999123', 'VBC Lyss', 'SVRBESO', '2026-12-12T20:00:00')
+    await side('961004', 'VBC Lyss H2', '8004', '907400', 'VBC Lyss', 'SVRBESO', '2026-12-12T21:00:00')
+    const biel = (await call(users.admin, 'POST', '/api/admin/clubs', { name: 'Biel old', teams: ['VBC Biel H1'] })).json.data.club
+    const seeland = (await call(users.admin, 'POST', '/api/admin/clubs', { name: 'vbc seeland' })).json.data.club
+
+    const made = await ensureSvClubs(sql)
+    assert.deepEqual({ matched: made.matched, created: made.created }, { matched: 2, created: 1 }, 'Biel by its team, Seeland by its name, VBC Lyss created; 999123 not')
+    const { rows } = await sql.query('SELECT name, sv_club_number, region FROM public.clubs ORDER BY sv_club_number NULLS LAST, name')
+    // (the earlier games of this file carry no region: Volley Solothurn has none)
+    assert.deepEqual(rows.map((r) => [r.name, r.sv_club_number, r.region]), [
+      ['Biel old', '907100', 'SVRJS'],
+      ['vbc seeland', '907200', 'SVRJS'],
+      ['VBC Lyss', '907400', 'SVRBESO'],
+      ['Volley Solothurn', '907926', null],
+      ['SG Grenchen', null, null]
+    ])
+    const { rows: logged } = await sql.query("SELECT action, details ->> 'matched' AS how FROM public.audit_log WHERE details ->> 'by' = 'vm-sync' AND action IN ('club.create', 'club.update') AND details ? 'sv_club_number' ORDER BY action, how")
+    assert.deepEqual(logged.map((r) => [r.action, r.how]), [['club.create', null], ['club.update', 'name'], ['club.update', 'teams']])
+    assert.deepEqual(await ensureSvClubs(sql), { matched: 0, created: 0, regions: 0 }, 'idempotent')
+
+    // the teams follow: VBC Lyss gets its teams, not the placeholder's game (same name, other number, newer)
+    await attachClubTeams(sql)
+    const list = (await call(users.admin, 'GET', '/api/admin/clubs')).json.data.clubs
+    const lyss = list.find((c) => c.sv_club_number === '907400')
+    assert.deepEqual([lyss.name, lyss.region, lyss.teams], ['VBC Lyss', 'SVRBESO', ['VBC Lyss', 'VBC Lyss H2']])
+    assert.equal(list.find((c) => c.id === biel.id).region, 'SVRJS')
+    assert.equal(list.find((c) => c.id === seeland.id).sv_club_number, '907200')
+    const found = (await call(users.admin, 'GET', '/api/admin/sv-clubs?q=907400')).json.data.clubs[0]
+    assert.equal(found.region, 'SVRBESO')
+    assert.equal(found.sv_teams.find((x) => x.id === '8004').region, 'SVRBESO', 'each team with its region')
   })
 })

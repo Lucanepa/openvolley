@@ -203,3 +203,39 @@ Solothurn", one per league, each with its own id.
   - The club list and pages read `team_ids` from `readClubs`.
 - **Unchanged:** the club rule, `club_teams` and team managers still go by
   name, so one name with several teams is still one club team there.
+
+### 7.2 Every member club by itself, with its region (db/065, owner 2026-12-08)
+
+Owner: "All clubs are there automatically, no more manual club name etc", and
+"add the region to clubs and teams".
+
+- **Sync** (`lib/vmSync.js ensureSvClubs`, before `attachClubTeams`), in this
+  order:
+  1. An older club without a number gets the number all its teams play
+     under, else the number of its name. This happens only when no other club
+     has that number and no other older club claims it.
+  2. A club is created for every member club number of the schedule, named
+     as Swiss Volley names it. If another club already has that name, the
+     number is added: "Name (number)".
+  3. `clubs.region` follows the region of the club's games (the most
+     frequent).
+
+  Each match and creation is audited, `by: 'vm-sync'`.
+- **Placeholders:** the "999…" numbers are not clubs. They first appear in
+  2026/27 with the recreational leagues (VEL, Mixed, …): one per team without
+  a member club. The owner chose real clubs only, so those teams have no club.
+  `attachClubTeams` gives a name the newest number that a club has, so "VBC
+  Uetikon" (912430, and 999078 for its VEL team) stays VBC Uetikon's.
+- **Manager:**
+  - No "New club" (`#clubs/new` is a missing page).
+  - A Swiss Volley club's page shows its number, region and teams (league,
+    region, id) as Swiss Volley has them. Only the contact address and the
+    managers can be changed there.
+  - An older club without a number keeps the editor, so it can be linked.
+  - Swiss Volley clubs have no delete (the next sync would bring them back).
+  - The Clubs list has a search (name, number, region, team), shows the clubs
+    in use first, and shows 50 at most.
+  - The account's Clubs dialog shows the account's clubs and finds others by
+    search.
+- **Regions of teams:** each Swiss Volley team in `team_ids` and `sv_teams`
+  carries its region: the most frequent region of its games.
