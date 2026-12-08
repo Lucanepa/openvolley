@@ -39,6 +39,9 @@
  *                                                    public schema one row at a time (lib/dataAdmin.js)
  *   GET    /api/admin/sql/schema, POST /api/admin/sql isSuperAdmin: the SQL tab (lib/sqlWorkspace.js)
  *   GET/PATCH/DELETE /api/admin/errors[/...]        isSuperAdmin: the Errors tab (lib/errorTracker.js, db/050)
+ *   GET    /api/admin/support-logs, GET /api/admin/support-logs/:id/download, DELETE /api/admin/support-logs/:id
+ *                                                    isSuperAdmin: "Send to support" logs in the Errors tab
+ *                                                    (lib/supportLogs.js, db/068; a download is audited)
  *   GET    /api/admin/matches/:id/revisions          isAdmin: undone / edited events (db/015)
  *   GET    /api/admin/matches/:id/closures           isAdmin: the closed record of each reopen, and the re-close (db/039)
  *   GET    /api/admin/matches/:id/pin                isAdmin: the match's game PIN (audited match.pin_viewed);
@@ -181,6 +184,9 @@ const SQL_RE = /^\/api\/admin\/sql(\/|$)/
 // The Errors tab (lib/errorTracker.js, db/050): /api/admin/errors[/<id>[/events]], /api/admin/errors/events
 const ERRORS_RE = /^\/api\/admin\/errors(\/|$)/
 const ERRORS_PATH_RE = /^\/api\/admin\/errors(?:\/(events|[0-9a-fA-F-]{36})(\/events)?)?$/
+// "Send to support" logs (lib/supportLogs.js, db/068): /api/admin/support-logs[/<id>[/download]]
+const SUPPORT_LOGS_RE = /^\/api\/admin\/support-logs(\/|$)/
+const SUPPORT_LOGS_PATH_RE = /^\/api\/admin\/support-logs(?:\/([0-9a-fA-F-]{36})(\/download)?)?$/
 const DATA_PATH_RE = /^\/api\/admin\/data\/tables(?:\/([a-z_][a-z0-9_]{0,62})(\/rows|\/row|\/row\/delete)?)?$/
 const beachManager = (access) => accessForSport(access, 'beach').canManageTeams === true
 const ID = '([0-9a-fA-F-]{36})'
@@ -219,7 +225,7 @@ export function manageFamilyOf (pathname) {
   return null
 }
 
-export function createManageApi ({ accounts, savedTeams, beach = null, revisions = null, activity = null, scoresheets = null, clubs = null, finalMail = null, teams = null, licences = null, requests = null, notices = null, clubApi = null, dataAdmin = null, sqlWorkspace = null, errors = null, saveBack = null, regionAdmins = null }) {
+export function createManageApi ({ accounts, savedTeams, beach = null, revisions = null, activity = null, scoresheets = null, clubs = null, finalMail = null, teams = null, licences = null, requests = null, notices = null, clubApi = null, dataAdmin = null, sqlWorkspace = null, errors = null, saveBack = null, regionAdmins = null, supportLogs = null }) {
   const q = (query, k) => {
     const v = query?.get?.(k)
     return v == null ? undefined : v
@@ -586,6 +592,21 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     return METHOD_NOT_ALLOWED()
   }
 
+  // "Send to support" logs: super admins only, as the Errors tab they sit in
+  async function supportLogsRoute ({ method, pathname, query, user, access }) {
+    if (!access?.isSuperAdmin) return FORBIDDEN()
+    if (!supportLogs) return notFound()
+    const m = SUPPORT_LOGS_PATH_RE.exec(pathname)
+    if (!m) return notFound()
+    const [, rawId = null, download = null] = m
+    const actorId = user.id
+    if (rawId === null) return method === 'GET' ? supportLogs.list({ actorId, query }) : METHOD_NOT_ALLOWED()
+    const id = rawId.toLowerCase()
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) return notFound()
+    if (download) return method === 'GET' ? supportLogs.download({ actorId, id }) : METHOD_NOT_ALLOWED()
+    return method === 'DELETE' ? supportLogs.remove({ actorId, id }) : METHOD_NOT_ALLOWED()
+  }
+
   /** The role check of a route: null when allowed, else the 403 answer. */
   function refuse (need, access) {
     switch (need) {
@@ -624,6 +645,7 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     if (DATA_RE.test(pathname)) return dataRoute({ method, pathname, query, body, user, access })
     if (SQL_RE.test(pathname)) return sqlRoute({ method, pathname, query, body, user, access })
     if (ERRORS_RE.test(pathname)) return errorsRoute({ method, pathname, query, body, user, access })
+    if (SUPPORT_LOGS_RE.test(pathname)) return supportLogsRoute({ method, pathname, query, user, access })
     let pathKnown = false
     for (const [m, re, need, handler] of routes) {
       const match = re.exec(pathname)

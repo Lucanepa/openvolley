@@ -54,8 +54,13 @@ export const READ_ONLY_TABLES = Object.freeze([
   // db/052: people erased on request (keyed hashes); a deleted row would undo an erasure
   'redacted_people',
   // db/050: triaged in the Errors tab (audited), never edited row by row
-  'error_groups', 'error_events'
+  'error_groups', 'error_events',
+  // db/068: the technical log, read in the Activity and Errors tabs
+  'click_log', 'support_logs'
 ])
+// Treated like secret columns: too big for a page of rows (a support log is
+// up to 4 MB; the Errors tab downloads it, audited)
+const BULK_COLUMNS = new Set(['support_logs.lines_gz'])
 // Never returned, searched, sorted or written: PINs, hashes, tokens and their kin
 export const SECRET_COLUMN_RE = /(^|_)(pin|pins|password|secret|token|salt|mac)(_|$)|(^|_)hash$/
 // Values of these columns are not copied into the audit log
@@ -187,7 +192,7 @@ export function createDataAdmin ({ pool, audit, logger = console }) {
         // GENERATED ALWAYS (identity or stored): Postgres refuses a value
         generated: r.identity === 'a' || r.generated !== '',
         pk: r.pk,
-        secret: SECRET_COLUMN_RE.test(r.name),
+        secret: SECRET_COLUMN_RE.test(r.name) || BULK_COLUMNS.has(`${r.table_name}.${r.name}`),
         ...(r.enum_values ? { enum: r.enum_values } : {})
       }
       t.columns.push(col)

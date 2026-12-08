@@ -84,6 +84,9 @@ export const AUDIT_ACTIONS = Object.freeze([
   // db/050: the error tracker (lib/errorTracker.js, lib/errorAlerts.js): a super
   // admin read events naming members, triaged a group, deleted on request; a digest went out
   'errors.read', 'errors.update', 'errors.delete', 'errors.alert',
+  // db/068: "Send to support" logs (lib/supportLogs.js): a super admin listed ones
+  // naming accounts or downloaded one; deleted one
+  'support_log.read', 'support_log.delete',
   // a stored scoresheet PDF opened past the uploader-only rule (lib/scoresheets.js),
   // and an admin's "Rebuild PDF": the sheet drawn again from the match's data
   'scoresheet.read', 'scoresheet.rebuild', 'scoresheet.vector',

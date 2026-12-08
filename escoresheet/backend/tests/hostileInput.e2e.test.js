@@ -145,7 +145,9 @@ const POST_ROUTES_SINCE_1411 = [
   '/api/display/lookup', '/api/display/live', ...PAIR_ROUTES, '/api/errors',
   '/api/global/live/:x', '/api/global/live/ABCDEFGH', '/api/global/save', '/api/global/load', '/api/global/:x',
   '/api/global/cloud/save', '/api/global/cloud/load', '/api/global/cloud/share', '/api/global/cloud/delete', '/api/global/cloud/:x',
-  '/api/auth/passkey/login-options', '/api/auth/passkey/login', '/api/auth/reset-password/confirm'
+  '/api/auth/passkey/login-options', '/api/auth/passkey/login', '/api/auth/reset-password/confirm',
+  // db/068: "Send to support" (anyone) and the click log (refused without an account)
+  '/api/support/logs', '/api/click-log'
 ]
 // One route of each authenticated family: refused without an account, and
 // the refusal must not throw on what it was sent either (the removed
