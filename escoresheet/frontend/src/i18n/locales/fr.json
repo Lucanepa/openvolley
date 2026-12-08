@@ -50,7 +50,10 @@
     "saving": "Enregistrement...",
     "homeTeam": "Local",
     "awayTeam": "Visiteur",
-    "moreInfo": "Plus d'informations"
+    "moreInfo": "Plus d'informations",
+    "region": "Région",
+    "allRegions": "Toutes les régions",
+    "searchList": "Chercher : nom, numéro ou équipe"
   },
   "alert": {
     "error": "Erreur",

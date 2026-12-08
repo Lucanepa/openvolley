@@ -9,6 +9,7 @@ import ClubApiSection from './ClubApiSection'
 import ClubPersonPage from './ClubPersonPage'
 import { usePanelData, usePanelRoute, useOnline, OfflineBanner, PageLoadGate, PageSpinner, PanelHead, InlineError, useErrorText } from './common'
 import { Button, Chip, EmptyInset, Field, Input, Notice, Row, RowList, RowTool, Select, SkeletonRows, confirmDialog, dayLabel, toast } from '../../ui'
+import { ListFilterBar, useListFilter } from '../ListFilterBar'
 
 /**
  * My club (db/020, lib/clubs.js): what a club manager does for its own
@@ -29,6 +30,8 @@ import { Button, Chip, EmptyInset, Field, Input, Notice, Row, RowList, RowTool, 
 export default function MyClubPanel({ clubs = [], route = '', onRoute = null, navigate = null, canOpen = () => false }) {
   const { t } = useTranslation()
   const [[routeClub, kind, key], go] = usePanelRoute(route, onRoute)
+  // owner 2026-12-08: a region drop-down and a search (a regional admin manages every club of its regions)
+  const filter = useListFilter(clubs)
   const club = clubs.find((c) => c.id === routeClub) || clubs[0]
   if (!club) return <EmptyInset>{t('manage.myClub.none')}</EmptyInset>
   const openTeam = navigate && canOpen('myteams') ? (teamId) => navigate(`myteams/${encodeURIComponent(teamId)}`) : null
@@ -39,9 +42,12 @@ export default function MyClubPanel({ clubs = [], route = '', onRoute = null, na
     <div className="space-y-8" data-testid="manage-my-club">
       {clubs.length > 1 && (
         <Field label={t('manage.myClub.pick')}>
-          <Select value={club.id} onChange={(e) => go([e.target.value, kind && kind !== 'person' ? kind : ''])} data-testid="my-club-pick">
-            {clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </Select>
+          <div className="space-y-2">
+            {clubs.length > 5 && <ListFilterBar filter={filter} testid="my-club-filter" />}
+            <Select value={club.id} onChange={(e) => go([e.target.value, kind && kind !== 'person' ? kind : ''])} data-testid="my-club-pick">
+              {(filter.shown.some((c) => c.id === club.id) ? filter.shown : [club, ...filter.shown]).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </div>
         </Field>
       )}
       {/* keyed: another club starts its sections afresh, and appears whole

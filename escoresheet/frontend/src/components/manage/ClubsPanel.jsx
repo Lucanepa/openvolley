@@ -5,7 +5,7 @@ import { admin, clubsApi } from '../../lib/accountApi'
 import { usePanelData, usePanelRoute, useOnline, OfflineBanner, PageMissing, PanelHead, InlineError, MatchStatusPill, ReasonModal, useErrorText } from './common'
 import { Banner, Button, Checkbox, Chip, EmptyInset, Field, FOCUS_RING, Input, Notice, Row, RowList, RowTool, SearchInput, SkeletonRows, Switch, Table, cn, confirmDialog, toast } from '../../ui'
 import ClubManagersField from './ClubManagersField'
-import { SCHEDULE_REGIONS } from '../../domain/scheduleRegions'
+import { ListFilterBar, regionLabel, useListFilter } from '../ListFilterBar'
 
 /**
  * Clubs (admins, OpenVolley; db/018, lib/clubs.js): a scorer scores the home
@@ -44,8 +44,6 @@ import { SCHEDULE_REGIONS } from '../../domain/scheduleRegions'
  * clubs in use (scorers, managers) first.
  */
 
-/** "SVRBESO" -> "Bern/Solothurn (SVRBESO)". */
-const regionLabel = (code) => SCHEDULE_REGIONS.find((r) => r.code === code)?.label ?? code ?? ''
 // the clubs listed without a search narrowing them
 const LIST_LIMIT = 50
 
@@ -86,14 +84,12 @@ export default function ClubsPanel({ route = '', onRoute = null }) {
   const setEditing = (c, opts) => go(c ? [c.id || 'new'] : [], opts)
   const [ruleBusy, setRuleBusy] = useState(false)
   const [releaseFor, setReleaseFor] = useState(null)
-  const [q, setQ] = useState('')
-  const term = q.trim().toLowerCase()
+  // owner 2026-12-08: a region drop-down and a search (name, number, region, team)
+  const filter = useListFilter(clubs, { text: (c) => [c.name, c.sv_club_number, c.region, regionLabel(c.region), ...c.teams] })
   const shown = useMemo(() => {
     const inUse = (c) => (c.scorers > 0 || c.managers?.length > 0 ? 1 : 0)
-    return clubs
-      .filter((c) => !term || [c.name, c.sv_club_number, c.region, regionLabel(c.region), ...c.teams].some((x) => String(x || '').toLowerCase().includes(term)))
-      .sort((a, b) => inUse(b) - inUse(a))
-  }, [clubs, term])
+    return [...filter.shown].sort((a, b) => inUse(b) - inUse(a))
+  }, [filter.shown])
 
   const setRule = async (enabled) => {
     if (enabled) {
@@ -214,7 +210,7 @@ export default function ClubsPanel({ route = '', onRoute = null }) {
         <EmptyInset>{t('manage.clubs.empty')}</EmptyInset>
       ) : (
         <>
-          <SearchInput size="md" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('manage.clubs.searchClubs')} aria-label={t('manage.clubs.searchClubs')} maxLength={80} className="mb-2" data-testid="club-search" />
+          <ListFilterBar filter={filter} placeholder={t('manage.clubs.searchClubs')} className="mb-2" testid="club" />
           {shown.length > LIST_LIMIT && <p className="mb-2 text-xs text-stone-500" data-testid="club-list-limited">{t('manage.clubs.clubsShown', { shown: LIST_LIMIT, count: shown.length })}</p>}
           <RowList>
             {shown.slice(0, LIST_LIMIT).map((c) => (

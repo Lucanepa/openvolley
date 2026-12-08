@@ -50,7 +50,10 @@
     "saving": "Speichere...",
     "homeTeam": "Heim",
     "awayTeam": "Gascht",
-    "moreInfo": "Meh Informatione"
+    "moreInfo": "Meh Informatione",
+    "region": "Region",
+    "allRegions": "Alli Regione",
+    "searchList": "Sueche: Name, Nummere oder Team"
   },
   "alert": {
     "error": "Fähler",

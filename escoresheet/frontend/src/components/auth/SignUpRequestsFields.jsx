@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
 import { Checkbox, Chip, Field, FOCUS_RING, Select, cn } from '../../ui'
+import { ListFilterBar, useListFilter } from '../ListFilterBar'
 
 /**
  * "What do you do?" on OpenVolley's sign-up (db/025): scorer (of one or more
@@ -24,7 +25,13 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
   const set = (kind, patch) => onChange({ ...value, [kind]: { ...value[kind], ...patch } })
   const clubName = (id) => list.find((c) => c.id === id)?.name || ''
   const error = (kind) => (problem?.kind === kind ? t(problem.key) : '')
-  const clubOptions = (exclude = []) => list.filter((c) => !exclude.includes(c.id)).map((c) => ({ value: c.id, label: c.name }))
+  // owner 2026-12-08: a region drop-down and a search over the clubs (a club already picked stays offered)
+  const filter = useListFilter(list, { text: (c) => [c.name, c.sv_club_number, ...(c.teams || []).map((x) => x.name)] })
+  const clubOptions = (exclude = [], keep = '') => {
+    const shown = keep && !filter.shown.some((c) => c.id === keep) ? [...list.filter((c) => c.id === keep), ...filter.shown] : filter.shown
+    return shown.filter((c) => !exclude.includes(c.id)).map((c) => ({ value: c.id, label: c.name }))
+  }
+  const picking = value.scorer.on || value.team_manager.on || value.club_manager.on
   const tmClub = list.find((c) => c.id === value.team_manager.clubId) || null
 
   return (
@@ -33,6 +40,7 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
       <p className="text-xs text-stone-500">{t('access.requests.whatHint')}</p>
       {clubsFailed && <p role="status" className="text-xs text-amber-700" data-testid="signup-clubs-failed">{t('access.requests.clubsUnavailable')}</p>}
       {!clubsFailed && clubs && noClubs && <p className="text-xs text-stone-500">{t('access.requests.noClubsYet')}</p>}
+      {!noClubs && picking && <ListFilterBar filter={filter} testid="signup-club-filter" />}
 
       {/* Scorer: one or more clubs */}
       <div>
@@ -63,7 +71,7 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
                 ))}
               </div>
             )}
-            {clubOptions(value.scorer.clubIds).length > 0 && (
+            {list.some((c) => !value.scorer.clubIds.includes(c.id)) && (
               <Field label={value.scorer.clubIds.length ? t('access.requests.addClub') : t('access.requests.scorerClub')} error={error('scorer')}>
                 <Select
                   size="lg"
@@ -107,7 +115,7 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
                 block
                 value={value.team_manager.clubId}
                 placeholder={t('access.requests.pickClub')}
-                options={clubOptions()}
+                options={clubOptions([], value.team_manager.clubId)}
                 onChange={(e) => set('team_manager', { clubId: e.target.value, teamIds: [] })}
                 data-testid="signup-team-club"
               />
@@ -156,7 +164,7 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
                 block
                 value={value.club_manager.clubId}
                 placeholder={t('access.requests.pickClub')}
-                options={clubOptions()}
+                options={clubOptions([], value.club_manager.clubId)}
                 onChange={(e) => set('club_manager', { clubId: e.target.value })}
                 data-testid="signup-managed-club"
               />

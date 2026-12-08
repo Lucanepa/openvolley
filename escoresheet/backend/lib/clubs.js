@@ -255,12 +255,12 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   async function managedClubsOf (client, userId) {
     if (!isUuid(userId)) return []
     try {
-      // db/067: and every club of the regions it is the admin of
+      // db/067: and every club of the regions it is the admin of; db/065: with its region (My club's filter)
       const { rows } = await (client || pool).query(
-        `SELECT c.id, c.name FROM public.clubs c
+        `SELECT c.id, c.name, to_jsonb(c) ->> 'region' AS region FROM public.clubs c
           WHERE EXISTS (SELECT 1 FROM public.club_manager_access cm WHERE cm.club_id = c.id AND cm.user_id = $1)
           ORDER BY lower(c.name)`, [userId])
-      return rows.map((r) => ({ id: r.id, name: r.name }))
+      return rows.map((r) => ({ id: r.id, name: r.name, region: r.region ?? null }))
     } catch (err) {
       if (MISSING.has(err?.code)) return []
       throw err
@@ -640,19 +640,21 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
         filter = 'WHERE t.name ILIKE $1'
       }
       const { rows } = await pool.query(
-        `WITH t AS (
-           SELECT DISTINCT btrim(team_home) AS name FROM public.svrz_games WHERE coalesce(btrim(team_home), '') <> ''
-           UNION
-           SELECT DISTINCT btrim(team_away) FROM public.svrz_games WHERE coalesce(btrim(team_away), '') <> ''
-         )
-         SELECT t.name, c.id AS club_id, c.name AS club_name
+        `WITH s AS (
+           SELECT btrim(team_home) AS name, region FROM public.svrz_games WHERE coalesce(btrim(team_home), '') <> ''
+           UNION ALL
+           SELECT btrim(team_away), region FROM public.svrz_games WHERE coalesce(btrim(team_away), '') <> ''
+         ),
+         -- db/065: each name with the most frequent region of its games
+         t AS (SELECT name, mode() WITHIN GROUP (ORDER BY region) AS region FROM s GROUP BY name)
+         SELECT t.name, t.region, c.id AS club_id, c.name AS club_name
            FROM t
            LEFT JOIN public.club_teams ct ON lower(btrim(ct.team_name)) = lower(t.name)
            LEFT JOIN public.clubs c ON c.id = ct.club_id
           ${filter}
           ORDER BY lower(t.name)
-          LIMIT 1000`, values)
-      return ok({ teams: rows.map((r) => ({ name: r.name, club_id: r.club_id ?? null, club_name: r.club_name ?? null })) })
+          LIMIT 5000`, values)
+      return ok({ teams: rows.map((r) => ({ name: r.name, region: r.region ?? null, club_id: r.club_id ?? null, club_name: r.club_name ?? null })) })
     })
   }
 

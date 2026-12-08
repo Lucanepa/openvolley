@@ -50,7 +50,10 @@
     "saving": "Saving...",
     "homeTeam": "Home",
     "awayTeam": "Away",
-    "moreInfo": "More information"
+    "moreInfo": "More information",
+    "region": "Region",
+    "allRegions": "All regions",
+    "searchList": "Search: name, number or team"
   },
   "alert": {
     "error": "Error",

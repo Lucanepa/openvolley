@@ -6,6 +6,7 @@ import { admin, clubApi, clubsApi } from '../../lib/accountApi'
 import KitModal from './KitModal'
 import { usePanelData, useOnline, OfflineBanner, PanelHead, InlineError, useErrorText } from './common'
 import { Button, DateField, Field, Input, Select, RowList, Row, RowTool, Chip, StatusPill, EmptyInset, SkeletonRows, Notice, ModalStrip, dayLabel, confirmDialog, toast } from '../../ui'
+import { ListFilterBar, useListFilter } from '../ListFilterBar'
 
 // A team link's invite is stored with the label "Team link" (backend
 // manageApi teamInvite): shown in the console's language (3.2.5 review)
@@ -174,6 +175,9 @@ function CreateInviteModal({ app, club: fixedClub = null, open, onClose, onCreat
   const [clubId, setClubId] = useState('')
   const clubList = usePanelData(() => (withClubs && open ? clubsApi.list() : Promise.resolve({ data: null })), [withClubs, open])
   const clubs = clubList.data?.clubs || []
+  // owner 2026-12-08: a region drop-down and a search over the clubs (the picked one stays offered)
+  const clubFilter = useListFilter(clubs, { text: c => [c.name, c.sv_club_number] })
+  const clubOptions = clubId && !clubFilter.shown.some(c => c.id === clubId) ? [...clubs.filter(c => c.id === clubId), ...clubFilter.shown] : clubFilter.shown
   const [role, setRole] = useState('scorer')
   // an admin's team link: OpenVolley's console only, needs a club and one of its teams
   const withTeams = withClubs && app !== 'beach'
@@ -262,10 +266,13 @@ function CreateInviteModal({ app, club: fixedClub = null, open, onClose, onCreat
           </Field>
         ) : withClubs && clubs.length > 0 ? (
           <Field label={t('manage.invites.club')} hint={t('manage.invites.clubHint')}>
-            <Select value={clubId} onChange={e => { setClubId(e.target.value); setTeamId('') }} data-testid="invite-club">
-              <option value="">{teamLink ? t('manage.invites.pickClub') : t('manage.invites.noClub')}</option>
-              {clubs.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </Select>
+            <div className="space-y-2">
+              <ListFilterBar filter={clubFilter} testid="invite-club-filter" />
+              <Select value={clubId} onChange={e => { setClubId(e.target.value); setTeamId('') }} data-testid="invite-club">
+                <option value="">{teamLink ? t('manage.invites.pickClub') : t('manage.invites.noClub')}</option>
+                {clubOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </Select>
+            </div>
           </Field>
         ) : (
           <Field label={t('manage.invites.club')}>
