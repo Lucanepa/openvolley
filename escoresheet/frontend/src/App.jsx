@@ -4447,10 +4447,6 @@ export default function App() {
                   setPendingOfficialGame(null)
                   createNewOfficialMatch()
                 }}
-                onPrepare={canPrepareOffline ? () => {
-                  setTodayGamesOpen(false)
-                  setPrepareOfflineOpen(true)
-                } : null}
               />
             )}
 
