@@ -4261,6 +4261,7 @@
       "editRegions": "Regions",
       "regionsTitle": "Regional admin: {{name}}",
       "regionsHint": "For the clubs and official games of these regions: club manager of every club, its managers, the scorer role, releasing and reopening matches.",
+      "regionAdminOf": "Regional admin · {{region}}",
       "noClubsYet": "No clubs yet: create them in the Clubs tab.",
       "editDetails": "Name and email",
       "detailsTitle": "Name and email: {{name}}",

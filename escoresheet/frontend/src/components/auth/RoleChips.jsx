@@ -23,9 +23,10 @@ const TONE = {
  * The amber "Pending approval" chip: `pending` and nothing managed.
  * `app` 'beach' (the OpenBeach manager): the beach roles (by their plain names)
  * and the admin roles; otherwise the indoor ones, as before (OpenBeach has no
- * club or team managers).
+ * club or team managers). `hide`: roles a caller shows its own way (the
+ * accounts list's "Club manager · Volley Solothurn", owner 2026-12-08).
  */
-export default function RoleChips({ roles = [], pending = false, manages = null, app, className = '' }) {
+export default function RoleChips({ roles = [], pending = false, manages = null, app, hide = [], className = '' }) {
   const { t } = useTranslation()
   const shown = app === 'beach' ? [...BEACH_ROLES, ...ADMIN_ROLES] : KNOWN_ROLES
   const known = (roles || []).filter(r => shown.includes(r)).map(plainRole)
@@ -33,11 +34,12 @@ export default function RoleChips({ roles = [], pending = false, manages = null,
   // db/030 keeps them in profiles.roles; `manages` covers a backend without it
   if (app !== 'beach' && count(manages?.clubs) > 0 && !known.includes('club_manager')) known.push('club_manager')
   if (app !== 'beach' && count(manages?.teams) > 0 && !known.includes('team_manager')) known.push('team_manager')
+  const own = known.filter(r => !hide.includes(r))
   return (
     <span className={`flex flex-wrap gap-1 ${className}`}>
       {pending && known.length === 0
         ? <span className={`${CHIP} ${TONE.pending}`}>{t('access.roles.pending')}</span>
-        : known.map(r => <span key={r} className={`${CHIP} ${TONE[r]}`}>{t(`access.roles.${r}`)}</span>)}
+        : own.map(r => <span key={r} className={`${CHIP} ${TONE[r] || TONE.club_manager}`}>{t(`access.roles.${r}`)}</span>)}
     </span>
   )
 }

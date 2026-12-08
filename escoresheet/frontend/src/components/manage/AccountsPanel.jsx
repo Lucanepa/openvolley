@@ -5,7 +5,7 @@ import { admin, clubsApi, fetchPublicClubs } from '../../lib/accountApi'
 import { API_GRANTABLE_ROLES, BEACH_ROLES, plainRole } from '../../lib/access'
 import { requestPartLabel, sortRequestParts } from '../../domain/signUpRequests'
 import { SCHEDULE_REGIONS } from '../../domain/scheduleRegions'
-import { ListFilterBar, useListFilter } from '../ListFilterBar'
+import { ListFilterBar, regionLabel, useListFilter } from '../ListFilterBar'
 import RoleChips from '../auth/RoleChips'
 import KitModal from './KitModal'
 import { licenceInput, licenceOk, licenceValue } from '../auth/licenceNumber'
@@ -366,11 +366,13 @@ export default function AccountsPanel({ selfId, selfIsSuperAdmin = false, app, f
                 </>}
                 chips={<>
                   {a.deactivated && <Chip tone="urgent">{t('manage.accounts.deactivatedChip')}</Chip>}
-                  <RoleChips roles={a.roles} pending={a.pending} manages={{ clubs: a.managed_clubs, teams: a.managed_teams }} app={app} />
-                  {withClubs && clubChips(a)}
-                  {/* db/020 / db/023: what the account manages (the role chip says "Club / Team manager") */}
-                  {(a.managed_clubs || []).map(c => <Chip key={`mc-${c.id}`} tone="indigo" title={t('manage.requests.managesClub', { name: c.name })}>{c.name}</Chip>)}
-                  {(a.managed_teams || []).map(x => <Chip key={`mt-${x.id}`} tone="indigo" title={t('manage.requests.managesTeam', { name: x.name })}>{x.name}</Chip>)}
+                  {/* owner 2026-12-08 ("can't see what it is club manager for"): one chip per fact,
+                      "Club manager · Volley Solothurn" instead of a role chip and the club's name again */}
+                  <RoleChips roles={a.roles} pending={a.pending} manages={{ clubs: a.managed_clubs, teams: a.managed_teams }} app={app} hide={managerRolesShown(a)} />
+                  {(a.admin_regions || []).map(r => <Chip key={`ra-${r}`} tone="violet">{t('manage.accounts.regionAdminOf', { region: regionLabel(r) })}</Chip>)}
+                  {(a.managed_clubs || []).map(c => <Chip key={`mc-${c.id}`} tone="violet">{t('manage.requests.managesClub', { name: c.name })}</Chip>)}
+                  {(a.managed_teams || []).map(x => <Chip key={`mt-${x.id}`} tone="violet">{t('manage.requests.managesTeam', { name: x.name })}</Chip>)}
+                  {withClubs && clubChips(a, { except: (a.managed_clubs || []).map(c => c.id) })}
                   {/* db/025: what it asked for at sign-up and is still open */}
                   {sortRequestParts(a.requests).map(p => <Chip key={p.id} tone="amber">{t('manage.requests.asks', { part: requestPartLabel(p, t) })}</Chip>)}
                 </>}
@@ -986,9 +988,17 @@ export function requestedClubs(account) {
 }
 
 /** The account's clubs (sky) and its requested ones (amber). */
-function clubChips(account) {
+/** The manager roles a row shows as "Club manager · <club>" etc. (RoleChips leaves them out). */
+const managerRolesShown = (a) => [
+  ...(a.managed_clubs?.length ? ['club_manager'] : []),
+  ...(a.managed_teams?.length ? ['team_manager'] : []),
+  ...(a.admin_regions?.length ? ['region_admin'] : [])
+]
+
+/** The clubs an account is a member of (`except`: shown already, e.g. as its managed clubs), then the ones it asked for. */
+function clubChips(account, { except = [] } = {}) {
   return [
-    ...(account?.clubs || []).map((c) => <Chip key={c.id} tone="sky">{c.name}</Chip>),
+    ...(account?.clubs || []).filter((c) => !except.includes(c.id)).map((c) => <Chip key={c.id} tone="sky">{c.name}</Chip>),
     ...requestedClubs(account).map((c) => <Chip key={`rq-${c.id}`} tone="amber" data-testid="requested-club">{c.name}</Chip>)
   ]
 }
