@@ -602,6 +602,17 @@ export function isCrawlerArtifact(e) {
   return frames.some((f) => typeof f === 'string' && f.includes('wrsParams'))
 }
 
+// Resource loads that are no bug of ours (owner 08.12.2026): Cloudflare's visitor
+// counter (an ad blocker or no network), the script Meta's in-app browser injects,
+// and a hashed bundle file an open tab still asks for after a deploy. Kept here, not
+// only in the page, so the apps already out there stop filling the tracker too.
+const NOISE_RESOURCE_RE = /^failed to load \w+ (\/beacon\.min\.js(\/.*)?|\/en_US\/pcm\.js|\/assets\/:id)$/
+
+/** Whether a report is a known resource-load noise (see NOISE_RESOURCE_RE). */
+export function isKnownNoise(e) {
+  return e?.kind === 'resource.error' && typeof e.message === 'string' && NOISE_RESOURCE_RE.test(e.message)
+}
+
 export function createErrorTracker({ pool, audit = null, clubsOfMany = null, sourceMaps = null, log = console, now = Date.now, dailyEventsPerGroup = DAILY_EVENTS_PER_GROUP, debounceMs = ALERT_DEBOUNCE_MS, remindAfterMs = REMIND_AFTER_MS, rateLimits = RATE_LIMITS, newGroupLimits = NEW_GROUP_LIMITS, maxStoreBytes = MAX_STORE_BYTES, anonymousStoreShare = ANONYMOUS_STORE_SHARE, eventsKeptPerGroup = EVENTS_KEPT_PER_GROUP } = {}) {
   const rl = { ...RATE_LIMITS, ...rateLimits }
   const ng = { ...NEW_GROUP_LIMITS, ...newGroupLimits }
@@ -614,7 +625,7 @@ export function createErrorTracker({ pool, audit = null, clubsOfMany = null, sou
     newGroupAnonymous: createWindowCounter({ ...ng.anonymous, now }),
     newGroupAccount: createWindowCounter({ ...ng.account, now })
   }
-  const counters = { accepted: 0, crawler: 0, rejected: 0, dropped: 0, capped: 0, refusedGroups: 0, tooLarge: 0, failed: 0, lastFailureAt: null, storeFull: false, anonymousFull: false }
+  const counters = { accepted: 0, crawler: 0, noise: 0, rejected: 0, dropped: 0, capped: 0, refusedGroups: 0, tooLarge: 0, failed: 0, lastFailureAt: null, storeFull: false, anonymousFull: false }
   const dbError = (where, err) => {
     counters.failed++
     counters.lastFailureAt = new Date(now()).toISOString()
@@ -838,7 +849,7 @@ export function createErrorTracker({ pool, audit = null, clubsOfMany = null, sou
     if (!isPlainObject(body) || !Array.isArray(body.events)) return invalid('events must be an array')
     if (body.events.length === 0) return answer(200, { accepted: [], rejected: [] })
     if (body.events.length > MAX_EVENTS) return invalid(`at most ${MAX_EVENTS} events`)
-    // a crawler's reports: answered as taken (the page drops them), never stored or alerted
+    // a crawler's reports and known noise: answered as taken (the page drops them), never stored or alerted
     const uidOf = (e) => (typeof e?.uid === 'string' && e.uid.length <= 64 ? e.uid : null)
     if (isCrawlerUserAgent(userAgent)) {
       counters.crawler += body.events.length
@@ -846,8 +857,10 @@ export function createErrorTracker({ pool, audit = null, clubsOfMany = null, sou
     }
     const crawlerUids = []
     body = { ...body, events: body.events.filter((e) => {
-      if (!isCrawlerArtifact(e)) return true
-      counters.crawler++
+      const noise = isKnownNoise(e)
+      if (!noise && !isCrawlerArtifact(e)) return true
+      if (noise) counters.noise++
+      else counters.crawler++
       const u = uidOf(e)
       if (u) crawlerUids.push(u)
       return false

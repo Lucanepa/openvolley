@@ -185,6 +185,23 @@ describe('the reporter', () => {
     expect(q.map((e) => [e.kind, e.error_name, e.message])).toEqual([['js.error', 'RangeError', 'window boom'], ['js.unhandledrejection', 'Error', 'promise boom']])
   })
 
+  it('a file that fails to load: ours is reported; another site\'s or an old bundle file is not (08.12.2026)', () => {
+    installErrorReporter({ tool: 'scorer', win: window })
+    const failLoad = (tag, attr, url) => {
+      const el = document.createElement(tag)
+      el.setAttribute(attr, url)
+      document.head.appendChild(el)
+      el.dispatchEvent(new Event('error'))
+      el.remove()
+    }
+    failLoad('script', 'src', 'https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f4')
+    failLoad('script', 'src', 'https://connect.facebook.net/en_US/pcm.js')
+    failLoad('link', 'href', `${window.location.origin}/assets/index-AbC12dEf.css`)
+    failLoad('img', 'src', `${window.location.origin}/beachball.png`)
+    const q = JSON.parse(localStorage.getItem(QUEUE_KEY))
+    expect(q.map((e) => [e.kind, e.message])).toEqual([['resource.error', 'failed to load img /beachball.png']])
+  })
+
   it('a dropped upload from the activity bus is a warning; a refused approval PDF (LOG-10) an error', () => {
     installErrorReporter({ tool: 'scorer', win: window })
     const dropped = { resource: 'scoresheet', action: 'upload', status: 409, code: 'OV_MATCH_CLOSED', attempt: 1 }
