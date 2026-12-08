@@ -40,6 +40,8 @@ const PROPER = new Set([
   'Google', 'Play',
   // Point Hub, the scoreboard product (the Errors tab's tool names)
   'Hub',
+  // holiday names in Home's greetings (festive.*)
+  'Christmas', 'Easter', 'Halloween', 'New', 'Year', "Year's", 'Eve', 'National', 'Day', 'August',
 ])
 
 // Title-Cased words after the first one, ignoring placeholders, words after a

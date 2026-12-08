@@ -5931,6 +5931,33 @@
   "brand": {
     "madeBy": "Creato da arbitri svizzeri"
   },
+  "festive": {
+    "xmas": {
+      "title": "Buon Natale!",
+      "body": "OpenVolley augura buone feste a te e ai tuoi cari."
+    },
+    "nye": {
+      "title": "Buon San Silvestro!",
+      "body": "Grazie per un bell'anno di pallavolo."
+    },
+    "newYear": {
+      "title": "Buon anno!",
+      "body": "Non vediamo l'ora del girone di ritorno."
+    },
+    "easter": {
+      "title": "Buona Pasqua!",
+      "body": "Buone feste, a presto in palestra."
+    },
+    "aug1": {
+      "title": "Buon 1° agosto!",
+      "body": "OpenVolley ti augura una buona festa nazionale."
+    },
+    "halloween": {
+      "title": "Buon Halloween!",
+      "body": "Dolcetto o scherzetto, ma prima la partita."
+    },
+    "close": "Chiudi"
+  },
   "legal": {
     "nav": "Note legali",
     "privacy": "Protezione dei dati",

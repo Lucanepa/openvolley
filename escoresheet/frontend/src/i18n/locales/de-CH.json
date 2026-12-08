@@ -5926,6 +5926,33 @@
   "brand": {
     "madeBy": "Vo Schwiizer Schiris entwicklet"
   },
+  "festive": {
+    "xmas": {
+      "title": "Schöni Wiehnacht!",
+      "body": "OpenVolley wünscht dir und dine Liebschte schöni Feschttäg."
+    },
+    "nye": {
+      "title": "En guete Rutsch!",
+      "body": "Merci für es tolls Volleyballjahr."
+    },
+    "newYear": {
+      "title": "Es guets Neus!",
+      "body": "Mir freued eus uf d Rückrundi."
+    },
+    "easter": {
+      "title": "Schöni Oschtere!",
+      "body": "Schöni Fiirtäg, bis bald i de Halle."
+    },
+    "aug1": {
+      "title": "Schöne 1. Auguscht!",
+      "body": "OpenVolley wünscht dir en schöne Nationalfiirtag."
+    },
+    "halloween": {
+      "title": "Happy Halloween!",
+      "body": "Süesses oder Saurs, aber zerscht de Match."
+    },
+    "close": "Schliesse"
+  },
   "legal": {
     "nav": "Rächtlichs",
     "privacy": "Datenschutzerklärig",

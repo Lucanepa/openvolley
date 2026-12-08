@@ -5932,6 +5932,33 @@
   "brand": {
     "madeBy": "Made by Swiss referees"
   },
+  "festive": {
+    "xmas": {
+      "title": "Merry Christmas!",
+      "body": "OpenVolley wishes you and your loved ones happy holidays."
+    },
+    "nye": {
+      "title": "Have a great New Year's Eve!",
+      "body": "Thanks for a great year of volleyball."
+    },
+    "newYear": {
+      "title": "Happy New Year!",
+      "body": "We look forward to the second half of the season."
+    },
+    "easter": {
+      "title": "Happy Easter!",
+      "body": "Enjoy the holidays, see you soon in the gym."
+    },
+    "aug1": {
+      "title": "Happy Swiss National Day!",
+      "body": "OpenVolley wishes you a happy 1st of August."
+    },
+    "halloween": {
+      "title": "Happy Halloween!",
+      "body": "Trick or treat, but the match comes first."
+    },
+    "close": "Close"
+  },
   "legal": {
     "nav": "Legal",
     "privacy": "Privacy policy",
