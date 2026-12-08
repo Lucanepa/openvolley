@@ -1,0 +1,7 @@
+OpenVolley 26.12.2
+- Global-Modus: Excel-Vorlagen und -Import funktionieren jetzt in der Android- und iPhone/iPad-App
+- Neu in Optionen › Protokolle: «An den Support senden» schickt das technische Protokoll mit Notiz und zeigt eine Referenz. Es enthält nie, was du tippst
+- Die einfache Anzeigetafel ist neu auf openvolley.app/scoreboard
+- Spiel aus dem Spielplan laden: Filter nach Region
+- Spiele von heute: «Keine Verbindung» nur offline
+- Im Dezember ein festlicher Look auf der Startseite

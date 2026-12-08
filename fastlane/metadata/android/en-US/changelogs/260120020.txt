@@ -1,0 +1,7 @@
+OpenVolley 26.12.2
+- Global mode: the Excel templates and the Excel import now work in the Android and iPhone/iPad app
+- New in Options › Logs: "Send to support" sends the technical log with a note and shows a reference. The log only helps find bugs and never holds what you type
+- The simple scoreboard has moved to openvolley.app/scoreboard
+- Load match from schedule: filter by region
+- Today's games shows "No connection" only when you are offline
+- A festive look on Home in December
