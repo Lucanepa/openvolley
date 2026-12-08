@@ -9,12 +9,50 @@ content, or a reload, from the log alone.
 Code: `frontend/src/diagnostics/` (page) and `frontend/src-tauri/src/diagnostics.rs`
 (desktop sink and native window events).
 
+## The technical log (always on) and "Send to support"
+
+Owner, 2026-12-08: "a technical log that logs every button, click, press etc
+for debugging reasons"; always on for signed-in devices, "Send to support" on
+every device, both kept 90 days on the server, only for finding and fixing
+bugs (privacy 1.34; data map 4.19).
+
+- **Light level.** With diagnostics mode off, the scorer app (`main.jsx`) and
+  OpenVolley's manager (`manager-main.jsx`) record only the light kinds
+  (`recorder.js` `LIGHT_KINDS`): `ui.click`, `ui.key`, `dialog.open`,
+  `dialog.close`, `action.*`, `page.load|hide|show|reload_request|error|rejection|resource_error`.
+  The watchers run without the service worker, geometry, CSS, box and engine
+  observers (`installWatchers({ light: true })`). The lines go to the same
+  device store as diagnostics mode (ring or files, below). Switching
+  diagnostics mode on replaces the light level with the full one (a new
+  `sid`); off brings the light level back.
+- **Background upload** (`upload.js`, signed-in devices only): every light
+  line (at either level) goes into a queue (IndexedDB `openvolley-click-queue`,
+  at most 5,000 lines) while a session is stored, and to `POST /api/click-log`
+  every 60 s, at 200 lines and on page hide (`fetch` keepalive). Offline, 429
+  or 5xx: again later, the wait doubling up to 30 minutes. Signed out: the
+  queue is emptied (also by `clearLocalAccountData`); another account's lines
+  are dropped. The server (`backend/lib/supportLogs.js`) takes the light kinds
+  only, masks `d` again, keeps a line once (account, `sid`, `seq`) and drops
+  lines older than 90 days. Admins read them in the manager's Activity tab
+  ("What": taps and screens, or everything with them).
+- **Send to support** (`support.js`, `DiagnosticsSection.jsx`; Options › Logs,
+  the manager's header › Logs): the newest 20,000 lines / 3 MiB of the
+  device's log (`diagnosticsText()`: the ring's lines, or the desktop app's
+  newest 2 days of files by `diagnostics_read`) with an optional note to
+  `POST /api/support/logs`, signed in or not; the answer is a reference to
+  quote (`K7QF-3MXA`). Super admins download it in the Errors tab › Support
+  logs (audited).
+
+Not covered: OpenBeach's manager and its scorer app (another repository), the
+referee, bench and livescore apps, and the desktop pop-up windows' own lines
+(they go into the scoretable's file at full level only, and are never uploaded).
+
 ## Switching it on
 
 | How | Scope |
 | --- | --- |
 | `OPENVOLLEY_DIAGNOSTICS=1 openvolley-escoresheet` (desktop app) | this run, from the first script on (Rust runs `window.__OV_DIAGNOSTICS__ = 'env'` before the page) |
-| Options > Logs > Diagnostics mode | this device, until switched off (localStorage `ov.diagnostics`) |
+| Options > Logs > Diagnostics mode (the manager: header > Logs) | this device, until switched off (localStorage `ov.diagnostics`) |
 | `?diag=1` in the URL | this tab, until `?diag=0` (`?diag=0` also overrides the other two) |
 
 The React commit counts and the `db.*` lines need diagnostics to be on when the
@@ -134,4 +172,5 @@ Its page calls the same commands from the scoretable window at `http://localhost
 (ACL: `capabilities/diagnostics.json`):
 
 - `diagnostics_append({ lines: string[] }) -> number`: at most 500 lines per call, each one a JSON object of up to 16 KB with no line break. An invalid line refuses the whole call. It returns the number of lines written (lines past the day's 20 MB are dropped).
+- `diagnostics_read() -> string`: the newest 2 days of lines, oldest first, at most 3 MiB (the newest kept, starting at a whole line). Options > Logs > "Send to support" uploads it.
 - `diagnostics_native({ on: boolean }) -> boolean`: turns the native window events on or off. `OPENVOLLEY_DIAGNOSTICS=1` keeps them on. It returns whether they are on.

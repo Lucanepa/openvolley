@@ -1,6 +1,6 @@
 # Privacy policy
 
-**OpenVolley and OpenBeach** · Version 1.33 · As of 28 November 2026
+**OpenVolley and OpenBeach** · Version 1.34 · As of 8 December 2026
 
 This policy is available in German, English, French and Italian. The English
 version is binding.
@@ -42,9 +42,13 @@ version is binding.
   Those stored before 19 November 2026 were deleted, also from past
   scoresheets (section 16).
 - The OpenVolley app keeps an activity log of each match, without PINs or
-  passwords. When you are signed in it goes to the server. What you click or
-  type stays on your device, except for a summary without the text you typed
-  when you include diagnostics with a support request (sections 5 and 13).
+  passwords. When you are signed in it goes to the server. The text you type
+  stays on your device; when you include diagnostics with a support request,
+  a summary goes with it, without that text (sections 5 and 13).
+- Technical log of taps, keys and actions, used only to find and fix bugs;
+  never for ads, never sold or shared; kept 90 days. It never holds what you
+  typed. Signed-in devices send it to my server; without an account it stays
+  on your device unless you send it to support yourself (section 5).
 - When something goes wrong, the apps, the web pages and the server send an
   error report to my server, also without signing in: what went wrong and
   where in the program, the steps just before it (never what you typed), the
@@ -220,6 +224,32 @@ options (Support & feedback: "Send error reports automatically"); reports
 already sent stay until they expire, or I delete them on request (give the
 device identifier shown there).
 
+**Technical log (OpenVolley, since December 2026).** To find and fix bugs,
+the OpenVolley app and the manager keep a technical log on the device: which
+buttons and other elements were tapped or clicked, keys pressed outside text
+fields (for example Enter or Escape), dialogs opened and closed, pages
+loaded, reloaded or hidden, scorer actions (point, timeout, substitution and
+the like) and errors on the page. Each line is masked on the device: it
+never contains text you typed, names, numbers, PINs, passwords or sign-in
+tokens.
+
+- **Signed in:** the device sends the log to my server automatically, in
+  batches in the background, with your account, the random device
+  identifier, the app version and the platform.
+- **Without an account:** nothing is sent automatically; the log stays on
+  your device.
+- **Send to support** (in the options under "Logs", and in the manager):
+  anyone, signed in or not, can send this device's log to support, only by
+  pressing Send, with a note if they like. If diagnostics mode is switched
+  on, the log also holds screen and layout sizes and timings (still masked).
+  A short reference code is shown to quote when writing to support.
+
+The log is stored on my server at Infomaniak in Switzerland and read only by
+the administrators (support). It is used only to find and fix bugs: never
+for ads, never sold or shared. It is kept 90 days, then deleted
+automatically; the log of an account is deleted earlier, together with the
+account (section 16).
+
 **Event history (OpenVolley from version 2.4.0).** When a point or another
 event is undone or corrected, the app records the old event (for a change
 also the new one) with the reason, time, device identifier, app version and
@@ -228,15 +258,16 @@ it but marks it as void and keeps the change, so the course of the match
 stays traceable. The event history belongs to the match and is deleted with
 it. On the server only the administrators see it.
 
-**Interaction log: what you click or type stays on your device.** For
-troubleshooting, the app records on the device what you click and type (also
+**Interaction log on the device.** For troubleshooting, the app records on the device what you click and type (also
 text in input fields, for example names). This log is not uploaded on its own.
 Only when you include diagnostics with a support request does a summary of
 about the last two hours go with it, without the text you typed (section 13).
 You can download it yourself (in the settings, or at the end of a match in the
 ZIP file) and send it to support, for example. In OpenVolley from version
 2.4.0 it records no input in password and PIN fields and no PINs shown on
-screen, and it is deleted after 30 days or beyond 50,000 entries.
+screen, and it is deleted after 30 days or beyond 50,000 entries. Apart from
+that summary, taps and keys reach my server only masked, in the technical log
+(above).
 
 **Desktop app.** The desktop app also keeps automatic backup files of matches
 in your user folder (Linux: `~/.local/share/OpenVolley/backups`, Windows:
@@ -1005,6 +1036,7 @@ copy of these safeguards.
 | Activity log of a match (server) | 24 months, at the latest until the match is deleted; earlier on request |
 | Activity log without a match (server) | 90 days; entries recorded under your account are deleted with it |
 | Error reports (server) | 90 days; those sent while you were signed in are deleted with your account; earlier on request |
+| Technical log (server), also logs sent to support | 90 days; the log of an account is deleted earlier, with the account |
 | Event history (undone and corrected events) | With the match, as part of the match record |
 | Activity log on the device | Uploaded entries 180 days (at most 100,000); entries not yet uploaded until they are uploaded (at most 200,000); at most 30 daily files and 50 MB |
 | Interaction log (on the device only) | OpenVolley from 2.4.0: 30 days, at most 50,000 entries |
@@ -1122,7 +1154,8 @@ Where the GDPR applies, I rely on:
   rosters, delivering the final scoresheet to officials and clubs,
   livescore for the public, running tournaments,
   troubleshooting (also the error reports of the apps,
-  which you can switch off), security and protection against misuse, backups.
+  which you can switch off, and the technical log), security and protection
+  against misuse, backups.
 - **Consent** (Art. 6(1)(a) GDPR): the update check of the directly installed
   Android app.
 - **Health data** (an injury or illness recorded in a match, section 7): the

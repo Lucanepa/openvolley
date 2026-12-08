@@ -1,6 +1,6 @@
 # Informativa sulla protezione dei dati
 
-**OpenVolley e OpenBeach** · Versione 1.33 · Aggiornata al 28 novembre 2026
+**OpenVolley e OpenBeach** · Versione 1.34 · Aggiornata all'8 dicembre 2026
 
 Questa informativa esiste in tedesco, inglese, francese e italiano. Fa fede
 la versione inglese.
@@ -47,10 +47,15 @@ la versione inglese.
   prima del 19 novembre 2026 sono state cancellate, anche dai referti passati
   (sezione 16).
 - L'app OpenVolley tiene un registro attività di ogni partita, senza PIN né
-  password. Se hai effettuato l'accesso, viene caricato sul server. Ciò che
-  clicchi o digiti resta sul tuo dispositivo, salvo un riassunto senza il
-  testo digitato se includi la diagnostica in una richiesta di supporto
+  password. Se hai effettuato l'accesso, viene caricato sul server. Il testo
+  che digiti resta sul tuo dispositivo; se includi la diagnostica in una
+  richiesta di supporto, la accompagna un riassunto senza quel testo
   (sezioni 5 e 13).
+- Registro tecnico di clic, tasti e azioni, usato solo per trovare e
+  correggere errori; mai per pubblicità, mai venduto né condiviso; conservato
+  90 giorni. Non contiene mai ciò che hai digitato. I dispositivi con
+  l'accesso lo inviano al mio server; senza account resta sul tuo
+  dispositivo, a meno che tu non lo invii tu stesso al supporto (sezione 5).
 - Quando qualcosa va storto, le app, le pagine web e il server inviano una
   segnalazione di errore al mio server, anche senza accesso: cosa non ha
   funzionato e dove nel programma, i passi subito prima (mai ciò che hai
@@ -239,6 +244,33 @@ feedback: «Invia automaticamente le segnalazioni di errore»); le
 segnalazioni già inviate restano fino alla scadenza, oppure le cancello su
 richiesta (indica l'identificativo del dispositivo mostrato lì).
 
+**Registro tecnico (OpenVolley, da dicembre 2026).** Per trovare e correggere
+errori, l'app OpenVolley e il manager tengono un registro tecnico sul
+dispositivo: quali pulsanti e altri elementi sono stati toccati o cliccati, i
+tasti premuti fuori dai campi di testo (per esempio Invio o Esc), le finestre
+di dialogo aperte e chiuse, le pagine caricate, ricaricate o nascoste, le
+azioni del segnapunti (punto, time-out, sostituzione e simili) e gli errori
+sulla pagina. Ogni riga viene mascherata sul dispositivo: non contiene mai
+testo digitato, nomi, numeri, PIN, password o token di accesso.
+
+- **Con l'accesso:** il dispositivo invia il registro automaticamente al mio
+  server, a blocchi in background, con il tuo account, l'identificativo
+  casuale del dispositivo, la versione dell'app e la piattaforma.
+- **Senza account:** nulla viene inviato automaticamente; il registro resta
+  sul tuo dispositivo.
+- **Invia al supporto** (nelle opzioni alla voce «Registri» e nel manager):
+  chiunque, con o senza accesso, può inviare il registro di questo
+  dispositivo al supporto, solo premendo «Invia», se vuole con una nota. Se la
+  modalità diagnostica è attiva, il registro contiene anche le dimensioni
+  dello schermo e del layout e i tempi (sempre mascherati). Viene mostrato un
+  breve codice di riferimento da indicare al supporto.
+
+Il registro è conservato sul mio server presso Infomaniak in Svizzera e lo
+leggono solo gli amministratori (supporto). Serve solo a trovare e correggere
+errori: mai per pubblicità, mai venduto né condiviso. Resta 90 giorni e poi
+viene cancellato automaticamente; il registro di un account viene cancellato
+prima, insieme all'account (sezione 16).
+
 **Cronologia degli eventi (OpenVolley dalla versione 2.4.0).** Quando un
 punto o un altro evento viene annullato o corretto, l'app annota l'evento
 precedente (per una modifica anche quello nuovo) con motivo, ora,
@@ -248,7 +280,7 @@ conserva la modifica, così lo svolgimento della partita resta tracciabile. La
 cronologia degli eventi fa parte della partita e viene cancellata con essa.
 Sul server la vedono solo gli amministratori.
 
-**Registro d'uso: ciò che clicchi o digiti resta sul tuo dispositivo.** Per la
+**Registro d'uso sul dispositivo.** Per la
 diagnosi dei problemi l'app registra sul dispositivo ciò che clicchi e digiti
 (anche il testo nei campi di inserimento, per esempio nomi). Questo registro
 non viene caricato da solo. Solo se includi la diagnostica in una richiesta di
@@ -257,7 +289,8 @@ testo digitato (sezione 13). Puoi scaricarlo tu stesso (nelle impostazioni o a
 fine partita nel file ZIP) e inviarlo per esempio al supporto. In OpenVolley
 dalla versione 2.4.0 non registra alcun inserimento nei campi password e PIN
 né i PIN mostrati sullo schermo, e viene cancellato dopo 30 giorni od oltre
-50 000 voci.
+50 000 voci. Al di fuori di quel riassunto, clic e tasti arrivano al mio server
+solo mascherati, nel registro tecnico (sopra).
 
 **App desktop.** L'app desktop salva inoltre copie di sicurezza automatiche
 delle partite nella tua cartella utente (Linux:
@@ -1077,6 +1110,7 @@ ricevi una copia di queste garanzie.
 | Registro attività di una partita (server) | 24 mesi, al più tardi fino alla cancellazione della partita; prima su richiesta |
 | Registro attività senza partita (server) | 90 giorni; le voci registrate con il tuo account vengono cancellate con esso |
 | Segnalazioni di errore (server) | 90 giorni; quelle inviate con l'accesso vengono cancellate con il tuo account; prima su richiesta |
+| Registro tecnico (server), anche i registri inviati al supporto | 90 giorni; il registro di un account viene cancellato prima, con l'account |
 | Cronologia degli eventi (eventi annullati e corretti) | Con la partita, come parte del verbale della partita |
 | Registro attività sul dispositivo | Voci caricate 180 giorni (al massimo 100 000); voci non ancora caricate fino al caricamento (al massimo 200 000); al massimo 30 file giornalieri e 50 MB |
 | Registro d'uso (solo sul dispositivo) | OpenVolley dalla 2.4.0: 30 giorni, al massimo 50 000 voci |
@@ -1208,7 +1242,8 @@ Se si applica il RGPD, mi baso su:
   squadre salvate ed elenchi delle società completati dalle liste delle
   partite ufficiali, invio del referto finale a ufficiali di gara e società, livescore per il
   pubblico, organizzazione di tornei, diagnosi dei problemi (anche le
-  segnalazioni di errore delle app, che puoi disattivare),
+  segnalazioni di errore delle app, che puoi disattivare, e il registro
+  tecnico),
   sicurezza e protezione dagli abusi, copie di sicurezza;
 - **consenso** (art. 6 par. 1 lett. a RGPD): ricerca di aggiornamenti
   dell'app Android installata direttamente;
