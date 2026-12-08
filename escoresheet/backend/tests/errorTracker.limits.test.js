@@ -13,7 +13,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { createErrorTracker, RATE_LIMITS, isCrawlerUserAgent, isCrawlerArtifact } from '../lib/errorTracker.js'
+import { createErrorTracker, RATE_LIMITS, isCrawlerUserAgent, isCrawlerArtifact, isKnownNoise } from '../lib/errorTracker.js'
 
 const quiet = { log() {}, warn() {}, error() {} }
 const real = (over = {}) => ({
@@ -171,6 +171,21 @@ describe('error tracker: crawlers are not errors (27.11.2026)', () => {
     assert.equal(only.status, 200)
     assert.equal(only.body.data.accepted.length, 1)
     assert.equal(pool.stored.length, 1)
+  })
+
+  it('known resource noise from apps already out there is answered as taken, never stored (08.12.2026)', async () => {
+    const noise = ['failed to load script /beacon.min.js/:id', 'failed to load script /en_US/pcm.js', 'failed to load link /assets/:id', 'failed to load img /assets/:id']
+      .map((message) => real({ kind: 'resource.error', level: 'warn', message }))
+    const kept = ['failed to load img /assets/devices/:id/terminal-mini.png', 'failed to load link /beachball.png']
+      .map((message) => real({ kind: 'resource.error', level: 'warn', message }))
+    for (const e of noise) assert.equal(isKnownNoise(e), true, e.message)
+    for (const e of kept) assert.equal(isKnownNoise(e), false, e.message)
+    assert.equal(isKnownNoise(real({ message: 'failed to load script /en_US/pcm.js' })), false, 'only resource.error')
+    const { pool, t } = tracker()
+    const r = await t.ingest({ body: { events: [...noise, ...kept] }, ipKey: '203.0.113.43', userAgent: TABLET })
+    assert.equal(r.status, 200, JSON.stringify(r.body))
+    assert.equal(r.body.data.accepted.length, noise.length + kept.length)
+    assert.equal(pool.stored.length, kept.length)
   })
 
   it('a scorer\'s tablet report goes in as before', async () => {

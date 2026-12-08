@@ -156,7 +156,11 @@ export function installErrorReporter({ tool, product = 'openvolley', win = typeo
   try {
     ctx = staticContext({ tool, product, win })
     transport = createTransport({ url: () => getCloudApiUrl('/api/errors'), authHeader })
-    installBreadcrumbs({ win, ownOrigins: [safe(() => new URL(getCloudApiBaseUrl()).origin)] })
+    const apiOrigin = safe(() => new URL(getCloudApiBaseUrl()).origin)
+    // protocol + host, not .origin: tauri:// and capacitor:// URLs have the origin "null"
+    const siteOf = (u) => (u ? `${u.protocol}//${u.host}` : null)
+    const ownSites = [siteOf(win.location), siteOf(safe(() => new URL(getCloudApiBaseUrl())))].filter(Boolean)
+    installBreadcrumbs({ win, ownOrigins: [apiOrigin] })
 
     if (listening.has(win)) { setTimeout(() => { void transport.flush() }, 3000); return }
     listening.add(win)
@@ -167,7 +171,12 @@ export function installErrorReporter({ tool, product = 'openvolley', win = typeo
         const tag = String(t.tagName || 'resource').toLowerCase()
         // a help video or a sound that does not load is no bug of the app
         if (/^(video|audio|source|track)$/.test(tag)) return
-        reportError(`failed to load ${tag} ${maskPath(safe(() => new URL(t.src || t.href).pathname))}`, { kind: 'resource.error', level: 'warn' })
+        const url = safe(() => new URL(t.src || t.href, win.location.href))
+        const path = maskPath(url?.pathname)
+        // another site's file (Cloudflare's counter, an in-app browser's script) or an
+        // old bundle file a tab still asks for after a deploy: no bug of ours (08.12.2026)
+        if (!url || !ownSites.includes(siteOf(url)) || path === '/assets/:id') return
+        reportError(`failed to load ${tag} ${path}`, { kind: 'resource.error', level: 'warn' })
         return
       }
       reportError(ev?.error || ev?.message || 'error', { kind: 'js.error', source: ev?.filename })
