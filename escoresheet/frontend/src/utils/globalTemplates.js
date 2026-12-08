@@ -1,13 +1,14 @@
 import { gamesTemplate, rosterTemplate } from '../domain/globalImport'
+import { shareFile } from './shareFile'
 
-/** Download the games or the rosters template (an .xlsx made in the browser). */
+/**
+ * The games or the rosters template, an .xlsx made on the device. Through
+ * shareFile: a hidden download does nothing in the iPhone / iPad app, there
+ * the share sheet ("Save to Files") takes it, as the match-end files.
+ */
 export async function downloadGlobalTemplate(kind, idMode = 'dob') {
   const codec = await import('../lib/xlsxCodec')
   const bytes = codec.writeWorkbook([kind === 'games' ? gamesTemplate() : rosterTemplate(idMode)])
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = kind === 'games' ? 'openvolley-games.xlsx' : 'openvolley-rosters.xlsx'
-  document.body.appendChild(a); a.click(); a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  return shareFile(new Blob([bytes], { type: mime }), kind === 'games' ? 'openvolley-games.xlsx' : 'openvolley-rosters.xlsx', { mime })
 }

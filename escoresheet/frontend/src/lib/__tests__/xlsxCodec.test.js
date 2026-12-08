@@ -1,11 +1,10 @@
 // The XLSX reader and writer of the tournament import (lib/xlsxCodec.js,
-// plan 3.4, phase T2), and that the Android build gets the stub instead.
+// plan 3.4, phase T2, and the scorer app's Global templates), in every build.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { strToU8, unzipSync, strFromU8, zipSync } from 'fflate'
 import { columnName, readWorkbook, writeWorkbook, XLSX_AVAILABLE } from '../xlsxCodec'
-import * as stub from '../xlsxCodec.stub'
 
 const MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
@@ -65,21 +64,10 @@ describe('xlsxCodec', () => {
   })
 })
 
-describe('the Android build', () => {
-  it('resolves the codec to a stub that reads and writes nothing', () => {
+describe('the apps (08.12.2026)', () => {
+  it('get the real codec: no stub alias, or the Global templates throw "not available in this build" on a phone', () => {
     expect(XLSX_AVAILABLE).toBe(true)
-    expect(stub.XLSX_AVAILABLE).toBe(false)
-    expect(() => stub.readWorkbook()).toThrow()
-    expect(() => stub.writeWorkbook()).toThrow()
-    expect(stub.columnName(27)).toBe('AB')
-    // vite.config.js: under CAPACITOR=true the dialog's import of lib/xlsxCodec is the stub
     const config = readFileSync(resolve(__dirname, '../../../vite.config.js'), 'utf8')
-    const line = config.split('\n').find((l) => l.includes('xlsxCodec.stub.js'))
-    expect(line).toBeTruthy()
-    const re = new RegExp(/find: \/(.+)\/, replacement/.exec(line)[1])
-    const dialog = readFileSync(resolve(__dirname, '../../components/manage/tournaments/ImportModal.jsx'), 'utf8')
-    const specifier = /import\('([^']*xlsxCodec)'\)/.exec(dialog)[1]
-    expect(re.test(specifier)).toBe(true)
-    expect(dialog).not.toMatch(/from '[^']*xlsxCodec'/)
+    expect(config).not.toMatch(/xlsxCodec/)
   })
 })
