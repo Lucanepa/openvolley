@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { admin, clubsApi, fetchPublicClubs } from '../../lib/accountApi'
 import { API_GRANTABLE_ROLES, BEACH_ROLES, plainRole } from '../../lib/access'
 import { requestPartLabel, sortRequestParts } from '../../domain/signUpRequests'
+import { SCHEDULE_REGIONS } from '../../domain/scheduleRegions'
 import RoleChips from '../auth/RoleChips'
 import KitModal from './KitModal'
 import { licenceInput, licenceOk, licenceValue } from '../auth/licenceNumber'
@@ -98,6 +99,12 @@ export default function AccountsPanel({ selfId, selfIsSuperAdmin = false, app, f
   const editDetailsLabel = canEditLicence ? t('manage.accounts.editDetailsLicence') : t('manage.accounts.editDetails')
   // POST .../deactivate|reactivate: only on a server that has them
   const canDeactivate = data?.can_deactivate === true
+  // db/067: a regional admin's list says what it may do: the scorer role, the
+  // club links, no sign-up decisions (My club has the requests), no regions
+  const canDecide = data?.can_decide_requests !== false
+  const canRegions = data?.can_regions === true
+  const rolesGrantable = Array.isArray(data?.roles_grantable) ? data.roles_grantable : null
+  const [regionsOf, setRegionsOf] = useState(null)
 
   const [[pageId = null], go] = usePanelRoute(route, onRoute)
   const page = usePageItem(pageId, {
@@ -221,13 +228,14 @@ export default function AccountsPanel({ selfId, selfIsSuperAdmin = false, app, f
   const offer = (a) => (canDelete ? deletion(a, selfId, selfIsSuperAdmin) : null)
   const actions = {
     approve,
-    approveAsRequested,
-    review: setReviewing,
+    approveAsRequested: canDecide ? approveAsRequested : null,
+    review: canDecide ? setReviewing : null,
     reject: rejectSignUp,
     editRoles: setEditing,
     editDetails: canEdit ? setDetailsOf : null,
     editDetailsLabel,
     editClubs: withClubs ? setClubsOf : null,
+    editRegions: canRegions ? setRegionsOf : null,
     remove: setDeleting,
     setActive: canDeactivate ? setActive : null
   }
@@ -244,6 +252,7 @@ export default function AccountsPanel({ selfId, selfIsSuperAdmin = false, app, f
     )}
     <RolesModal
       app={app}
+      grantableRoles={rolesGrantable}
       account={editing}
       selfId={selfId}
       onClose={() => setEditing(null)}
@@ -255,6 +264,13 @@ export default function AccountsPanel({ selfId, selfIsSuperAdmin = false, app, f
         account={clubsOf}
         onClose={() => setClubsOf(null)}
         onSaved={() => { setClubsOf(null); reload() }}
+      />
+    )}
+    {regionsOf && (
+      <RegionsModal
+        account={regionsOf}
+        onClose={() => setRegionsOf(null)}
+        onSaved={() => { setRegionsOf(null); reload() }}
       />
     )}
     {reviewing && (
@@ -406,6 +422,8 @@ function AccountPage({ account: a, app, withClubs, online, busy, error, offer, m
     { label: t('manage.accounts.page.roles'), value: <RoleChips roles={a.roles} pending={a.pending} manages={{ clubs: a.managed_clubs, teams: a.managed_teams }} app={app} /> },
     ...(withClubs ? [{ label: t('manage.accounts.page.clubs'), value: (a.clubs || []).length || requestedClubs(a).length ? chips(clubChips(a)) : '–' }] : []),
     ...(managed.length ? [{ label: t('manage.accounts.page.manages'), value: chips(managed) }] : []),
+    // db/067: the regions it is the regional admin of
+    ...(a.admin_regions?.length ? [{ label: t('manage.accounts.page.regions'), value: chips(a.admin_regions.map(r => <Chip key={`ra-${r}`} tone="indigo">{SCHEDULE_REGIONS.find(x => x.code === r)?.label ?? r}</Chip>)) }] : []),
     ...(parts.length ? [{ label: t('manage.accounts.page.request'), value: chips(parts.map(p => <Chip key={p.id} tone="amber">{requestPartLabel(p, t)}</Chip>)) }] : [])
   ]
   return (
@@ -430,17 +448,18 @@ function AccountPage({ account: a, app, withClubs, online, busy, error, offer, m
         {a.deactivated && <p className="mt-2 text-xs font-medium text-red-700" data-testid="account-deactivated">{t('manage.accounts.deactivatedNote')}</p>}
         <KeyValue variant="stacked" className="mt-4" items={groups} />
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-4">
-          {parts.length > 0 ? (
+          {parts.length > 0 ? (actions.approveAsRequested && (
             <>
               <Button variant="positive" disabled={!online || busy} loading={busy} onClick={() => actions.approveAsRequested(a)} data-testid="approve-as-requested">{t('manage.requests.approveAll')}</Button>
               <Button variant="secondary" disabled={!online || busy} onClick={() => actions.review(a)} data-testid="review-request">{t('manage.requests.review')}</Button>
             </>
-          ) : a.pending && (
+          )) : a.pending && (
             <Button variant="positive" disabled={!online || busy} loading={busy} onClick={() => actions.approve(a)} data-testid="approve-account">{t('manage.accounts.approve')}</Button>
           )}
           {actions.editDetails && canEditDetails(a, selfIsSuperAdmin) && <Button variant="secondary" disabled={!online} onClick={() => actions.editDetails(a)} data-testid="edit-details">{actions.editDetailsLabel || t('manage.accounts.editDetails')}</Button>}
           <Button variant="secondary" disabled={!online} onClick={() => actions.editRoles(a)} data-testid="edit-roles">{t('manage.accounts.editRoles')}</Button>
           {actions.editClubs && <Button variant="secondary" disabled={!online} onClick={() => actions.editClubs(a)} data-testid="edit-clubs">{t('manage.accounts.editClubs')}</Button>}
+          {actions.editRegions && <Button variant="secondary" disabled={!online} onClick={() => actions.editRegions(a)} data-testid="edit-regions">{t('manage.accounts.editRegions')}</Button>}
           {actions.setActive && mayToggle && (a.deactivated ? (
             <Button variant="secondary" className="sm:ml-auto" disabled={!online || busy} loading={busy} onClick={() => actions.setActive(a, true)} data-testid="reactivate-account">{t('manage.accounts.reactivate')}</Button>
           ) : (
@@ -758,7 +777,57 @@ function ClubsModal({ account, onClose, onSaved }) {
   )
 }
 
-function RolesModal({ app, account, onClose, onSaved, roleError }) {
+/** db/067: the regions an account is the regional competition admin of (admins appoint). */
+function RegionsModal({ account, onClose, onSaved }) {
+  const { t } = useTranslation()
+  const errorText = useErrorText()
+  const [picked, setPicked] = useState(() => new Set(account.admin_regions || []))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const toggle = (code) => {
+    const next = new Set(picked)
+    if (next.has(code)) next.delete(code)
+    else next.add(code)
+    setPicked(next)
+    setError('')
+  }
+  const save = async () => {
+    if (busy) return
+    setBusy(true)
+    const res = await admin.setRegions(account.id, [...picked])
+    setBusy(false)
+    if (res.error) {
+      setError(errorText(res.error))
+      return
+    }
+    toast.success(t('manage.accounts.saved'))
+    onSaved()
+  }
+  const name = personName(account.first_name, account.last_name, account.email)
+  return (
+    <KitModal
+      open
+      onClose={() => { if (!busy) onClose() }}
+      decision
+      title={t('manage.accounts.regionsTitle', { name })}
+      closeLabel={t('common.close', 'Close')}
+      footer={<>
+        <Button variant="secondary" size="lg" onClick={onClose} disabled={busy}>{t('common.cancel', 'Cancel')}</Button>
+        <Button variant="positive" size="lg" onClick={save} loading={busy} disabled={busy} data-testid="save-account-regions">{t('manage.accounts.save')}</Button>
+      </>}
+    >
+      <p className="mb-2 text-xs text-stone-600">{t('manage.accounts.regionsHint')}</p>
+      <div className="flex flex-col gap-1.5">
+        {SCHEDULE_REGIONS.map(r => (
+          <Checkbox key={r.code} label={r.label} checked={picked.has(r.code)} onChange={() => toggle(r.code)} data-testid={`account-region-${r.code}`} />
+        ))}
+      </div>
+      <InlineError error={error} className="mt-2" />
+    </KitModal>
+  )
+}
+
+function RolesModal({ app, account, onClose, onSaved, roleError, grantableRoles = null }) {
   const { t } = useTranslation()
   const initial = useMemo(() => new Set(account?.roles || []), [account])
   const [picked, setPicked] = useState(null)
@@ -775,7 +844,8 @@ function RolesModal({ app, account, onClose, onSaved, roleError }) {
   }
   // OpenBeach's console grants the beach roles only (the global admin role is
   // managed in OpenVolley's); a role of the other app is never sent
-  const grantable = app === 'beach' ? BEACH_ROLES : API_GRANTABLE_ROLES
+  // db/067: a regional admin's list names the roles it may give (the scorer role)
+  const grantable = grantableRoles || (app === 'beach' ? BEACH_ROLES : API_GRANTABLE_ROLES)
   const add = grantable.filter(r => current.has(r) && !initial.has(r))
   const remove = grantable.filter(r => !current.has(r) && initial.has(r))
   const save = async () => {

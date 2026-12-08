@@ -27,7 +27,7 @@ export async function findMatch(id) {
  * gets their own page"): #matches/<match id>, with what its row says, Reopen,
  * Activity and its corrections (usePanelRoute).
  */
-export default function ClosedMatchesPanel({ onShowActivity = null, state: stateProp = null, route = '', onRoute = null }) {
+export default function ClosedMatchesPanel({ onShowActivity = null, state: stateProp = null, route = '', onRoute = null, limited = false }) {
   const { t } = useTranslation()
   const online = useOnline()
   const errorText = useErrorText()
@@ -81,6 +81,7 @@ export default function ClosedMatchesPanel({ onShowActivity = null, state: state
             onBack={() => go([])}
             onReopen={() => setReopenFor(page.item)}
             onShowActivity={onShowActivity}
+            limited={limited}
           />
         ) : (
           <PageMissing loading={page.loading} error={page.error || error} onBack={() => go([])} backLabel={t('manage.tabs.matches')} />
@@ -169,7 +170,7 @@ export default function ClosedMatchesPanel({ onShowActivity = null, state: state
  * closes (ClosuresList: before and after each admin reopen) and its
  * corrections (RevisionsList).
  */
-function MatchPage({ match: m, online, onBack, onReopen, onShowActivity }) {
+function MatchPage({ match: m, online, onBack, onReopen, onShowActivity, limited = false }) {
   const { t } = useTranslation()
   const scorer = m.scorer_name || m.scorer_email || m.sheet_scorer_name
   const closed = m.closed_at
@@ -205,16 +206,19 @@ function MatchPage({ match: m, online, onBack, onReopen, onShowActivity }) {
           </div>
         )}
         {/* the game PIN a scorer device asks for (admins, each read audited) */}
-        <MatchPinBox match={m} online={online} />
+        {!limited && <MatchPinBox match={m} online={online} />}
         {/* the final scoresheet mail of a closed indoor match, sent now (admins, audited) */}
-        {m.closed_at && m.sport !== 'beach' && <FinalMailBox match={m} online={online} />}
+        {!limited && m.closed_at && m.sport !== 'beach' && <FinalMailBox match={m} online={online} />}
       </div>
-      <SectionHeader title={t('manage.matches.closures.title')} />
-      <SectionNote className="mb-2">{t('manage.matches.closures.description')}</SectionNote>
-      <div className="mb-6"><ClosuresList matchId={m.id} /></div>
-      <SectionHeader title={t('manage.matches.corrections')} />
-      <SectionNote className="mb-2">{t('manage.revisions.description')}</SectionNote>
-      <RevisionsList matchId={m.id} />
+      {/* db/067: a regional admin reopens; the record of closes and corrections is an admin's */}
+      {!limited && <>
+        <SectionHeader title={t('manage.matches.closures.title')} />
+        <SectionNote className="mb-2">{t('manage.matches.closures.description')}</SectionNote>
+        <div className="mb-6"><ClosuresList matchId={m.id} /></div>
+        <SectionHeader title={t('manage.matches.corrections')} />
+        <SectionNote className="mb-2">{t('manage.revisions.description')}</SectionNote>
+        <RevisionsList matchId={m.id} />
+      </>}
     </section>
   )
 }

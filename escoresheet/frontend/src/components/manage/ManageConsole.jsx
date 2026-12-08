@@ -37,19 +37,20 @@ function PanelGate({ children }) {
 }
 
 const TABS = [
-  { id: 'accounts', icon: Users, admin: true },
+  // db/067: a regional admin (isRegionAdmin) gets the tabs marked regionAdmin, its regions only
+  { id: 'accounts', icon: Users, admin: true, regionAdmin: true },
   { id: 'invites', icon: KeyRound, admin: true },
   // db/018: scorers score the home games of their own club (OpenVolley; the
   // OpenBeach brand's tab list leaves it out)
-  { id: 'clubs', icon: House, admin: true },
+  { id: 'clubs', icon: House, admin: true, regionAdmin: true },
   // db/020: a club manager's own club(s), whatever its roles (OpenVolley; the
   // OpenBeach brand's tab list leaves it out)
   { id: 'myclub', icon: House, clubManager: true },
   // db/023: the teams the account acts for (team managers, club managers),
   // whatever its roles (OpenVolley; the OpenBeach brand's tab list leaves it out)
   { id: 'myteams', icon: Shirt, teamManager: true },
-  { id: 'games', icon: Trophy, admin: true },
-  { id: 'matches', icon: ShieldCheck, admin: true },
+  { id: 'games', icon: Trophy, admin: true, regionAdmin: true },
+  { id: 'matches', icon: ShieldCheck, admin: true, regionAdmin: true },
   // every match's stored scoresheet PDF: admins and the sport's competition managers
   { id: 'scoresheets', icon: FileText, admin: false },
   { id: 'audit', icon: ScrollText, admin: true },
@@ -130,7 +131,7 @@ export function manageTabsFor(access, brand = null) {
       ? (access.managedClubs?.length > 0)
       : tab.teamManager
         ? (access.managedTeams?.length > 0)
-        : tab.admin ? own.isAdmin : own.canManageTeams))
+        : tab.admin ? (own.isAdmin || (tab.regionAdmin && !!access.isRegionAdmin && brand?.app !== 'beach')) : own.canManageTeams))
     .map(tab => tab.id)
 }
 
@@ -294,8 +295,9 @@ export default function ManageConsole({ tab, onTab, onClose, headerActions, phon
         {visited.has('myclub') && <ConsolePanel id="myclub" current={current}><PanelGate><MyClubPanel clubs={access.managedClubs} {...pageProps('myclub')} /></PanelGate></ConsolePanel>}
         {visited.has('myteams') && <ConsolePanel id="myteams" current={current}><PanelGate><MyTeamsPanel teams={access.managedTeams} {...pageProps('myteams')} /></PanelGate></ConsolePanel>}
         {visited.has('settings') && <ConsolePanel id="settings" current={current}><PanelGate><SettingsPanel /></PanelGate></ConsolePanel>}
-        {visited.has('games') && <ConsolePanel id="games" current={current}><PanelGate><OfficialGamesPanel {...pageProps('games')} /></PanelGate></ConsolePanel>}
-        {visited.has('matches') && <ConsolePanel id="matches" current={current}><PanelGate><ClosedMatchesPanel state={filterOf('matches')} onShowActivity={showActivity} {...pageProps('matches')} /></PanelGate></ConsolePanel>}
+        {/* db/067: a regional admin releases and reopens; the PIN, editors, mail and history are an admin's */}
+        {visited.has('games') && <ConsolePanel id="games" current={current}><PanelGate><OfficialGamesPanel limited={!access?.isAdmin} {...pageProps('games')} /></PanelGate></ConsolePanel>}
+        {visited.has('matches') && <ConsolePanel id="matches" current={current}><PanelGate><ClosedMatchesPanel state={filterOf('matches')} limited={!access?.isAdmin} onShowActivity={access?.isAdmin ? showActivity : null} {...pageProps('matches')} /></PanelGate></ConsolePanel>}
         {visited.has('scoresheets') && <ConsolePanel id="scoresheets" current={current}><PanelGate><ScoresheetsPanel state={filterOf('scoresheets')} app={brand.app} canRebuild={brand?.app !== 'beach' && accessForApp(access, brand?.app).isAdmin === true} /></PanelGate></ConsolePanel>}
         {visited.has('audit') && <ConsolePanel id="audit" current={current}><PanelGate><AuditPanel app={scope} /></PanelGate></ConsolePanel>}
         {visited.has('activity') && <ConsolePanel id="activity" current={current}><PanelGate><ActivityPanel app={scope} initialMatch={(() => { try { return decodeURIComponent(routeOf('activity')) } catch { return routeOf('activity') } })()} /></PanelGate></ConsolePanel>}

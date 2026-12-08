@@ -454,7 +454,7 @@ export function createAccountRequests ({ pool, accounts, access = null, logger =
   async function managesClubOfTeam (client, actorId, teamId) {
     if (!isUuid(actorId) || !isUuid(teamId)) return false
     const { rows } = await client.query(
-      `SELECT 1 FROM public.club_teams ct JOIN public.club_managers cm ON cm.club_id = ct.club_id
+      `SELECT 1 FROM public.club_teams ct JOIN public.club_manager_access cm ON cm.club_id = ct.club_id
         WHERE ct.id = $1 AND cm.user_id = $2 LIMIT 1`, [teamId, actorId])
     return rows.length > 0
   }

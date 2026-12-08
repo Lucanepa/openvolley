@@ -239,3 +239,42 @@ Owner: "All clubs are there automatically, no more manual club name etc", and
     search.
 - **Regions of teams:** each Swiss Volley team in `team_ids` and `sv_teams`
   carries its region: the most frequent region of its games.
+
+## 8. Regional competition admins (db/067, owner 2026-12-08)
+
+The owner asked: "the figure of regional competition admin that can do admin
+but for the region only". For the clubs (`clubs.region`) and the official
+games (`svrz_games.region`) of its regions, the owner chose that such an
+admin:
+
+- is a club manager of every club. The view `club_manager_access` adds the
+  admins of a club's region to its own managers, and the club manager checks
+  read it (`lib/clubs.js isManager` / `managedClubsOf`, `lib/teams.js
+  mayManage`, the sign-up request approvals, the licence search). So "My club"
+  lists the region's clubs, with their members, invite codes, licence lists,
+  teams and team managers, sign-up requests and API tokens;
+- picks the clubs' managers and contact address (the Clubs tab, region
+  clubs only; not the name, teams, club rule, new or deleted clubs);
+- links accounts to the region's clubs and makes them managers on the
+  account page. The account's other clubs stay as they are, whatever the
+  lists say;
+- releases and reopens the official matches of the region's games (the
+  Games and Matches tabs, region only; not the PIN, editors, final mail or
+  history);
+- gives and takes the scorer role, to accounts of the region's clubs only
+  (members, or an open sign-up request for one).
+
+An admin appoints it on the account page ("Regions",
+`PUT /api/admin/accounts/:id/regions`, audited `account.regions`).
+`profiles.roles` holds `region_admin` while the account has regions. Like
+the manager roles, this role is not granted by hand and means the account is
+not pending.
+
+`lib/manageApi.js` lets a regional admin into those `/api/admin` routes only
+(`REGION_ADMIN_PATHS`). Each route asks `lib/regionAdmins.js` whether the
+target is of its regions, else answers 403 `OV_NOT_YOUR_REGION`. The account
+list tells the Manager what the caller may do there (`can_*`,
+`roles_grantable`).
+
+Tests: `backend/tests/regionAdmins.e2e.test.js`, and
+`ManageRegionAdmins.test.jsx` and `ManageConsole.test.jsx` in the frontend.

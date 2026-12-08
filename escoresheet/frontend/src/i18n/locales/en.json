@@ -3936,7 +3936,8 @@
       "super_admin": "Super admin",
       "pending": "Pending approval",
       "team_manager": "Team manager",
-      "club_manager": "Club manager"
+      "club_manager": "Club manager",
+      "region_admin": "Regional admin"
     },
     "signUpPendingNote": "New accounts need approval before official matches sync to the cloud. Ask your club for an invite code.",
     "officialMatchLocalOnly": "This match stays on this device until your account is approved as a scorer.",
@@ -4208,6 +4209,7 @@
         "roles": "Roles",
         "clubs": "Clubs",
         "manages": "Manages",
+        "regions": "Regional admin",
         "request": "Sign-up request"
       },
       "reject": "Reject",
@@ -4253,6 +4255,9 @@
       "clubManager": "Club manager",
       "managersNeedServer": "The clubs are saved, the club managers not yet: the server is not updated yet. Try again after the update.",
       "searchClubs": "Search a club to add: name, number or team",
+      "editRegions": "Regions",
+      "regionsTitle": "Regional admin: {{name}}",
+      "regionsHint": "For the clubs and official games of these regions: club manager of every club, its managers, the scorer role, releasing and reopening matches.",
       "noClubsYet": "No clubs yet: create them in the Clubs tab.",
       "editDetails": "Name and email",
       "detailsTitle": "Name and email: {{name}}",
@@ -4527,6 +4532,7 @@
         "club_update": "Club details changed",
         "club_delete": "Club deleted",
         "account_clubs": "Clubs changed",
+        "account_regions": "Regional admin changed",
         "club_rule_set": "Club rule switched",
         "club_managers": "Club managers changed",
         "club_contact": "Club contact email changed",

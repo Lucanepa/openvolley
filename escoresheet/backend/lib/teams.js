@@ -353,7 +353,8 @@ export function createTeams ({ pool, audit, savedTeams, clubs, licences = null, 
       const { rows } = await pool.query(
         `SELECT 1 FROM public.team_managers WHERE team_id = $1 AND user_id = $2
          UNION ALL
-         SELECT 1 FROM public.club_teams ct JOIN public.club_managers cm ON cm.club_id = ct.club_id
+         -- db/067: the club's managers and its region's admins
+         SELECT 1 FROM public.club_teams ct JOIN public.club_manager_access cm ON cm.club_id = ct.club_id
           WHERE ct.id = $1 AND cm.user_id = $2
          LIMIT 1`, [teamId, userId])
       return rows.length > 0

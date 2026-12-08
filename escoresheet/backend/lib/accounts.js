@@ -91,6 +91,8 @@ export const AUDIT_ACTIONS = Object.freeze([
   'club.create', 'club.update', 'club.delete', 'account.clubs', 'club_rule.set',
   // db/020: club managers, a club's contact address, a member taken off a club
   'club.managers', 'club.contact', 'club.member_remove',
+  // db/067: an account's regions as a regional competition admin (lib/regionAdmins.js)
+  'account.regions',
   // db/021: the final scoresheet mail of a match, and its switch (lib/finalMail.js)
   'match.final_mail', 'settings.final_email',
   // an admin's "Send the final mail now" of one close (lib/finalMail.js sendNow; counts, never an address)
@@ -926,7 +928,7 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
    * a part of it), and the Pending filter also lists every account with an
    * open sign-up request (db/025), whose parts each row carries (`requests`).
    */
-  async function listAccounts ({ filter = 'pending', q = '', limit, app } = {}) {
+  async function listAccounts ({ filter = 'pending', q = '', limit, app, regions = null } = {}) {
     if (!['pending', 'all'].includes(filter || 'pending')) return invalid('filter: pending or all')
     if (typeof q !== 'string' || q.length > 80) return invalid('q: at most 80 characters')
     const lim = intIn(limit, 1, 500, 200)
@@ -951,6 +953,13 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
         const pat = p(likePattern(term))
         where.push(`(u.email ILIKE ${pat} OR p.first_name ILIKE ${pat} OR p.last_name ILIKE ${pat} OR p.license_number ILIKE ${pat})`)
       }
+      // db/067: a regional admin's list: the members of its regions' clubs and
+      // the accounts asking to join one (lib/regionAdmins.js accountInRegions)
+      if (regions) {
+        const rg = p(regions)
+        where.push(`(EXISTS (SELECT 1 FROM public.account_clubs ac JOIN public.clubs c ON c.id = ac.club_id WHERE ac.user_id = u.id AND c.region = ANY(${rg}::text[]))
+                     OR EXISTS (SELECT 1 FROM public.account_requests ar JOIN public.clubs c ON c.id = ar.club_id WHERE ar.user_id = u.id AND c.region = ANY(${rg}::text[])))`)
+      }
       const { rows } = await pool.query(
         `SELECT u.id, u.email, p.first_name, p.last_name, p.license_number, p.roles, u.created_at, u.last_sign_in_at,
                 (to_jsonb(u) ->> 'email_confirmed_at') IS NOT NULL AS email_confirmed,
@@ -966,6 +975,16 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
       const managedBy = indoor ? await managedOfMany(pool, ids, have) : new Map()
       const rq = requests()
       const requestsBy = indoor && rq ? await rq.requestsOfMany(pool, ids) : new Map()
+      // db/067: each account's regions as a regional admin (for admins: the account page)
+      const regionsBy = new Map()
+      if (indoor && !regions && ids.length) {
+        try {
+          const { rows: ra } = await pool.query('SELECT user_id, region FROM public.region_admins WHERE user_id = ANY($1::uuid[]) ORDER BY region', [ids])
+          for (const x of ra) regionsBy.set(x.user_id, [...(regionsBy.get(x.user_id) || []), x.region])
+        } catch (err) {
+          if (err?.code !== '42P01') throw err
+        }
+      }
       return ok({
         accounts: rows.map((r) => {
           const acc = accessFromRoles(r.roles)
@@ -987,7 +1006,8 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
             // deactivated by an admin (setActive): cannot sign in, nothing deleted
             deactivated: r.deactivated === true,
             // db/020 / db/023: what the account manages; db/025: its open sign-up request
-            ...(indoor ? { managed_clubs: managed.clubs, managed_teams: managed.teams, requests: requestsBy.get(r.id) || [] } : {})
+            ...(indoor ? { managed_clubs: managed.clubs, managed_teams: managed.teams, requests: requestsBy.get(r.id) || [] } : {}),
+            ...(indoor && !regions ? { admin_regions: regionsBy.get(r.id) || [] } : {})
           }
         }),
         // POST /api/admin/accounts/:id/delete|reject exist on this server (a
@@ -998,15 +1018,21 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
         // ... and takes the licence number too (owner 23.11.2026)
         can_edit_licence: true,
         // POST /api/admin/accounts/:id/deactivate|reactivate exist on this server
-        can_deactivate: true
+        can_deactivate: true,
+        // db/067: what the caller may do here; a regional admin: the scorer
+        // role and the club links, the rest is an admin's (its requests: My club)
+        ...(regions
+          ? { can_delete: false, can_edit: false, can_edit_licence: false, can_deactivate: false, can_decide_requests: false, can_regions: false, roles_grantable: ['scorer'] }
+          : { can_decide_requests: true, can_regions: indoor })
       })
     })
   }
 
   /**
    * POST /api/admin/accounts/:userId/roles. `actor` = { id, access }.
+   * `scorerOnly` (db/067, a regional admin): the scorer role and nothing else.
    */
-  async function setRoles ({ actor, userId, body } = {}) {
+  async function setRoles ({ actor, userId, body, scorerOnly = false } = {}) {
     if (!isUuid(userId)) return notFound()
     if (!isPlainObject(body)) return invalid('body: must be an object')
     const lists = {}
@@ -1021,6 +1047,9 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
       lists[k] = norm
     }
     if (lists.add.length + lists.remove.length === 0) return invalid('add: add or remove at least one role')
+    if (scorerOnly && [...lists.add, ...lists.remove].some((r) => r !== 'scorer')) {
+      return fail(403, 'OV_FORBIDDEN', 'A regional admin gives and takes the scorer role only')
+    }
     if (lists.add.some((r) => lists.remove.includes(r))) return invalid('remove: a role cannot be added and removed at once')
     if (actor?.id === userId && lists.remove.includes('admin')) {
       return fail(409, 'OV_SELF_DEMOTE', 'You cannot remove your own admin role')
@@ -1396,7 +1425,7 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
   }
 
   // ------------------------------------------------------------------ official games
-  async function listOfficialGames ({ from, to, q = '' } = {}) {
+  async function listOfficialGames ({ from, to, q = '', regions = null } = {}) {
     const today = zurichDay()
     const f = from || addDays(today, -1)
     const t = to || addDays(today, 14)
@@ -1411,6 +1440,11 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
       if (q.trim()) {
         values.push(likePattern(q.trim()))
         search = ` AND (g.game_number ILIKE $3 OR g.team_home ILIKE $3 OR g.team_away ILIKE $3 OR g.league ILIKE $3 OR g.hall ILIKE $3 OR g.city ILIKE $3)`
+      }
+      // db/067: a regional admin's games
+      if (regions) {
+        values.push(regions)
+        search += ` AND g.region = ANY($${values.length}::text[])`
       }
       const { rows: games } = await pool.query(
         `SELECT g.game_number, g.datetime, g.date, g.time, g.league, g.gender, g.team_home, g.team_away, g.hall, g.city, g.match_format
@@ -1473,7 +1507,7 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
 
   // ------------------------------------------------------------------ matches
   /** GET /api/admin/matches?state=&q=&limit=[&app=indoor|beach] (every sport without ?app=). */
-  async function listMatches ({ state = 'closed', q = '', limit, app } = {}) {
+  async function listMatches ({ state = 'closed', q = '', limit, app, regions = null } = {}) {
     const st = state || 'closed'
     if (!['closed', 'open', 'all'].includes(st)) return invalid('state: closed, open or all')
     if (typeof q !== 'string' || q.length > 80) return invalid('q: at most 80 characters')
@@ -1489,6 +1523,11 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
       if (a === 'indoor') where.push("m.sport_type IS DISTINCT FROM 'beach'")
       if (st === 'closed') where.push('m.closed_at IS NOT NULL')
       if (st === 'open') where.push('m.closed_at IS NULL')
+      // db/067: a regional admin's: the indoor matches of its regions' official games
+      if (regions) {
+        where.push("m.sport_type IS DISTINCT FROM 'beach'")
+        where.push(`EXISTS (SELECT 1 FROM public.svrz_games sg WHERE sg.game_number = m.game_n::text AND sg.region = ANY(${p(regions)}::text[]))`)
+      }
       const term = q.trim()
       if (/^\d{1,9}$/.test(term)) where.push(`m.game_n = ${p(Number(term))}`)
       else if (term) {
@@ -1570,19 +1609,22 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
    * POST /api/admin/matches/:id/reopen. `access` (the caller's, from
    * manageApi): a global admin reopens any match; a beach competition manager
    * (beach canManageTeams) only a beach match, by the row's sport_type (owner,
-   * 2026-10-21). Without `access` (internal callers) it is an admin action.
+   * 2026-10-21); a regional admin (`regionOk`, db/067) an indoor match of its
+   * regions' games. Without `access` (internal callers) it is an admin action.
    */
-  async function reopenMatch ({ actorId, matchId, body, access } = {}) {
+  async function reopenMatch ({ actorId, matchId, body, access, regionOk = false } = {}) {
     if (!isUuid(matchId)) return notFound()
     const reason = trimmedText(isPlainObject(body) ? body.reason : undefined, { min: 3, max: 500 })
     if (reason === undefined) return invalid('reason: 3 to 500 characters')
     const admin = access === undefined || access?.isAdmin === true
+    // db/067: a regional admin whose region the match's game is in (manageApi checked it): an indoor match
+    const region = !admin && regionOk === true
     const { res, changes } = await adminMatchUpdate({
       where: 'reopen',
       actorId,
       matchId,
       check: (m) => {
-        if (!admin && !(m.sport_type === 'beach' && accessForSport(access, 'beach').canManageTeams === true)) {
+        if (!admin && !(region && m.sport_type !== 'beach') && !(m.sport_type === 'beach' && accessForSport(access, 'beach').canManageTeams === true)) {
           return fail(403, 'OV_FORBIDDEN', 'You do not have access to this')
         }
         return m.closed_at ? null : fail(409, 'OV_NOT_CLOSED', 'This match is not closed')

@@ -6,8 +6,9 @@
 
 export const ADMIN_ROLES = ['admin', 'super_admin']
 // db/030: club and team managers, kept in profiles.roles by the database
-// (never granted by hand): shown as roles, and such an account is not pending
-export const MANAGER_ROLES = ['club_manager', 'team_manager']
+// (never granted by hand): shown as roles, and such an account is not pending.
+// db/067: a regional competition admin the same (set with its regions)
+export const MANAGER_ROLES = ['club_manager', 'team_manager', 'region_admin']
 export const KNOWN_ROLES = ['scorer', 'referee', 'competition_manager', 'admin', 'super_admin', ...MANAGER_ROLES]
 // Roles an admin can grant or remove through the API (super_admin is SQL-only).
 export const API_GRANTABLE_ROLES = ['scorer', 'referee', 'competition_manager', 'admin']
@@ -58,18 +59,20 @@ export function normalizeRoles(raw) {
  * @param {unknown} rawRoles
  * The flags are OpenVolley's (indoor), unchanged; accessForApp() gives
  * OpenBeach's.
- * @returns {{roles: string[], isAdmin: boolean, isSuperAdmin: boolean, canScore: boolean,
+ * @returns {{roles: string[], isAdmin: boolean, isSuperAdmin: boolean, isRegionAdmin: boolean, canScore: boolean,
  *   canManageTeams: boolean, canReadTeams: boolean, isPending: boolean}}
  */
 export function accessFromRoles(rawRoles) {
   const roles = normalizeRoles(rawRoles)
   const isAdmin = roles.some(r => ADMIN_ROLES.includes(r))
   const isSuperAdmin = roles.includes('super_admin')
+  // db/067: a regional competition admin (its regions come with /api/me: adminRegions)
+  const isRegionAdmin = roles.includes('region_admin')
   const canScore = isAdmin || roles.includes('scorer')
   const canManageTeams = isAdmin || roles.includes('competition_manager')
   const canReadTeams = canScore || canManageTeams
   const isPending = !roles.some(r => KNOWN_ROLES.includes(r))
-  return { roles, isAdmin, isSuperAdmin, canScore, canManageTeams, canReadTeams, isPending }
+  return { roles, isAdmin, isSuperAdmin, isRegionAdmin, canScore, canManageTeams, canReadTeams, isPending }
 }
 
 /**
@@ -88,6 +91,7 @@ export const NO_ACCESS = Object.freeze({
   roles: [],
   isAdmin: false,
   isSuperAdmin: false,
+  isRegionAdmin: false,
   canScore: false,
   canManageTeams: false,
   canReadTeams: false,
@@ -104,7 +108,7 @@ export function accessChanged(a, b) {
     (x.clubs || []).map((c) => [c.id, [...(c.teams || [])].map((t) => String(t).toLowerCase()).sort()]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)),
     x.clubRule === true
   ])
-  return a.isAdmin !== b.isAdmin || a.canScore !== b.canScore || a.canManageTeams !== b.canManageTeams ||
+  return a.isAdmin !== b.isAdmin || a.isRegionAdmin !== b.isRegionAdmin || a.canScore !== b.canScore || a.canManageTeams !== b.canManageTeams ||
     a.canReadTeams !== b.canReadTeams || a.isPending !== b.isPending || clubsOf(a) !== clubsOf(b)
 }
 

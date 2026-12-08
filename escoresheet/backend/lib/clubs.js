@@ -255,9 +255,11 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   async function managedClubsOf (client, userId) {
     if (!isUuid(userId)) return []
     try {
+      // db/067: and every club of the regions it is the admin of
       const { rows } = await (client || pool).query(
-        `SELECT c.id, c.name FROM public.club_managers cm JOIN public.clubs c ON c.id = cm.club_id
-          WHERE cm.user_id = $1 ORDER BY lower(c.name)`, [userId])
+        `SELECT c.id, c.name FROM public.clubs c
+          WHERE EXISTS (SELECT 1 FROM public.club_manager_access cm WHERE cm.club_id = c.id AND cm.user_id = $1)
+          ORDER BY lower(c.name)`, [userId])
       return rows.map((r) => ({ id: r.id, name: r.name }))
     } catch (err) {
       if (MISSING.has(err?.code)) return []
@@ -269,7 +271,8 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   async function isManager (userId, clubId) {
     if (!isUuid(userId) || !isUuid(clubId)) return false
     try {
-      const { rows } = await pool.query('SELECT 1 FROM public.club_managers WHERE club_id = $1 AND user_id = $2', [clubId, userId])
+      // db/067: a manager of the club, or an admin of its region
+      const { rows } = await pool.query('SELECT 1 FROM public.club_manager_access WHERE club_id = $1 AND user_id = $2 LIMIT 1', [clubId, userId])
       return rows.length > 0
     } catch (err) {
       if (MISSING.has(err?.code)) return false
@@ -435,7 +438,7 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
    * release (POST /api/admin/matches/:id/release-game) before the home
    * club's scorer is refused on match day. [] without db/018 or svrz_games.
    */
-  async function heldOutside (client) {
+  async function heldOutside (client, regions = null) {
     try {
       const { rows } = await client.query(
         `SELECT m.id, m.game_n, m.status, m.scheduled_at, g.team_home, c.name AS club,
@@ -452,10 +455,11 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
             AND NOT EXISTS (SELECT 1 FROM public.account_clubs ac WHERE ac.user_id = m.created_by AND ac.club_id = ct.club_id)
             AND NOT EXISTS (SELECT 1 FROM public.match_editors e JOIN public.account_clubs ac ON ac.user_id = e.user_id
                              WHERE e.match_id = m.id AND ac.club_id = ct.club_id)
+            AND ($1::text[] IS NULL OR c.region = ANY($1::text[]))
             AND NOT EXISTS (SELECT 1 FROM public.profiles pa WHERE pa.user_id = m.created_by
                              AND pa.roles && ARRAY['admin', 'super_admin']::text[])
           ORDER BY m.scheduled_at NULLS LAST, m.game_n
-          LIMIT 200`)
+          LIMIT 200`, [regions])
       return rows.map((r) => ({
         match_id: r.id,
         game_n: r.game_n,
@@ -472,13 +476,16 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   }
 
   /** GET /api/admin/clubs */
-  async function list () {
+  async function list ({ regions = null } = {}) {
     return guarded('list', async () => {
       const { rows: [rule] } = await pool.query('SELECT enabled, changed_at FROM public.club_rule WHERE id')
       return ok({
-        clubs: await readClubs(pool),
+        // db/067: a regional admin's clubs
+        clubs: regions ? await readClubs(pool, 'WHERE c.region = ANY($1::text[])', [regions]) : await readClubs(pool),
         rule: { enabled: rule?.enabled === true, changed_at: rule?.changed_at instanceof Date ? rule.changed_at.toISOString() : (rule?.changed_at ?? null) },
-        held_outside: await heldOutside(pool)
+        held_outside: await heldOutside(pool, regions),
+        // db/067: the club rule is an admin's switch, not a regional admin's
+        can_rule: !regions
       })
     })
   }
@@ -704,12 +711,15 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
    * (db/020; owner 2026-12-07: pick a club manager on the account's page too).
    * A managed club is one of club_ids: the account joins it as it becomes its
    * manager, as the club page's pick from its members does (setManagers).
+   * `regions` (db/067, a regional admin): only the links to the clubs of those
+   * regions change; the account's other clubs and managed clubs stay as they
+   * are, whatever the lists say of them.
    */
-  async function setAccountClubs ({ actorId, userId, body } = {}) {
+  async function setAccountClubs ({ actorId, userId, body, regions = null } = {}) {
     if (!isUuid(userId)) return notFound()
-    const ids = body && Array.isArray(body.club_ids) ? [...new Set(body.club_ids)] : undefined
+    let ids = body && Array.isArray(body.club_ids) ? [...new Set(body.club_ids)] : undefined
     if (!ids || ids.length > MAX_CLUBS_PER_ACCOUNT || !ids.every(isUuid)) return invalid(`club_ids: at most ${MAX_CLUBS_PER_ACCOUNT} club ids`)
-    const managed = body.manager_club_ids === undefined ? null
+    let managed = body.manager_club_ids === undefined ? null
       : Array.isArray(body.manager_club_ids) && body.manager_club_ids.every((x) => ids.includes(x)) ? [...new Set(body.manager_club_ids)] : undefined
     if (managed === undefined) return invalid('manager_club_ids: club ids of club_ids')
     const managersChanged = []
@@ -723,12 +733,19 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
         if (rows.length !== ids.length) throw abort(fail(404, 'OV_CLUB_NOT_FOUND', 'A club in the list does not exist'))
       }
       const before = (await clubsOf(client, userId)).map((c) => c.id)
+      let managedBefore = []
+      if (managed !== null) managedBefore = (await client.query('SELECT club_id FROM public.club_managers WHERE user_id = $1', [userId])).rows.map((r) => r.club_id)
+      if (regions) {
+        // db/067: the region's clubs as the lists say, every other one as it was
+        const { rows: own } = await client.query('SELECT id FROM public.clubs WHERE region = ANY($1::text[])', [regions])
+        const mine = new Set(own.map((r) => r.id))
+        ids = [...new Set([...ids.filter((x) => mine.has(x)), ...before.filter((x) => !mine.has(x))])]
+        if (managed !== null) managed = [...new Set([...managed.filter((x) => mine.has(x)), ...managedBefore.filter((x) => !mine.has(x))])]
+      }
       // A new link needs a confirmed address (removing one does not): the
       // club's accounts are who its managers are picked from (setManagers)
       if (u.unconfirmed === true && ids.some((x) => !before.includes(x))) throw abort(ACCOUNT_UNCONFIRMED())
-      let managedBefore = []
       if (managed !== null) {
-        managedBefore = (await client.query('SELECT club_id FROM public.club_managers WHERE user_id = $1', [userId])).rows.map((r) => r.club_id)
         if (u.unconfirmed === true && managed.some((x) => !managedBefore.includes(x))) throw abort(ACCOUNT_UNCONFIRMED())
         // first: a membership only the manager row gave goes with it (db/058),
         // and the list below puts back the ones the admin kept

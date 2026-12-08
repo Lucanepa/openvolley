@@ -3929,7 +3929,8 @@
       "super_admin": "Super admin",
       "pending": "Validation en attente",
       "team_manager": "Responsable d’équipe",
-      "club_manager": "Responsable du club"
+      "club_manager": "Responsable du club",
+      "region_admin": "Admin régional"
     },
     "signUpPendingNote": "Les nouveaux comptes doivent être validés avant que les matchs officiels soient synchronisés dans le cloud. Demande un code d’invitation à ton club.",
     "officialMatchLocalOnly": "Ce match reste sur cet appareil jusqu’à la validation de ton compte comme marqueur.",
@@ -4201,6 +4202,7 @@
         "roles": "Rôles",
         "clubs": "Clubs",
         "manages": "Responsable de",
+        "regions": "Admin régional",
         "request": "Demande à l’inscription"
       },
       "reject": "Refuser",
@@ -4246,6 +4248,9 @@
       "clubManager": "Responsable du club",
       "managersNeedServer": "Les clubs sont enregistrés, pas encore les responsables : le serveur n’est pas encore à jour. Réessaie après la mise à jour.",
       "searchClubs": "Chercher un club à ajouter : nom, numéro ou équipe",
+      "editRegions": "Régions",
+      "regionsTitle": "Admin régional : {{name}}",
+      "regionsHint": "Pour les clubs et les matchs officiels de ces régions : responsable de chaque club, ses responsables, le rôle de marqueur, libérer et rouvrir les matchs.",
       "noClubsYet": "Pas encore de clubs : crée-les dans l'onglet Clubs.",
       "editDetails": "Nom et e-mail",
       "detailsTitle": "Nom et e-mail : {{name}}",
@@ -4520,6 +4525,7 @@
         "club_update": "Données du club modifiées",
         "club_delete": "Club supprimé",
         "account_clubs": "Clubs modifiés",
+        "account_regions": "Admin régional modifié",
         "club_rule_set": "Règle des clubs modifiée",
         "club_managers": "Responsables du club modifiés",
         "club_contact": "E-mail de contact du club modifié",
