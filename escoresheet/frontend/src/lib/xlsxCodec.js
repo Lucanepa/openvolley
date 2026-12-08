@@ -7,13 +7,14 @@
  * here: a date is the number Excel stores (domain/beachImport.js converts
  * it by its column).
  *
- * Web only: the Android build (CAPACITOR=true) resolves this module to
- * xlsxCodec.stub.js (vite.config.js), and the import dialog loads it with a
- * dynamic import, so neither this code nor its zip reader ships in the APK.
+ * Also the scorer app's Global templates and Excel import (globalTemplates.js,
+ * GlobalImportModal.jsx), so it ships in the Android and iOS apps too: until
+ * 08.12.2026 they had a stub here and the template links threw "xlsx: not
+ * available in this build". Loaded with a dynamic import where it is used.
  */
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 
-/** False in the Android build's stub (xlsxCodec.stub.js). */
+/** Every build has the codec (the import dialogs still ask). */
 export const XLSX_AVAILABLE = true
 
 const MAIN_NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'

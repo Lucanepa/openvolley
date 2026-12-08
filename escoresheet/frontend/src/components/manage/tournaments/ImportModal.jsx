@@ -130,7 +130,7 @@ export default function ImportModal({ open, bundle, onClose, onApplied }) {
   const lines = useChangeLines(preview)
   const tid = bundle?.tournament?.id
 
-  // the XLSX reader and writer load with the dialog (web only; the Android build has a stub)
+  // the XLSX reader and writer load with the dialog
   useEffect(() => {
     if (!open || codec) return
     let alive = true
