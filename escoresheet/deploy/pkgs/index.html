@@ -228,6 +228,15 @@
       <p class="meta">Updates: the app updates itself and installs the update when you quit it, never during a match. <a href="#updates">How updates work</a></p>
     </div>
 
+    <div class="panel" id="ios" data-os="ios" data-label="iPhone / iPad">
+      <h3 class="ph">iPhone and iPad</h3>
+      <p>From the App Store: it updates like any other app.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://apps.apple.com/ch/app/openvolley/id6832564965">Open in the App Store</a>
+      </div>
+      <p class="meta">Or without installing: <a href="https://app.openvolley.app">app.openvolley.app</a> in Safari.</p>
+    </div>
+
     <!--mac: left out by publish-pkgs.sh while the published version's GitHub release has no macOS disk image-->
     <div class="panel" id="macos" data-os="macos" data-label="macOS">
       <h3 class="ph">macOS</h3>
@@ -460,7 +469,9 @@ sudo snap connect openbeach-escoresheet:bluez</code></pre><button class="copy" t
     const nav = document.getElementById('apps');
     if (!apps.length || !nav) return;
     const ua = navigator.userAgent || '';
-    const mine = /Android/i.test(ua) ? 'android' : /Windows/i.test(ua) ? 'windows'
+    // iPhone and iPad first: their user agent says "Mac OS X" too (iPadOS even "Macintosh", told apart by touch)
+    const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    const mine = ios ? 'ios' : /Android/i.test(ua) ? 'android' : /Windows/i.test(ua) ? 'windows'
       : /Macintosh|Mac OS X/i.test(ua) ? 'macos' : /Linux|X11|CrOS/i.test(ua) ? 'linux' : '';
     let cur = null;
     const panelsOf = (app) => all(':scope > .panel', app);
