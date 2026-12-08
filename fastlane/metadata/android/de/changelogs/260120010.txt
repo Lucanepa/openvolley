@@ -1,0 +1,6 @@
+OpenVolley 26.12.1
+- Neu in Optionen › Protokolle: «An den Support senden» schickt das technische Protokoll des Geräts mit Notiz und zeigt dir eine Referenz. Es dient nur der Fehlersuche und enthält nie, was du tippst
+- Die einfache Anzeigetafel ist jetzt auf openvolley.app/scoreboard
+- Spiel aus dem Spielplan laden: Filter nach Region
+- Spiele von heute zeigt beim Laden nicht mehr kurz «Keine Verbindung», nur noch, wenn du offline bist
+- Im Dezember ein festlicher Look auf der Startseite

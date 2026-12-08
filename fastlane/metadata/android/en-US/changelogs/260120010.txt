@@ -1,0 +1,6 @@
+OpenVolley 26.12.1
+- New in Options › Logs: "Send to support" sends this device's technical log with a note and shows a reference to quote. The log only helps find bugs and never holds what you type
+- The simple scoreboard has moved to openvolley.app/scoreboard
+- Load match from schedule: filter by region
+- Today's games no longer flashes "No connection" while it loads; the notice shows only when you are offline
+- A festive look on Home in December
