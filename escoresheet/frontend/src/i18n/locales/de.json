@@ -1553,8 +1553,6 @@
     "downloads": "OpenVolley herunterladen",
     "easyMatch": "Einfaches Spiel",
     "easyMatchHint": "Inoffiziell · ohne Kader und Unterschriften",
-    "scoreboard": "Anzeigetafel",
-    "scoreboardHint": "Nur Punkte und Sätze · kein Spiel",
     "deviceMatches": {
       "title": "Auf diesem Gerät",
       "game": "Spiel {{game}}",
@@ -2898,7 +2896,7 @@
     "home": {
       "q_createMatch": "Wie erstelle ich ein neues Spiel?",
       "a_createMatch": "Angemeldet tippst du auf «SV-Spiel»: Wähle das heutige Heimspiel deines Vereins aus der Liste oder gib das Spiel selbst ein. Abgemeldet tippst du auf «Neues Spiel»: ein vollständiges Spiel ohne Konto. Du kannst das Spiel aus dem Spielplan wählen und die Einsatzliste importieren; gespeicherte Teams, Vereinslisten und das Schiedsrichter-Verzeichnis brauchen eine Anmeldung. Das Spiel bleibt auf diesem Gerät, mit einer Sicherung unter seinem Sicherungscode. Darunter sind «Testspiel» und «Einfaches Spiel». Ein offizielles Spiel hat Kader, Offizielle und Unterschriften. Ein Testspiel ist zum Üben. Ein einfaches Spiel ist inoffiziell: keine Kader und keine Unterschriften. «Anzeigetafel» ist gar kein Spiel: nur die Punkte und Sätze zweier Teams auf dem ganzen Bildschirm, für ein Freundschafts- oder Trainingsspiel. Sie bleibt auf diesem Gerät. Im Werkzeug Global startet «Spiel» ein vollständiges Spiel ohne Anmeldung.",
-      "tip_createMatch": "Hier startest du ein neues Spiel: SV-Spiel (angemeldet), Neues Spiel (abgemeldet), Test oder einfach, oder öffnest eine Anzeigetafel.",
+      "tip_createMatch": "Hier startest du ein neues Spiel: SV-Spiel (angemeldet), Neues Spiel (abgemeldet), Test oder einfach.",
       "q_officialVsTest": "Was ist der Unterschied zwischen offiziellen und Testspielen?",
       "a_officialVsTest": "Ein offizielles Spiel braucht beide Kader (je mindestens 6 Spieler), die Offiziellen und vor dem ersten Aufschlag die Unterschriften. Bist du angemeldet, wird es auf dem Server gespeichert: für den Schiedsrichter, den Livescore und die Backups. Ein Testspiel hat erfundene Teams zum Üben. Es wird nie auf dem Server gespeichert; Schiedsrichter- und Bank-Tablets können ihm trotzdem folgen («Zu Testspielen wechseln» auf dem Tablet).",
       "q_continueMatch": "Wie führe ich ein Spiel weiter?",
@@ -2928,8 +2926,8 @@
       "a_login": "Tippe auf Home auf «Anmeldung». Mit einem Konto lädt die App die Spiele der Swiss-Volley-Ligen («Spiel aus dem Spielplan laden»), deine gespeicherten Teams, die Lizenzlisten deines Vereins («Aus dem Verein hinzufügen») und das Schiedsrichterverzeichnis, und deine offiziellen Spiele werden beim Schreiben in der Cloud gesichert. Ohne Konto gehen Test-, Easy- und neue Spiele auch; sie bleiben auf diesem Gerät.",
       "q_support": "Wo finde ich Hilfe oder melde ein Problem?",
       "a_support": "Der «?»-Knopf öffnet die Hilfe des Bildschirms, auf dem du bist, mit einem kurzen Video und «Zeig mir». «Support & Feedback» auf Home hat die Hilfeseiten und ein Formular für eine Frage oder ein Problem: Lass «Diagnosedaten mitsenden» an, es schickt mit, was in den letzten zwei Stunden in der App passiert ist und ihre Fehler (nie Passwörter, PINs oder Eingaben), damit wir sehen, was los war.",
-      "q_scoreboardTool": "Was ist die «Anzeigetafel» auf Home?",
-      "a_scoreboardTool": "Eine einfache Anzeigetafel für jedes Spiel, ohne Matchblatt: «Punkt für …» zählt einen Punkt, «Ein Punkt weniger für …» nimmt einen zurück, dazu «Seiten wechseln», «Nächster Satz» und «Neues Spiel». Nichts wird als Spiel gespeichert. Um ein geschriebenes Spiel auf einem TV zu zeigen, nimm im Schreibbildschirm Spiel › «Auf einer Anzeigetafel zeigen».",
+      "q_scoreboardTool": "Wo ist die einfache «Anzeigetafel»?",
+      "a_scoreboardTool": "Auf openvolley.app/scoreboard: eine einfache Anzeigetafel für jedes Spiel, ohne Matchblatt: «Punkt für …» zählt einen Punkt, «Ein Punkt weniger für …» nimmt einen zurück, dazu «Seiten wechseln», «Nächster Satz» und «Neues Spiel». Nichts wird als Spiel gespeichert. Um ein geschriebenes Spiel auf einem TV zu zeigen, nimm im Schreibbildschirm Spiel › «Auf einer Anzeigetafel zeigen».",
       "q_liveScreen": "Was ist der Live-Bildschirm in den Optionen?",
       "a_liveScreen": "«Live-Bildschirm starten» zeigt den Spielstand aller Felder deines Anlasses auf TVs oder einem Beamer, für jedes Spiel. Starte ihn auf einem Schreibgerät und gib seinen «Live-Bildschirm-Code» auf den anderen Schreibgeräten ein («Beitreten»). Nur der Spielstand geht online (Teamnamen, Punkte, Sätze). Auf einem Smart-TV öffnest du den Webbrowser mit der angezeigten Adresse.",
       "q_effects": "Die App ist auf meinem Tablet langsam: Was kann ich tun?",

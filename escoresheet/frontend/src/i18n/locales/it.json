@@ -1560,8 +1560,6 @@
     "downloads": "Scarica OpenVolley",
     "easyMatch": "Partita semplice",
     "easyMatchHint": "Non ufficiale · senza elenchi né firme",
-    "scoreboard": "Tabellone",
-    "scoreboardHint": "Solo punti e set · nessuna partita",
     "deviceMatches": {
       "title": "Su questo dispositivo",
       "game": "Partita {{game}}",
@@ -3174,7 +3172,7 @@
     "home": {
       "q_createMatch": "Come creo una nuova partita?",
       "a_createMatch": "Con l'accesso, tocca «Partita SV»: scegli dalla lista la partita in casa di oggi del tuo club, o inserisci tu la partita. Senza accesso, tocca «Nuova partita»: una partita completa senza account. Puoi scegliere la partita dal calendario e importare l'Einsatzliste; le squadre salvate, le liste del club e l'elenco degli arbitri richiedono l'accesso. La partita resta su questo dispositivo, con un backup sotto il suo codice di backup. Sotto ci sono «Partita test» e «Partita semplice». Una partita ufficiale ha roster, ufficiali di gara e firme. Una partita test serve per esercitarsi. Una partita semplice non è ufficiale: niente roster e niente firme. «Tabellone» non è una partita: solo i punti e i set di due squadre a tutto schermo, per un'amichevole o un allenamento. Resta su questo dispositivo. Nello strumento Globale, «Partita» avvia una partita completa senza accesso.",
-      "tip_createMatch": "Inizia qui una nuova partita: Partita SV (con l'accesso), Nuova partita (senza accesso), test o semplice, oppure apri un tabellone.",
+      "tip_createMatch": "Inizia qui una nuova partita: Partita SV (con l'accesso), Nuova partita (senza accesso), test o semplice.",
       "q_officialVsTest": "Qual è la differenza tra partite ufficiali e test?",
       "a_officialVsTest": "Una partita ufficiale richiede i due roster (almeno 6 giocatori ciascuno), gli ufficiali di gara e, prima del primo servizio, le firme. Se hai effettuato l'accesso, viene salvata sul server per l'arbitro, il livescore e i backup. Una partita test ha squadre inventate per esercitarsi. Non viene mai salvata sul server; i tablet dell'arbitro e delle panchine possono comunque seguirla («Passa alle partite di prova» sul tablet).",
       "q_continueMatch": "Come continuo una partita?",
@@ -3204,8 +3202,8 @@
       "a_login": "Tocca «Accesso» nella pagina iniziale. Con un account l'app carica le partite delle leghe di Swiss Volley («Carica partita dal calendario»), le tue squadre salvate, le liste licenze della tua società («Aggiungi dalla società») e l'elenco degli arbitri, e le tue partite ufficiali vengono salvate nel cloud mentre segni. Senza account funzionano anche le partite test, easy e nuove; restano su questo dispositivo.",
       "q_support": "Dove trovo aiuto o segnalo un problema?",
       "a_support": "Il pulsante «?» apre l'aiuto della schermata in cui sei, con un breve video e «Mostrami». «Supporto e feedback» nella pagina iniziale ha le pagine d'aiuto e un modulo per una domanda o un problema: lascia attivo «Includi la diagnostica», aggiunge cosa è stato fatto nell'app nelle ultime due ore e i suoi errori (mai password, PIN o testo digitato), così vediamo cosa è successo.",
-      "q_scoreboardTool": "Cos'è il «Tabellone» nella pagina iniziale?",
-      "a_scoreboardTool": "Un tabellone semplice per qualsiasi partita, senza referto: «Punto per …» aggiunge un punto, «Un punto in meno a …» ne toglie uno, più «Cambia campo», «Set successivo» e «Nuova partita». Niente viene salvato come partita. Per mostrare una partita segnata su una TV, usa Partita › «Mostra su un tabellone» nella schermata di segnatura.",
+      "q_scoreboardTool": "Dov'è il «Tabellone» semplice?",
+      "a_scoreboardTool": "Su openvolley.app/scoreboard: un tabellone semplice per qualsiasi partita, senza referto: «Punto per …» aggiunge un punto, «Un punto in meno a …» ne toglie uno, più «Cambia campo», «Set successivo» e «Nuova partita». Niente viene salvato come partita. Per mostrare una partita segnata su una TV, usa Partita › «Mostra su un tabellone» nella schermata di segnatura.",
       "q_liveScreen": "Cos'è lo schermo live nelle opzioni?",
       "a_liveScreen": "«Avvia uno schermo live» mostra il punteggio di ogni campo del tuo evento su TV o un proiettore, per qualsiasi partita. Avvialo su un dispositivo di segnatura e inserisci il suo «Codice schermo live» sugli altri («Partecipa»). Va online solo il punteggio (nomi delle squadre, punti, set). Su una smart TV, apri il browser all'indirizzo mostrato.",
       "q_effects": "L'app è lenta sul mio tablet: cosa posso fare?",

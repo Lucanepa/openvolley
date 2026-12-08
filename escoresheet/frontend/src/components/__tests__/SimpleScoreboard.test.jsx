@@ -17,7 +17,7 @@ vi.mock('react-i18next', () => ({
 import SimpleScoreboard from '../SimpleScoreboard'
 import HomePage from '../pages/HomePage'
 import { UiHost } from '../../ui'
-import { SIMPLE_BOARD_KEY, loadBoard } from '../../domain/simpleScoreboard'
+import { SIMPLE_BOARD_KEY, SIMPLE_BOARD_OPEN_KEY, loadBoard, takeScoreboardLink } from '../../domain/simpleScoreboard'
 
 vi.mock('../SupportFeedbackModal', () => ({ default: () => null }))
 vi.mock('../auth/PendingApprovalBanner', () => ({ default: () => null }))
@@ -177,23 +177,21 @@ describe('SimpleScoreboard', () => {
   })
 })
 
-describe('Home: the Scoreboard button', () => {
+describe('the Scoreboard lives on openvolley.app/scoreboard (08.12.2026)', () => {
   const noop = () => {}
-  it('opens the scoreboard, signed in or out', () => {
-    for (const signedIn of [false, true]) {
-      const onOpenScoreboard = vi.fn()
-      const { unmount } = render(
-        <HomePage signInAvailable signedIn={signedIn} createNewTestMatch={noop} createEasyMatch={noop} onOfficialGame={noop}
-          onOpenSettings={noop} onRestoreMatch={noop} onOpenScoreboard={onOpenScoreboard} />
-      )
-      fireEvent.click(screen.getByRole('button', { name: 'Scoreboard' }))
-      expect(onOpenScoreboard).toHaveBeenCalledTimes(1)
-      unmount()
-    }
+  it('Home has no Scoreboard button', () => {
+    render(<HomePage signInAvailable createNewTestMatch={noop} createEasyMatch={noop} onOfficialGame={noop} onOpenSettings={noop} onRestoreMatch={noop} />)
+    expect(screen.queryByRole('button', { name: 'Scoreboard' })).toBeNull()
   })
 
-  it('is not there without a handler', () => {
-    render(<HomePage createNewTestMatch={noop} createEasyMatch={noop} onOfficialGame={noop} onOpenSettings={noop} onRestoreMatch={noop} />)
-    expect(screen.queryByRole('button', { name: 'Scoreboard' })).toBeNull()
+  it('?scoreboard opens it once: the parameter leaves the address, the tab keeps it open', () => {
+    sessionStorage.clear()
+    window.history.replaceState(null, '', '/?scoreboard&lang=de#x')
+    expect(takeScoreboardLink(window)).toBe(true)
+    expect(window.location.search).toBe('?lang=de')
+    expect(window.location.hash).toBe('#x')
+    expect(sessionStorage.getItem(SIMPLE_BOARD_OPEN_KEY)).toBe('1')
+    expect(takeScoreboardLink(window)).toBe(false)
+    window.history.replaceState(null, '', '/')
   })
 })

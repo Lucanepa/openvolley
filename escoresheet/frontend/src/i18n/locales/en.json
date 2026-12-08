@@ -1561,8 +1561,6 @@
     "downloads": "Download OpenVolley",
     "easyMatch": "Easy match",
     "easyMatchHint": "Unofficial · no rosters or signatures",
-    "scoreboard": "Scoreboard",
-    "scoreboardHint": "Points and sets only · no match",
     "deviceMatches": {
       "title": "On this device",
       "game": "Game {{game}}",
@@ -3175,7 +3173,7 @@
     "home": {
       "q_createMatch": "How do I create a new match?",
       "a_createMatch": "Signed in, tap “SV match”: pick today's home game of your club from the list, or enter the game yourself. Signed out, tap “New match”: a full match without an account. You can pick the game from the schedule and import the Einsatzliste, but saved teams, club lists and the referee directory need a sign-in; the match stays on this device, with a backup under its backup code. “Test match” and “Easy match” are below. An official match has rosters, officials and signatures. A test match is for practice. An easy match is unofficial: no rosters and no signatures. “Scoreboard” is no match at all: just the points and sets of two teams on the whole screen, for a friendly or a training game. It stays on this device. In the Global tool, “Match” starts a full match without signing in.",
-      "tip_createMatch": "Start a new match here: SV match (signed in), New match (signed out), test or easy, or open a plain scoreboard.",
+      "tip_createMatch": "Start a new match here: SV match (signed in), New match (signed out), test or easy.",
       "q_officialVsTest": "What is the difference between official and test matches?",
       "a_officialVsTest": "An official match needs both rosters (at least 6 players each), the officials and, before the first serve, the signatures. When you are signed in, it is saved on the server for the referee, the livescore and the backups. A test match has invented teams for practice. It is never saved on the server; referee and bench tablets can still follow it (“Switch to test matches” on the tablet).",
       "q_continueMatch": "How do I continue a match?",
@@ -3205,8 +3203,8 @@
       "a_login": "Tap “Login” on Home. With an account the app loads the Swiss league games (“Load match from schedule”), your saved teams, your club's licence lists (“Add from club”) and the referee directory, and your official matches are saved in the cloud while you score. Without an account, test, easy and new matches work too; they stay on this device.",
       "q_support": "Where do I get help or report a problem?",
       "a_support": "The “?” button opens the help of the screen you are on, with a short video and “Show me”. “Support & feedback” on Home has the help pages and a form for a question or a problem: leave “Include diagnostics” on, it adds what was done in the app in the last two hours and its errors (never passwords, PINs or typed text), so we can see what happened.",
-      "q_scoreboardTool": "What is “Scoreboard” on Home?",
-      "a_scoreboardTool": "A simple scoreboard for any game, without a scoresheet: “Point for Home” and “Point for Away” add a point, “One point off” takes one back, “Swap sides”, “Next set” and “New game”. Nothing is saved as a match. To show a scored match on a TV, use Match › “Show on a scoreboard” on the scoring screen.",
+      "q_scoreboardTool": "Where is the plain “Scoreboard”?",
+      "a_scoreboardTool": "On openvolley.app/scoreboard: a simple scoreboard for any game, without a scoresheet: “Point for Home” and “Point for Away” add a point, “One point off” takes one back, “Swap sides”, “Next set” and “New game”. Nothing is saved as a match. To show a scored match on a TV, use Match › “Show on a scoreboard” on the scoring screen.",
       "q_liveScreen": "What is the live screen in Options?",
       "a_liveScreen": "“Start a live screen” shows the score of every court of your event on TVs or a beamer, for any match. Start it on one scorer device and type its “Live screen code” on the other scorer devices (“Join”). Only the score goes online (team names, points, sets). On a smart TV, open its web browser at the address shown.",
       "q_effects": "The app is slow on my tablet: what can I do?",

@@ -1560,8 +1560,6 @@
     "downloads": "OpenVolley abelade",
     "easyMatch": "Eifachs Spiil",
     "easyMatchHint": "Inoffiziell · ohni Kader und Underschrifte",
-    "scoreboard": "Aazeigetafle",
-    "scoreboardHint": "Nur Pünkt und Sätz · kei Spiil",
     "deviceMatches": {
       "title": "Uf däm Grät",
       "game": "Spiil {{game}}",
@@ -3169,7 +3167,7 @@
     "home": {
       "q_createMatch": "Wie erstell ich es neus Spiil?",
       "a_createMatch": "Aagmäldet tippsch uf «SV-Spiil»: Wähl s hüttige Heimspiil vo dim Verein us de Lischte oder gib s Spiil sälber ii. Abgmäldet tippsch uf «Neus Spiil»: es volls Spiil ohni Konto. Du chasch s Spiil us em Spielplan wähle und d Iisatzlischte importiere; gspeicherti Teams, Vereinslischte und s Schiedsrichter-Verzeichnis bruuched e Aamäldig. S Spiil bliibt uf däm Grät, mit ere Sicherig under sim Sicherigscode. Drunter sind «Testspiil» und «Eifachs Spiil». Es offiziells Spiil hät Kader, Offizielli und Underschrifte. Es Testspiil isch zum Üebe. Es eifachs Spiil isch inoffiziell: kei Kader und kei Underschrifte. «Aazeigetafle» isch gar kes Spiil: nur d Pünkt und d Sätz vo zwei Teams uf em ganze Bildschirm, für es Fründschafts- oder Trainingsspiil. Si bliibt uf däm Grät. Im Global-Tool startet «Spiil» es volls Spiil ohni Aamälde.",
-      "tip_createMatch": "Da startisch es neus Spiil: SV-Spiil (aagmäldet), Neus Spiil (abgmäldet), Test oder eifach, oder machsch e Aazeigetafle uf.",
+      "tip_createMatch": "Da startisch es neus Spiil: SV-Spiil (aagmäldet), Neus Spiil (abgmäldet), Test oder eifach.",
       "q_officialVsTest": "Was isch de Underschiid zwüsche offizielle Spiil und Testspiil?",
       "a_officialVsTest": "Es offiziells Spiil bruucht beidi Kader (je mindestens 6 Spieler), d Offizielle und, vor em erschte Ufschlag, d Underschrifte. Bisch aagmäldet, wird s uf em Server gspeicheret: für de Schiri, de Livescore und d Backups. Es Testspiil hät erfundeni Teams zum Üebe. Es wird nie uf em Server gspeicheret; s Schiri- und s Bank-Tablet chönd em trotzdem folge («Zu Testspielen wechseln» uf em Tablet).",
       "q_continueMatch": "Wie füehr ich es Spiil wiiter?",
@@ -3199,8 +3197,8 @@
       "a_login": "Tipp uf Home uf «Aamäldig». Mit eme Konto ladt d App d Spiil vo de Swiss-Volley-Ligge («Spiil us em Spiilplan lade»), dini gspeicherete Teams, d Lizenzlischte vo dim Verein («Aus dem Verein hinzufügen») und s Schiriverzeichnis, und dini offizielle Spiil wärded bim Schriibe i de Cloud gsicheret. Ohni Konto gönd Test-, Easy- und neui Spiil au; si bliibed uf dem Grät.",
       "q_support": "Wo finde ich Hilf oder mäld es Problem?",
       "a_support": "De «?»-Chnopf macht d Hilf vom Bildschirm uf, wo du grad bisch, mit eme churze Video und «Zeig mir». «Support & Feedback» uf Home hät d Hilfsiite und es Formular für e Frag oder es Problem: Lah «Diagnosedate mitschicke» aa, es schickt mit, was i de letschte zwei Stund i de App passiert isch und ihri Fehler (nie Passwörter, PINs oder Iigabe), demit mir gsehnd, was los gsi isch.",
-      "q_scoreboardTool": "Was isch d «Aazeigetafle» uf Home?",
-      "a_scoreboardTool": "E eifachi Aazeigetafle für jedes Spiil, ohni Matchblatt: «Punkt für …» zellt en Punkt, «En Punkt weniger für …» nimmt eine zrugg, derzue «Siite wächsle», «Nächschte Satz» und «Neus Spiil». Nüt wird als Spiil gspeicheret. Zum es gschriebnigs Spiil uf eme TV zeige, nimm im Schriibbildschirm Spiil › «Uf ere Aazeigetafle zeige».",
+      "q_scoreboardTool": "Wo isch di eifach «Aazeigetafle»?",
+      "a_scoreboardTool": "Uf openvolley.app/scoreboard: e eifachi Aazeigetafle für jedes Spiil, ohni Matchblatt: «Punkt für …» zellt en Punkt, «En Punkt weniger für …» nimmt eine zrugg, derzue «Siite wächsle», «Nächschte Satz» und «Neus Spiil». Nüt wird als Spiil gspeicheret. Zum es gschriebnigs Spiil uf eme TV zeige, nimm im Schriibbildschirm Spiil › «Uf ere Aazeigetafle zeige».",
       "q_liveScreen": "Was isch de Live-Bildschirm i de Optione?",
       "a_liveScreen": "«Live-Bildschirm starten» zeigt de Spiilstand vo allne Fälder vo dim Aalass uf TVs oder eme Beamer, für jedes Spiil. Start en uf eim Schriibgrät und gib sin «Live-Bildschirm-Code» uf de andere Schriibgrät ii («Beitreten»). Nur de Spiilstand gaht online (Teamnäme, Pünkt, Sätz). Uf eme Smart-TV machsch de Webbrowser mit de aazeigte Adrässe uf.",
       "q_effects": "D App isch uf mim Tablet langsam: Was chan ich mache?",

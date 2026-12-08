@@ -16,6 +16,24 @@ export const SIMPLE_BOARD_KEY = 'ov:simpleScoreboard'
 export const SIMPLE_BOARD_OPEN_KEY = 'ov:simpleScoreboardOpen'
 
 export const TEAMS = ['home', 'away']
+
+/**
+ * openvolley.app/scoreboard sends here with ?scoreboard (Home has no button for
+ * it since 08.12.2026). Takes the parameter out of the address and keeps the
+ * board open for this tab, so a reload stays on it and "Back" stays closed.
+ */
+export function takeScoreboardLink(win) {
+  try {
+    const url = new URL(win.location.href)
+    if (!url.searchParams.has('scoreboard')) return false
+    url.searchParams.delete('scoreboard')
+    win.history.replaceState(win.history.state, '', url.pathname + url.search + url.hash)
+    try { win.sessionStorage.setItem(SIMPLE_BOARD_OPEN_KEY, '1') } catch { /* storage blocked: open until a reload */ }
+    return true
+  } catch {
+    return false
+  }
+}
 export const MAX_POINTS = 99
 export const MAX_SETS = 9
 export const MAX_NAME = 40

@@ -32,7 +32,7 @@ import PrepareOfflineModal, { PrepareOfflineEntry } from './components/PrepareOf
 import { isWalkthroughDemoUser } from './domain/walkthroughDemo'
 import { useAuth } from './contexts/AuthContext'
 import { EASY_TEAM_SEED_KEYS, easyMatchPrefill } from './domain/easyMatch'
-import { SIMPLE_BOARD_OPEN_KEY } from './domain/simpleScoreboard'
+import { SIMPLE_BOARD_OPEN_KEY, takeScoreboardLink } from './domain/simpleScoreboard'
 import { takesUploadedRoster } from './domain/uploadedRoster'
 import HomeOptionsModal from './components/options/HomeOptionsModal'
 import ConnectTabletsModal from './components/connect/ConnectTabletsModal'
@@ -294,9 +294,11 @@ export default function App() {
     return prefill ? { prefill } : null
   })
   const [easyMatchLoading, setEasyMatchLoading] = useState(false)
-  // Home's Scoreboard (domain/simpleScoreboard.js): open over Home, and again
+  // The plain Scoreboard (domain/simpleScoreboard.js): opened by openvolley.app/scoreboard
+  // (?scoreboard), over Home, and again
   // after a reload in this tab (sessionStorage), as a match is
   const [simpleBoardOpen, setSimpleBoardOpenState] = useState(() => {
+    if (typeof window !== 'undefined' && takeScoreboardLink(window)) return true
     try { return sessionStorage.getItem(SIMPLE_BOARD_OPEN_KEY) === '1' } catch { return false }
   })
   const setSimpleBoardOpen = useCallback((open) => {
@@ -1145,7 +1147,8 @@ export default function App() {
     })
     return () => { alive = false }
   }, [toolMode, toolGeoDone, matchesLoaded])
-  const toolChooserOpen = toolMode === null && toolGeoDone && matchesLoaded && !matchId && !homeOptionsModal
+  // not over the plain Scoreboard (openvolley.app/scoreboard): asked on Home after "Back"
+  const toolChooserOpen = toolMode === null && toolGeoDone && matchesLoaded && !matchId && !homeOptionsModal && !simpleBoardOpen
 
   // The current match's status (utils/homeMatchStatus): the header's match
   // chip and Home's New match / Test match / Easy warnings. { match, status }
@@ -4345,7 +4348,6 @@ export default function App() {
                     onGlobalMatch={createGlobalMatch}
                     onGuestMatch={createGuestMatch}
                     easyMatchLoading={easyMatchLoading}
-                    onOpenScoreboard={() => setSimpleBoardOpen(true)}
                     currentOfficialMatch={homeOfficialMatch}
                     currentTestMatch={homeTestMatch}
                     deviceMatches={homeDeviceMatches}
