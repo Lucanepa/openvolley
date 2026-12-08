@@ -34,7 +34,7 @@ import MatchPinNotice from './MatchPinNotice'
 import { needsPinNotice, scorerEmailOf } from '../utils/pinNotice'
 import { exportMatchData, officialsFromCloud } from '../utils/backupManager'
 import { clearSetupDraft, dropStaleSetupDrafts, readSetupDraft, writeSetupDraft } from '../db/setupDrafts'
-import { takeTestMatchTeam, writeTeamPlayers } from '../db/teamPlayers'
+import { storeSetupSide, takeTestMatchTeam, writeTeamPlayers } from '../db/teamPlayers'
 import { isSeedTestPlayer } from '../domain/testRoster'
 import { uploadBackupToCloud, uploadLogsToCloud } from '../utils/logger'
 import { sendsCloudBackup } from '../utils/globalCloud'
@@ -3154,6 +3154,18 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     }
     toast.success(t('savedTeams.loaded', { name: team.name }))
     for (const w of warnings) toast.info(t(w.key, w.params))
+    return { roster: sorted, bench }
+  }
+
+  // A roster set on the main page is stored at once (db/teamPlayers
+  // storeSetupSide); in the roster editor only its Save writes it
+  const storeFromMainPage = async (side, roster, bench) => {
+    if (currentView === 'home' || currentView === 'away') return
+    try {
+      await storeSetupSide({ matchId, teamId: side === 'home' ? match?.homeTeamId : match?.awayTeamId, side, roster, bench })
+    } catch (err) {
+      console.warn('[MatchSetup] Storing the roster failed:', err?.message)
+    }
   }
 
   // ---- The player pool: load all the players of a team and tick who plays ----
@@ -3211,33 +3223,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     const { side, savedTeam, summary, photo } = pending
     // a photo's list of more than 14: the ticked rows keep the photo's marks
     const roster = photo ? carryPhotoTokens(poolToRoster(entries), side === 'home' ? homeRoster : awayRoster) : poolToRoster(entries)
-    if (savedTeam) applySavedTeam(side, savedTeam, roster)
-    else if (side === 'home') setHomeRoster(roster)
-    else setAwayRoster(roster)
-    const teamId = side === 'home' ? match?.homeTeamId : match?.awayTeamId
-    const inRosterEditor = currentView === 'home' || currentView === 'away'
-    if (matchId && teamId && !inRosterEditor) {
-      try {
-        await db.transaction('rw', db.players, async () => {
-          await db.players.where('teamId').equals(teamId).delete()
-          await db.players.bulkAdd(roster.map(p => ({
-            teamId,
-            number: p.number,
-            firstName: p.firstName,
-            lastName: p.lastName,
-            name: `${p.lastName} ${p.firstName}`,
-            dob: p.dob || null,
-            libero: p.libero || '',
-            isCaptain: !!p.isCaptain,
-            isLfp: !!p.isLfp,
-            role: null,
-            createdAt: new Date().toISOString()
-          })))
-        })
-      } catch (err) {
-        console.warn('[MatchSetup] Writing the chosen players failed:', err?.message)
-      }
-    }
+    // a saved team sets its roster and bench (applySavedTeam), else the ticked players
+    const set = savedTeam ? applySavedTeam(side, savedTeam, roster) : null
+    if (!set) (side === 'home' ? setHomeRoster : setAwayRoster)(roster)
+    await storeFromMainPage(side, set ? set.roster : roster, set?.bench)
     if (summary) setImportSummaryModal({ ...summary, players: roster.length, errors: [] })
     else if (!savedTeam && !photo) toast.success(t('playerPool.applied', { count: roster.length }))
   }
@@ -3371,7 +3360,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     const pool = await buildPoolFor(side, { savedTeam: team, includeCurrent: false })
     const active = savedTeamToRoster(team).roster.length
     if (active > ROSTER_MAX || pool.length > active) await openPlayerPool(side, { savedTeam: team, includeCurrent: false })
-    else applySavedTeam(side, team)
+    else {
+      const set = applySavedTeam(side, team)
+      if (set) await storeFromMainPage(side, set.roster, set.bench)
+    }
   }
 
   const loadSuggestedTeam = async (side) => {

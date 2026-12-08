@@ -4,7 +4,7 @@
 import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { db } from '../db'
-import { writeTeamPlayers, takeTestMatchTeam } from '../teamPlayers'
+import { writeTeamPlayers, takeTestMatchTeam, storeSetupSide } from '../teamPlayers'
 import { TEST_TEAM_SEED_DATA, TEST_HOME_BENCH } from '../../constants/testSeeds'
 
 const [HOME] = TEST_TEAM_SEED_DATA
@@ -77,5 +77,32 @@ describe('takeTestMatchTeam', () => {
     expect(await takeTestMatchTeam({ teamId: null, name: 'VC Tornado Adliswil D1', roster: [], bench: [] })).toBe(null)
     expect((await stored(seedId)).length).toBe(HOME.players.length)
     expect(await db.teams.count()).toBe(1)
+  })
+})
+
+describe('storeSetupSide (08.12.2026: a saved team loaded on the main page was lost on Back)', () => {
+  it('stores the players and the bench at once, so setup opened again reads them', async () => {
+    const homeTeamId = await db.teams.add({ name: 'KSC Wiedikon' })
+    const matchId = await db.matches.add({ homeTeamId, bench_home: [] })
+    const roster = [
+      { number: 7, lastName: 'Muster', firstName: 'Anna', isCaptain: true },
+      { number: 3, lastName: 'Beispiel', firstName: 'Bea' }
+    ]
+    const bench = [{ role: 'Coach', firstName: 'Carla', lastName: 'Trainer' }]
+    const ids = await storeSetupSide({ matchId, teamId: homeTeamId, side: 'home', roster, bench })
+    expect(ids.every((id) => typeof id === 'number')).toBe(true)
+    expect(await stored(homeTeamId)).toEqual([[3, 'Beispiel', 'Bea', false], [7, 'Muster', 'Anna', true]])
+    expect((await db.matches.get(matchId)).bench_home).toEqual(bench)
+  })
+
+  it('keeps the bench when none is given, and does nothing without a match or a team', async () => {
+    const awayTeamId = await db.teams.add({ name: 'VBC Gast' })
+    const kept = [{ role: 'Coach', lastName: 'Bleibt' }]
+    const matchId = await db.matches.add({ awayTeamId, bench_away: kept })
+    await storeSetupSide({ matchId, teamId: awayTeamId, side: 'away', roster: [{ number: 1, lastName: 'Eins', firstName: 'E' }] })
+    expect((await db.matches.get(matchId)).bench_away).toEqual(kept)
+    expect(await storeSetupSide({ matchId: null, teamId: awayTeamId, side: 'away', roster: [] })).toEqual([])
+    expect(await storeSetupSide({ matchId, teamId: null, side: 'away', roster: [] })).toEqual([])
+    expect(await stored(awayTeamId)).toEqual([[1, 'Eins', 'E', false]])
   })
 })
