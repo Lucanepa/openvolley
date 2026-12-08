@@ -1,6 +1,6 @@
 # Déclaration de protection des données
 
-**OpenVolley et OpenBeach** · Version 1.34 · État au 8 décembre 2026
+**OpenVolley et OpenBeach** · Version 1.35 · État au 8 décembre 2026
 
 Cette déclaration existe en allemand, anglais, français et italien. Seule la
 version anglaise fait foi.
@@ -258,8 +258,8 @@ rapports d'erreur ») ; les rapports déjà envoyés restent jusqu'à leur
 expiration, ou je les efface sur demande (indique l'identifiant de
 l'appareil affiché à cet endroit).
 
-**Journal technique (OpenVolley, depuis décembre 2026).** Pour trouver et
-corriger des bugs, l'application OpenVolley et le manager tiennent un journal
+**Journal technique (depuis décembre 2026).** Pour trouver et
+corriger des bugs, l'application OpenVolley et les managers d'OpenVolley et d'OpenBeach tiennent un journal
 technique sur l'appareil : les boutons et autres éléments touchés ou
 cliqués, les touches pressées hors des champs de texte (par exemple Entrée
 ou Échap), les fenêtres de dialogue ouvertes et fermées, les pages chargées,
@@ -267,6 +267,8 @@ rechargées ou masquées, les actions du marqueur (point, temps mort,
 remplacement, etc.) et les erreurs sur la page. Chaque ligne est masquée sur
 l'appareil : elle ne contient jamais de texte saisi, de noms, de numéros, de
 NIP, de mots de passe ni de jetons de connexion.
+Sur l'appareil lui-même, il ne garde que les 7 derniers jours et se vide
+ensuite tout seul.
 
 - **Connecté :** l'appareil envoie le journal automatiquement à mon serveur,
   par lots en arrière-plan, avec ton compte, l'identifiant aléatoire de
@@ -1173,6 +1175,7 @@ prestataires. Tu peux me demander une copie de ces garanties.
 | Journal d'activité sans match (serveur) | 90 jours ; les entrées enregistrées sous ton compte sont effacées avec lui |
 | Rapports d'erreur (serveur) | 90 jours ; ceux envoyés pendant que tu étais connecté sont effacés avec ton compte ; plus tôt sur demande |
 | Journal technique (serveur), y compris les journaux envoyés au support | 90 jours ; le journal d'un compte est effacé plus tôt, avec le compte |
+| Journal technique sur l'appareil | Les 7 derniers jours ; il se vide tout seul |
 | Historique des événements (événements annulés et corrigés) | Avec le match, comme partie du procès-verbal du match |
 | Journal d'activité sur l'appareil | Entrées envoyées 180 jours (au plus 100 000) ; entrées pas encore envoyées jusqu'à leur envoi (au plus 200 000) ; au plus 30 fichiers quotidiens et 50 Mo |
 | Journal d'utilisation (uniquement sur l'appareil) | OpenVolley à partir de 2.4.0 : 30 jours, au plus 50 000 entrées |

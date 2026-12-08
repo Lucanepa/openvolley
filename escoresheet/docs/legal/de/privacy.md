@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-**OpenVolley und OpenBeach** · Version 1.34 · Stand: 8. Dezember 2026
+**OpenVolley und OpenBeach** · Version 1.35 · Stand: 8. Dezember 2026
 
 Diese Erklärung gibt es auf Deutsch, Englisch, Französisch und Italienisch.
 Massgebend ist die englische Fassung.
@@ -244,8 +244,8 @@ Feedback: «Fehlerberichte automatisch senden»); bereits gesendete Berichte
 bleiben, bis ihre Frist abläuft, oder ich lösche sie auf Anfrage (gib die
 dort angezeigte Gerätekennung an).
 
-**Technisches Protokoll (OpenVolley, seit Dezember 2026).** Um Fehler zu
-finden und zu beheben, führen die OpenVolley-App und der Manager auf dem
+**Technisches Protokoll (seit Dezember 2026).** Um Fehler zu
+finden und zu beheben, führen die OpenVolley-App und die Manager von OpenVolley und OpenBeach auf dem
 Gerät ein technisches Protokoll: welche Schaltflächen und anderen Elemente
 angetippt oder angeklickt wurden, Tasten ausserhalb von Textfeldern (zum
 Beispiel Enter oder Escape), geöffnete und geschlossene Dialoge, geladene,
@@ -253,6 +253,8 @@ neu geladene oder ausgeblendete Seiten, Aktionen beim Schreiben des Spiels
 (Punkt, Auszeit, Wechsel und Ähnliches) und Fehler auf der Seite. Jede Zeile
 wird auf dem Gerät maskiert: Sie enthält nie eingetippten Text, Namen,
 Nummern, PINs, Passwörter oder Anmelde-Token.
+Auf dem Gerät selbst bleiben nur die letzten 7 Tage, danach räumt es sich
+von selbst auf.
 
 - **Mit Anmeldung:** Das Gerät sendet das Protokoll automatisch an meinen
   Server, gebündelt im Hintergrund, mit deinem Konto, der zufälligen
@@ -1150,6 +1152,7 @@ Anfrage erhältst du eine Kopie dieser Garantien.
 | Aktivitätsprotokoll ohne Spiel (Server) | 90 Tage; die unter deinem Konto aufgezeichneten Einträge werden mit dem Konto gelöscht |
 | Fehlerberichte (Server) | 90 Tage; die mit Anmeldung gesendeten werden mit deinem Konto gelöscht; auf Anfrage früher |
 | Technisches Protokoll (Server), auch an den Support gesendete Protokolle | 90 Tage; das Protokoll eines Kontos wird früher gelöscht, mit dem Konto |
+| Technisches Protokoll auf dem Gerät | Die letzten 7 Tage; es räumt sich selbst auf |
 | Ereignisgeschichte (rückgängig gemachte und korrigierte Ereignisse) | Mit dem Spiel, als Teil des Spielberichts |
 | Aktivitätsprotokoll auf dem Gerät | Übertragene Einträge 180 Tage (höchstens 100 000); noch nicht übertragene bis zur Übertragung (höchstens 200 000); höchstens 30 Tagesdateien und 50 MB |
 | Bedienprotokoll (nur auf dem Gerät) | OpenVolley ab 2.4.0: 30 Tage, höchstens 50 000 Einträge |

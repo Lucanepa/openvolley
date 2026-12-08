@@ -1,6 +1,6 @@
 # Privacy policy
 
-**OpenVolley and OpenBeach** · Version 1.34 · As of 8 December 2026
+**OpenVolley and OpenBeach** · Version 1.35 · As of 8 December 2026
 
 This policy is available in German, English, French and Italian. The English
 version is binding.
@@ -224,14 +224,15 @@ options (Support & feedback: "Send error reports automatically"); reports
 already sent stay until they expire, or I delete them on request (give the
 device identifier shown there).
 
-**Technical log (OpenVolley, since December 2026).** To find and fix bugs,
-the OpenVolley app and the manager keep a technical log on the device: which
+**Technical log (since December 2026).** To find and fix bugs,
+the OpenVolley app and the managers of OpenVolley and OpenBeach keep a technical log on the device: which
 buttons and other elements were tapped or clicked, keys pressed outside text
 fields (for example Enter or Escape), dialogs opened and closed, pages
 loaded, reloaded or hidden, scorer actions (point, timeout, substitution and
 the like) and errors on the page. Each line is masked on the device: it
 never contains text you typed, names, numbers, PINs, passwords or sign-in
 tokens.
+On the device itself it keeps just the last 7 days and then clears itself.
 
 - **Signed in:** the device sends the log to my server automatically, in
   batches in the background, with your account, the random device
@@ -1037,6 +1038,7 @@ copy of these safeguards.
 | Activity log without a match (server) | 90 days; entries recorded under your account are deleted with it |
 | Error reports (server) | 90 days; those sent while you were signed in are deleted with your account; earlier on request |
 | Technical log (server), also logs sent to support | 90 days; the log of an account is deleted earlier, with the account |
+| Technical log on the device | The last 7 days; it clears itself |
 | Event history (undone and corrected events) | With the match, as part of the match record |
 | Activity log on the device | Uploaded entries 180 days (at most 100,000); entries not yet uploaded until they are uploaded (at most 200,000); at most 30 daily files and 50 MB |
 | Interaction log (on the device only) | OpenVolley from 2.4.0: 30 days, at most 50,000 entries |
