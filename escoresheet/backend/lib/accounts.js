@@ -1430,6 +1430,8 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
   }
 
   // ------------------------------------------------------------------ official games
+  // the games one list answers at most (every region over a fortnight is ~1600; 120 days is the widest window)
+  const OFFICIAL_GAMES_MAX = 5000
   async function listOfficialGames ({ from, to, q = '', regions = null } = {}) {
     const today = zurichDay()
     const f = from || addDays(today, -1)
@@ -1456,7 +1458,10 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
            FROM public.svrz_games g
           WHERE g.datetime >= $1 AND g.datetime < $2${search}
           ORDER BY g.datetime, g.game_number
-          LIMIT 1000`, values)
+          LIMIT ${OFFICIAL_GAMES_MAX}`, values)
+      // owner 2026-12-08 ("are they 1000 or no more than 1000?"): how many the window holds, so the list says when it is cut
+      const total = games.length < OFFICIAL_GAMES_MAX ? games.length
+        : (await pool.query(`SELECT count(*)::int AS n FROM public.svrz_games g WHERE g.datetime >= $1 AND g.datetime < $2${search}`, values)).rows[0].n
       const numbers = [...new Set(games.map((g) => Number(g.game_number)).filter((n) => Number.isInteger(n) && n > 0))]
       const claims = new Map()
       if (numbers.length) {
@@ -1476,6 +1481,7 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
         }
       }
       return ok({
+        total,
         games: games.map((g) => {
           const m = claims.get(`${Number(g.game_number)}|${seasonOf(g.datetime)}`)
           return {

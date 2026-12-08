@@ -4338,7 +4338,8 @@
       "releaseConfirmTitle": "Libérer le match {{game}} ?",
       "releaseConfirmBody": "Le match reste, mais un autre marqueur peut ensuite créer un nouveau match cloud pour cette rencontre.",
       "reason": "Motif",
-      "empty": "Aucun match officiel sur cette période."
+      "empty": "Aucun match officiel sur cette période.",
+      "cut": "Les {{shown}} premiers matchs sur {{count}} : choisis moins de jours ou une région."
     },
     "matches": {
       "facts": {

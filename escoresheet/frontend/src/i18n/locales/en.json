@@ -4345,7 +4345,8 @@
       "releaseConfirmTitle": "Release game {{game}}?",
       "releaseConfirmBody": "The match stays, but another scorer can then create a new cloud match for this game.",
       "reason": "Reason",
-      "empty": "No official games in this period."
+      "empty": "No official games in this period.",
+      "cut": "The first {{shown}} of {{count}} games: pick fewer days or a region."
     },
     "matches": {
       "facts": {

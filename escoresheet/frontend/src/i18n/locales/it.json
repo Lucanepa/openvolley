@@ -4344,7 +4344,8 @@
       "releaseConfirmTitle": "Liberare la partita {{game}}?",
       "releaseConfirmBody": "La partita resta, ma un altro segnapunti potrà creare una nuova partita cloud per questo incontro.",
       "reason": "Motivo",
-      "empty": "Nessuna partita ufficiale in questo periodo."
+      "empty": "Nessuna partita ufficiale in questo periodo.",
+      "cut": "Le prime {{shown}} di {{count}} partite: scegli meno giorni o una regione."
     },
     "matches": {
       "facts": {
