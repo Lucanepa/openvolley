@@ -1,0 +1,7 @@
+OpenVolley 26.12.2
+- Modalità Global: i modelli Excel e l'importazione da Excel ora funzionano anche nell'app Android e iPhone/iPad
+- Nuovo in Opzioni › Registri: «Invia al supporto» invia il registro tecnico con una nota e ti mostra un riferimento. Non contiene mai ciò che digiti
+- Il tabellone semplice ora è su openvolley.app/scoreboard
+- Carica partita dal calendario: filtro per regione
+- Partite di oggi: «Nessuna connessione» solo se sei offline
+- A dicembre un look festivo nella Home

@@ -1,0 +1,7 @@
+OpenVolley 26.12.2
+- Mode Global : modèles et import Excel fonctionnent dans l'app Android et iPhone/iPad
+- Nouveau dans Options › Journaux : « Envoyer au support » envoie le journal technique avec une note et affiche une référence. Il ne contient jamais ce que tu tapes
+- Le tableau de score simple est sur openvolley.app/scoreboard
+- Charger match depuis le calendrier : filtre par région
+- Matchs du jour : « Pas de connexion » seulement hors ligne
+- En décembre, un look festif sur l'Accueil
