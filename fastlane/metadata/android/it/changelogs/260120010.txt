@@ -1,0 +1,6 @@
+OpenVolley 26.12.1
+- Nuovo in Opzioni › Registri: «Invia al supporto» invia il registro tecnico del dispositivo con una nota e ti mostra un riferimento. Serve solo a trovare i bug e non contiene mai ciò che digiti
+- Il tabellone semplice ora è su openvolley.app/scoreboard
+- Carica partita dal calendario: filtro per regione
+- Partite di oggi non mostra più «Nessuna connessione» durante il caricamento, solo se sei offline
+- A dicembre un look festivo nella Home

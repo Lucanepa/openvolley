@@ -1,0 +1,6 @@
+OpenVolley 26.12.1
+- Nouveau dans Options › Journaux : « Envoyer au support » envoie le journal technique de l'appareil avec une note et t'affiche une référence. Il ne sert qu'à trouver les bugs et ne contient jamais ce que tu tapes
+- Le tableau de score simple passe sur openvolley.app/scoreboard
+- Charger match depuis le calendrier : filtre par région
+- Matchs du jour : « Pas de connexion » n'apparaît plus au chargement, seulement hors ligne
+- En décembre, un look festif sur l'Accueil
