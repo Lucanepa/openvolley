@@ -7,7 +7,7 @@ import { usePanelData, useOnline, OfflineBanner, PanelHead, MatchStatusPill, Rea
 import { SegmentedControl, SearchInput, RowList, Row, RowTool, Chip, EmptyInset, SkeletonRows, Notice, dayTimeLabel, toast } from '../../ui'
 import RebuildScoresheet, { blobToBase64 } from './RebuildScoresheet'
 import { rebuildRemark } from '../../../scoresheet_pdf/utils/sheetRemarks'
-import { RegionSelect, useStoredRegion } from '../ListFilterBar'
+import { PageFooter, RegionSelect, useServerPaged, useStoredRegion } from '../ListFilterBar'
 
 // A viewed PDF stays readable (and saveable from the browser's viewer) this long
 // (the server keeps a view link as long: lib/scoresheets.js VIEW_LINK_TTL_MS)
@@ -74,9 +74,11 @@ export default function ScoresheetsPanel({ app = 'indoor', canRebuild = false, s
   // owner 2026-12-08: the region drop-down (OpenVolley's official games; OpenBeach has none)
   const [storedRegion, setRegion] = useStoredRegion()
   const region = app === 'beach' ? '' : storedRegion
+  // owner 2026-12-08: a per-page choice and "Show N more" (the server sends `limit` rows)
+  const paging = useServerPaged(`${app}|${state}|${query}|${region}`)
   const { data, error, loading, reload } = usePanelData(
-    () => scoresheetsApi.list({ app, state, q: query || undefined, limit: 200, region: region || undefined }),
-    [app, state, query, region],
+    () => scoresheetsApi.list({ app, state, q: query || undefined, limit: paging.limit, region: region || undefined }),
+    [app, state, query, region, paging.limit],
     { enabled: online }
   )
   const matches = data?.matches || []
@@ -234,6 +236,7 @@ export default function ScoresheetsPanel({ app = 'indoor', canRebuild = false, s
       ) : matches.length === 0 ? (
         <EmptyInset>{t('manage.matches.empty')}</EmptyInset>
       ) : (
+        <>
         <RowList>
           {matches.map(m => {
             // null: the server could not read the storage; let the open try
@@ -291,6 +294,8 @@ export default function ScoresheetsPanel({ app = 'indoor', canRebuild = false, s
             )
           })}
         </RowList>
+        <PageFooter paged={paging.of(matches)} testid="sheets-page" />
+        </>
       )}
       <ReasonModal
         open={!!rebuildFor}

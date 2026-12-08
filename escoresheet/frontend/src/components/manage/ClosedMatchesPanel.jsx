@@ -9,7 +9,7 @@ import RevisionsList from './RevisionsList'
 import ClosuresList from './ClosuresList'
 import MatchPinBox from './MatchPinBox'
 import FinalMailBox from './FinalMailBox'
-import { RegionSelect, useStoredRegion } from '../ListFilterBar'
+import { PageFooter, RegionSelect, useServerPaged, useStoredRegion } from '../ListFilterBar'
 
 /**
  * The read behind a match's page that is not in the list (opened from a link,
@@ -39,9 +39,11 @@ export default function ClosedMatchesPanel({ onShowActivity = null, state: state
   const [reopenFor, setReopenFor] = useState(null)
   // owner 2026-12-08: the region drop-down (by the official game's region)
   const [region, setRegion] = useStoredRegion()
+  // owner 2026-12-08: a per-page choice and "Show N more" (the server sends `limit` rows)
+  const paging = useServerPaged(`${state}|${query}|${region}`)
   const { data, error, loading, reload } = usePanelData(
-    () => admin.listMatches({ state, q: query || undefined, region: region || undefined }),
-    [state, query, region],
+    () => admin.listMatches({ state, q: query || undefined, region: region || undefined, limit: paging.limit }),
+    [state, query, region, paging.limit],
     { enabled: online }
   )
   const matches = data?.matches || []
@@ -122,6 +124,7 @@ export default function ClosedMatchesPanel({ onShowActivity = null, state: state
       ) : matches.length === 0 ? (
         <EmptyInset>{t('manage.matches.empty')}</EmptyInset>
       ) : (
+        <>
         <RowList>
           {matches.map(m => {
             const title = `${m.home_name || '–'} vs ${m.away_name || '–'}`
@@ -160,6 +163,8 @@ export default function ClosedMatchesPanel({ onShowActivity = null, state: state
             )
           })}
         </RowList>
+        <PageFooter paged={paging.of(matches)} testid="matches-page" />
+        </>
       )}
       {reopenModal}
     </section>

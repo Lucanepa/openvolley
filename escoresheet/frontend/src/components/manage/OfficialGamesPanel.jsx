@@ -5,7 +5,7 @@ import { admin } from '../../lib/accountApi'
 import { usePanelData, usePanelRoute, useOnline, OfflineBanner, PageMissing, PanelHead, MatchStatusPill, ReasonModal, InputModal, useErrorText, useKitLang } from './common'
 import { usePageItem } from './usePageItem'
 import { Button, DateField, Field, Input, KeyValue, SearchInput, RowList, Row, RowTool, DateRail, StatusPill, EmptyInset, SkeletonRows, Notice, weekdayLabel, dayLabel, timeLabel, dayTimeLabel, shiftDayKey, todayKey, toast } from '../../ui'
-import { RegionSelect, useStoredRegion } from '../ListFilterBar'
+import { PageFooter, RegionSelect, usePaged, useStoredRegion } from '../ListFilterBar'
 
 // The server reads at most 120 days of games at a time
 const LOOKUP_DAYS = 120
@@ -55,6 +55,8 @@ export default function OfficialGamesPanel({ route = '', onRoute = null, navigat
     { enabled: online }
   )
   const games = data?.games || []
+  // owner 2026-12-08: a per-page choice and "Show N more"
+  const paged = usePaged(games, `${from}|${to}|${query}|${region}`)
   const [[pageNumber = null], go] = usePanelRoute(route, onRoute)
   const page = usePageItem(pageNumber, {
     found: pageNumber ? games.find(g => String(g.game_number) === pageNumber) || null : null,
@@ -145,8 +147,9 @@ export default function OfficialGamesPanel({ route = '', onRoute = null, navigat
       ) : games.length === 0 ? (
         <EmptyInset>{t('manage.games.empty')}</EmptyInset>
       ) : (
+        <>
         <RowList>
-          {games.map(g => {
+          {paged.shown.map(g => {
             const claim = g.claim
             const when = g.datetime || g.date
             const title = `${g.team_home || '–'} vs ${g.team_away || '–'}`
@@ -178,6 +181,8 @@ export default function OfficialGamesPanel({ route = '', onRoute = null, navigat
             )
           })}
         </RowList>
+        <PageFooter paged={paged} testid="games-page" />
+        </>
       )}
       {dialogs}
     </section>

@@ -60,7 +60,7 @@ describe('ScoresheetsPanel', () => {
   it('lists the app\'s matches (all by default) with what is stored', async () => {
     render(<ScoresheetsPanel app="beach" />)
     expect(await screen.findByText('Voléro vs Smash')).toBeInTheDocument()
-    expect(api.list).toHaveBeenCalledWith({ app: 'beach', state: 'all', q: undefined, limit: 200 })
+    expect(api.list).toHaveBeenCalledWith({ app: 'beach', state: 'all', q: undefined, limit: 50, region: undefined })
     expect(screen.getByText('manage.scoresheets.storedAt')).toBeInTheDocument()
     expect(screen.getByText('manage.scoresheets.noPdfYet')).toBeInTheDocument()
     // no PDF: nothing to open
@@ -69,7 +69,7 @@ describe('ScoresheetsPanel', () => {
     expect(within(none).queryByRole('button', { name: 'manage.scoresheets.download' })).toBeNull()
     expect(within(rowOf('Voléro vs Smash')).getByRole('button', { name: 'manage.scoresheets.view' })).toBeEnabled()
     fireEvent.click(screen.getByRole('radio', { name: 'manage.matches.filterClosed' }))
-    await waitFor(() => expect(api.list).toHaveBeenLastCalledWith({ app: 'beach', state: 'closed', q: undefined, limit: 200 }))
+    await waitFor(() => expect(api.list).toHaveBeenLastCalledWith({ app: 'beach', state: 'closed', q: undefined, limit: 50, region: undefined }))
   })
 
   it('a match whose game an admin released is marked (db/040: not the official one, not mailed as final)', async () => {

@@ -163,19 +163,28 @@ describe('ClubsPanel', () => {
     await waitFor(() => expect(api.clubs.update).toHaveBeenCalledWith('c1', { contact_email: 'club@example.test' }))
   })
 
-  it('the list is searched by name, number, region or team, shows the clubs in use first and at most 50', async () => {
+  it('the list is searched by name, number, region or team, shows the clubs in use first, a page at a time', async () => {
+    localStorage.clear()
     const many = Array.from({ length: 60 }, (_, i) => ({ id: `s${i}`, name: `Club ${String(i).padStart(2, '0')}`, sv_club_number: String(900100 + i), region: i < 30 ? 'SVRZ' : 'SVRV', scorers: 0, teams: [`Team ${i}`] }))
     api.clubs.list.mockResolvedValue({ data: { clubs: [...many, { ...OTHER, scorers: 3 }], rule: { enabled: true } }, error: null, status: 200 })
     render(<ClubsPanel />)
-    const list = await screen.findByTestId('club-list-limited')
-    expect(list).toHaveTextContent('manage.clubs.clubsShown')
+    const footer = await screen.findByTestId('club-page')
+    expect(footer).toHaveTextContent('common.shownOf')
     const titles = () => screen.getAllByRole('button', { name: 'manage.clubs.edit' }).length
     expect(titles()).toBe(50)
     // in use first
     expect(screen.getAllByText(/^(VBC Other|Club \d\d)$/)[0]).toHaveTextContent('VBC Other')
+    // owner 2026-12-08: "show X more", and a per-page choice (kept on the device)
+    fireEvent.click(within(footer).getByTestId('club-page-more'))
+    expect(titles()).toBe(61)
+    expect(within(screen.getByTestId('club-page')).queryByTestId('club-page-more')).toBeNull()
+    fireEvent.change(within(screen.getByTestId('club-page')).getByTestId('club-page-size'), { target: { value: '10' } })
+    expect(titles()).toBe(10)
+    expect(localStorage.getItem('ov.pageSize')).toBe('10')
+    fireEvent.change(within(screen.getByTestId('club-page')).getByTestId('club-page-size'), { target: { value: '50' } })
     fireEvent.change(screen.getByTestId('club-search'), { target: { value: 'vaud' } })
     await waitFor(() => expect(titles()).toBe(30))
-    expect(screen.queryByTestId('club-list-limited')).toBeNull()
+    expect(screen.queryByTestId('club-page-more')).toBeNull()
     fireEvent.change(screen.getByTestId('club-search'), { target: { value: '900107' } })
     await waitFor(() => expect(titles()).toBe(1))
     fireEvent.change(screen.getByTestId('club-search'), { target: { value: 'team 59' } })
