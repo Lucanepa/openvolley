@@ -130,13 +130,14 @@ describe('iOS: the Files app does not show the app folder (SEC-51)', () => {
     expect(plist).not.toMatch(/<key>LSSupportsOpeningDocumentsInPlace<\/key>/)
   })
 
-  it('OpenVolleyFiles hands out only a saved PDF (or match-end ZIP) of an OpenVolley/scoresheets folder of the app (as on Android)', () => {
+  it('OpenVolleyFiles hands out only a saved PDF (or match-end ZIP, Global template .xlsx) of an OpenVolley/scoresheets folder of the app (as on Android)', () => {
     const swift = ios('ScoresheetFilesPlugin.swift')
     const check = swift.slice(swift.indexOf('static func allowedPdf'), swift.indexOf('@objc func open'))
     expect(check).toMatch(/resolvingSymlinksInPath\(\)\.standardizedFileURL/)
     expect(check).toMatch(/types\.contains\(file\.pathExtension\.lowercased\(\)\)/)
-    // the PDF, and the match-end ZIP "Share all files" writes there (shareFile.js); nothing else
-    expect(swift).toContain('static let types: Set<String> = ["pdf", "zip"]')
+    // the PDF, the match-end ZIP "Share all files" writes there, and the Global
+    // template .xlsx (shareFile.js, 08.12.2026); nothing else, never a backup or a log
+    expect(swift).toContain('static let types: Set<String> = ["pdf", "zip", "xlsx"]')
     expect(check).toMatch(/!isDir\.boolValue/)
     expect(check).toMatch(/hasPrefix\(prefix\)/)
     expect(swift).toContain('static let subdir = ["OpenVolley", "scoresheets"]')

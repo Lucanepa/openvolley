@@ -26,21 +26,38 @@ import java.io.IOException;
  * (AndroidManifest.xml, res/xml/file_paths.xml), no new dependency, nothing
  * proprietary, so the F-Droid build stays as it is.
  *
- * Only a PDF inside one of those scoresheet folders is ever handed out: the
- * page names the file, but cannot reach anything else this way.
+ * Only a file inside one of those scoresheet folders is ever handed out: the
+ * page names the file, but cannot reach anything else this way. Open takes a
+ * PDF; Share also the match-end ZIP and the Global template .xlsx
+ * (shareFile.js), each with its own type (08.12.2026: an .xlsx was refused).
  */
 @CapacitorPlugin(name = "OpenVolleyFiles")
 public class ScoresheetFilesPlugin extends Plugin {
 
     static final String SUBDIR = "OpenVolley/scoresheets";
 
+    /** The type Share sends a saved file with: PDF, ZIP or XLSX, else null (not handed out). */
+    static String shareType(String name) {
+        String n = name == null ? "" : name.toLowerCase();
+        if (n.endsWith(".pdf")) return "application/pdf";
+        if (n.endsWith(".zip")) return "application/zip";
+        if (n.endsWith(".xlsx")) return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        return null;
+    }
+
     /** The saved PDF named by a file:// URI or a path, if it is one of ours. */
     static File allowedPdf(String uriOrPath, File[] roots) throws IOException {
+        return allowedFile(uriOrPath, roots, true);
+    }
+
+    /** A saved file named by a file:// URI or a path, if it is one of ours: a PDF, or (pdfOnly false) any shareType. */
+    static File allowedFile(String uriOrPath, File[] roots, boolean pdfOnly) throws IOException {
         if (uriOrPath == null || uriOrPath.isEmpty()) return null;
         String path = uriOrPath.startsWith("file://") ? Uri.parse(uriOrPath).getPath() : uriOrPath;
         if (path == null) return null;
         File file = new File(path).getCanonicalFile();
-        if (!file.getName().toLowerCase().endsWith(".pdf") || !file.isFile()) return null;
+        String type = shareType(file.getName());
+        if (type == null || (pdfOnly && !"application/pdf".equals(type)) || !file.isFile()) return null;
         for (File root : roots) {
             if (root == null) continue;
             String dir = root.getCanonicalPath() + File.separator;
@@ -61,16 +78,23 @@ public class ScoresheetFilesPlugin extends Plugin {
         };
     }
 
-    private Uri contentUri(PluginCall call) {
+    /** The call's saved file (rejected otherwise). */
+    private File file(PluginCall call, boolean pdfOnly) {
         try {
-            File file = allowedPdf(call.getString("uri"), roots());
-            if (file == null) {
-                call.reject("not a saved scoresheet PDF");
-                return null;
-            }
+            File file = allowedFile(call.getString("uri"), roots(), pdfOnly);
+            if (file == null) call.reject(pdfOnly ? "not a saved scoresheet PDF" : "not a saved scoresheet file");
+            return file;
+        } catch (IOException e) {
+            call.reject("cannot open the file: " + e.getMessage());
+            return null;
+        }
+    }
+
+    private Uri contentUri(PluginCall call, File file) {
+        try {
             Context ctx = getContext();
             return FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", file);
-        } catch (IOException | IllegalArgumentException e) {
+        } catch (IllegalArgumentException e) {
             call.reject("cannot open the file: " + e.getMessage());
             return null;
         }
@@ -81,13 +105,15 @@ public class ScoresheetFilesPlugin extends Plugin {
             getActivity().startActivity(intent);
             call.resolve();
         } catch (ActivityNotFoundException e) {
-            call.reject("no app on this device can open a PDF");
+            call.reject("no app on this device can take this file");
         }
     }
 
     @PluginMethod
     public void open(PluginCall call) {
-        Uri uri = contentUri(call);
+        File file = file(call, true);
+        if (file == null) return;
+        Uri uri = contentUri(call, file);
         if (uri == null) return;
         Intent view = new Intent(Intent.ACTION_VIEW);
         view.setDataAndType(uri, "application/pdf");
@@ -97,10 +123,12 @@ public class ScoresheetFilesPlugin extends Plugin {
 
     @PluginMethod
     public void share(PluginCall call) {
-        Uri uri = contentUri(call);
+        File file = file(call, false);
+        if (file == null) return;
+        Uri uri = contentUri(call, file);
         if (uri == null) return;
         Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType("application/pdf");
+        send.setType(shareType(file.getName()));
         send.putExtra(Intent.EXTRA_STREAM, uri);
         send.setClipData(ClipData.newRawUri("", uri));
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
