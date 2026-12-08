@@ -190,8 +190,13 @@ describe('ClubsPanel', () => {
 
   // db/064 (owner 2026-12-08): the clubs and teams with their Swiss Volley ids
   it('the list shows the club number and each team\'s id, or how many teams a name stands for; the club page lists them with their league', async () => {
-    const solothurn = { id: 'c4', name: 'Volley Solothurn', sv_club_number: '907926', scorers: 0, teams: ['Volley Solothurn', 'Volley Solothurn a'], team_ids: { 'Volley Solothurn': ['7424', '7644'], 'Volley Solothurn a': ['7011'] } }
-    api.clubs.list.mockResolvedValue({ data: { clubs: [solothurn], rule: { enabled: true } }, error: null, status: 200 })
+    const solothurn = {
+      id: 'c4', name: 'Volley Solothurn', sv_club_number: '907926', scorers: 0, teams: ['Volley Solothurn', 'Volley Solothurn a'],
+      team_ids: { 'Volley Solothurn': [{ id: '7424', league: 'U20 3 II', gender: 'men' }, { id: '7644', league: '3L II', gender: 'women' }], 'Volley Solothurn a': [{ id: '7011', league: '3L', gender: 'women' }] }
+    }
+    // the backend of #424 sent bare ids
+    const older = { id: 'c5', name: 'VBC Older', scorers: 0, teams: ['VBC Older 1', 'VBC Older'], team_ids: { 'VBC Older 1': ['501'], 'VBC Older': ['502', '503'] } }
+    api.clubs.list.mockResolvedValue({ data: { clubs: [solothurn, older], rule: { enabled: true } }, error: null, status: 200 })
     api.clubs.svClubs.mockResolvedValue({ data: { clubs: [{
       number: '907926', name: 'Volley Solothurn', teams: ['Volley Solothurn', 'Volley Solothurn a'], club_id: 'c4', club_name: 'Volley Solothurn',
       sv_teams: [{ id: '7644', name: 'Volley Solothurn', league: '3L', gender: 'women' }, { id: '7424', name: 'Volley Solothurn', league: 'U20', gender: 'men' }, { id: '7011', name: 'Volley Solothurn a', league: '3L', gender: 'women' }]
@@ -199,16 +204,20 @@ describe('ClubsPanel', () => {
     const { unmount } = render(<ClubsPanel />)
     expect(await screen.findByText('manage.clubs.svNumber')).toBeInTheDocument()
     expect(screen.getByText('Volley Solothurn a · 7011')).toBeInTheDocument()
-    expect(screen.getByText('Volley Solothurn · manage.clubs.svTeamCount')).toBeInTheDocument()
+    // one name, two teams: one chip each, told apart by league (without its group) and gender (owner 2026-12-08)
+    expect(screen.getByText('Volley Solothurn (U20 3 ♂) · 7424')).toBeInTheDocument()
+    expect(screen.getByText('Volley Solothurn (3L ♀) · 7644')).toBeInTheDocument()
+    expect(screen.getByText('VBC Older 1 · 501')).toBeInTheDocument()
+    expect(screen.getByText('VBC Older · 502')).toBeInTheDocument()
     unmount()
 
     render(<ClubsPanel route="c4" onRoute={vi.fn()} />)
     const table = await screen.findByTestId('sv-club-teams')
     const rows = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))
     expect(rows).toEqual([
-      ['Volley Solothurn', '3L · manage.licences.women', '7644'],
-      ['Volley Solothurn', 'U20 · manage.licences.men', '7424'],
-      ['Volley Solothurn a', '3L · manage.licences.women', '7011']
+      ['Volley Solothurn', '3L ♀', '7644'],
+      ['Volley Solothurn', 'U20 ♂', '7424'],
+      ['Volley Solothurn a', '3L ♀', '7011']
     ])
   })
 

@@ -97,6 +97,11 @@ describe('Swiss Volley club numbers end to end', { skip: SKIP }, () => {
     await game('960002', 'Volley Solothurn a', '907926', 'VBC Lyss', '907400', '2026-12-06T14:00:00')
     await game('960003', 'Volley Solothurn b', '907926', 'Volley Solothurn', '907926', '2026-12-07T14:00:00')
     await game('960006', 'Volley Solothurn', '907926', 'VBC Lyss', '907400', '2026-12-09T14:00:00', 'U20')
+    // cup games are not a team's league, even when it plays more of them
+    for (const n of ['960007', '960008']) {
+      await sql.query(`INSERT INTO public.svrz_games (game_number, team_home, club_home_number, club_home_name, team_home_sv_id, team_away, league, gender, match_type, datetime)
+        VALUES ($1, 'Volley Solothurn a', '907926', 'Volley Solothurn', '7011', 'VBC Cup', 'Züri Cup', 'women', 'cup', '2026-12-10T14:00:00')`, [n])
+    }
     // a game of before db/063: no numbers
     await sql.query("INSERT INTO public.svrz_games (game_number, team_home, team_away, league, datetime) VALUES ('960004', 'VBC Old', 'Volley Solothurn', '3L', '2026-10-01T14:00:00')")
     await account('admin', ['admin'])
@@ -144,7 +149,10 @@ describe('Swiss Volley club numbers end to end', { skip: SKIP }, () => {
     solothurn = list.json.data.clubs.find((x) => x.id === c.id)
     assert.equal(solothurn.sv_club_number, '907926')
     assert.deepEqual(solothurn.teams, ['Volley Solothurn', 'Volley Solothurn a'])
-    assert.deepEqual(solothurn.team_ids, { 'Volley Solothurn': ['7424', '7644'], 'Volley Solothurn a': ['7011'] }, 'db/064, by number')
+    assert.deepEqual(solothurn.team_ids, {
+      'Volley Solothurn': [{ id: '7424', league: 'U20', gender: 'women' }, { id: '7644', league: '3L', gender: 'women' }],
+      'Volley Solothurn a': [{ id: '7011', league: '3L', gender: 'women' }]
+    }, 'db/064, by number; the usual league, not the cup')
     assert.deepEqual(list.json.data.clubs.find((x) => x.id === other.id).teams, ['Volley Solothurn b'], 'stays with its club')
     const { rows } = await sql.query("SELECT details FROM public.audit_log WHERE action = 'club.update' AND details ? 'teams_added'")
     assert.deepEqual(rows.map((r) => [r.details.club_id, r.details.teams_added, r.details.by]), [[c.id, ['Volley Solothurn', 'Volley Solothurn a'], 'admin']])

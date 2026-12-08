@@ -30,15 +30,34 @@ import ClubManagersField from './ClubManagersField'
  *
  * db/064 (owner 2026-12-08): the clubs and teams with their Swiss Volley ids.
  * A team name can stand for several teams (Volley Solothurn plays twelve
- * called "Volley Solothurn", one per league): one id is shown, several are
- * counted, and the club page lists each with its league.
+ * called "Volley Solothurn", one per league): the list then shows one chip per
+ * team, told apart by league and gender (owner 2026-12-08: "(3L ♀)"), and the
+ * club page lists each with its league.
  */
 
+/** "3L II" + women -> "3L ♀": the league without its group, and the gender sign. */
+function leagueTag(league, gender) {
+  const base = String(league || '').trim().replace(/\s+(?:[A-Z]|[IVX]+|[A-Z]-\d+)$/, '')
+  return [base, gender === 'women' ? '♀' : gender === 'men' ? '♂' : ''].filter(Boolean).join(' ')
+}
+
+// a club team's Swiss Volley teams: [{ id, league, gender }] (the backend of #424 sends bare ids)
+const svTeamsOf = (club, name) => (club?.team_ids?.[name] || []).map((x) => (typeof x === 'string' ? { id: x } : x))
+
 /** A club team's label: its name with its Swiss Volley id, or how many teams the name stands for. */
-function teamLabel(t, name, ids = []) {
-  if (ids.length === 1) return `${name} · ${ids[0]}`
-  if (ids.length > 1) return `${name} · ${t('manage.clubs.svTeamCount', { count: ids.length })}`
+function teamLabel(t, name, teams = []) {
+  if (teams.length === 1) return `${name} · ${teams[0].id}`
+  if (teams.length > 1) return `${name} · ${t('manage.clubs.svTeamCount', { count: teams.length })}`
   return name
+}
+
+/** The list's chips of a club team: one per Swiss Volley team when the name stands for several. */
+function teamChips(t, name, teams) {
+  if (teams.length <= 1) return [{ key: name, label: teamLabel(t, name, teams) }]
+  return teams.map((x) => {
+    const tag = leagueTag(x.league, x.gender)
+    return { key: `${name}|${x.id}`, label: `${name}${tag ? ` (${tag})` : ''} · ${x.id}` }
+  })
 }
 
 export default function ClubsPanel({ route = '', onRoute = null }) {
@@ -187,7 +206,7 @@ export default function ClubsPanel({ route = '', onRoute = null }) {
                 {c.contact_email && <span>{c.contact_email}</span>}
               </>}
               chips={c.teams.length
-                ? c.teams.map((name) => <Chip key={name}>{teamLabel(t, name, c.team_ids?.[name])}</Chip>)
+                ? c.teams.flatMap((name) => teamChips(t, name, svTeamsOf(c, name)).map((x) => <Chip key={x.key}>{x.label}</Chip>))
                 : <Chip tone="amber">{t('manage.clubs.noTeams')}</Chip>}
               tools={<>
                 <RowTool disabled={!online} onClick={() => setEditing(c)}>{t('manage.clubs.edit')}</RowTool>
@@ -246,9 +265,7 @@ function SvClubField({ number, picked, clubId, disabled, onPick, onClear }) {
                 ]}
                 rows={picked.sv_teams}
                 rowKey={(r) => r.id}
-                render={(r, col) => (col.key === 'league'
-                  ? [r.league, r.gender === 'women' ? t('manage.licences.women') : r.gender === 'men' ? t('manage.licences.men') : null].filter(Boolean).join(' · ')
-                  : r[col.key])}
+                render={(r, col) => (col.key === 'league' ? leagueTag(r.league, r.gender) : r[col.key])}
               />
             </div>
           ) : picked && <p className="text-xs text-stone-600">{t('manage.clubs.svTeams', { teams: picked.teams.join(', ') || '–' })}</p>}
@@ -408,7 +425,7 @@ function ClubPage({ club, online, onBack, onSaved }) {
                     key={o.name}
                     label={elsewhere
                       ? `${o.name} · ${t('manage.clubs.inClub', { club: elsewhere })}`
-                      : `${teamLabel(t, o.name, club?.team_ids?.[o.name])}${locked ? ` · ${t('manage.clubs.svTeam')}` : ''}`}
+                      : `${teamLabel(t, o.name, svTeamsOf(club, o.name))}${locked ? ` · ${t('manage.clubs.svTeam')}` : ''}`}
                     checked={teams.has(o.name)}
                     disabled={(!!elsewhere && !teams.has(o.name)) || locked}
                     onChange={() => toggle(o.name)}
