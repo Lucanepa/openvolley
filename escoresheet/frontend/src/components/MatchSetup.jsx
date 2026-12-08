@@ -737,7 +737,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   const tickSponsors = (team, ticked) => {
     if (team === 'home') setHomeSponsors(ticked)
     else setAwaySponsors(ticked)
-    if (ticked) setSponsorsMarked(true)
+    // marked while either team is on (domain/sponsors.js): both off, nothing printed
+    setSponsorsMarked(ticked || (team === 'home' ? awaySponsors : homeSponsors))
   }
   const [notificationEmail, setNotificationEmail] = useState('')
   const [sendingEmail, setSendingEmail] = useState(false)
@@ -4846,15 +4847,16 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 </Field>
                 {/* Sponsors on clothing (domain/sponsors.js): while the option is on, or the match is marked */}
                 {showSponsors && (
-                  <Checkbox
-                    className="mt-3"
-                    data-testid="sponsors-home"
-                    aria-label={`${t('common.homeTeam')} ${t('options.sponsorsOnClothing')}`}
-                    label={t('options.sponsorsOnClothing')}
-                    info={t('options.sponsorsOnClothingInfo')}
-                    checked={homeSponsors}
-                    onChange={e => tickSponsors('home', e.target.checked)}
-                  />
+                  <div className="mt-3 flex items-center gap-3">
+                    <Switch
+                      data-testid="sponsors-home"
+                      aria-label={`${t('common.homeTeam')} ${t('options.sponsorsOnClothing')}`}
+                      checked={homeSponsors}
+                      onCheckedChange={on => tickSponsors('home', on)}
+                    />
+                    <span className="text-sm text-stone-700">{t('options.sponsorsOnClothing')}</span>
+                    <InfoDot title={t('options.sponsorsOnClothingInfo')} className="shrink-0" />
+                  </div>
                 )}
               </div>
 
@@ -4925,15 +4927,16 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 </Field>
                 {/* Sponsors on clothing (domain/sponsors.js): while the option is on, or the match is marked */}
                 {showSponsors && (
-                  <Checkbox
-                    className="mt-3"
-                    data-testid="sponsors-away"
-                    aria-label={`${t('common.awayTeam')} ${t('options.sponsorsOnClothing')}`}
-                    label={t('options.sponsorsOnClothing')}
-                    info={t('options.sponsorsOnClothingInfo')}
-                    checked={awaySponsors}
-                    onChange={e => tickSponsors('away', e.target.checked)}
-                  />
+                  <div className="mt-3 flex items-center gap-3">
+                    <Switch
+                      data-testid="sponsors-away"
+                      aria-label={`${t('common.awayTeam')} ${t('options.sponsorsOnClothing')}`}
+                      checked={awaySponsors}
+                      onCheckedChange={on => tickSponsors('away', on)}
+                    />
+                    <span className="text-sm text-stone-700">{t('options.sponsorsOnClothing')}</span>
+                    <InfoDot title={t('options.sponsorsOnClothingInfo')} className="shrink-0" />
+                  </div>
                 )}
 
               </div>
@@ -7977,7 +7980,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         // Kit table look (roster-table already carries the stone head + hairlines)
         const thCls = 'px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wide text-stone-500'
         const tdCls = 'px-3 py-1.5 text-sm text-stone-800'
-        const numberCls = 'relative w-[60px] px-3 py-1.5 text-center text-sm font-semibold tabular-nums text-stone-900'
+        // the number right-aligned behind a fixed left gutter for the C / L1 / L2 badge: centred, a
+        // narrow phone column put the badge on the digits (owner 08.12, "L112"); ! beats .roster-table td
+        const numberCls = 'relative w-[76px] min-w-[76px] whitespace-nowrap py-1.5 pl-8! pr-3! text-right text-sm font-semibold tabular-nums text-stone-900'
         // No 180px floor on a phone: # 60 + name 180 + DOB 100 was wider than
         // the card, which cut the DOB off and squeezed the # column under its
         // C / L badges (2026-10-13). The name wraps there instead.

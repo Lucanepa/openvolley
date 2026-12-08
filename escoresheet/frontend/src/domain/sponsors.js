@@ -5,9 +5,10 @@
  * the match end and Edit match info show one box per team, "Sponsors on
  * clothing". The match keeps the answers:
  *   - homeSponsors / awaySponsors: booleans (default false)
- *   - sponsorsMarked: true from the first box ticked. From then on the match
+ *   - sponsorsMarked: true while at least one team's box is on. Then the match
  *     prints its marks on every device and in the PDF, whatever the device's
- *     option says ("the match decides").
+ *     option says ("the match decides"). Both off (owner 08.12): nothing is
+ *     written, neither (+) nor (-).
  * A marked match prints " (+)" after a team's name when its box is ticked,
  * else " (-)": on the scoresheet PDF and the match-end screen only (never the
  * live scoreboard, the referee tablet or the livescore).
@@ -50,11 +51,10 @@ export function setSponsorsOption(on) {
 export function sponsorsOf(match) {
   const info = match?.match_info && typeof match.match_info === 'object' ? match.match_info : {}
   const pick = (local, remote) => (typeof local === 'boolean' ? local : remote === true)
-  return {
-    marked: pick(match?.sponsorsMarked, info.sponsors_marked),
-    home: pick(match?.homeSponsors, info.sponsors_home),
-    away: pick(match?.awaySponsors, info.sponsors_away)
-  }
+  const home = pick(match?.homeSponsors, info.sponsors_home)
+  const away = pick(match?.awaySponsors, info.sponsors_away)
+  // both off: unmarked, also for a match an older version marked for good
+  return { marked: pick(match?.sponsorsMarked, info.sponsors_marked) && (home || away), home, away }
 }
 
 /** The boxes are shown: the option is on, or the match is already marked. */
@@ -79,16 +79,16 @@ export function teamNameWithSponsors(match, team, name) {
 }
 
 /**
- * The match fields after one team's box changed. A ticked box marks the match
- * for good; unticking never unmarks it (the team then prints "(-)").
+ * The match fields after one team's box changed: marked while either box is
+ * on (the other team then prints "(-)"), unmarked once both are off.
  * @param {object} match the match as it is now
  * @param {'home'|'away'} team
  * @param {boolean} ticked
  */
 export function sponsorsPatch(match, team, ticked) {
   const field = team === 'away' ? 'awaySponsors' : 'homeSponsors'
-  const marked = !!ticked || sponsorsOf(match).marked
-  return { [field]: !!ticked, ...(marked ? { sponsorsMarked: true } : {}) }
+  const other = sponsorsOf(match)[team === 'away' ? 'home' : 'away']
+  return { [field]: !!ticked, sponsorsMarked: !!ticked || other }
 }
 
 /** The match_info keys (every one, so a whole-object write keeps them). */

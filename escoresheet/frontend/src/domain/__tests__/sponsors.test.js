@@ -39,16 +39,20 @@ describe('sponsors on clothing', () => {
     expect(teamNameWithSponsors({ awaySponsors: true, sponsorsMarked: true }, 'home', 'Nord')).toBe('Nord (-)')
   })
 
-  it('a ticked box marks the match for good; unticking keeps it marked', () => {
-    expect(sponsorsPatch({}, 'home', false)).toEqual({ homeSponsors: false })
+  it('marked while either box is on; both off: unmarked, nothing printed', () => {
+    expect(sponsorsPatch({}, 'home', false)).toEqual({ homeSponsors: false, sponsorsMarked: false })
     expect(sponsorsPatch({}, 'away', true)).toEqual({ awaySponsors: true, sponsorsMarked: true })
-    expect(sponsorsPatch({ sponsorsMarked: true, awaySponsors: true }, 'away', false)).toEqual({ awaySponsors: false, sponsorsMarked: true })
+    expect(sponsorsPatch({ sponsorsMarked: true, awaySponsors: true }, 'away', false)).toEqual({ awaySponsors: false, sponsorsMarked: false })
+    expect(sponsorsPatch({ sponsorsMarked: true, homeSponsors: true, awaySponsors: true }, 'away', false)).toEqual({ awaySponsors: false, sponsorsMarked: true })
+    // an older version kept the mark with both off: nothing printed now
+    expect(sponsorsOf({ sponsorsMarked: true })).toEqual({ marked: false, home: false, away: false })
+    expect(withSponsorMark('VBC', false, sponsorsOf({ sponsorsMarked: true }).marked)).toBe('VBC')
   })
 
   it('the boxes: with the option on, or on a match already marked (the match decides)', () => {
     expect(showsSponsorBoxes(false, {})).toBe(false)
     expect(showsSponsorBoxes(true, {})).toBe(true)
-    expect(showsSponsorBoxes(false, { sponsorsMarked: true })).toBe(true)
+    expect(showsSponsorBoxes(false, { sponsorsMarked: true, homeSponsors: true })).toBe(true)
   })
 
   it('match_info both ways: every key out, only the present keys back', () => {
