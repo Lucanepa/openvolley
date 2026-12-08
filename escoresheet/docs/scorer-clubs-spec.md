@@ -194,7 +194,10 @@ Solothurn", one per league, each with its own id.
   the club numbers.
 - **Manager:**
   - The Clubs list shows each club's Swiss Volley number.
-  - Each team chip shows its id, or how many teams the name stands for.
+  - Each team chip shows its id. A name that stands for several teams gets
+    one chip per team, told apart by its usual league without the group and
+    its gender: "Volley Solothurn (3L ♀) · 7644" (owner 2026-12-08). The
+    usual league is the team's most frequent one outside the cups.
   - The club page lists the Swiss Volley club's teams (`sv_teams` of
     `GET /api/admin/sv-clubs`) with their league and id.
   - The club list and pages read `team_ids` from `readClubs`.
