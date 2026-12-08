@@ -24,6 +24,7 @@
 import { diag, noteAction, sinceAction, sinceState, stashAndFlush, diagSessionId } from './recorder'
 import { createJumpDetector } from './jumps'
 import { takeReloadReason } from './reload'
+import i18n from 'i18next'
 import { redactDiagText } from './redact'
 
 // [name, selector]: the boxes whose size changes are recorded. An element
@@ -60,7 +61,31 @@ export function textHash(text) {
   return (h >>> 0).toString(16).padStart(8, '0').replace(/[0-9a-f]/g, (c) => String.fromCharCode(97 + parseInt(c, 16)))
 }
 
-/** A dialog's title key: aria-label, its labelling element or first heading (redacted, short). */
+// The app's own texts in the current language. A caption, label or dialog title
+// is logged only when it is one of them: a player's, account's or club's name
+// on a button or in a title never leaves the device (owner 08.12.2026: the log
+// is always on). Not kept while the language's texts are still loading.
+let uiTexts = new Set()
+let uiTextsLng = null
+const squash = (v) => String(v).replace(/\s+/g, ' ').trim()
+export function isUiText(text) {
+  const lng = i18n.language
+  if (lng && lng !== uiTextsLng) {
+    const found = new Set()
+    const walk = (o) => {
+      for (const v of Object.values(o || {})) {
+        if (typeof v === 'string') found.add(squash(v))
+        else if (v && typeof v === 'object') walk(v)
+      }
+    }
+    walk(i18n.getResourceBundle?.(lng, 'translation'))
+    uiTexts = found
+    if (found.size) uiTextsLng = lng
+  }
+  return uiTexts.has(squash(text))
+}
+
+/** A dialog's title key: aria-label, its labelling element or first heading, if a UI text (redacted, short). */
 export function dialogTitle(el) {
   try {
     const doc = el.ownerDocument
@@ -69,7 +94,8 @@ export function dialogTitle(el) {
       (byId && doc?.getElementById(byId.split(' ')[0])?.textContent) ||
       el.querySelector('h1, h2, h3, h4, [data-dialog-title]')?.textContent ||
       ''
-    return redactDiagText(label.replace(/\s+/g, ' ').trim()).slice(0, 60)
+    const title = label.replace(/\s+/g, ' ').trim()
+    return isUiText(title) ? redactDiagText(title).slice(0, 60) : ''
   } catch {
     return ''
   }
@@ -78,14 +104,15 @@ export function dialogTitle(el) {
 /**
  * The id a click or key is recorded under: test id, help id, id, aria-label or
  * title, and for a button or link without any of them its short caption; a
- * label or caption with a digit never (a keypad's "7", a shown PIN).
+ * label or caption with a digit never (a keypad's "7", a shown PIN), nor one
+ * that is not a UI text (a name: isUiText).
  */
 export function elementId(el) {
   if (!el || el.nodeType !== 1) return null
   const pick = el.closest?.('[data-testid], [data-help-id], button, a, [role="button"], [role="switch"], [role="tab"], [role="menuitem"], input, select, textarea, label, [id]') || el
   const attr = (n) => pick.getAttribute?.(n)
   // a label with a digit (a keypad's "7") could spell a PIN over several clicks
-  const label = (v) => (v && !/\d/.test(v) ? redactDiagText(v).slice(0, 40) : null)
+  const label = (v) => (v && !/\d/.test(v) && isUiText(v) ? redactDiagText(v).slice(0, 40) : null)
   // the kit's dialog buttons have no id or label: "Confirm time-out" and
   // "Cancel" would both be ".inline-flex" (a field's or a row's text never)
   const caption = () => (/^(BUTTON|A)$/.test(pick.tagName) || /^(button|menuitem|tab)$/.test(attr('role') || '')
