@@ -53,7 +53,10 @@
     "moreInfo": "Meh Informatione",
     "region": "Region",
     "allRegions": "Alli Regione",
-    "searchList": "Sueche: Name, Nummere oder Team"
+    "searchList": "Sueche: Name, Nummere oder Team",
+    "shownOf": "{{shown}} vo {{count}}",
+    "shown": "{{count}} aazeigt",
+    "perPage": "Pro Siite"
   },
   "alert": {
     "error": "Fähler",

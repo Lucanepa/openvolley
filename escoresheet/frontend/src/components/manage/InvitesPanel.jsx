@@ -6,7 +6,7 @@ import { admin, clubApi, clubsApi } from '../../lib/accountApi'
 import KitModal from './KitModal'
 import { usePanelData, useOnline, OfflineBanner, PanelHead, InlineError, useErrorText } from './common'
 import { Button, DateField, Field, Input, Select, RowList, Row, RowTool, Chip, StatusPill, EmptyInset, SkeletonRows, Notice, ModalStrip, dayLabel, confirmDialog, toast } from '../../ui'
-import { ListFilterBar, useListFilter } from '../ListFilterBar'
+import { ListFilterBar, PageFooter, useListFilter, usePaged } from '../ListFilterBar'
 
 // A team link's invite is stored with the label "Team link" (backend
 // manageApi teamInvite): shown in the console's language (3.2.5 review)
@@ -58,6 +58,7 @@ export default function InvitesPanel({ app, club = null, title }) {
   const invites = data?.invites || []
   // owner 2026-12-08: the region (of the code's club) and a search over label, club and team
   const listFilter = useListFilter(invites, { region: (inv) => inv.club_region, text: (inv) => [inv.label, inv.club, inv.team_name, inv.code_hint] })
+  const paged = usePaged(listFilter.shown, `${listFilter.region}|${listFilter.q}`)
 
   const revoke = async (invite) => {
     const ok = await confirmDialog({
@@ -91,7 +92,7 @@ export default function InvitesPanel({ app, club = null, title }) {
         <>
         <ListFilterBar filter={listFilter} placeholder={t('manage.invites.search')} className="mb-2" testid="invites-filter" />
         <RowList>
-          {listFilter.shown.map(inv => (
+          {paged.shown.map(inv => (
             <Row
               key={inv.id}
               stripe={false}
@@ -118,6 +119,7 @@ export default function InvitesPanel({ app, club = null, title }) {
             />
           ))}
         </RowList>
+        <PageFooter paged={paged} testid="invites-page" />
         </>
       )}
       <CreateInviteModal

@@ -53,7 +53,10 @@
     "moreInfo": "Mehr Informationen",
     "region": "Region",
     "allRegions": "Alle Regionen",
-    "searchList": "Suchen: Name, Nummer oder Team"
+    "searchList": "Suchen: Name, Nummer oder Team",
+    "shownOf": "{{shown}} von {{count}}",
+    "shown": "{{count}} angezeigt",
+    "perPage": "Pro Seite"
   },
   "alert": {
     "error": "Fehler",

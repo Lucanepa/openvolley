@@ -719,7 +719,7 @@ export function createScoresheets ({ pool, db = null, storage, accounts, readMat
     if (!STATES.includes(st)) return invalid('state: closed, open or all')
     if (typeof q !== 'string' || q.length > 80) return invalid('q: at most 80 characters')
     const lim = limit == null || limit === '' ? 100 : Number(limit)
-    if (!Number.isInteger(lim) || lim < 1 || lim > 500) return invalid('limit: 1 to 500')
+    if (!Number.isInteger(lim) || lim < 1 || lim > 1000) return invalid('limit: 1 to 1000')
     try {
       const values = []
       const p = (v) => { values.push(v); return '$' + values.length }

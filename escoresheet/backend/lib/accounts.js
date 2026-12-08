@@ -934,8 +934,8 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
   async function listAccounts ({ filter = 'pending', q = '', limit, app, regions = null, region = null } = {}) {
     if (!['pending', 'all'].includes(filter || 'pending')) return invalid('filter: pending or all')
     if (typeof q !== 'string' || q.length > 80) return invalid('q: at most 80 characters')
-    const lim = intIn(limit, 1, 500, 200)
-    if (lim === undefined) return invalid('limit: 1 to 500')
+    const lim = intIn(limit, 1, 1000, 200)
+    if (lim === undefined) return invalid('limit: 1 to 1000')
     const a = appParam(app)
     if (a === null) return invalid('app: indoor or beach')
     return guarded('list-accounts', async () => {
@@ -1516,8 +1516,8 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
     const st = state || 'closed'
     if (!['closed', 'open', 'all'].includes(st)) return invalid('state: closed, open or all')
     if (typeof q !== 'string' || q.length > 80) return invalid('q: at most 80 characters')
-    const lim = intIn(limit, 1, 500, 100)
-    if (lim === undefined) return invalid('limit: 1 to 500')
+    const lim = intIn(limit, 1, 1000, 100)
+    if (lim === undefined) return invalid('limit: 1 to 1000')
     const a = appParam(app)
     if (a === null) return invalid('app: indoor or beach')
     return guarded('list-matches', async () => {

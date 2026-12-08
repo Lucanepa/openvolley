@@ -5,7 +5,7 @@ import { admin, clubsApi, fetchPublicClubs } from '../../lib/accountApi'
 import { API_GRANTABLE_ROLES, BEACH_ROLES, plainRole } from '../../lib/access'
 import { requestPartLabel, sortRequestParts } from '../../domain/signUpRequests'
 import { SCHEDULE_REGIONS } from '../../domain/scheduleRegions'
-import { ListFilterBar, RegionSelect, regionLabel, useListFilter, useStoredRegion } from '../ListFilterBar'
+import { ListFilterBar, PageFooter, RegionSelect, regionLabel, useListFilter, usePaged, useServerPaged, useStoredRegion } from '../ListFilterBar'
 import RoleChips from '../auth/RoleChips'
 import KitModal from './KitModal'
 import { licenceInput, licenceOk, licenceValue } from '../auth/licenceNumber'
@@ -83,9 +83,11 @@ export default function AccountsPanel({ selfId, selfIsSuperAdmin = false, app, f
   // owner 2026-12-08: the region drop-down (accounts of a club of that region, or asking to join one); OpenVolley only
   const [storedRegion, setRegion] = useStoredRegion()
   const region = withClubs ? storedRegion : ''
+  // owner 2026-12-08: a per-page choice and "Show N more" (the server sends `limit` accounts)
+  const paging = useServerPaged(`${filter}|${query}|${region}|${app}`)
   const { data, error, loading, reload } = usePanelData(
-    () => admin.listAccounts({ filter, q: query || undefined, region: region || undefined, ...scope }),
-    [filter, query, app, region],
+    () => admin.listAccounts({ filter, q: query || undefined, region: region || undefined, limit: paging.limit, ...scope }),
+    [filter, query, app, region, paging.limit],
     { enabled: online }
   )
   const pending = usePanelData(() => admin.listAccounts({ filter: 'pending', ...scope }), [app], { enabled: online })
@@ -347,6 +349,7 @@ export default function AccountsPanel({ selfId, selfIsSuperAdmin = false, app, f
       ) : accounts.length === 0 ? (
         <EmptyInset>{filter === 'pending' ? t('manage.accounts.emptyPending') : t('manage.accounts.empty')}</EmptyInset>
       ) : (
+        <>
         <RowList>
           {accounts.map(a => {
             const name = personName(a.first_name, a.last_name, a.email)
@@ -404,6 +407,8 @@ export default function AccountsPanel({ selfId, selfIsSuperAdmin = false, app, f
             )
           })}
         </RowList>
+        <PageFooter paged={paging.of(accounts)} testid="accounts-page" />
+        </>
       )}
       {dialogs}
     </section>
@@ -708,7 +713,9 @@ function ClubsModal({ account, onClose, onSaved }) {
   // owner 2026-12-08: a region drop-down and a search; the others show once one narrows the list
   const filter = useListFilter(clubs, { text: c => [c.name, c.sv_club_number, ...(c.teams || [])] })
   const own = clubs.filter(c => seen.has(c.id))
-  const found = filter.active ? filter.shown.filter(c => !seen.has(c.id)).slice(0, 50) : []
+  const foundAll = filter.active ? filter.shown.filter(c => !seen.has(c.id)) : []
+  const foundPaged = usePaged(foundAll, `${filter.region}|${filter.q}`)
+  const found = foundPaged.shown
   const toggle = (id) => {
     const next = new Set(picked)
     if (next.has(id)) next.delete(id)
@@ -779,6 +786,7 @@ function ClubsModal({ account, onClose, onSaved }) {
               )}
             </div>
           ))}
+          {foundAll.length > 0 && <PageFooter paged={foundPaged} className="mt-1" testid="account-club-page" />}
         </div>
       )}
       <InlineError error={error} className="mt-2" />

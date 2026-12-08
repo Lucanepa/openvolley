@@ -51,6 +51,20 @@ describe('the lists the server filters send the region picked (kept on the devic
   })
 })
 
+describe('lists the server cuts: a per-page choice and "Show N more"', () => {
+  it('Matches asks for one page, then for the next with Show more', async () => {
+    localStorage.setItem('ov.pageSize', '5')
+    const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: `m${i}`, external_id: `x${i}`, status: 'final', home_name: `Home ${i}`, away_name: 'Away', closed_at: '2026-12-05T15:00:00Z', sport: 'indoor' }))
+    api.admin.listMatches.mockImplementation(async ({ limit }) => ok({ matches: rows(Math.min(limit, 7)) }))
+    render(<ClosedMatchesPanel />)
+    await waitFor(() => expect(api.admin.listMatches).toHaveBeenLastCalledWith(expect.objectContaining({ limit: 5 })))
+    fireEvent.click(await screen.findByTestId('matches-page-more'))
+    await waitFor(() => expect(api.admin.listMatches).toHaveBeenLastCalledWith(expect.objectContaining({ limit: 10 })))
+    // 7 came back for 10: nothing more
+    await waitFor(() => expect(screen.queryByTestId('matches-page-more')).toBeNull())
+  })
+})
+
 describe('the invite codes list', () => {
   it('a region drop-down (the code\'s club) and a search', async () => {
     api.admin.listInvites.mockResolvedValue(ok({ invites: [

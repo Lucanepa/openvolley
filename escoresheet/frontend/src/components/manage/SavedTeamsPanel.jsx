@@ -12,7 +12,7 @@ import KitModal from './KitModal'
 import TeamEditor from './TeamEditor'
 import { usePanelData, usePanelRoute, useOnline, OfflineBanner, PageMissing, PanelHead, InlineError, useErrorText } from './common'
 import { Button, Field, Input, Select, Switch, RowList, Row, Chip, EmptyInset, SkeletonRows, Notice, FilterPill, SegmentedControl, confirmDialog, toast } from '../../ui'
-import { ListFilterBar, useListFilter } from '../ListFilterBar'
+import { ListFilterBar, PageFooter, useListFilter, usePaged } from '../ListFilterBar'
 
 const GENDERS = ['men', 'women', 'mixed']
 const SPORT_KEY = 'ov_saved_teams_sport'
@@ -101,6 +101,8 @@ export default function SavedTeamsPanel({ userId, sport: fixedSport, sportFilter
   const compTeams = competition ? teams.filter(x => x.competition_id === competition.id).sort((a, b) => a.name.localeCompare(b.name)) : []
   const teamFilter = useListFilter(compTeams, { region: () => null, text: x => [x.name, x.club, x.svrz_team_name] })
   const compFilter = useListFilter(visible, { region: () => null, text: c => [c.name, c.season, c.category, ...(c.vm_leagues || [])] })
+  const teamPaged = usePaged(teamFilter.shown, `${competitionId}|${teamFilter.q}`)
+  const compPaged = usePaged(compFilter.shown, `${sport}|${season}|${showArchived}|${compFilter.q}`)
 
   const afterWrite = async () => {
     setActionError('')
@@ -182,7 +184,7 @@ export default function SavedTeamsPanel({ userId, sport: fixedSport, sportFilter
           <>
           <ListFilterBar filter={teamFilter} className="mb-2" testid="saved-teams-filter" />
           <RowList>
-            {teamFilter.shown.map(x => {
+            {teamPaged.shown.map(x => {
               const active = beach ? (x.players || []).length : (x.players || []).filter(p => p.active !== false).length
               return (
                 <Row
@@ -203,6 +205,7 @@ export default function SavedTeamsPanel({ userId, sport: fixedSport, sportFilter
               )
             })}
           </RowList>
+          <PageFooter paged={teamPaged} testid="saved-teams-page" />
           </>
         )}
         <div className="mt-6 flex justify-end">
@@ -260,7 +263,7 @@ export default function SavedTeamsPanel({ userId, sport: fixedSport, sportFilter
         <>
         <ListFilterBar filter={compFilter} className="mb-2" testid="competitions-filter" />
         <RowList>
-          {compFilter.shown.map(c => {
+          {compPaged.shown.map(c => {
             const count = teams.filter(x => x.competition_id === c.id).length
             return (
               <Row
@@ -280,6 +283,7 @@ export default function SavedTeamsPanel({ userId, sport: fixedSport, sportFilter
             )
           })}
         </RowList>
+        <PageFooter paged={compPaged} testid="competitions-page" />
         </>
       )}
       <CompetitionModal form={competitionForm} sport={sport} onClose={() => setCompetitionForm(null)} onSaved={() => { setCompetitionForm(null); afterWrite() }} />
