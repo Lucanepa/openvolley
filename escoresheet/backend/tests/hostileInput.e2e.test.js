@@ -139,7 +139,7 @@ const GET_ROUTES_SINCE_1411 = [
   '/api/global/live', '/api/global/live/:x', '/api/global/live/game/:x', '/api/global/live/ABCDEFGH', '/api/global/:x',
   '/api/global/shared/:x', '/api/global/shared/:x/pdf', '/api/global/organizer/:x', '/api/global/organizer/:x/:x/pdf',
   '/pair', '/pair/:x', '/sign/:x', '/embed/match/:x', '/embed/club/:x', '/embed/team/:x', '/embed/:x',
-  '/api/public/v1/matches/:x/stream', '/api/display/lookup', '/api/errors', ...PAIR_ROUTES
+  '/api/public/v1/matches/:x/stream', '/api/display/lookup', '/api/errors', '/api/geo', ...PAIR_ROUTES
 ]
 const POST_ROUTES_SINCE_1411 = [
   '/api/display/lookup', '/api/display/live', ...PAIR_ROUTES, '/api/errors',
