@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { propsEqual } from '../utils/propsEqual';
 
 /**
@@ -32,7 +32,11 @@ const FitTextView: React.FC<{
     'data-testid'?: string;
     /** Told whether the text still overflows at `min` (it is then cut off). */
     onClipped?: (clipped: boolean) => void;
-}> = ({ max, min = 5, multiline = false, className = '', style, title, children, onClipped, ...rest }) => {
+    /** Drawn no larger than this: the size of a group (useFitGroup). */
+    cap?: number;
+    /** Told the size the text fits at on its own (from `max`, before `cap`). */
+    onFit?: (size: number) => void;
+}> = ({ max, min = 5, multiline = false, className = '', style, title, children, onClipped, cap, onFit, ...rest }) => {
     const ref = useRef<HTMLDivElement>(null);
     const innerRef = useRef<HTMLDivElement>(null);
     const [size, setSize] = useState(max);
@@ -59,7 +63,7 @@ const FitTextView: React.FC<{
         const el = ref.current;
         if (!el) return;
         const inner = innerRef.current;
-        const fitKey = () => [el.textContent, max, min, multiline ? 1 : 0, className, JSON.stringify(style || null), fontsLoaded, floored ? 1 : 0, inner ? 1 : 0, el.clientWidth, el.clientHeight].join('|');
+        const fitKey = () => [el.textContent, max, min, multiline ? 1 : 0, className, JSON.stringify(style || null), fontsLoaded, floored ? 1 : 0, inner ? 1 : 0, el.clientWidth, el.clientHeight, cap ?? ''].join('|');
         if (lastFit.current && lastFit.current === fitKey()) return;
         const win = el.ownerDocument.defaultView;
         // the size the browser really draws (its minimum font size may hold it higher)
@@ -106,15 +110,19 @@ const FitTextView: React.FC<{
             s = Math.max(min, Math.round((s - 0.5) * 10) / 10);
             apply(s);
         }
+        const own = s;
+        if (cap !== undefined && cap < s) apply(s = cap);
         const clipped = overflows();
         if (s !== size) setSize(s);
         if (inner) {
             if (!box || box.font !== fit.font || box.k !== fit.k || box.w !== fit.w || box.h !== fit.h) setBox(fit);
-        } else if (held && clipped) {
-            // cut off only because the browser would not go smaller: fit again, scaled
+        } else if (held && (clipped || s < own)) {
+            // cut off (or kept above the group's size) only because the browser would
+            // not go smaller: fit again, scaled
             setFloored(true);
             return;
         }
+        onFit?.(own);
         onClipped?.(clipped);
         lastFit.current = fitKey();
     });
@@ -166,3 +174,16 @@ const FitTextView: React.FC<{
 // Memoised (utils/propsEqual): a new sheet model with the same values for this
 // section does not re-render it (review 2026-11-16, F2/F3)
 export const FitText = React.memo(FitTextView, propsEqual);
+
+/**
+ * One size for `count` FitTexts (the team names of a set header, owner
+ * 2026-12-08): each fits on its own and reports it (`onFit={fit[i]}`), and all
+ * are drawn at the smallest (`cap`), the size the longest needs.
+ */
+export function useFitGroup(count: number): { cap?: number; fit: ((size: number) => void)[] } {
+    const [sizes, setSizes] = useState<number[]>([]);
+    const fit = useMemo(() => Array.from({ length: count }, (_, i) => (size: number) =>
+        setSizes(prev => (prev[i] === size ? prev : Object.assign([...prev], { [i]: size })))), [count]);
+    const known = sizes.filter(n => n !== undefined);
+    return { cap: known.length ? Math.min(...known) : undefined, fit };
+}

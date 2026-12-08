@@ -2,9 +2,9 @@ import React from 'react';
 import { CircleLetter } from './CircleLetter';
 import { SubRecord } from '../types_scoresheet';
 import { PointsColumn5, PointsColumn30 } from './PointsColumn';
-import { FitText } from './FitText';
+import { FitText, useFitGroup } from './FitText';
 import { ServiceBox, SubstitutionCells } from './ServiceBox';
-import { LINEUP_NUMBER_PT, MARK_STROKE } from './Marks';
+import { LINEUP_NUMBER_PT, MARK_STROKE, SET_TEAM_NAME_PX } from './Marks';
 import { propsEqual } from '../utils/propsEqual';
 
 interface ServiceRound {
@@ -207,6 +207,8 @@ const SetFiveView: React.FC<SetFiveProps> = ({
   // Calculate max score for dynamic points column sizing (Panel 2 and 3 use PointsColumn30;
   // panel 3 numbers the left team's points from 1, so size it on the full score)
   const maxScore = Math.max(finalScoreB, finalScoreA);
+  // the three team names (panel 3 repeats A's) at one size, the one the longest needs
+  const names = useFitGroup(3);
 
   return (
     // The set-5 box sits on the set grid above (owner 2026-10-13: lines aligned up
@@ -235,7 +237,7 @@ const SetFiveView: React.FC<SetFiveProps> = ({
                         <CircleLetter letter={teamALabel} size={24} fontPx={14} className="bg-gray-200 text-black" />
                         <SRSelector initialSelection={firstServeTeamA === true ? 'S' : firstServeTeamA === false ? 'R' : null} />
                     </div>
-                    <FitText max={12} min={5} multiline style={{ height: '0.7cm' }} className="w-full uppercase leading-none flex items-center justify-center text-center font-bold bg-white ml-1">{teamNameA || ''}</FitText>
+                    <FitText max={SET_TEAM_NAME_PX} min={5} cap={names.cap} onFit={names.fit[0]} multiline style={{ height: '0.7cm' }} className="w-full uppercase leading-none flex items-center justify-center text-center font-bold bg-white ml-1">{teamNameA || ''}</FitText>
                 </div>
            </div>
            <div className="border-l border-r border-black flex items-center justify-between px-2 bg-white shrink-0 text-center text-[8px]" style={{ width: '15mm' }}>Points</div>
@@ -243,7 +245,7 @@ const SetFiveView: React.FC<SetFiveProps> = ({
            {/* Panel 2 Header: Team RIGHT */}
            <div className="border-r border-black flex items-center justify-between px-2 bg-white shrink-0" style={{ width: '40mm' }}>
                 <div className="flex items-center gap-1 w-full justify-end">
-                    <FitText max={12} min={5} multiline style={{ height: '0.7cm' }} className="w-full uppercase leading-none flex items-center justify-center text-center font-bold bg-white mr-1">{teamNameB || ''}</FitText>
+                    <FitText max={SET_TEAM_NAME_PX} min={5} cap={names.cap} onFit={names.fit[1]} multiline style={{ height: '0.7cm' }} className="w-full uppercase leading-none flex items-center justify-center text-center font-bold bg-white mr-1">{teamNameB || ''}</FitText>
                     <div className="flex items-center gap-1">
                         <SRSelector initialSelection={firstServeTeamA === true ? 'R' : firstServeTeamA === false ? 'S' : null} />
                         <CircleLetter letter={teamBLabel} size={24} fontPx={14} className="bg-gray-200 text-black" />
@@ -264,7 +266,7 @@ const SetFiveView: React.FC<SetFiveProps> = ({
                     <div className="flex items-center gap-1">
                         <CircleLetter letter={teamALabel} size={24} fontPx={14} className="bg-gray-200 text-black" />
                     </div>
-                    <FitText max={12} min={5} multiline style={{ height: '0.7cm' }} className="w-full uppercase leading-none flex items-center justify-center text-center font-bold bg-white ml-1">{teamNameA || ''}</FitText>
+                    <FitText max={SET_TEAM_NAME_PX} min={5} cap={names.cap} onFit={names.fit[2]} multiline style={{ height: '0.7cm' }} className="w-full uppercase leading-none flex items-center justify-center text-center font-bold bg-white ml-1">{teamNameA || ''}</FitText>
                 </div>
            </div>
 

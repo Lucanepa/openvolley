@@ -1072,3 +1072,12 @@ These override sections 4-7 and 16 wherever they differ.
      done (the sheet's font is the variable one everywhere else).
    - **Off unless set up** (`OV_RENDER_URL` + `OV_RENDER_TOKEN` on the backend): every PDF is
      then the raster capture, as before.
+21. **Substitution scores and set-header team names** (owner 2026-12-08, on the PDF of a real
+    match).
+   - **The scores of a substitution and of the return** ("14:17" under a position) at 10 px
+     (`Marks SUB_SCORE_PX`, the empty row's ":" too): at 12 px two two-digit scores were
+     wider than the 10 mm cell and touched its rules; now ~0.55 mm clear on each side.
+   - **The team names of a set header at one size**: each name fits its box on its own, and
+     both (in the deciding set the three, panel 3's copy included) are drawn at the size the
+     longest needs (`FitText useFitGroup`). At most 11 px (`Marks SET_TEAM_NAME_PX`; 12 px
+     before).
