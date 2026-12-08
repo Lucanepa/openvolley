@@ -71,6 +71,18 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.1" date="2026-12-08">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.1</url>
+      <description>
+        <ul>
+          <li>New in Options › Logs: "Send to support" sends this device's technical log with a note and shows a reference to quote. The log only helps find bugs and never holds what you type</li>
+          <li>The simple scoreboard has moved to openvolley.app/scoreboard</li>
+          <li>Load match from schedule: filter by region</li>
+          <li>Today's games no longer flashes "No connection" while it loads; the notice shows only when you are offline</li>
+          <li>A festive look on Home in December</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.0" date="2026-12-03">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.0</url>
       <description>
