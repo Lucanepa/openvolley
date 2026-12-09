@@ -17,7 +17,8 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { UiHost } from './ui/UiHost.jsx'
 import PhonePairHost from './components/phonePair/PhonePairHost.jsx'
 import ScoreboardCodeHost from './components/scoreboardCode/ScoreboardCodeHost.jsx'
-import { stripCacheBustParam, applyUpdateAtStart, answerUpdateQuestions, installPreloadErrorNotice } from './hooks/useServiceWorker'
+import { stripCacheBustParam, applyUpdateAtStart, answerUpdateQuestions, installPreloadErrorNotice, checkVersionAtStart } from './hooks/useServiceWorker'
+import { updatesByReload } from './utils/appUpdate'
 import { readOpenMatch } from './utils/deviceSelfCheck'
 import { isDesktopScoretable, resolveDesktopWindow } from './utils/appLifecycle'
 import { setAppEntry } from './utils/appEntry'
@@ -61,6 +62,13 @@ installPreloadErrorNotice()
 if (isDesktopScoretable()) {
   resolveDesktopWindow().then((scoretable) => { if (scoretable) applyUpdateAtStart() }).catch(() => {})
 }
+
+// The web app (browser tab, installed PWA): a newer build is asked for now and
+// applied before the scorer works, the start-up check's Version row says so
+// (checkVersionAtStart). Not in offline mode: it never waits for the network.
+let offlineChosen = false
+try { offlineChosen = localStorage.getItem('offlineMode') === 'true' } catch { /* no storage */ }
+if (updatesByReload() && !offlineChosen) checkVersionAtStart({ isBusy: () => readOpenMatch() != null })
 
 // Initialize logger to capture console output
 initLogger()

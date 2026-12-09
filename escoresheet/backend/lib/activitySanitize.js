@@ -49,7 +49,8 @@ export const ACTIVITY_KINDS = Object.freeze({
   'sync.state': { cat: 'sync', keys: ['from', 'to'] },
   'sync.summary': { cat: 'sync', keys: ['sent', 'failed', 'pending'] },
   'app.start': { cat: 'app', keys: ['version', 'previous', 'platform', 'persisted'] },
-  'app.update': { cat: 'app', keys: ['version', 'previous', 'platform', 'persisted'] },
+  // atStart: applied on its own as the app started (useServiceWorker checkVersionAtStart)
+  'app.update': { cat: 'app', keys: ['version', 'previous', 'platform', 'persisted', 'atStart'] },
   'app.quit': { cat: 'app', keys: [] },
   'app.error': { cat: 'error', keys: ['message', 'frames', 'source', 'repeats'] },
   'backup.error': { cat: 'error', keys: ['message'] },

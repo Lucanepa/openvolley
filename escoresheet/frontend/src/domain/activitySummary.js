@@ -48,7 +48,8 @@ export const ACTIVITY_KINDS = Object.freeze({
   'sync.state': { cat: 'sync', keys: ['from', 'to'] },
   'sync.summary': { cat: 'sync', keys: ['sent', 'failed', 'pending'] },
   'app.start': { cat: 'app', keys: ['version', 'previous', 'platform', 'persisted'] },
-  'app.update': { cat: 'app', keys: ['version', 'previous', 'platform', 'persisted'] },
+  // atStart: applied on its own as the app started (useServiceWorker checkVersionAtStart)
+  'app.update': { cat: 'app', keys: ['version', 'previous', 'platform', 'persisted', 'atStart'] },
   'app.quit': { cat: 'app', keys: [] },
   'app.error': { cat: 'error', keys: ['message', 'frames', 'source', 'repeats'] },
   'backup.error': { cat: 'error', keys: ['message'] },
@@ -449,7 +450,7 @@ export function activityLine(entry) {
     case 'sync.dropped': return `${d.resource} ${d.action}: ${d.status ?? ''} ${d.code ?? ''}`.trim()
     case 'sync.summary': return `sent ${d.sent}, failed ${d.failed}, pending ${d.pending}`
     case 'app.start':
-    case 'app.update': return `${d.version}${d.previous ? ` (was ${d.previous})` : ''} ${d.platform || ''}`.trim()
+    case 'app.update': return `${d.version}${d.previous ? ` (was ${d.previous})` : ''}${d.atStart ? ' at start' : ''} ${d.platform || ''}`.trim()
     case 'app.error':
     case 'backup.error': return d.message || ''
     case 'activity.overflow': return `${d.dropped} entries dropped`

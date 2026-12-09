@@ -471,7 +471,7 @@ export function activityItem(row, matches = new Map()) {
     case 'app.start':
       return { ...base, marker: `APP START ${oneLine(d.version, 32)}${d.platform ? ` (${oneLine(d.platform, 24)})` : ''}${d.persisted === false ? ', storage not persistent' : ''}` }
     case 'app.update':
-      return { ...base, marker: `APP UPDATED ${oneLine(d.previous, 32)} → ${oneLine(d.version, 32)}` }
+      return { ...base, marker: `APP UPDATED ${oneLine(d.previous, 32)} → ${oneLine(d.version, 32)}${d.atStart === true ? ' at start' : ''}` }
     case 'app.quit':
       return { ...base, marker: 'APP QUIT (page closed or app ended)' }
     case 'app.error':

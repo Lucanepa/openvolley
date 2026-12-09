@@ -20,6 +20,7 @@ import { appVersion, platformName, currentAccountId } from '../identity'
 import { AUTH_TOKEN_CHANGE_EVENT } from '../../lib/apiClient'
 import { scheduleActivityUpload, ensureActivityFlushJob } from './upload'
 import { createActivityFileSink } from './fileSink'
+import { updatedOnItsOwn } from '../../hooks/useServiceWorker'
 
 export { emitActivity, flushActivityNow } from './bus'
 export { SYNC } from './writer'
@@ -119,7 +120,7 @@ export function startActivityLog({ db, win = typeof window !== 'undefined' ? win
     .catch(() => null)
     .then((persisted) => {
       writer.record('app.start', { version, platform, persisted: persisted ?? null })
-      if (previous && previous !== version) writer.record('app.update', { version, previous, platform })
+      if (previous && previous !== version) writer.record('app.update', { version, previous, platform, ...(updatedOnItsOwn() ? { atStart: true } : {}) })
       writeStored(LAST_VERSION_KEY, version)
     })
 

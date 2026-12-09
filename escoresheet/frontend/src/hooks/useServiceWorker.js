@@ -80,6 +80,11 @@ function waitUntilInstalled(worker, timeoutMs) {
  * precached and matches no runtime route, so this really hits the network.
  */
 export async function canReachAppServer(timeoutMs = 4000) {
+  return (await serverVersion(timeoutMs)) !== false
+}
+
+/** The version the server has now (version.json): its label, null without one, false when it does not answer. */
+async function serverVersion(timeoutMs = 4000) {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
   const timer = setTimeout(() => controller?.abort(), timeoutMs)
   try {
@@ -87,7 +92,8 @@ export async function canReachAppServer(timeoutMs = 4000) {
       cache: 'no-store',
       signal: controller?.signal
     })
-    return res.ok
+    if (!res.ok) return false
+    try { return (await res.json())?.version || null } catch { return null }
   } catch {
     return false
   } finally {
@@ -230,10 +236,14 @@ export async function applyServiceWorkerUpdate({ clearIndexedDB = false, checkFo
     // Options > "Update": the new worker may not even be downloaded yet. A plain
     // reload would keep the old active worker (skipWaiting is off) and serve the
     // old precached app, so fetch it and wait for it to finish installing.
-    if (reg && checkForUpdate && !reg.waiting && !reg.installing) {
+    // Also with a worker waiting: it may be weeks old (08.12.2026: 3.4.2 waiting
+    // while 26.12.1 was out), and update() installs the newest beside it.
+    if (reg && checkForUpdate && !reg.installing) {
       await reg.update().catch(() => {})
     }
-    const waiting = reg?.waiting || (reg?.installing ? await waitUntilInstalled(reg.installing, timeoutMs) : null)
+    // A worker still installing is newer than one waiting: once installed it
+    // replaces it, so the reload gets the newest build, not the old waiting one
+    const waiting = (reg?.installing ? await waitUntilInstalled(reg.installing, timeoutMs) : null) || reg?.waiting
     // What reaches the other tabs (a worker switched under them, their
     // database deleted) waits while one of them has a match on show
     if ((waiting || clearIndexedDB) && await askOtherTabs()) {
@@ -285,11 +295,15 @@ function sessionStore() {
 export function autoApplyAllowed({ storage = sessionStore(), now = Date.now() } = {}) {
   if (!storage) return false
   try {
-    const last = Number(storage.getItem(AUTO_UPDATE_KEY))
-    return !(last > 0 && now - last >= 0 && now - last < AUTO_UPDATE_WINDOW_MS)
+    return !triedLately(storage, now)
   } catch {
     return false
   }
+}
+
+function triedLately(storage, now) {
+  const last = Number(storage.getItem(AUTO_UPDATE_KEY))
+  return last > 0 && now - last >= 0 && now - last < AUTO_UPDATE_WINDOW_MS
 }
 
 /**
@@ -395,6 +409,117 @@ export function applyUpdateAtStart({
     watch(reg.installing)
     reg.addEventListener('updatefound', () => watch(reg.installing))
   }).catch(() => {})
+}
+
+// --- The start-up check's Version row ----------------------------------------
+// 08.12.2026: a scorer's phone started a build from November and worked in it
+// for half an hour, the update it found waiting for the Home banner. The web
+// app now asks for a newer build as it starts and applies it before the
+// scorer works (owner 09.12.2026); StartupConnectivityModal's Version row
+// says what happens: { status, version }
+//   checking | current (version: this build) | updating | later (a match is
+//   open here or in another tab) | available (the Home banner offers it) |
+//   offline | error; idle: no check ran (offline mode, the apps)
+const VERSION_CHECK_MS = 8000
+// A new build's precache over a slow hall connection
+const INSTALL_WAIT_MS = 60000
+const THIS_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : null
+
+let startVersion = { status: 'idle', version: null }
+const startVersionListeners = new Set()
+function setStartVersion(status, version = null) {
+  startVersion = { status, version }
+  startVersionListeners.forEach((listener) => listener())
+}
+export const getStartVersion = () => startVersion
+export function subscribeStartVersion(listener) {
+  startVersionListeners.add(listener)
+  return () => { startVersionListeners.delete(listener) }
+}
+/** The Version row's state (checkVersionAtStart); re-renders on a change. */
+export function useStartVersion() {
+  return useSyncExternalStore(subscribeStartVersion, getStartVersion, getStartVersion)
+}
+/** Tests: back to the start state. */
+export function resetStartVersionForTests() {
+  startVersion = { status: 'idle', version: null }
+  startVersionListeners.clear()
+}
+
+/**
+ * The web app at start (main.jsx; not in offline mode, not in the apps, whose
+ * build is inside the app): ask for a newer build at once
+ * (registration.update()) and apply it before the scorer works, the Version
+ * row of the start-up check saying so. Applied while nobody has touched the
+ * page outside the check ([data-startup-check]: its Dismiss does not stop
+ * it), no match is open in this tab (isBusy) and none in another
+ * (applyServiceWorkerUpdate asks), not twice in a row (autoApplyAllowed).
+ * Otherwise the Home banner offers it, as before. Offline or no answer: the
+ * row says so, nothing waits for it.
+ */
+export async function checkVersionAtStart({
+  win = window,
+  sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : null,
+  isBusy = () => false,
+  allowed = () => autoApplyAllowed(),
+  note = () => noteAutoApply(),
+  apply = () => applyServiceWorkerUpdate({ notify: false }),
+  label = async () => (await serverVersion()) || null,
+  checkMs = VERSION_CHECK_MS,
+  installMs = INSTALL_WAIT_MS
+} = {}) {
+  if (!sw) return setStartVersion('current', THIS_VERSION)
+  setStartVersion('checking', THIS_VERSION)
+  let worked = false
+  const onInput = (e) => { if (!e?.target?.closest?.('[data-startup-check]')) worked = true }
+  win.addEventListener('pointerdown', onInput, true)
+  win.addEventListener('keydown', onInput, true)
+  try {
+    const reg = await sw.getRegistration().catch(() => null)
+    if (!reg) return setStartVersion('current', THIS_VERSION)
+    let timer
+    const answered = await Promise.race([
+      Promise.resolve().then(() => reg.update()).then(() => true, () => false),
+      new Promise((resolve) => { timer = setTimeout(() => resolve(false), checkMs) })
+    ])
+    clearTimeout(timer)
+    if (!answered) return setStartVersion(navigator.onLine === false ? 'offline' : 'error')
+    // none in control (a first visit, a hard reload): this page came from the network
+    if (!sw.controller || !(reg.installing || reg.waiting)) return setStartVersion('current', THIS_VERSION)
+    let next = await label()
+    if (next === THIS_VERSION) next = null // a deploy without a version bump: no number to show
+    const mayApply = () => !worked && !isBusy() && allowed()
+    const notNow = () => setStartVersion(isBusy() ? 'later' : 'available', next)
+    if (!mayApply()) return notNow()
+    setStartVersion('updating', next)
+    // The newest: update() installs a newer build beside one already waiting
+    // (it replaces it once installed); applying the waiting one now would
+    // reload into the old build
+    const newest = reg.installing ? await waitUntilInstalled(reg.installing, installMs) : reg.waiting
+    if (!newest) return setStartVersion(reg.installing || reg.waiting ? 'available' : 'error', next)
+    if (!mayApply()) return notNow()
+    note()
+    holdTapsUntilReload(win)
+    if (await apply() === UPDATE_DEFERRED) {
+      releaseTaps(win)
+      setStartVersion('later', next)
+    }
+  } catch {
+    releaseTaps(win)
+    setStartVersion('error')
+  } finally {
+    win.removeEventListener('pointerdown', onInput, true)
+    win.removeEventListener('keydown', onInput, true)
+  }
+}
+
+/** This page is an update applied on its own a moment ago (noteAutoApply): the activity log says so. */
+export function updatedOnItsOwn({ storage = sessionStore(), now = Date.now() } = {}) {
+  try {
+    return !!storage && triedLately(storage, now)
+  } catch {
+    return false
+  }
 }
 
 /**

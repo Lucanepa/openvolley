@@ -116,7 +116,9 @@ The bus (`bus.js`, no database import) carries the rest:
 - `sync.error/dropped`, with status, code and `X-Request-Id`.
 - `sync.state` on group changes.
 - `sync.summary`, at most every 5 minutes and at set end.
-- `app.start/update`.
+- `app.start/update`; `app.update` carries `atStart: true` when the app
+  applied the new build on its own as it started (the start-up check's
+  Version row, `checkVersionAtStart`; the desktop app's update at start).
 - `app.quit`: written before the desktop quits, and on `pagehide`.
 - `app.error`: global errors and error boundaries; message ≤ 300 characters,
   top 5 `file:line` frames; the same message at most 5 times per 10 minutes.

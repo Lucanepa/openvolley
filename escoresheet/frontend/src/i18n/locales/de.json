@@ -2650,7 +2650,15 @@
     "notMeasured": "Nicht gemessen",
     "internetNoAnswer": "keine Antwort in {{seconds}} s",
     "internetDataSaver": "Datensparmodus: ohne Download",
-    "internetHint": "Gemessen zum OpenVolley-Server: Antwortzeit (Median von 3 Anfragen) und ein Download von 256 KB. Es wird nichts gespeichert."
+    "internetHint": "Gemessen zum OpenVolley-Server: Antwortzeit (Median von 3 Anfragen) und ein Download von 256 KB. Es wird nichts gespeichert.",
+    "version": "Version",
+    "versionChecking": "Wird geprüft",
+    "versionCurrent": "Aktuell · {{version}}",
+    "versionUpdating": "Neue Version {{version}}: wird aktualisiert…",
+    "versionLater": "Neue Version {{version}}: nach dem Spiel",
+    "versionAvailable": "Neue Version {{version}} verfügbar",
+    "versionOffline": "Prüfung nicht möglich (offline)",
+    "versionError": "Prüfung nicht möglich"
   },
   "connectTablets": {
     "account": "Konto",

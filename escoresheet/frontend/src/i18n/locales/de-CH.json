@@ -2921,7 +2921,15 @@
     "notMeasured": "Nöd gmässe",
     "internetNoAnswer": "kei Antwort in {{seconds}} s",
     "internetDataSaver": "Datesparmodus: ohni Download",
-    "internetHint": "Gmässe zum OpenVolley-Server: Antwortziit (Median vo 3 Aafroge) und en Download vo 256 KB. Es wird nüt gspeicheret."
+    "internetHint": "Gmässe zum OpenVolley-Server: Antwortziit (Median vo 3 Aafroge) und en Download vo 256 KB. Es wird nüt gspeicheret.",
+    "version": "Version",
+    "versionChecking": "Wird prüeft",
+    "versionCurrent": "Aktuell · {{version}}",
+    "versionUpdating": "Neui Version {{version}}: wird aktualisiert…",
+    "versionLater": "Neui Version {{version}}: nach em Spiil",
+    "versionAvailable": "Neui Version {{version}} verfüegbar",
+    "versionOffline": "Prüefe nöd möglich (offline)",
+    "versionError": "Prüefe nöd möglich"
   },
   "connectTablets": {
     "account": "Konto",

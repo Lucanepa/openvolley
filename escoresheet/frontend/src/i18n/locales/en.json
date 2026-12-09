@@ -2927,7 +2927,15 @@
     "notMeasured": "Not measured",
     "internetNoAnswer": "no answer in {{seconds}} s",
     "internetDataSaver": "data saver: no download",
-    "internetHint": "Measured to the OpenVolley server: round trip (median of 3 requests) and one 256 KB download. Nothing is stored."
+    "internetHint": "Measured to the OpenVolley server: round trip (median of 3 requests) and one 256 KB download. Nothing is stored.",
+    "version": "Version",
+    "versionChecking": "Checking",
+    "versionCurrent": "Up to date · {{version}}",
+    "versionUpdating": "New version {{version}}: updating…",
+    "versionLater": "New version {{version}}: after the match",
+    "versionAvailable": "New version {{version}} available",
+    "versionOffline": "Could not check (offline)",
+    "versionError": "Could not check"
   },
   "connectTablets": {
     "account": "Account",
