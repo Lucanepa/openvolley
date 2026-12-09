@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import useServiceWorker, { autoApplyAllowed, noteAutoApply, holdTapsUntilReload, releaseTaps, useAppUpdateNeeded, UPDATE_DEFERRED } from '../hooks/useServiceWorker'
+import useServiceWorker, { autoApplyAllowed, noteAutoApply, holdTapsUntilReload, releaseTaps, useAppUpdateNeeded, useStartVersion, UPDATE_DEFERRED } from '../hooks/useServiceWorker'
 import { UPDATE_NEEDED_SERVER } from '../utils/appUpdate'
 import { Download, RefreshCw } from 'lucide-react'
 import { Button } from '../ui/Button.jsx'
@@ -21,6 +21,10 @@ export default function UpdateBanner({ whenUpdateNeeded = false } = {}) {
   const { t } = useTranslation()
   const { needRefresh, updateServiceWorker, dismissUpdate } = useServiceWorker()
   const updateNeeded = useAppUpdateNeeded()
+  // The check at start is on it (checkVersionAtStart): it applies the update
+  // itself, or leaves it to this banner
+  const startStatus = useStartVersion().status
+  const startOnIt = startStatus === 'checking' || startStatus === 'updating'
   const [newVersion, setNewVersion] = useState(null)
   // Another tab or window has a match open: the update waits for it
   const [deferred, setDeferred] = useState(false)
@@ -63,7 +67,7 @@ export default function UpdateBanner({ whenUpdateNeeded = false } = {}) {
   // Fetch the new version from server when update is detected (label only).
   // Relative to the app's base: sub-apps are served under /referee/, /bench/...
   // (the match screens' banner: only once it is to be shown)
-  const shown = needRefresh && !applyAtOnce && (!whenUpdateNeeded || !!updateNeeded)
+  const shown = needRefresh && !applyAtOnce && !startOnIt && (!whenUpdateNeeded || !!updateNeeded)
   useEffect(() => {
     if (shown) {
       fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`)

@@ -21,6 +21,7 @@ import { removeDemoData } from './components/walkthrough/demoData'
 import ConnectionStatus from './components/ConnectionStatus'
 import StartupConnectivityModal from './components/StartupConnectivityModal'
 import { useInternetCheck } from './hooks/useInternetCheck'
+import useStartupVersion from './hooks/useStartupVersion'
 import MainHeader from './components/MainHeader'
 import BackupTable from './components/BackupTable'
 import RestorePreview from './components/RestorePreview'
@@ -438,6 +439,8 @@ export default function App() {
   // Its "Internet" row: measured once each time the check opens, aborted when
   // it closes (useInternetCheck, utils/internetCheck.js)
   const startupInternet = useInternetCheck(showStartupConnectivity && !offlineMode)
+  // Its "Version" row: the check for a newer build at start (main.jsx checkVersionAtStart)
+  const startupVersion = useStartupVersion()
   // Display mode: 'desktop' | 'tablet' | 'auto'
   const [displayMode, setDisplayMode] = useState(() => {
     const saved = localStorage.getItem('displayMode')
@@ -5040,6 +5043,7 @@ export default function App() {
               open={showStartupConnectivity && !offlineMode}
               connectionStatuses={connectionStatuses}
               internet={startupInternet}
+              version={startupVersion}
               onDismiss={handleStartupDismiss}
               onGoOffline={handleStartupGoOffline}
             />

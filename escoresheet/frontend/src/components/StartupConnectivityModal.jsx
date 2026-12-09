@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, CloudOff, Gauge, Loader2, X } from 'lucide-react'
+import { Check, CloudOff, Download, Gauge, Loader2, X } from 'lucide-react'
 import { cn, FOCUS_RING } from '../ui'
 import { internetNumbers } from '../utils/internetCheck'
 
@@ -28,6 +28,11 @@ const isPending = (status) => !status || status === 'unknown' || status === 'con
 // reached does.
 const isInternetFine = (status) => status === 'good' || status === 'not_checked'
 
+// The "Version" row (hooks/useStartupVersion, useServiceWorker
+// checkVersionAtStart): checking holds the heading as a service does;
+// updating holds the countdown, the reload into the new build comes next
+const NEW_VERSION = new Set(['updating', 'later', 'available'])
+
 const AUTO_DISMISS_SECONDS = 5
 
 const isStatusOk = (status) => {
@@ -48,6 +53,8 @@ export default function StartupConnectivityModal({
   connectionStatuses = {},
   // The internet measurement (useInternetCheck); its row is shown when given
   internet = null,
+  // The version check (useStartupVersion); its row is shown when given
+  version = null,
   onDismiss,
   onGoOffline
 }) {
@@ -91,10 +98,10 @@ export default function StartupConnectivityModal({
   // budget; the hook's watchdog on top), so it holds the countdown no longer.
   const internetStatus = internet ? (internet.status || 'unknown') : null
   const allAnswered = DISPLAY_KEYS.every(key => !isPending(connectionStatuses[key])) &&
-    (!internet || !isPending(internetStatus))
+    (!internet || !isPending(internetStatus)) && version?.status !== 'checking'
   const allFine = DISPLAY_KEYS.every(key => isStatusOk(connectionStatuses[key])) &&
     (!internet || isInternetFine(internetStatus))
-  const settledOk = primaryOk && allAnswered
+  const settledOk = primaryOk && allAnswered && version?.status !== 'updating'
 
   // Reloaded without network: nothing to wait for, resume silently. The header's
   // connection indicator shows 'Offline'; offline mode is NOT switched on (that
@@ -217,8 +224,33 @@ export default function StartupConnectivityModal({
 
   const internetShownNumbers = internet && !isPending(internetStatus) ? internetNumbers(internet, t, i18n?.language) : ''
 
+  const getVersionIcon = (status) => {
+    if (status === 'checking' || status === 'updating') return <Loader2 size={18} className="animate-spin text-stone-400" aria-hidden="true" />
+    if (status === 'current') return <Check size={18} strokeWidth={2.5} className="text-green-600" aria-hidden="true" />
+    if (NEW_VERSION.has(status)) return <Download size={18} strokeWidth={2.25} className="text-sky-600" aria-hidden="true" />
+    if (status === 'offline') return <CloudOff size={18} className="text-stone-500" aria-hidden="true" />
+    return <span className="text-base leading-none text-stone-500" aria-hidden="true">–</span>
+  }
+
+  // Without the new build's number (version.json not read): the update's plain words
+  const getVersionText = ({ status, version: v }) => {
+    if (status === 'checking') return t('connectionStatus.versionChecking', 'Checking')
+    if (status === 'current') return t('connectionStatus.versionCurrent', { version: v, defaultValue: 'Up to date · {{version}}' })
+    if (status === 'updating') return v ? t('connectionStatus.versionUpdating', { version: v, defaultValue: 'New version {{version}}: updating…' }) : t('update.reloading', 'Updating OpenVolley…')
+    if (status === 'later') return v ? t('connectionStatus.versionLater', { version: v, defaultValue: 'New version {{version}}: after the match' }) : t('options.updateAvailable', 'Update available!')
+    if (status === 'available') return v ? t('connectionStatus.versionAvailable', { version: v, defaultValue: 'New version {{version}} available' }) : t('options.updateAvailable', 'Update available!')
+    if (status === 'offline') return t('connectionStatus.versionOffline', 'Could not check (offline)')
+    if (status === 'error') return t('connectionStatus.versionError', 'Could not check')
+    return v || '' // the apps: their version
+  }
+
+  const versionTextClass = version?.status === 'current' ? 'text-green-700' : NEW_VERSION.has(version?.status) ? 'text-sky-700' : 'text-stone-500'
+
+  // data-startup-check: a tap in here is no work on the app, the update at
+  // start goes on (useServiceWorker checkVersionAtStart)
   return (
     <div
+      data-startup-check=""
       className="ov-kit fixed inset-0 flex items-center justify-center bg-stone-900/50 p-4 backdrop-blur-sm"
       style={{ zIndex: 2000, pointerEvents: 'auto' }}
       onClick={(e) => e.stopPropagation()}
@@ -283,6 +315,23 @@ export default function StartupConnectivityModal({
                 {internetShownNumbers && (
                   <span data-testid="internet-numbers" className="tabular-nums text-stone-500">{internetShownNumbers}</span>
                 )}
+              </span>
+            </div>
+          )}
+          {version && (
+            <div
+              data-service="version"
+              data-status={version.status}
+              className="flex min-h-10 items-center gap-3 py-2"
+            >
+              <div className="flex w-6 shrink-0 justify-center">
+                {getVersionIcon(version.status)}
+              </div>
+              <span className="min-w-[90px] text-sm font-semibold text-stone-900">
+                {t('connectionStatus.version', 'Version')}
+              </span>
+              <span className={cn('ml-auto text-right text-xs font-medium tabular-nums', versionTextClass)}>
+                {getVersionText(version)}
               </span>
             </div>
           )}
