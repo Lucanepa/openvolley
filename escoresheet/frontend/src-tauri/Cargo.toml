@@ -1,6 +1,6 @@
 [package]
 name = "openvolley-escoresheet"
-version = "26.12.3"
+version = "26.12.4"
 description = "Open Source Volleyball eScoresheet"
 authors = ["Luca Canepa"]
 edition = "2021"

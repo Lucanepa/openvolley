@@ -1,0 +1,5 @@
+OpenVolley 26.12.4
+- At start, the connection check has a new "Version" row: the web app gets a new version before you begin, the apps show their version
+- Options: "Interval between sets" now sets every break between sets, and the referee tablet counts down the same break
+- "Check accidental point award" and "Check accidental rally start" are now on by default
+- Innerschweiz (SVRI) games: the "Sponsors on clothing" boxes show by default
