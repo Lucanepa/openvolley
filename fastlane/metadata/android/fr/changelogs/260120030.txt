@@ -1,0 +1,8 @@
+OpenVolley 26.12.3
+- Avant de confirmer : « Le tirage au sort est-il correct ? » (équipes, côtés, service)
+- « Charger l’effectif domicile/visiteur » : l'équipe reste après « Retour »
+- Feuille de match : remplacements et longs noms d'équipe mieux placés
+- Android/iOS : modèles et import Excel Global marchent, modèles et ZIP se partagent
+- Options › Journaux : « Envoyer au support » avec note
+- Tableau de score : openvolley.app/scoreboard
+- Charger match depuis le calendrier : filtre par région

@@ -1,0 +1,8 @@
+OpenVolley 26.12.3
+- Vor dem Bestätigen: «Stimmt die Auslosung?» (Teams, Seiten, erster Aufschlag)
+- «Heimkader laden» und «Gastkader laden»: das Team bleibt nach «Zurück»
+- Matchblatt: Wechsel-Spielstände und lange Teamnamen passen besser
+- Android/iOS: Global-Excel-Vorlagen und -Import gehen; Vorlagen und Spielende-ZIP lassen sich teilen
+- Optionen › Protokolle: «An den Support senden» mit Notiz
+- Anzeigetafel: openvolley.app/scoreboard
+- Spiel aus dem Spielplan laden: Filter nach Region

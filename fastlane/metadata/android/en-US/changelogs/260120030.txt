@@ -1,0 +1,8 @@
+OpenVolley 26.12.3
+- Coin toss: "Is the coin toss right?" shows teams, sides and first serve before you confirm
+- "Load home roster" and "Load away roster": the team now stays after Back
+- Scoresheet: substitution scores and long team names fit better
+- Android/iOS: Global Excel templates and import work; templates and the match-end ZIP can be shared
+- Options › Logs: "Send to support" with a note
+- Simple scoreboard: openvolley.app/scoreboard
+- Load match from schedule: filter by region
