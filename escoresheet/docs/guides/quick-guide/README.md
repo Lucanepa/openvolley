@@ -45,6 +45,9 @@ Take them from an isolated test stack (never production), with made-up accounts 
   Swiss (`localStorage['ov-tool-mode'] = 'swiss'`), except step 1 (the first-open question);
 - no holiday look (Home has one in December, at Easter, ...): `sessionStorage['ov-holiday-preview'] = 'off'`,
   the switch of `?holiday=off`;
+- an evening clock, whenever they are taken: the game kicks off at 20:00 and every time in a picture
+  (schedule, set end, sent roster, cloud backups) is a plausible match time, not the night the pictures
+  were taken (`OV_CLOCK=19:58`: the recorder shifts the pages', the backend's and the database's clock);
 - one official match, signed in as a scorer of the home club: Load match from schedule, the away
   team's roster sent ahead (so the "Roster sent by …" card shows), coin toss with one team signed
   (the other signs on the scoring screen), a time-out request from a bench tablet, three sets
@@ -72,7 +75,7 @@ Take them from an isolated test stack (never production), with made-up accounts 
 | `17-tablets` | Connect tablets, referee selected (QR blurred) |
 | `18-restore` | Restore match on Home, the cloud backups found |
 
-The 09.12.2026 pictures (26.12.3) were taken with Playwright by the quick-guide scripts of the
+The 09.12.2026 pictures (26.12.3, on the 19:58 clock) were taken with Playwright by the quick-guide scripts of the
 support-video recorder (`quick-guide/run.mjs`: one official match on a throwaway cloud stack whose
 schedule, clubs and sent roster are seeded with invented data; the scorer Mia Muster is a scorer of
 VBC Seeblick, so "SV match" lists the game). The app's language is switched in place for each picture,
