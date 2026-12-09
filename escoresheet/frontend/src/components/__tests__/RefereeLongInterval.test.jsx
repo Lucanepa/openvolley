@@ -163,6 +163,40 @@ describe('referee: 10-minute interval after set 2', () => {
     expect(minutesShown()).toBeGreaterThanOrEqual(9)
   })
 
+  // owner 09.12.2026: the referee follows the scorer's "Interval between sets"
+  // (its Options, sent with the set end as intervalSeconds), not a fixed 3:00
+  it("the cloud row's scorer setting: 2:00 after set 2 (an older scorer app's row: 3:00)", async () => {
+    await joinBeforeTossThenPlayToSet2End({ onAtToss: false, onLater: false })
+    // the row of an older scorer app (no setting): 3:00 as before
+    expect(breakClock()).toMatch(/^(3:00|2:5\d)$/)
+    cleanup()
+    sessionStorage.clear()
+    relay.fetches = []
+    render(<Referee matchId="match_seed" onExit={() => {}} isMasterMode={false} />)
+    await answer(bundle({ liveState: { ...base, current_set: 2, sets_won_a: 1, points_a: 20, points_b: 24, match_status: 'in_progress', updated_at: new Date(Date.now() - 10000).toISOString() }, sets: inSet2, longInterval: false }))
+    await act(async () => { cloud.onRow?.({ new: setEndRow(Date.now(), { last_event_data: { setIndex: 2, winner: 'away', intervalSeconds: 120 } }) }) })
+    await settle(400)
+    expect(breakClock()).toMatch(/^(2:00|1:5\d)$/)
+  })
+
+  it('a switch changed while the break after set 2 runs re-times it to the scorer\'s own setting', async () => {
+    render(<Referee matchId="match_seed" onExit={() => {}} isMasterMode={false} />)
+    await answer(bundle({ liveState: { ...base, current_set: 2, sets_won_a: 1, points_a: 20, points_b: 24, match_status: 'in_progress', updated_at: new Date(Date.now() - 10000).toISOString() }, sets: inSet2, longInterval: false }))
+    const t = Date.now()
+    // the scorer's relay set_end: its 2 minutes (setting 120 s)
+    await act(async () => { cloud.onAction('set_end', { setIndex: 2, winner: 'away', homePoints: 20, awayPoints: 25, countdown: 120, intervalSeconds: 120, startTimestamp: t, homeSetsWon: 1, awaySetsWon: 1 }, { sentAt: t }) })
+    await settle()
+    expect(breakClock()).toMatch(/^(2:00|1:5\d)$/)
+    const breakRow = setEndRow(t, { last_event_data: { setIndex: 2, winner: 'away', intervalSeconds: 120 } })
+    await refetch(bundle({ liveState: breakRow, sets: setsAfter2, longInterval: true }))
+    await settle(300)
+    expect(breakClock()).toMatch(/^(10:00|9:5\d)$/)
+    // off again: the scorer's 2 minutes, not this tablet's 3
+    await refetch(bundle({ liveState: breakRow, sets: setsAfter2, longInterval: false }))
+    await settle(300)
+    expect(breakClock()).toMatch(/^(2:00|1:5\d)$/)
+  })
+
   it('a switch changed while the break after set 2 runs re-times it, both ways', async () => {
     render(<Referee matchId="match_seed" onExit={() => {}} isMasterMode={false} />)
     await answer(bundle({ liveState: { ...base, current_set: 2, sets_won_a: 1, points_a: 20, points_b: 24, match_status: 'in_progress', updated_at: new Date(Date.now() - 10000).toISOString() }, sets: inSet2, longInterval: false }))

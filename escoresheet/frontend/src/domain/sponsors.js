@@ -15,6 +15,11 @@
  *
  * On the server the fields travel in match_info (sponsors_home,
  * sponsors_away, sponsors_marked: db/matchRepository matchInfoFromLocal).
+ *
+ * Games of Swiss Volley Region Innerschweiz (owner 09.12.2026: "boxes shown,
+ * scorer ticks"): the boxes show without the option, unticked. The match
+ * knows its region from the schedule game it was filled from (match.region,
+ * match_info.region). Unticked boxes print nothing, as everywhere.
  */
 
 export const SPONSORS_OPTION_KEY = 'sponsorsOnClothing'
@@ -57,9 +62,12 @@ export function sponsorsOf(match) {
   return { marked: pick(match?.sponsorsMarked, info.sponsors_marked) && (home || away), home, away }
 }
 
-/** The boxes are shown: the option is on, or the match is already marked. */
+// The schedule region (svrz_games.region) whose games always show the boxes
+export const SPONSOR_BOXES_REGION = 'SVRI'
+
+/** The boxes are shown: the option is on, the match is already marked, or it is a game of that region. */
 export function showsSponsorBoxes(optionOn, match) {
-  return !!optionOn || sponsorsOf(match).marked
+  return !!optionOn || sponsorsOf(match).marked || match?.region === SPONSOR_BOXES_REGION
 }
 
 /**

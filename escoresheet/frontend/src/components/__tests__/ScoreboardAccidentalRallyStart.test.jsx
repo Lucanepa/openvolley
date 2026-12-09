@@ -60,12 +60,16 @@ beforeEach(async () => {
   localStorage.removeItem('displayMode')
   localStorage.removeItem('checkAccidentalRallyStart')
   localStorage.removeItem('accidentalRallyStartDuration')
+  // on by default (owner 09.12.2026): off here, the point is awarded right
+  // after Start rally; the last tests turn it back on
+  localStorage.setItem('checkAccidentalPointAward', 'false')
   await Promise.all(db.tables.map(t => t.clear()))
 })
 afterEach(() => {
   setViewport(saved.width, saved.height)
   localStorage.removeItem('checkAccidentalRallyStart')
   localStorage.removeItem('accidentalRallyStartDuration')
+  localStorage.removeItem('checkAccidentalPointAward')
   localStorage.removeItem('keybindingsEnabled')
 })
 afterAll(() => {
@@ -220,7 +224,15 @@ describe('Scoreboard: the accidental rally start check', () => {
     expect(askOpen()).toBe(false)
   }, 60000)
 
-  it('with the check off (the default) the button starts the rally at once', async () => {
+  it('on by default (owner 09.12.2026): nothing stored, the button asks right after a point', async () => {
+    setViewport(1280, 800)
+    mount(await setUpMatch())
+    await playRally()
+    await expectAskThenStart(() => fireEvent.click(startButton()))
+  }, 60000)
+
+  it('switched off (a stored "false" stays off): the button starts the rally at once', async () => {
+    localStorage.setItem('checkAccidentalRallyStart', 'false')
     setViewport(1280, 800)
     mount(await setUpMatch())
     await playRally()
@@ -228,5 +240,41 @@ describe('Scoreboard: the accidental rally start check', () => {
     fireEvent.click(startButton())
     await waitFor(async () => expect((await ofType('rally_start')).length).toBe(rallies + 1))
     expect(askOpen()).toBe(false)
+  }, 60000)
+})
+
+// "Check accidental point award": on by default too (owner 09.12.2026)
+describe('Scoreboard: the accidental point award check', () => {
+  const pointAsk = () => document.body.textContent.includes('Point awarded very quickly')
+  // Start rally, then Point A at once: the question, or the point
+  async function startThenPoint() {
+    await waitFor(() => expect(startButton()).toBeTruthy(), { timeout: 10000 })
+    await settle()
+    fireEvent.click(startButton())
+    await waitFor(() => expect(pointA()).toBeTruthy())
+    await settle()
+    fireEvent.click(pointA())
+  }
+
+  it('on by default: a point right after Start rally asks; "Yes, award point" awards it', async () => {
+    localStorage.removeItem('checkAccidentalPointAward')
+    setViewport(1280, 800)
+    mount(await setUpMatch())
+    const points = (await ofType('point')).length
+    await startThenPoint()
+    await waitFor(() => expect(pointAsk()).toBe(true))
+    await settle()
+    expect((await ofType('point')).length).toBe(points)
+    fireEvent.click(button('Yes, award point'))
+    await waitFor(async () => expect((await ofType('point')).length).toBe(points + 1))
+  }, 60000)
+
+  it('a stored "false" stays off: the point counts at once', async () => {
+    setViewport(1280, 800)
+    mount(await setUpMatch())
+    const points = (await ofType('point')).length
+    await startThenPoint()
+    await waitFor(async () => expect((await ofType('point')).length).toBe(points + 1))
+    expect(pointAsk()).toBe(false)
   }, 60000)
 })

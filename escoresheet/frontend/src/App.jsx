@@ -451,7 +451,8 @@ export default function App() {
   const [rallyMode, setRallyMode] = useState(() => readRallyMode())
   const [checkAccidentalRallyStart, setCheckAccidentalRallyStart] = useState(() => {
     const saved = localStorage.getItem('checkAccidentalRallyStart')
-    return saved === 'true' // default false
+    // on unless switched off in Options (owner 09.12.2026; it was off)
+    return saved !== 'false'
   })
   const [accidentalRallyStartDuration, setAccidentalRallyStartDuration] = useState(() => {
     const saved = localStorage.getItem('accidentalRallyStartDuration')
@@ -459,7 +460,8 @@ export default function App() {
   })
   const [checkAccidentalPointAward, setCheckAccidentalPointAward] = useState(() => {
     const saved = localStorage.getItem('checkAccidentalPointAward')
-    return saved === 'true' // default false
+    // on unless switched off in Options (owner 09.12.2026; it was off)
+    return saved !== 'false'
   })
   const [accidentalPointAwardDuration, setAccidentalPointAwardDuration] = useState(() => {
     const saved = localStorage.getItem('accidentalPointAwardDuration')

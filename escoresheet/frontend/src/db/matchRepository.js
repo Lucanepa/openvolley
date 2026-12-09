@@ -107,6 +107,8 @@ export function matchInfoFromLocal(m = {}) {
     match_type_3: m.match_type_3 || '',
     match_type_3_other: m.match_type_3_other || '',
     best_of: Number(m.bestOf) === 3 ? 3 : 5,
+    // The schedule game's region (svrz_games.region; domain/sponsors.js)
+    region: m.region || '',
     // Sponsors on clothing (domain/sponsors.js): booleans, false when not set
     ...sponsorsToMatchInfo(m),
     // The match's LFP tracking and time zone (domain/sheetInputs): only when set
@@ -136,6 +138,7 @@ export function localFromMatchInfo(matchInfo, legacyRow) {
     match_type_2: pick(info.match_type_2),
     match_type_3: pick(info.match_type_3),
     match_type_3_other: pick(info.match_type_3_other),
+    region: pick(info.region),
     // only the sponsor keys the row has (a false is a value, kept)
     ...sponsorsFromMatchInfo(info),
     // LFP tracking (a false is a value, kept) and the time zone

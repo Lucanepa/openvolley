@@ -53,7 +53,7 @@ import { missingConnectionPins, connectionPinsSyncJob, fetchPendingRoster, clear
 import { ClipboardIcon } from './icons'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import { Button, Checkbox, DateField, Field, Input, Select, TimeField, SegmentedControl, SectionHeader, KeyValue, CountBadge, Switch, ScreenLoading, IconButton, InfoDot, cn, FOCUS_RING, confirmDialog, toast } from '../ui'
-import { sponsorsOf, sponsorsToMatchInfo } from '../domain/sponsors'
+import { showsSponsorBoxes, sponsorsOf, sponsorsToMatchInfo } from '../domain/sponsors'
 import { sheetInputsToMatchInfo } from '../domain/sheetInputs'
 import LongIntervalSwitch from './LongIntervalSwitch'
 import { useSponsorsOption } from '../hooks/useSponsorsOption'
@@ -293,7 +293,7 @@ const INFO_DRAFT_KEYS = ['date', 'time', 'hall', 'city', 'type1', 'type1Other', 
   'ref1First', 'ref1Last', 'ref1Country', 'ref1Dob', 'ref1Email', 'ref2First', 'ref2Last', 'ref2Country', 'ref2Dob', 'ref2Email',
   'scorerFirst', 'scorerLast', 'scorerCountry', 'scorerDob', 'scorerLicence', 'asstFirst', 'asstLast', 'asstCountry', 'asstDob',
   'lineJudge1', 'lineJudge2', 'lineJudge3', 'lineJudge4', 'homeContactEmail', 'awayContactEmail',
-  'homeSponsors', 'awaySponsors', 'sponsorsMarked', 'longIntervalAfterSet2']
+  'homeSponsors', 'awaySponsors', 'sponsorsMarked', 'longIntervalAfterSet2', 'region']
 
 /**
  * The side-bound fields of a stored match with home and away swapped (a
@@ -329,7 +329,7 @@ function hasMatchInfoChanged(original, current) {
   if (!original) return true // No original, consider it changed
   const keys = ['date', 'time', 'hall', 'city', 'type1', 'type1Other', 'championshipType', 'championshipTypeOther',
     'type2', 'type3', 'type3Other', 'bestOf', 'pointsRegular', 'pointsDeciding', 'gameN', 'league', 'home', 'away', 'homeColor', 'awayColor',
-    'homeSponsors', 'awaySponsors', 'sponsorsMarked', 'longIntervalAfterSet2']
+    'homeSponsors', 'awaySponsors', 'sponsorsMarked', 'longIntervalAfterSet2', 'region']
   for (const key of keys) {
     if (!isEqual(original[key], current[key])) return true
   }
@@ -732,8 +732,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   const [sponsorsMarked, setSponsorsMarked] = useState(false)
   // The 10-minute interval after set 2 (domain/setInterval.js), off by default
   const [longIntervalAfterSet2, setLongIntervalAfterSet2] = useState(false)
+  // The schedule game's region (svrz_games.region), '' for a match typed by hand
+  const [region, setRegion] = useState('')
   const [sponsorsOption] = useSponsorsOption()
-  const showSponsors = sponsorsOption || sponsorsMarked
+  const showSponsors = showsSponsorBoxes(sponsorsOption, { sponsorsMarked, homeSponsors, awaySponsors, region })
   const tickSponsors = (team, ticked) => {
     if (team === 'home') setHomeSponsors(ticked)
     else setAwaySponsors(ticked)
@@ -1481,7 +1483,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       originalMatchInfoRef.current = {
         date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther,
         type2, type3, type3Other, bestOf, pointsRegular, pointsDeciding, gameN, league, home, away, homeColor, awayColor,
-        homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2
+        homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region
       }
       originalOfficialsRef.current = {
         ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, homeContactEmail, awayContactEmail,
@@ -1708,6 +1710,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 match_type_3: match.match_type_3 || '',
                 match_type_3_other: match.match_type_3_other || '',
                 best_of: match.bestOf || 5,
+                region: match.region || '',
                 ...sponsorsToMatchInfo(match),
                 // every key: the server replaces match_info whole (domain/sheetInputs)
                 ...sheetInputsToMatchInfo(match)
@@ -1766,6 +1769,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     setHome(o.home); setAway(o.away); setHomeColor(o.homeColor); setAwayColor(o.awayColor)
     setHomeSponsors(!!o.homeSponsors); setAwaySponsors(!!o.awaySponsors); setSponsorsMarked(!!o.sponsorsMarked)
     setLongIntervalAfterSet2(o.longIntervalAfterSet2 === true)
+    setRegion(o.region || '')
   }
 
   const restoreOfficials = () => {
@@ -1907,6 +1911,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           setHomeSponsors(s.home); setAwaySponsors(s.away); setSponsorsMarked(s.marked)
         }
         setLongIntervalAfterSet2(match.longIntervalAfterSet2 === true)
+        setRegion(match.region || '')
         if (match.game_n) setGameN(String(match.game_n))
         else if (match.gameNumber) setGameN(String(match.gameNumber))
 
@@ -2264,7 +2269,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         const matchUpdate = {
           hall,
           city,
-          homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2,
+          homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region,
           game_n: gameN ? Number(gameN) : null,
           gameNumber: gameN ? gameN : null,
           league,
@@ -2369,7 +2374,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         pointsRegular, pointsDeciding, gameN, league, home, away, homeColor, awayColor,
         ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, homeContactEmail, awayContactEmail, ref2First, ref2Last, ref2Country, ref2Dob, ref2Email,
         scorerFirst, scorerLast, scorerCountry, scorerDob, scorerLicence, asstFirst, asstLast, asstCountry, asstDob,
-        lineJudge1, lineJudge2, lineJudge3, lineJudge4, homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2
+        lineJudge1, lineJudge2, lineJudge3, lineJudge4, homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region
       }
       return { ...values, swapRosters: rosterSwapRef.current }
     }
@@ -2394,7 +2399,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
 
     return () => clearTimeout(timeoutId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther, type2, type3, type3Other, bestOf, gameN, league, home, away, homeColor, awayColor, homeRoster, awayRoster, benchHome, benchAway, ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, ref2First, ref2Last, ref2Country, ref2Dob, ref2Email, scorerFirst, scorerLast, scorerCountry, scorerDob, scorerLicence, asstFirst, asstLast, asstCountry, asstDob, lineJudge1, lineJudge2, lineJudge3, lineJudge4, homeContactEmail, awayContactEmail, homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, homeCoachSignature, homeCaptainSignature, awayCoachSignature, awayCaptainSignature, currentView, setupLocked, draftReadyFor])
+  }, [date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther, type2, type3, type3Other, bestOf, gameN, league, home, away, homeColor, awayColor, homeRoster, awayRoster, benchHome, benchAway, ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, ref2First, ref2Last, ref2Country, ref2Dob, ref2Email, scorerFirst, scorerLast, scorerCountry, scorerDob, scorerLicence, asstFirst, asstLast, asstCountry, asstDob, lineJudge1, lineJudge2, lineJudge3, lineJudge4, homeContactEmail, awayContactEmail, homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, homeCoachSignature, homeCaptainSignature, awayCoachSignature, awayCaptainSignature, currentView, setupLocked, draftReadyFor])
 
   // Back on the main view (Save, Back, a roster confirmed): no draft left
   useEffect(() => {
@@ -2582,7 +2587,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     const currentMatchInfo = {
       date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther,
       type2, type3, type3Other, bestOf, pointsRegular, pointsDeciding, gameN, league, home, away, homeColor, awayColor,
-      homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2
+      homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region
     }
     const currentOfficials = {
       ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, homeContactEmail, awayContactEmail,
@@ -2720,7 +2725,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         awayTeamId,
         homeName: home.trim(),
         awayName: away.trim(),
-        homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2,
+        homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region,
         homeColor,
         awayColor,
         scheduledAt,
@@ -2784,6 +2789,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           match_type_3: type3 || '',
           match_type_3_other: type3Other || '',
           best_of: bestOf,
+          region: region || '',
           ...sponsorsToMatchInfo({ homeSponsors, awaySponsors, sponsorsMarked }),
           // every key: the server replaces match_info whole (domain/sheetInputs);
           // the interval switch as just saved (localMatch is the record before)
@@ -3586,6 +3592,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     setBestOf(knownMatchFormat(matchData.bestOf))
     setGameN(matchData.gameN)
     setLeague(matchData.league)
+    // this game's region, or none (a game from the old ICAL list has none)
+    setRegion(matchData.region || '')
     setHome(matchData.home)
     setAway(matchData.away)
 
@@ -3692,6 +3700,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         homeContactEmail: setHomeContactEmail, awayContactEmail: setAwayContactEmail,
         homeSponsors: setHomeSponsors, awaySponsors: setAwaySponsors, sponsorsMarked: setSponsorsMarked,
         longIntervalAfterSet2: (v) => setLongIntervalAfterSet2(v === true),
+        region: (v) => setRegion(v || ''),
         ref2First: setRef2First, ref2Last: setRef2Last, ref2Country: setRef2Country, ref2Dob: setRef2Dob, ref2Email: setRef2Email,
         scorerFirst: setScorerFirst, scorerLast: setScorerLast, scorerCountry: setScorerCountry, scorerDob: setScorerDob, scorerLicence: setScorerLicence,
         asstFirst: setAsstFirst, asstLast: setAsstLast, asstCountry: setAsstCountry, asstDob: setAsstDob,
@@ -7798,7 +7807,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                     match_type_2: type2,
                     match_type_3: type3,
                     match_type_3_other: type3 === 'other' ? type3Other : null,
-                    homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2,
+                    homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region,
                     game_n: gameN ? Number(gameN) : null,
                     gameNumber: gameN ? gameN : null,
                     league,

@@ -94,10 +94,10 @@ describe('match_info both ways', () => {
     expect(matchInfoFromLocal(local)).toEqual({
       hall: 'Halle G', city: 'Zürich', league: '2L', championship_type: 'regional', championship_type_other: '',
       match_type_1: 'championship', match_type_1_other: '', match_type_2: 'women',
-      match_type_3: 'U23', match_type_3_other: '', best_of: 3,
+      match_type_3: 'U23', match_type_3_other: '', best_of: 3, region: '',
       sponsors_home: false, sponsors_away: false, sponsors_marked: false
     })
-    expect(Object.keys(matchInfoFromLocal())).toHaveLength(14)
+    expect(Object.keys(matchInfoFromLocal())).toHaveLength(15)
   })
 
   it('localFromMatchInfo is its reverse, without empty keys', () => {
@@ -117,6 +117,13 @@ describe('match_info both ways', () => {
     expect(localFromMatchInfo({ hall: 'H' })).toEqual({ hall: 'H' })
     // a server row read back (match_info only, no local fields) keeps its marks
     expect(matchInfoFromLocal({ match_info: info })).toMatchObject({ sponsors_home: true, sponsors_marked: true })
+  })
+
+  // owner 09.12.2026: the schedule game's region (SVRI shows the sponsor boxes)
+  it('the region both ways; none stays out', () => {
+    expect(matchInfoFromLocal({ ...local, region: 'SVRI' }).region).toBe('SVRI')
+    expect(localFromMatchInfo(matchInfoFromLocal({ ...local, region: 'SVRI' })).region).toBe('SVRI')
+    expect('region' in localFromMatchInfo(matchInfoFromLocal(local))).toBe(false)
   })
 
   it('older rows: the legacy columns when match_info lacks them', () => {

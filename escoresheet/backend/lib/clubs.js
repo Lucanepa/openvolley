@@ -81,7 +81,9 @@ const SCHEDULE_FIELDS = Object.freeze([
   'game_number', 'datetime', 'date', 'time', 'city', 'hall', 'hall_address', 'hall_postal_code',
   'match_type', 'championship_type', 'gender', 'match_level', 'league', 'match_format', 'team_home', 'team_away',
   'referee_1_first_name', 'referee_1_last_name', 'referee_2_first_name', 'referee_2_last_name',
-  'linesman_1', 'linesman_2', 'group_display'
+  'linesman_1', 'linesman_2', 'group_display',
+  // db/062: the scorer app shows the sponsor boxes in that region's games
+  'region'
 ])
 // db/051: the referees' licence numbers, for the accounts that fill a sheet's officials only
 const LICENCE_FIELDS = Object.freeze(['referee_1_licence', 'referee_2_licence'])

@@ -168,7 +168,9 @@ export function mapSupabaseToMatchFormat(row) {
     hallPostalCode: row.hall_postal_code,
     linesman1: row.linesman_1,
     linesman2: row.linesman_2,
-    groupDisplay: row.group_display
+    groupDisplay: row.group_display,
+    // db/062 (domain/sponsors.js: the region's games show the sponsor boxes)
+    region: row.region
   }
 }
 
@@ -212,7 +214,8 @@ export function matchDataFromSchedule(match) {
     referee2Licence: match.referee2Licence,
     linesman1: match.linesman1,
     linesman2: match.linesman2,
-    groupDisplay: match.groupDisplay
+    groupDisplay: match.groupDisplay,
+    region: match.region
   }
 }
 

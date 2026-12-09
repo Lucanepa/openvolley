@@ -268,10 +268,18 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
   // The newest match_live_state row read for the break (updated_at): an older
   // row arriving late never closes or reopens the countdown
   const intervalRowTsRef = useRef(null)
-  const setIntervalDuration = useMemo(() => {
-    const saved = localStorage.getItem('setIntervalDuration')
-    return saved ? parseInt(saved, 10) : 180 // default 3 minutes = 180 seconds
-  }, [])
+  // The scorer's "Interval between sets" (its Options), from its set end's
+  // push or relay action (intervalSeconds): the breaks here run as long as
+  // the scorer's (domain/setInterval). Unknown (an older scorer app): 3 min.
+  // shortcut: a tablet that joins in the break after a later push (a line-up)
+  // never saw it and counts 3 min; send it on every push in the break if needed.
+  const scorerIntervalRef = useRef(null)
+  const scorerInterval = (pushed) => {
+    const n = Number(pushed?.intervalSeconds)
+    if (Number.isFinite(n) && n > 0) scorerIntervalRef.current = n
+    return scorerIntervalRef.current
+  }
+  useEffect(() => { scorerIntervalRef.current = null }, [matchId])
   const [peekingLineup, setPeekingLineup] = useState({ left: false, right: false }) // Track which team's lineup is being peeked
 
   // Reset peeking state on any mouseup/touchend (since overlay disappears when peeking)
@@ -817,7 +825,9 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
         // The scorer's break runs (again: an undo of the set 5 setup's
         // confirmation reopens it): no longer dismissed
         intervalDismissedRef.current = false
-        const duration = actionData.countdown || 180
+        // (the scorer's setting kept for this match's later breaks)
+        const setting = scorerInterval(actionData)
+        const duration = actionData.countdown || breakSecondsAfter(null, null, setting)
         setBetweenSetsCountdown({
           countdown: duration,
           startTimestamp: actionData.startTimestamp || Date.now(), // Fallback for backward compat
@@ -1175,7 +1185,7 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
                 // wins over a copy of the match that may be older).
                 const latest = dataRef.current
                 const endedSet = endedSetBefore(state.current_set, latest?.sets, state.last_event_data?.setIndex, latest?.match?.bestOf ?? state.best_of)
-                let breakSeconds = breakSecondsAfter(latest?.match, endedSet, 180)
+                let breakSeconds = breakSecondsAfter(latest?.match, endedSet, scorerInterval(state.last_event_data))
                 if (currentInterval && currentInterval.endedSet === endedSet && currentInterval.initialCountdown > breakSeconds) {
                   breakSeconds = currentInterval.initialCountdown
                 }
@@ -1969,7 +1979,7 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
     // AND it wasn't manually dismissed
     if (nextSetRowBetweenSets && betweenSetsCountdown === null && !intervalDismissedRef.current) {
       const endedSet = endedSetBefore(data?.currentSet?.index, data?.sets, null, data?.match?.bestOf)
-      const breakSeconds = breakSecondsAfter(data?.match, endedSet, 180)
+      const breakSeconds = breakSecondsAfter(data?.match, endedSet, scorerInterval(data?.liveState?.last_event_data))
       setBetweenSetsCountdown({
         countdown: breakSeconds,
         started: true,
@@ -2068,7 +2078,7 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
     if (state.set_interval_active && !isMatchEnded && !betweenSetsCountdownRef.current && !intervalDismissedRef.current) {
       const start = Date.parse(state.set_interval_started_at ?? '')
       const endedSet = endedSetBefore(state.current_set, data?.sets, state.last_event_data?.setIndex, data?.match?.bestOf ?? state.best_of)
-      const breakSeconds = breakSecondsAfter(data?.match, endedSet, 180)
+      const breakSeconds = breakSecondsAfter(data?.match, endedSet, scorerInterval(state.last_event_data))
       const elapsed = elapsedAfterTheFact(`${matchId}:interval`, start, breakSeconds)
       if (Number.isFinite(start) && elapsed < breakSeconds * 1000) {
         const anchor = countdownAnchor(elapsed)
@@ -2090,8 +2100,8 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
   // The 10-minute switch changed (Edit match info on the scorer) while the
   // break after set 2 runs: the countdown keeps its start and ends at the
   // start + the new length (domain/setInterval). Switched off, the length is
-  // this tablet's 3 minutes (the scorer's own setting is not sent); a break
-  // over by then ends. A break that ran out or was ended stays so.
+  // the scorer's own setting (scorerInterval); a break over by then ends. A
+  // break that ran out or was ended stays so.
   const longIntervalSeenRef = useRef(null)
   const longIntervalOn = data?.match ? hasLongIntervalAfterSet2(data.match) : null
   useEffect(() => {
@@ -2103,7 +2113,7 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
       if (!prev || !prev.started || prev.anchor == null) return prev
       const ended = prev.endedSet ?? prev.setIndex
       if (!isLongInterval({ longIntervalAfterSet2: true }, ended)) return prev
-      const length = breakSecondsAfter({ longIntervalAfterSet2: longIntervalOn }, ended, 180)
+      const length = breakSecondsAfter({ longIntervalAfterSet2: longIntervalOn }, ended, scorerIntervalRef.current)
       if (length === prev.initialCountdown) return prev
       const left = secondsLeft(prev.anchor, length)
       return { ...prev, initialCountdown: length, countdown: left, started: left > 0 }
@@ -3092,7 +3102,7 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
           ) : betweenSetsCountdown && betweenSetsCountdown.countdown > 0 ? (
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600, marginBottom: '4px' }}>INTERVAL</div>
-              <DonutCountdown current={betweenSetsCountdown.countdown} total={betweenSetsCountdown.initialCountdown || setIntervalDuration} size={90} strokeWidth={5}>
+              <DonutCountdown current={betweenSetsCountdown.countdown} total={betweenSetsCountdown.initialCountdown || 180} size={90} strokeWidth={5}>
                 <div style={{ fontSize: 'clamp(24px, 6vw, 36px)', fontFamily: getScoreFont(), fontWeight: 800, color: betweenSetsCountdown.countdown <= 30 ? '#ef4444' : '#22c55e', lineHeight: 1 }}>
                   {Math.floor(betweenSetsCountdown.countdown / 60)}:{String(betweenSetsCountdown.countdown % 60).padStart(2, '0')}
                 </div>

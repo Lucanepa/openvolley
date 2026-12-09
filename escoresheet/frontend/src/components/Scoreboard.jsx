@@ -70,6 +70,7 @@ import { sendsCloudBackup } from '../utils/globalCloud'
 import { splitLocalDateTime, parseLocalDateTimeToISO, roundToMinute } from '../utils/timeUtils'
 import { defaultSetStartTime, actualStartRemark, startsFromSchedule, startScheduleOf, typedStartNear } from '../utils/setStartTime'
 import { breakSecondsAfter, hasLongIntervalAfterSet2, isLongInterval, retimedBreakLength } from '../domain/setInterval'
+import { isWalkthroughMatch } from './walkthrough/walkthroughStore'
 import { isMatchFinished as isMatchFinishedUtil, getNextSetIndex } from '../utils/matchFormat'
 import { getToolMode } from '../utils/toolMode'
 import { getSetResult, getFirstServeForSet, scoreFromPointEvents, getSideAForSet, getLeftTeamLabelForSet, setTargetsOf, pointsToWinFor, courtSwitchPointOf } from '../domain/rules'
@@ -653,7 +654,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   const continuousPlay = rallyMode === 'continuous'
   const [checkAccidentalRallyStart, setCheckAccidentalRallyStart] = useState(() => {
     const saved = localStorage.getItem('checkAccidentalRallyStart')
-    return saved === 'true' // default false
+    // on unless switched off in Options (owner 09.12.2026; it was off)
+    return saved !== 'false'
   })
   const [accidentalRallyStartDuration, setAccidentalRallyStartDuration] = useState(() => {
     const saved = localStorage.getItem('accidentalRallyStartDuration')
@@ -661,7 +663,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   })
   const [checkAccidentalPointAward, setCheckAccidentalPointAward] = useState(() => {
     const saved = localStorage.getItem('checkAccidentalPointAward')
-    return saved === 'true' // default false
+    // on unless switched off in Options (owner 09.12.2026; it was off)
+    return saved !== 'false'
   })
   const [accidentalPointAwardDuration, setAccidentalPointAwardDuration] = useState(() => {
     const saved = localStorage.getItem('accidentalPointAwardDuration')
@@ -3988,7 +3991,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         duringInterval: true,
         intervalStartedAt: startTs ? new Date(startTs).toISOString() : undefined,
         setIndex: previousSet?.index,
-        winner: previousSet ? (previousSet.homePoints > previousSet.awayPoints ? 'home' : 'away') : undefined
+        winner: previousSet ? (previousSet.homePoints > previousSet.awayPoints ? 'home' : 'away') : undefined,
+        intervalSeconds: setIntervalDuration
       }
     }
     syncLiveStateToSupabase('manual_set5_setup', null, {
@@ -5266,7 +5270,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       return runAction(null, () => logEventTx(type, payload, options), { skipMutex: !!options.skipMutex })
     },
     // logEventTx (below) reads the same values as these deps
-    [data?.set, runAction, matchId, getNextSeq, getNextSubSeq, captureFullStateSnapshot, syncToReferee, syncLiveStateToSupabase]
+    [data?.set, runAction, matchId, getNextSeq, getNextSubSeq, captureFullStateSnapshot, syncToReferee, syncLiveStateToSupabase, setIntervalDuration]
   )
 
   // The remarks box's text, saved as one action: the match remarks (read
@@ -5602,8 +5606,10 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       } else if (type === 'timeout') {
         eventData = { duration: 30 }
       } else if (type === 'set_end') {
-        // Note: logEvent('set_end', { team: winner, ... }) uses 'team' for the winner
-        eventData = { setIndex: payload?.setIndex || data.set.index, winner: payload?.team }
+        // Note: logEvent('set_end', { team: winner, ... }) uses 'team' for the winner.
+        // intervalSeconds: this device's "Interval between sets", so the referee
+        // counts the break as long as the scorer does (domain/setInterval)
+        eventData = { setIndex: payload?.setIndex || data.set.index, winner: payload?.team, intervalSeconds: setIntervalDuration }
       } else if (type === 'libero_entry') {
         // The payload's own fields (liberoIn / playerOut); liberoNumber is the
         // player a referee tablet flashes (liberoNumber || playerIn)
@@ -6087,7 +6093,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       // Check for accidental point award (if enabled and rally just started).
       // Not in continuous play: no Start rally before the point, and its hold
       // is the check (the option is hidden there)
-      if (checkAccidentalPointAward && !continuousPlay && !skipConfirmation && rallyStartTimeRef.current) {
+      // Never in the walkthrough: its own quick taps on the demo match would stop at it
+      if (checkAccidentalPointAward && !continuousPlay && !skipConfirmation && rallyStartTimeRef.current && !isWalkthroughMatch(matchId)) {
         const timeSinceRallyStart = (Date.now() - rallyStartTimeRef.current) / 1000
         if (timeSinceRallyStart < accidentalPointAwardDuration) {
           deferUi(() => setAccidentalPointConfirmModal({
@@ -6625,7 +6632,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     }
     // Check for accidental rally start (if enabled and point was just awarded).
     // Not in continuous play (Start set only; the option is hidden there)
-    if (checkAccidentalRallyStart && !continuousPlay && !skipCheck && lastPointAwardedTimeRef.current) {
+    if (checkAccidentalRallyStart && !continuousPlay && !skipCheck && lastPointAwardedTimeRef.current && !isWalkthroughMatch(matchId)) {
       const timeSinceLastPoint = (Date.now() - lastPointAwardedTimeRef.current) / 1000
       if (timeSinceLastPoint < accidentalRallyStartDuration) {
         deferUi(() => setAccidentalRallyConfirmModal({
@@ -7613,6 +7620,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           homePoints: homePoints,
           awayPoints: awayPoints,
           countdown: breakSeconds,
+          // this device's "Interval between sets" (the referee's later breaks)
+          intervalSeconds: setIntervalDuration,
           startTimestamp: Date.now(),
           homeSetsWon,
           awaySetsWon

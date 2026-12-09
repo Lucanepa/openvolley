@@ -164,6 +164,26 @@ describe('Match setup: sponsors on clothing', () => {
     await waitFor(() => expect(store.tables.matches.get(1)).toMatchObject({ homeSponsors: true, awaySponsors: false, sponsorsMarked: true }))
   })
 
+  // owner 09.12.2026: "boxes shown, scorer ticks" in every SVRI game
+  it('option off, a game of the SVRI schedule: both boxes shown unticked, Save leaves the match unmarked', async () => {
+    globalMatch({ game_n: 4711, bestOf: 5, region: 'SVRI' })
+    render(<Setup matchId={1} />)
+    await openInfo()
+    expect(await screen.findByTestId('sponsors-home')).not.toBeChecked()
+    expect(screen.getByTestId('sponsors-away')).not.toBeChecked()
+    fireEvent.click(screen.getByTestId('sponsors-away'))
+    fireEvent.click(screen.getByTestId('sponsors-away'))
+    fireEvent.click(screen.getByRole('button', { name: 'matchSetup.save' }))
+    await waitFor(() => expect(store.tables.matches.get(1)).toMatchObject({ homeSponsors: false, awaySponsors: false, sponsorsMarked: false, region: 'SVRI' }))
+  })
+
+  it('option off, a game of another region: no box', async () => {
+    globalMatch({ region: 'SVRZ' })
+    render(<Setup matchId={1} />)
+    await openInfo()
+    expect(screen.queryByTestId('sponsors-home')).toBeNull()
+  })
+
   it('option off on this device, a marked match: its boxes are shown with its answers (the match decides)', async () => {
     globalMatch({ homeSponsors: false, awaySponsors: true, sponsorsMarked: true })
     render(<Setup matchId={1} />)
