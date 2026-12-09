@@ -71,6 +71,17 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.4" date="2026-12-09">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.4</url>
+      <description>
+        <ul>
+          <li>At start, the connection check has a new "Version" row: the web app gets a new version before you begin, the apps show their version</li>
+          <li>Options: "Interval between sets" now sets every break between sets, and the referee tablet counts down the same break</li>
+          <li>"Check accidental point award" and "Check accidental rally start" are now on by default</li>
+          <li>Innerschweiz (SVRI) games: the "Sponsors on clothing" boxes show by default</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.3" date="2026-12-09">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.3</url>
       <description>
