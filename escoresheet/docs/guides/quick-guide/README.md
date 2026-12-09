@@ -1,7 +1,7 @@
 # Quick guide for the scorer (en, de, fr, it)
 
 A printable guide for the scorer at the table: one Swiss official match with the OpenVolley
-eScoresheet 26.11.9, from the first open to the final scoresheet, in 18 steps (a short heading,
+eScoresheet 26.12.3, from the first open to the final scoresheet, in 18 steps (a short heading,
 a few sentences and one screenshot each). It replaces the 30-slide deck of January 2026.
 
 | Language | Page | PDF |
@@ -43,6 +43,8 @@ Take them from an isolated test stack (never production), with made-up accounts 
 - tablet in landscape, 1280 × 800 at device scale factor 2, Chromium;
 - the app in each language (`localStorage.language` = `en` | `de` | `fr` | `it`) and the tool set to
   Swiss (`localStorage['ov-tool-mode'] = 'swiss'`), except step 1 (the first-open question);
+- no holiday look (Home has one in December, at Easter, ...): `sessionStorage['ov-holiday-preview'] = 'off'`,
+  the switch of `?holiday=off`;
 - one official match, signed in as a scorer of the home club: Load match from schedule, the away
   team's roster sent ahead (so the "Roster sent by …" card shows), coin toss with one team signed
   (the other signs on the scoring screen), a time-out request from a bench tablet, three sets
@@ -70,7 +72,7 @@ Take them from an isolated test stack (never production), with made-up accounts 
 | `17-tablets` | Connect tablets, referee selected (QR blurred) |
 | `18-restore` | Restore match on Home, the cloud backups found |
 
-The 28.11.2026 pictures (26.11.9, main) were taken with Playwright by the quick-guide scripts of the
+The 09.12.2026 pictures (26.12.3) were taken with Playwright by the quick-guide scripts of the
 support-video recorder (`quick-guide/run.mjs`: one official match on a throwaway cloud stack whose
 schedule, clubs and sent roster are seeded with invented data; the scorer Mia Muster is a scorer of
 VBC Seeblick, so "SV match" lists the game). The app's language is switched in place for each picture,
