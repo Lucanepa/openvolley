@@ -71,6 +71,20 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.3" date="2026-12-09">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.3</url>
+      <description>
+        <ul>
+          <li>Coin toss: "Is the coin toss right?" shows teams, sides and first serve before you confirm</li>
+          <li>"Load home roster" and "Load away roster": the team now stays after Back</li>
+          <li>Scoresheet: substitution scores and long team names fit better</li>
+          <li>Android/iOS: Global Excel templates and import work; templates and the match-end ZIP can be shared</li>
+          <li>Options › Logs: "Send to support" with a note</li>
+          <li>Simple scoreboard: openvolley.app/scoreboard</li>
+          <li>Load match from schedule: filter by region</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.2" date="2026-12-08">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.2</url>
       <description>
