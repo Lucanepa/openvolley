@@ -237,6 +237,11 @@ describe('the level from a schedule row', () => {
     expect(old.referee2Licence).toBeUndefined()
   })
 
+  it('the schedule row\'s region goes to the match data (SVRI games show the sponsor boxes)', () => {
+    expect(matchDataFromSchedule(mapSupabaseToMatchFormat({ game_number: 3, region: 'SVRI' })).region).toBe('SVRI')
+    expect(matchDataFromSchedule(mapSupabaseToMatchFormat({ game_number: 4 })).region).toBeUndefined()
+  })
+
   it('a row of game 406970 maps to championship, women, senior, regional', () => {
     const m = mapSupabaseToMatchFormat({ game_number: 406970, league: '2L', gender: 'women', match_type: 'championship', match_level: 'senior', championship_type: 'regional' })
     expect(m).toMatchObject({ type1: 'championship', type2: 'women', type3: 'senior', type3Other: '', championshipType: 'regional' })

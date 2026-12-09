@@ -18,7 +18,7 @@ const KEPT_GAME_FIELDS = [
   'game_number', 'datetime', 'date', 'time', 'city', 'hall', 'hall_address', 'hall_postal_code',
   'match_type', 'championship_type', 'gender', 'match_level', 'league', 'match_format', 'team_home', 'team_away',
   'referee_1_first_name', 'referee_1_last_name', 'referee_2_first_name', 'referee_2_last_name',
-  'linesman_1', 'linesman_2', 'group_display', 'club', 'claim'
+  'linesman_1', 'linesman_2', 'group_display', 'region', 'club', 'claim'
 ]
 
 /** The day's list of `userId`, or null (none, another account's, another day's). */

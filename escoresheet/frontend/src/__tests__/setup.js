@@ -38,3 +38,11 @@ Object.defineProperty(globalThis.navigator, 'clipboard', {
   },
   writable: true
 })
+
+// "Check accidental point award / rally start" are on by default (owner
+// 09.12.2026): a test taps Start rally and a point within their 3 s. Off
+// here; the tests of the checks and their default set or remove the keys.
+beforeEach(() => {
+  localStorage.setItem('checkAccidentalPointAward', 'false')
+  localStorage.setItem('checkAccidentalRallyStart', 'false')
+})

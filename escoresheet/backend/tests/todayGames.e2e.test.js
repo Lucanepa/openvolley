@@ -45,12 +45,12 @@ describe('today\'s home games of the account\'s clubs', { skip: SKIP }, () => {
     sql = new pg.Client({ connectionString: db.url })
     await sql.connect()
     srv = await bootServer({ DATABASE_URL: db.url, TRUST_PROXY: 'cloudflare', TRUST_PROXY_FROM: '127.0.0.1/32,::1/128' })
-    await sql.query(`INSERT INTO public.svrz_games (game_number, team_home, team_away, league, gender, hall, city, match_format, referee_1_first_name, referee_1_last_name, datetime) VALUES
-      ('930001', 'VBC Musterdorf H1', 'VBC Other H1', '2L', 'men', 'Halle Musterdorf', 'Zürich', 5, 'Rita', 'Ref', '${today}T18:00:00'),
-      ('930002', 'vbc musterdorf d2 ', 'VBC Other D1', '3L', 'women', 'Halle Musterdorf', 'Zürich', 5, null, null, '${today}T16:00:00'),
-      ('930003', 'VBC Other H1', 'VBC Musterdorf H1', '2L', 'men', 'Halle Other', 'Bern', 5, null, null, '${today}T20:00:00'),
-      ('930004', 'VBC Musterdorf H1', 'VBC Third H1', '2L', 'men', 'Halle Musterdorf', 'Zürich', 5, null, null, '${tomorrow}T18:00:00'),
-      ('930005', 'VBC Other D1', 'VBC Third D1', '3L', 'women', 'Halle Other', 'Bern', 5, null, null, '${today}T14:00:00')`)
+    await sql.query(`INSERT INTO public.svrz_games (game_number, team_home, team_away, league, gender, hall, city, match_format, referee_1_first_name, referee_1_last_name, datetime, region) VALUES
+      ('930001', 'VBC Musterdorf H1', 'VBC Other H1', '2L', 'men', 'Halle Musterdorf', 'Zürich', 5, 'Rita', 'Ref', '${today}T18:00:00', 'SVRI'),
+      ('930002', 'vbc musterdorf d2 ', 'VBC Other D1', '3L', 'women', 'Halle Musterdorf', 'Zürich', 5, null, null, '${today}T16:00:00', null),
+      ('930003', 'VBC Other H1', 'VBC Musterdorf H1', '2L', 'men', 'Halle Other', 'Bern', 5, null, null, '${today}T20:00:00', null),
+      ('930004', 'VBC Musterdorf H1', 'VBC Third H1', '2L', 'men', 'Halle Musterdorf', 'Zürich', 5, null, null, '${tomorrow}T18:00:00', null),
+      ('930005', 'VBC Other D1', 'VBC Third D1', '3L', 'women', 'Halle Other', 'Bern', 5, null, null, '${today}T14:00:00', null)`)
     const admin = await account('admin', ['admin'])
     await account('musterdorf', ['scorer'])
     await account('other', ['scorer'])
@@ -85,6 +85,7 @@ describe('today\'s home games of the account\'s clubs', { skip: SKIP }, () => {
     assert.equal(g.hall, 'Halle Musterdorf')
     assert.equal(g.match_format, 5)
     assert.equal(g.referee_1_first_name, 'Rita')
+    assert.equal(g.region, 'SVRI', 'the region (db/062): the app shows the sponsor boxes in SVRI games')
     assert.equal(g.claim, null)
     assert.equal(r.json.data.games[0].club, 'VBC Musterdorf', 'the team name is matched without case and spaces')
   })

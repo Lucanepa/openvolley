@@ -53,6 +53,13 @@ describe('sponsors on clothing', () => {
     expect(showsSponsorBoxes(false, {})).toBe(false)
     expect(showsSponsorBoxes(true, {})).toBe(true)
     expect(showsSponsorBoxes(false, { sponsorsMarked: true, homeSponsors: true })).toBe(true)
+    // owner 09.12.2026: SVRI games show the boxes without the option, unticked,
+    // and print nothing until a box is ticked; other regions as before
+    expect(showsSponsorBoxes(false, { region: 'SVRI' })).toBe(true)
+    expect(showsSponsorBoxes(false, { region: 'SVRZ' })).toBe(false)
+    expect(sponsorsOf({ region: 'SVRI' })).toEqual({ marked: false, home: false, away: false })
+    expect(teamNameWithSponsors({ region: 'SVRI' }, 'home', 'VBC Luzern')).toBe('VBC Luzern')
+    expect(teamNameWithSponsors({ region: 'SVRI', ...sponsorsPatch({}, 'home', true) }, 'away', 'VBC Zug')).toBe('VBC Zug (-)')
   })
 
   it('match_info both ways: every key out, only the present keys back', () => {
