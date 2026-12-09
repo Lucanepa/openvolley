@@ -1,0 +1,5 @@
+OpenVolley 26.12.4
+- All'avvio il controllo della connessione ha una nuova riga «Versione»: l'app web prende la nuova versione prima che inizi, le app mostrano la loro versione
+- Opzioni: «Pausa tra i set» vale per ogni pausa tra due set, e il tablet dell'arbitro conta alla rovescia la stessa pausa
+- «Controllo punto accidentale» e «Controllo avvio accidentale» sono ora attivi di default
+- Partite della Svizzera centrale (SVRI): le caselle «Sponsor sulle divise» appaiono di default

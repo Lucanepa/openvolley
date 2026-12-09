@@ -1,0 +1,5 @@
+OpenVolley 26.12.4
+- Au démarrage, la vérification de connexion a une ligne « Version » : l'app web prend la nouvelle version avant que tu commences, les apps affichent leur version
+- Options : « Pause entre les sets » règle chaque pause entre deux sets, et la tablette de l'arbitre décompte la même pause
+- « Vérifier point accidentel » et « Vérifier démarrage accidentel » sont activés par défaut
+- Matchs de Suisse centrale (SVRI) : les cases « Sponsors sur les maillots » s'affichent par défaut

@@ -1,0 +1,5 @@
+OpenVolley 26.12.4
+- Beim Start zeigt die Verbindungsprüfung neu die Zeile «Version»: die Web-App holt eine neue Version, bevor du loslegst, die Apps zeigen ihre Version
+- Optionen: «Pause zwischen den Sätzen» gilt für jede Satzpause, und das Schiedsrichter-Tablet zählt dieselbe Pause herunter
+- «Versehentliche Punktvergabe prüfen» und «Versehentlichen Spielzug-Start prüfen» sind standardmässig an
+- Spiele der Innerschweiz (SVRI): die Felder «Sponsoren auf der Kleidung» sind standardmässig da
