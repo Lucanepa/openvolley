@@ -15,10 +15,10 @@
     "@simplewebauthn/server": "^14.1.0",
     "bcryptjs": "^3.0.3",
     "node-ical": "^0.27.6",
-    "nodemailer": "^10.6.0",
+    "nodemailer": "^10.6.6",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
-    "ws": "^8.23.0"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
