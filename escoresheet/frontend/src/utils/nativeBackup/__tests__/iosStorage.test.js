@@ -155,13 +155,14 @@ describe('iOS: the Files app does not show the app folder (SEC-51)', () => {
 })
 
 describe('iOS: app data is kept out of iCloud and computer backups (SEC-52)', () => {
-  it('AppDelegate excludes the app folders at launch, SceneDelegate again in the background', () => {
+  it('AppDelegate excludes the app folders at launch, App.swift again in the background', () => {
     const app = ios('AppDelegate.swift')
     expect(app).toMatch(/didFinishLaunchingWithOptions[\s\S]{0,200}AppData\.excludeFromBackup\(\)/)
     expect(app).toMatch(/isExcludedFromBackup = true/)
     expect(app).toMatch(/for name in \["NoCloud", "WebKit"\]/)
     expect(app).toMatch(/\.documentDirectory/)
     expect(app).toMatch(/url\.lastPathComponent != "Caches"/)
-    expect(ios('SceneDelegate.swift')).toMatch(/func sceneDidEnterBackground\(_ scene: UIScene\) \{\s*AppData\.excludeFromBackup\(\)/)
+    // Capacitor 9: SwiftUI owns the scene, so the background pass is App.swift's scenePhase handler
+    expect(ios('App.swift')).toMatch(/onChange\(of: scenePhase\)[\s\S]{0,120}phase == \.background[\s\S]{0,60}AppData\.excludeFromBackup\(\)/)
   })
 })

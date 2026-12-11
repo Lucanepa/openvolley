@@ -72,19 +72,32 @@ describe('iOS app', () => {
       }
       expect(main).toContain(`registerPluginInstance(${file.replace('.swift', '')}())`)
     }
-    expect(read('App/Base.lproj/Main.storyboard')).toContain('customClass="MainViewController" customModule="App"')
-    // the scene's window is the one that registers them (not a bare CAPBridgeViewController)
-    expect(read('App/SceneDelegate.swift')).toContain('window?.rootViewController = MainViewController()')
-    expect(read('App/SceneDelegate.swift')).not.toMatch(/rootViewController = CAPBridgeViewController\(\)/)
+    // Capacitor 9: SwiftUI owns the window; its web view is the one that
+    // registers them (not a bare CAPBridgeViewController)
+    const view = read('App/CapacitorView.swift')
+    expect(view).toMatch(/makeUIViewController\(context: Context\) -> CAPBridgeViewController \{\s*MainViewController\(\)/)
+    expect(view).not.toMatch(/\{\s*CAPBridgeViewController\(\)/)
+    expect(read('App/App.swift')).toContain('CapacitorView()')
+    expect(read('App/Info.plist')).not.toMatch(/UIMainStoryboardFile|UISceneStoryboardFile/)
     // the bars: Capacitor's own SystemBars on iOS (it owns the home indicator)
     expect(src('utils/nativeSystemBars.js')).toContain("getPlatform?.() === 'ios' ? 'SystemBars' : 'OpenVolleyBars'")
   })
 
   it('every Swift file of the app is compiled (Sources build phase)', () => {
-    for (const f of ['AppDelegate.swift', 'SceneDelegate.swift', 'MainViewController.swift', 'ScoresheetFilesPlugin.swift']) {
+    for (const f of ['App.swift', 'CapacitorView.swift', 'AppDelegate.swift', 'SceneDelegate.swift', 'MainViewController.swift', 'ScoresheetFilesPlugin.swift']) {
       expect(pbxproj, f).toMatch(new RegExp(`/\\* ${f.replace('.', '\\.')} in Sources \\*/,`))
       expect(pbxproj, f).toMatch(new RegExp(`path = ${f.replace('.', '\\.')}; sourceTree`))
     }
+  })
+
+  it('Capacitor 9 entry point: rotation locks hold, folders stay out of backups', () => {
+    const delegate = read('App/AppDelegate.swift')
+    // without the forward a ScreenOrientation.lock() lasts only until the next rotation
+    expect(delegate).toContain('ApplicationDelegateProxy.shared.application(application, supportedInterfaceOrientationsFor: window)')
+    expect(delegate).toMatch(/didFinishLaunchingWithOptions[\s\S]*?AppData\.excludeFromBackup\(\)/)
+    expect(read('App/App.swift')).toMatch(/phase == \.background[\s\S]*?AppData\.excludeFromBackup\(\)/)
+    expect(pbxproj).not.toMatch(/Main\.storyboard|debug\.xcconfig/)
+    expect(pbxproj).not.toMatch(/IPHONEOS_DEPLOYMENT_TARGET = (?!16\.0;)/)
   })
 
   it('Release is signed by hand for the App Store, as ExportOptions.plist exports it', () => {
