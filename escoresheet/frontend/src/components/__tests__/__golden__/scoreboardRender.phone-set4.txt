@@ -13,7 +13,7 @@
         <button aria-label="Undo" title="Undo" type="button">
           <svg aria-hidden="true" class="lucide lucide-undo-2" fill="none" height="20" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="20" xmlns="http://www.w3.org/2000/svg">
             <path d="M9 14 4 9l5-5">
-            <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11">
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11">
         <button aria-label="Menu" title="Menu" type="button">
           <svg aria-hidden="true" class="lucide lucide-menu" fill="none" height="20" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="20" xmlns="http://www.w3.org/2000/svg">
             <path d="M4 5h16">

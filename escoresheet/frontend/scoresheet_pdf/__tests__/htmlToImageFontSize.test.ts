@@ -35,7 +35,7 @@ describe('html-to-image keeps font-size (vite-plugin-html-to-image-font-size)', 
   })
 
   it('transforms only html-to-image', () => {
-    const plugin = htmlToImageFontSize() as { transform: (code: string, id: string) => unknown }
+    const plugin = htmlToImageFontSize() as unknown as { transform: (code: string, id: string) => unknown }
     const code = readFileSync(join(pkgDir, 'es/clone-node.js'), 'utf8')
     expect(plugin.transform(code, '/x/src/clone-node.js')).toBeNull()
     expect(plugin.transform(code, join(pkgDir, 'es/clone-node.js'))).toMatchObject({ code: expect.stringContaining('OpenVolley: keep font-size') })
