@@ -56,7 +56,7 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 | Offline Storage | Dexie.js 4.3 (IndexedDB) |
 | Cloud Sync | Own Node.js backend + PostgreSQL |
 | Desktop | Tauri 2 |
-| Mobile | Capacitor 8 |
+| Mobile | Capacitor 9 |
 | PDF | jsPDF, pdf-lib, pdfjs-dist |
 | i18n | i18next (5 languages) |
 | PWA | vite-plugin-pwa |

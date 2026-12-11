@@ -87,28 +87,34 @@ names it, add it by hand from the repository (check its published `.sha1`).
 aapt2 is per OS: the file lists the Linux, macOS and Windows jars; a new AGP
 needs all three again.
 
-### Gradle and AGP stay on 8.x
+### Gradle, AGP and the SDK levels (Capacitor 9)
 
-The build uses Gradle 8.14.x and the Android Gradle Plugin 8.13.x
-(`android/build.gradle`) until the app moves to Capacitor 9:
+Since the Capacitor 9 move (December 2026) the build uses Gradle 9.8.x and the
+Android Gradle Plugin 9.4.x (`android/build.gradle`), the versions Capacitor
+9's app template and its plugins (`@capacitor/android`, `filesystem`,
+`screen-orientation`) are built for. AGP 9 has Kotlin built in and dropped
+`proguard-android.txt`: the release build names `proguard-android-optimize.txt`
+and keeps `minifyEnabled false` (the template turns it on; that would change
+the APK and the plugins' reflection).
 
-- Capacitor 8 is built for AGP 8.13 and Gradle 8.14: its app template and
-  every plugin's `build.gradle` (`@capacitor/android`, `filesystem`,
-  `screen-orientation`) declare AGP 8.13.0. The root `build.gradle` sets the
-  version that is used, the last patch of that line (8.13.2 since 20.11.2026).
-- AGP 8.x does not run on Gradle 9.6 or later: Gradle removed an internal API
-  that AGP 8 uses ("Plugins relying on removed Problems API internals",
-  docs.gradle.org/current/userguide/upgrading_version_9.html#agp_8x_incompatible;
-  Gradle 9.9.1 with AGP 8.13 fails with exactly that error). Gradle 9.0 to
-  9.5 would still run it but get no more fixes, while 8.14.x still gets
-  security releases (8.14.7 and 8.14.8 in November 2026).
-- AGP 9 needs Capacitor and its plugins updated for it (built-in Kotlin, the
-  new DSL; the app's `proguard-android.txt` is gone too): that is Capacitor 9,
-  which moves to AGP 9.4 and Gradle 9.8 together.
+- `compileSdkVersion` 37 (the template's), needs `platforms;android-37.0` and
+  `build-tools;37.0.0` in `~/Android/Sdk` (`sdkmanager`).
+- `targetSdkVersion` stays **36**, not the template's 37. From API 37 Android
+  ignores orientation and resizability limits on large screens (sw ≥ 600 dp)
+  and drops the `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY` opt-out, so the
+  scorer's landscape lock and the referee's portrait lock would stop working on
+  tablets; and LAN traffic, the web view's included, needs the runtime
+  permission `ACCESS_LOCAL_NETWORK`, so venue mode (plain http / ws to the
+  local relay) would fail until it is asked for. Moving to 37 is its own piece
+  of work.
+- `minSdkVersion` stays 24 (Android 7): Capacitor 9's template says 26, but
+  the core and both plugins take the app's value, and the build passes with 24.
+- The Cordova plugins project is gone: the app has no Cordova plugin, and
+  Capacitor 9 only adds `capacitor-cordova-android-plugins` when one is
+  installed.
 
-Dependabot therefore skips major updates of `gradle-wrapper` and
-`com.android.tools.build:gradle` (`.github/dependabot.yml`); drop that ignore
-with the Capacitor 9 move. Any Gradle or AGP change alters the APK bytes
+Dependabot proposes Gradle and AGP updates again, majors included (its
+Capacitor 8 ignore went with this move). Any Gradle or AGP change alters the APK bytes
 (the AGP version is written into the APK, D8 into `classes.dex`). F-Droid
 builds the tag with the Gradle and AGP versions the tag declares, so a version
 change alone does not break the reproducible build; the rest still has to
