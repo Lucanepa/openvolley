@@ -86,7 +86,7 @@
   },
   "devDependencies": {
     "@capacitor/android": "^8.6.2",
-    "@capacitor/cli": "^8.6.2",
+    "@capacitor/cli": "^9.1.1",
     "@capacitor/core": "^8.6.2",
     "@capacitor/ios": "^8.6.2",
     "@tailwindcss/vite": "^4.3.5",
