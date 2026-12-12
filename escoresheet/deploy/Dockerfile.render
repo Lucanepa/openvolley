@@ -43,7 +43,7 @@ COPY render/package.json render/package-lock.json ./
 # font, Inter, comes with the page)
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
  && npx playwright-core install --with-deps chromium-headless-shell \
- && apt-get update && apt-get install -y --no-install-recommends fonts-liberation \
+ && apt-get update && apt-get install -y --no-install-recommends fonts-liberation qpdf \
  && rm -rf /var/lib/apt/lists/* /root/.cache /tmp/* \
  && npm cache clean --force \
  && chmod -R a+rX /ms-playwright
