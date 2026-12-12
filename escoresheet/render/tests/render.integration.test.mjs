@@ -13,7 +13,7 @@ import { tmpdir, homedir } from 'node:os'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
-import { createRenderer, LAUNCH_ARGS } from '../lib/renderPdf.mjs'
+import { compactPdf, createRenderer, LAUNCH_ARGS } from '../lib/renderPdf.mjs'
 import { fixtureRecord } from './fixture.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -122,3 +122,21 @@ test('technical remarks are not printed (remarks model 2)', { skip, timeout: 120
   }
 })
 
+
+test('qpdf makes the printed sheet smaller and leaves every pixel as it was', { skip: skip || (!has('qpdf') ? 'no qpdf' : !has('pdftoppm') ? 'no pdftoppm' : false), timeout: 120_000 }, async () => {
+  const renderer = createRenderer({ distDir: DIST, launch: () => chromium.launch({ executablePath: exe, args: LAUNCH_ARGS }), compact: async (pdf) => pdf })
+  try {
+    const { pdf: raw } = await renderer.render({ record: fixtureRecord(), withText: true })
+    const small = await compactPdf(raw)
+    assert.ok(small.length < raw.length * 0.8, `only ${raw.length} -> ${small.length} bytes`)
+    const dir = mkdtempSync(join(tmpdir(), 'ov-compact-'))
+    const pixels = (name, bytes) => {
+      writeFileSync(join(dir, `${name}.pdf`), bytes)
+      return execFileSync('pdftoppm', ['-r', '150', join(dir, `${name}.pdf`)], { maxBuffer: 512 * 1024 * 1024 })
+    }
+    assert.ok(pixels('raw', raw).equals(pixels('small', small)), 'the compacted PDF renders differently')
+    console.log(`compactPdf: ${raw.length} -> ${small.length} bytes (${Math.round(100 - small.length * 100 / raw.length)}% smaller)`)
+  } finally {
+    await renderer.close()
+  }
+})
