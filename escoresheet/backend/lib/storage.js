@@ -45,6 +45,11 @@
 import { promises as fsp, constants as fsc } from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import zlib from 'node:zlib'
+import { promisify } from 'node:util'
+
+const gzip = promisify(zlib.gzip)
+const gunzip = promisify(zlib.gunzip)
 
 export const DEFAULT_ROOT = '/data/storage'
 export const DEFAULT_BUCKETS = Object.freeze(['scoresheets', 'backup'])
@@ -194,6 +199,11 @@ export function parseStoragePath(input, { allowEmpty = false, maxPathLength = DE
     if (WINDOWS_RESERVED_RE.test(k)) return null
   }
   return segs
+}
+
+/** JSON files of the scoresheets bucket are stored gzipped (upload) and unpacked on every read. */
+function isGzippedJson(bucket, name) {
+  return bucket === 'scoresheets' && typeof name === 'string' && name.toLowerCase().endsWith('.json')
 }
 
 /** Lower-cased media type without parameters ("text/plain; charset=utf-8" -> "text/plain"). */
@@ -1103,6 +1113,11 @@ export function createStorage(options = {}) {
       buf = decodeBase64(fileBase64)
     }
     if (buf.length > maxFileBytes) throw err.tooLarge()
+    // A match JSON repeats the whole state per event: gzip at rest makes it ~16x smaller; readObject unpacks it.
+    if (isGzippedJson(bucket, segs[segs.length - 1]) && ct === 'application/json') {
+      const z = await gzip(buf)
+      if (z.length < buf.length) buf = z
+    }
 
     // Uploader-only bucket: no account, no object (nobody could read it back)
     const uploaderOnly = uploaderReadBuckets.has(bucket)
@@ -1367,7 +1382,12 @@ export function createStorage(options = {}) {
       if (!fst.isFile()) throw err.notFound()
       if (mayRead && !(await mayRead(r.rr))) throw err.forbidden()
       if (fst.size > maxDownloadBytes) throw err.tooLarge()
-      return await fh.readFile()
+      const bytes = await fh.readFile()
+      // Older files are plain JSON: only gzip magic bytes are unpacked.
+      if (isGzippedJson(bucket, diskSegs[diskSegs.length - 1]) && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+        return await gunzip(bytes, { maxOutputLength: Math.max(maxFileBytes, maxDownloadBytes) })
+      }
+      return bytes
     } catch (e) {
       if (isCode(e, 'ENOENT', 'ENOTDIR')) throw err.notFound()
       if (isCode(e, 'ELOOP')) throw err.symlink()
