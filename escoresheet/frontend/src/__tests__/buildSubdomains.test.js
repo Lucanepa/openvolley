@@ -137,3 +137,10 @@ describe('build-subdomains: canonical link (Search Console duplicates)', () => {
     expect(htmlFor(subdomains.dictate)).toContain('href="https://app.openvolley.app/dictate/"')
   })
 })
+
+describe('robots.txt', () => {
+  it('public/ ships one that allows all (else /robots.txt fell back to the app page); noindex consoles overwrite it', () => {
+    expect(readFileSync(resolve(__dirname, '../../public/robots.txt'), 'utf-8')).toBe('User-agent: *\nAllow: /\n')
+    expect(extraFilesFor(subdomains.manager)['robots.txt']).toContain('Disallow: /')
+  })
+})
