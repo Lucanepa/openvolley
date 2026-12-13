@@ -178,8 +178,13 @@ export function manifestFor(config) {
 
 /** The page a subdomain is built from: its own .html file, or a generated one. */
 export function htmlFor(config) {
-  if (config.htmlFile) return readFileSync(resolve(frontendDir, config.htmlFile), 'utf-8')
-  return config.customHtml ? createScoresheetHtml(config) : createIndexHtml(config)
+  const html = config.htmlFile
+    ? readFileSync(resolve(frontendDir, config.htmlFile), 'utf-8')
+    : config.customHtml ? createScoresheetHtml(config) : createIndexHtml(config)
+  if (config.noindex) return html
+  // Every path and ?query of a host answers this same page: one canonical
+  // (its root) keeps Google from listing them as duplicates.
+  return html.replace('</head>', `  <link rel="canonical" href="https://${hostFor(nameOf(config))}/" />\n  </head>`)
 }
 
 /**

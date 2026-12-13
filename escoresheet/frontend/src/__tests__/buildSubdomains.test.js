@@ -126,3 +126,14 @@ describe('build-subdomains: colour theme boot script (theme-boot.js)', () => {
     for (const name of ['scoresheet', 'manager', 'manager-beach']) expect(usesTheme(subdomains[name]), name).toBe(false)
   })
 })
+
+describe('build-subdomains: canonical link (Search Console duplicates)', () => {
+  it('each indexed page names its host root once; noindex consoles get none', () => {
+    for (const [name, config] of Object.entries(subdomains)) {
+      const links = htmlFor(config).match(/<link rel="canonical"[^>]*>/g) || []
+      if (config.noindex) expect(links, name).toEqual([])
+      else expect(links, name).toEqual([`<link rel="canonical" href="https://${hostFor(name)}/" />`])
+    }
+    expect(htmlFor(subdomains.dictate)).toContain('href="https://app.openvolley.app/dictate/"')
+  })
+})
