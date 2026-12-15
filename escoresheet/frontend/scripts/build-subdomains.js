@@ -52,7 +52,9 @@ export const subdomains = {
     description: 'Volleyball match scoring application',
     title: 'Open eScoresheet',
     mainEntry: 'main',
-    themeColor: '#ffffff'
+    themeColor: '#ffffff',
+    // browser page translation rewrites text React owns and crashes it (error group 3c671bbe, Safari uk-UA)
+    noTranslate: true
   },
   // app.openvolley.app/dictate: a dictation for the test match (after Swiss Volley's)
   // (dictate/index.html). Built with base /dictate/ into dist-app/dictate/
@@ -233,7 +235,7 @@ export function extraFilesFor(config, channel = buildChannel()) {
 
 export function createIndexHtml(config) {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en"${config.noTranslate ? ' translate="no"' : ''}>
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />

@@ -144,3 +144,10 @@ describe('robots.txt', () => {
     expect(extraFilesFor(subdomains.manager)['robots.txt']).toContain('Disallow: /')
   })
 })
+
+describe('build-subdomains: browser translation', () => {
+  it('blocks page translation on the scorer app only', () => {
+    expect(htmlFor(subdomains.app)).toMatch(/<html lang="en" translate="no">/)
+    expect(htmlFor(subdomains.livescore)).toMatch(/<html lang="en">/)
+  })
+})
