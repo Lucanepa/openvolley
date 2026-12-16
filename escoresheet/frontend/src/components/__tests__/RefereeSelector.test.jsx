@@ -259,14 +259,14 @@ describe('legacy roll-in animation (styles.css)', () => {
   // old keyframes ran scale(1.2) -> scale(1.5) and then snapped back to 1.
   const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../styles.css'), 'utf8')
   for (const name of ['rollDown', 'rollUp']) {
-    it(`@keyframes ${name} has no scale and ends at the real size`, () => {
+    it(`@keyframes ${name} scales from 0.95 and ends at the real size`, () => {
       const m = css.match(new RegExp(`@keyframes ${name}\\s*\\{([\\s\\S]*?\\n)\\}`))
       expect(m).not.toBeNull()
-      expect(m[1]).not.toMatch(/scale/)
-      // it animates translate, so a menu's own transform (scale(1.5)) holds
-      // while it runs (owner 15.11: the menu "reopened a little bigger")
+      // it animates the `scale` property (0.95 -> 1), never transform, so a
+      // menu's own transform (scale(1.5)) holds while it runs (owner 15.11)
       expect(m[1]).not.toMatch(/transform:/)
-      expect(m[1]).toMatch(/to\s*\{[^}]*translate:\s*none/)
+      expect(m[1]).toMatch(/from\s*\{[^}]*scale:\s*0\.95/)
+      expect(m[1]).toMatch(/to\s*\{[^}]*scale:\s*1;/)
     })
   }
 })

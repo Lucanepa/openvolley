@@ -1,6 +1,6 @@
 // Owner, 15.11: tapping a player opened its menu, then "reopened it a little
 // bigger": the roll-in animated `transform`, which replaced the menus' own
-// inline scale(1.5) while it ran. It animates `translate` now.
+// inline scale(1.5) while it ran. It animates `scale` (0.95 -> 1) now.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -10,9 +10,9 @@ const block = (name) => { const i = css.indexOf(`@keyframes ${name} {`); return 
 
 describe('menu roll-in keeps the menu\'s own scale', () => {
   for (const name of ['rollDown', 'rollUp']) {
-    it(`${name} animates translate, never transform`, () => {
+    it(`${name} animates scale, never transform`, () => {
       const k = block(name)
-      expect(k).toMatch(/translate: 0 -?6px/)
+      expect(k).toMatch(/scale: 0\.95/)
       expect(k).not.toMatch(/transform:/)
     })
   }

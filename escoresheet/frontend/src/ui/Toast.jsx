@@ -52,7 +52,7 @@ function ToastRow({ item }) {
         // card used to pause it and keep it there, catching the clicks on
         // Coin toss (UI tour 14.11). Only the dismiss button takes the
         // pointer, and only it pauses the toast.
-        'pointer-events-none w-full sm:w-auto sm:min-w-[15rem] max-w-sm bg-white rounded-xl shadow-lg',
+        'ov-toast-in pointer-events-none w-full sm:w-auto sm:min-w-[15rem] max-w-sm bg-white rounded-xl shadow-lg',
         'border border-stone-200 border-l-4 flex items-start gap-2.5 py-3 pl-3 pr-2',
         accent.border,
       )}
