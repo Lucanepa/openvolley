@@ -1,4 +1,5 @@
 // Toast stack. Faithful port of svrz_rc src/components/ui/Toast.tsx:1-94.
+// OpenVolley deviation (keep on resync): `ov-toast-in` 200 ms enter (owner pick toast-open-close).
 // Rendered by <UiHost />; fired with toast.success / toast.error / toast.info.
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AlertCircle, Check, Info, X } from 'lucide-react';

@@ -19,7 +19,9 @@
 // `bg-red-600` is the Swiss Volley brand (#e2001a): tokens.css overrides
 // red-600/red-700, so "primary" and "danger" share a colour on purpose.
 //
-// OpenVolley deviation from the volleyui skill kit (keep on resync): every
+// OpenVolley deviation from the volleyui skill kit (keep on resync): BASE carries
+// `ov-press` (110 ms press scale 0.97, owner pick press-scale).
+// Also: every
 // emerald confirm (Button `positive`, Modal `modalSaveClass`, tones
 // `CONFIRM_ACCEPT.ok`) is emerald-700 / hover emerald-800, not 600 / 700.
 // White on emerald-600 is 3.8:1, below AA for this text size; on 700 it is 5.5:1.

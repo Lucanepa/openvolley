@@ -154,7 +154,7 @@ function Logo({ className }) {
 }
 
 // "Open the scorer app" as a full-width link button
-const linkButton = (variant, size) => cn('inline-flex w-full items-center justify-center font-medium transition-colors', FOCUS_RING, size && BUTTON_SIZES[size], BUTTON_VARIANTS[variant])
+const linkButton = (variant, size) => cn('inline-flex w-full items-center justify-center font-medium ov-press', FOCUS_RING, size && BUTTON_SIZES[size], BUTTON_VARIANTS[variant])
 
 const quietLink = cn('rounded font-medium text-red-600 underline decoration-red-300 underline-offset-2 transition-colors hover:text-red-700 hover:decoration-red-500', FOCUS_RING)
 

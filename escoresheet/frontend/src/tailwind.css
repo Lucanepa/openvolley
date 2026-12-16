@@ -192,11 +192,8 @@
   }
 }
 :root {
-  /* Motion tokens (ui-polish): strong ease-out for enters and presses, ease-in-out
-     for moves already on screen. Critically damped: no overshoot anywhere. */
+  /* Motion tokens (ui-polish): strong ease-out for enters and presses. Critically damped: no overshoot anywhere. */
   --ov-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ov-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ov-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* Expose the tokens to Tailwind's utility engine (bg-background, text-foreground, ...). */
