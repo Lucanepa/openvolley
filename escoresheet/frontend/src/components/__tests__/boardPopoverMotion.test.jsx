@@ -32,7 +32,7 @@ function Menu({ className = 'modal-wrapper-roll-down', top = 700 }) {
 
 function mount(props) {
   const style = document.createElement('style')
-  style.textContent = rules
+  style.textContent = ':root{--ov-ease-out:cubic-bezier(0.23,1,0.32,1)}\n' + rules // token lives in tailwind.css
   document.head.appendChild(style)
   return render(<Menu {...props} />)
 }

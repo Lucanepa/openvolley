@@ -195,6 +195,11 @@ textarea,
   padding: 8px 8px;
 }
 
+/* Typography polish: balanced headings, no one-word last lines, aligned digits. */
+h1, h2, h3, h4 { text-wrap: balance; }
+p { text-wrap: pretty; }
+td, th, time, output { font-variant-numeric: tabular-nums; }
+
 h1 {
   margin: 0 0 12px;
   font-size: 29px;
@@ -586,7 +591,7 @@ button.sign {
   width: calc(160px * var(--scale-factor));
   height: calc(40px * var(--scale-factor));
   text-align: center;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s var(--ov-ease-out), border-color 0.2s var(--ov-ease-out), color 0.2s var(--ov-ease-out);
 }
 
 button.sign:hover:not(:disabled) {
@@ -3251,7 +3256,7 @@ button.start-rally-button {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  transition: all 0.2s ease;
+  transition: box-shadow 0.2s var(--ov-ease-out), border-color 0.2s var(--ov-ease-out), background-color 0.2s var(--ov-ease-out);
 }
 
 .game-card:hover {
@@ -3586,7 +3591,7 @@ button.start-rally-button {
 .home-card--clickable {
   cursor: pointer;
   width: auto;
-  transition: all 0.2s ease;
+  transition: box-shadow 0.2s var(--ov-ease-out), border-color 0.2s var(--ov-ease-out), background-color 0.2s var(--ov-ease-out);
 }
 
 .home-card--clickable:hover {
@@ -3765,46 +3770,28 @@ button.start-rally-button {
   padding: calc(8px * var(--scale-factor)) !important;
 }
 
-/* Popover roll-in (Scoreboard player / substitution / libero menus).
-   A fade and a short slide only, ending at `transform: none`: no scale. These
-   used to run scale(1.2) -> scale(1.5) and then drop back to the real size (1)
-   when the animation ended, so every menu opened, grew and then shrank. */
-/* The roll animates `translate`, not `transform`: the menus it opens are
-   scaled with an inline transform (scale(1.5)), which an animated transform
-   replaced while it ran, so a menu rolled in at its small size and then
-   jumped to 1.5x ("it opens the menu then it reopens it a little bigger",
-   owner 15.11). `translate` adds to the element's own transform. */
+/* Popover roll-in (Scoreboard player / substitution / libero menus): a 150 ms
+   fade only. No scale or translate: useKeepInViewport measures the menu with
+   getBoundingClientRect on mount, and a running scale/translate would skew that
+   measurement so menus ran off the bottom of the screen. The menus carry their
+   own inline transform (scale(1.5)) and transformOrigin, which stay untouched. */
 @keyframes rollDown {
-  from {
-    opacity: 0;
-    translate: 0 -6px;
-  }
-
-  to {
-    opacity: 1;
-    translate: none;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes rollUp {
-  from {
-    opacity: 0;
-    translate: 0 6px;
-  }
-
-  to {
-    opacity: 1;
-    translate: none;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* Apply animations to inner divs - wrapper handles positioning */
 .modal-wrapper-roll-down>div {
-  animation: rollDown 0.15s ease-out;
+  animation: rollDown 0.15s var(--ov-ease-out);
 }
 
 .modal-wrapper-roll-up>div {
-  animation: rollUp 0.15s ease-out;
+  animation: rollUp 0.15s var(--ov-ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -19,7 +19,9 @@
 // `bg-red-600` is the Swiss Volley brand (#e2001a): tokens.css overrides
 // red-600/red-700, so "primary" and "danger" share a colour on purpose.
 //
-// OpenVolley deviation from the volleyui skill kit (keep on resync): every
+// OpenVolley deviation from the volleyui skill kit (keep on resync): BASE carries
+// `ov-press` (110 ms press scale 0.97, owner pick press-scale).
+// Also: every
 // emerald confirm (Button `positive`, Modal `modalSaveClass`, tones
 // `CONFIRM_ACCEPT.ok`) is emerald-700 / hover emerald-800, not 600 / 700.
 // White on emerald-600 is 3.8:1, below AA for this text size; on 700 it is 5.5:1.
@@ -34,7 +36,7 @@ export const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus
 // (joined / joined-quiet / icon), where an outer ring would be clipped.
 export const FOCUS_RING_INSET = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400/60';
 
-const BASE = cn('inline-flex items-center justify-center font-medium transition-colors', FOCUS_RING);
+const BASE = cn('inline-flex items-center justify-center font-medium ov-press', FOCUS_RING);
 
 export const BUTTON_SIZES = {
   // micro toggles inside dense admin grids  AdminConsole.tsx:1518, :2445
@@ -61,7 +63,7 @@ export const BUTTON_VARIANTS = {
   text: 'px-0 text-xs text-stone-500 hover:text-stone-700 disabled:text-stone-300',
   toolbar: 'rounded-lg border border-stone-200 bg-white font-medium text-stone-700 shadow-sm hover:bg-stone-50',
   // AuthGate's primaryButtonClass, whole: use with block and no size.
-  hero: 'h-auto gap-2 py-3 rounded-xl bg-red-600 text-white font-semibold shadow-sm shadow-red-600/20 transition-all hover:bg-red-700 active:scale-[0.99] disabled:bg-stone-300 disabled:cursor-not-allowed',
+  hero: 'h-auto gap-2 py-3 rounded-xl bg-red-600 text-white font-semibold shadow-sm shadow-red-600/20 hover:bg-red-700 disabled:bg-stone-300 disabled:cursor-not-allowed',
 };
 
 // Icon pixel size per button size, as svrz_rc pairs them:

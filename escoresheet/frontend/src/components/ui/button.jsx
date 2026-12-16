@@ -12,7 +12,7 @@ import { FOCUS_RING } from '@/ui/Button.jsx'
  * On the scoreboard use `dark` or `success`, never a brand-red fill (R4).
  */
 export const buttonVariants = cva(
-  cn('inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium transition-colors disabled:pointer-events-none select-none', FOCUS_RING),
+  cn('inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ov-press disabled:pointer-events-none select-none', FOCUS_RING),
   {
     variants: {
       variant: {
