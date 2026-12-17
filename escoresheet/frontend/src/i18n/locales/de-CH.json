@@ -348,6 +348,8 @@
     "uploadedCoachSignatureKept": "S Blatt hät scho e Trainer-Underschrift: Akzeptiere bhaltet si und nimmt di ufegladeni nöd. Underschriibt jetzt öpper anders als Trainer, lösch si nach em Akzeptiere und lass neu underschriibe.",
     "uploadedCaptainSignatureKept": "S Blatt hät scho e Kapitän-Underschrift: Akzeptiere bhaltet si und nimmt di ufegladeni nöd. Isch es en andere Kapitän, lösch si nach em Akzeptiere und lass de neu Kapitän underschriibe.",
     "uploadPin": "Upload-PIN",
+    "guestMatchCode": "Spielcode",
+    "guestMatchCodeHint": "Mit diesem Code und dem Upload-PIN lädt das Team sein Kader hoch. Es bleibt höchstens 6 Stunden im Speicher des Servers, nie in der Datenbank.",
     "uploadPdf": "PDF ufelade",
     "noSupabaseConnection": "Kei Datebankverbindig verfüegbar. Bitte überprüef dini Verbindigsiistellige.",
     "noRosterFound": "Kei usstehends Kader für das Spiil gfunde.",

@@ -348,6 +348,8 @@
     "uploadedCoachSignatureKept": "Il referto ha già la firma dell'allenatore: Accetta la tiene e non prende quella caricata. Se ora firma un altro allenatore, cancellala dopo aver accettato e fallo firmare.",
     "uploadedCaptainSignatureKept": "Il referto ha già la firma del capitano: Accetta la tiene e non prende quella caricata. Se il capitano è cambiato, cancellala dopo aver accettato e fai firmare il nuovo capitano.",
     "uploadPin": "PIN per upload",
+    "guestMatchCode": "Codice partita",
+    "guestMatchCodeHint": "La squadra carica la rosa con questo codice e il PIN di upload. Resta al massimo 6 ore nella memoria del server, mai nel database.",
     "uploadPdf": "Carica PDF",
     "noSupabaseConnection": "Nessuna connessione al database disponibile. Controlla le impostazioni di connessione.",
     "noRosterFound": "Nessuna rosa in attesa trovata per questa partita.",

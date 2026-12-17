@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { findMatchByGameNumber, getMatchData, updateMatchData, listAvailableMatches, getWebSocketStatus, validateUploadPinSupabase, uploadRosterToCloud } from './utils/serverDataSync'
+import { uploadGuestRoster, isGuestRosterCode } from './utils/guestRoster'
 import { rosterGoesToRelay } from './utils/remoteRoster'
 import { listRosterUploadMatches } from './utils/rosterUploadMatches'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -469,7 +470,10 @@ export default function UploadRosterApp() {
     
     try {
       // Find match from server
-      const foundMatch = await findMatchByGameNumber(gameNum.trim())
+      // A guest match has no game number: its match code (the relay key) is typed instead
+      const foundMatch = isGuestRosterCode(gameNum.trim())
+        ? { id: gameNum.trim(), relayMatchId: gameNum.trim(), external_id: gameNum.trim(), guest: true }
+        : await findMatchByGameNumber(gameNum.trim())
       
       if (!foundMatch) {
         setMatchStatusCheck('invalid')
@@ -582,6 +586,13 @@ export default function UploadRosterApp() {
     // server-side. Fail-closed — serverPinValidated stays false until confirmed.
     if (activeConnection === 'supabase') {
       setServerPinValidated(false)
+      // A guest match has no database PIN to check here: the upload itself is
+      // checked by the server and a wrong PIN is shown where the upload fails
+      if (match.guest) {
+        setServerPinValidated(uploadPin.length === 6)
+        setValidationError('')
+        return
+      }
       if (uploadPin && uploadPin.length === 6) {
         let cancelled = false
         // Bound to the match the roster will be written to
@@ -642,7 +653,9 @@ export default function UploadRosterApp() {
     }
 
     try {
-      const foundMatch = await findMatchByGameNumber(gameNumber.trim())
+      const foundMatch = isGuestRosterCode(gameNumber.trim())
+        ? { id: gameNumber.trim(), relayMatchId: gameNumber.trim(), external_id: gameNumber.trim(), guest: true }
+        : await findMatchByGameNumber(gameNumber.trim())
       if (!foundMatch) {
         setValidationError('Match not found with this game number')
         return false
@@ -895,7 +908,14 @@ export default function UploadRosterApp() {
       // Cloud first if connected: the backend checks the team's upload PIN of
       // this match and stores the pending roster (no account
       // needed; only the match's scorer may write the match itself).
-      if (activeConnection === 'supabase' && selectedMatch?.external_id) {
+      // A guest match (its match code, no database row): the server keeps the
+      // roster in memory for the scorer (utils/guestRoster, 6 hours at most)
+      const guestCode = match?.guest ? match.external_id : null
+      if (guestCode && activeConnection === 'supabase') {
+        const r = await uploadGuestRoster(guestCode, team, uploadPin, rosterData)
+        if (r.ok) saved = true
+        else cloudError = { success: false, status: r.status, error: r.error?.message }
+      } else if (activeConnection === 'supabase' && selectedMatch?.external_id) {
         console.log('[Roster] Writing roster to the cloud for match:', selectedMatch.external_id)
         const result = await uploadRosterToCloud(selectedMatch.external_id, team, uploadPin, rosterData)
         if (!result.success) {

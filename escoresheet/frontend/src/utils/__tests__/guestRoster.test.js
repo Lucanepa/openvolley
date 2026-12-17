@@ -1,0 +1,69 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+vi.mock('../backendConfig', () => ({ getCloudApiUrl: (path) => `https://api.test${path}` }))
+
+import {
+  registerGuestRosterPins, uploadGuestRoster, takeGuestRoster, clearGuestRoster, dropGuestRoster, isGuestRosterCode
+} from '../guestRoster'
+
+const SEED = 'test-match-default-abc123def456'
+const KEY = 'AAAAAAAAAAAAAAAAAAAAAA-key_1'
+const json = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body })
+
+describe('guest roster client', () => {
+  let fetchImpl
+  beforeEach(() => {
+    fetchImpl = vi.fn()
+  })
+
+  it('posts the pins with the scorer key to the registration route', async () => {
+    fetchImpl.mockResolvedValue(json(200, { success: true }))
+    const r = await registerGuestRosterPins(SEED, KEY, { upload_home: '123456', upload_away: '654321', referee: 'x' }, { fetchImpl })
+    expect(r.ok).toBe(true)
+    const [url, init] = fetchImpl.mock.calls[0]
+    expect(url).toBe('https://api.test/api/guest/roster-pins')
+    const body = JSON.parse(init.body)
+    expect(body).toEqual({ seedKey: SEED, scorerKey: KEY, pins: { upload_home: '123456', upload_away: '654321' } })
+  })
+
+  it('the coach upload trims the PIN and reports a refusal with its message', async () => {
+    fetchImpl.mockResolvedValue(json(403, { success: false, error: 'Invalid upload PIN' }))
+    const r = await uploadGuestRoster(SEED, 'home', ' 123456 ', { players: [] }, { fetchImpl })
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).pin).toBe('123456')
+    expect(r).toEqual({ ok: false, status: 403, error: { code: 'refused', message: 'Invalid upload PIN' } })
+  })
+
+  it('takeGuestRoster returns the roster in the shape the check expects', async () => {
+    const roster = { players: [{ number: 4 }], bench: [] }
+    fetchImpl.mockResolvedValue(json(200, { success: true, pending: { roster, at: '2026-12-17T18:00:00Z' } }))
+    expect(await takeGuestRoster(SEED, KEY, 'away', { fetchImpl })).toEqual({ roster, error: null })
+  })
+
+  it('takeGuestRoster with nothing pending is null, not an error', async () => {
+    fetchImpl.mockResolvedValue(json(200, { success: true, pending: null }))
+    expect(await takeGuestRoster(SEED, KEY, 'away', { fetchImpl })).toEqual({ roster: null, error: null })
+  })
+
+  it('takeGuestRoster keeps a network failure as an error the screen can show', async () => {
+    fetchImpl.mockRejectedValue(new Error('Failed to fetch'))
+    const r = await takeGuestRoster(SEED, KEY, 'home', { fetchImpl })
+    expect(r.roster).toBeNull()
+    expect(r.error.code).toBe('network')
+  })
+
+  it('clear and drop go to their routes with the scorer key', async () => {
+    fetchImpl.mockResolvedValue(json(200, { success: true }))
+    await clearGuestRoster(SEED, KEY, 'home', { fetchImpl })
+    await dropGuestRoster(SEED, KEY, { fetchImpl })
+    expect(fetchImpl.mock.calls[0][0]).toBe('https://api.test/api/guest/roster/clear')
+    expect(fetchImpl.mock.calls[1][0]).toBe('https://api.test/api/guest/roster/drop')
+    expect(JSON.parse(fetchImpl.mock.calls[1][1].body)).toEqual({ seedKey: SEED, scorerKey: KEY })
+  })
+
+  it('recognises a guest match code only', () => {
+    expect(isGuestRosterCode(SEED)).toBe(true)
+    expect(isGuestRosterCode('test-match-default')).toBe(false)
+    expect(isGuestRosterCode('406970')).toBe(false)
+    expect(isGuestRosterCode(null)).toBe(false)
+  })
+})

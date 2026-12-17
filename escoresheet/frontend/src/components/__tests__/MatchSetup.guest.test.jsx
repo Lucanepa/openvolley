@@ -151,7 +151,7 @@ describe('Match setup: a guest match keeps private data out', () => {
     expect(await screen.findByTestId('guest-match-note')).toBeInTheDocument()
   })
 
-  it('roster: the Einsatzliste import stays; saved teams, club lists and the remote search do not (even signed in as a scorer)', async () => {
+  it('roster: the Einsatzliste import and the Remote upload stay; saved teams and club lists do not (even signed in as a scorer)', async () => {
     auth.user = { id: 'u1' }
     auth.access = SCORER
     match(GUEST)
@@ -160,7 +160,7 @@ describe('Match setup: a guest match keeps private data out', () => {
     expect(screen.getByRole('button', { name: 'matchSetup.uploadPdf' })).toBeInTheDocument()
     expect(screen.queryByTestId('load-saved-team-home')).toBeNull()
     expect(screen.queryByTestId('add-from-club-home')).toBeNull()
-    expect(screen.queryByText('matchSetup.remote')).toBeNull()
+    expect(screen.getByText('matchSetup.remote')).toBeInTheDocument()
   })
 
   it('info: no referee directory', async () => {

@@ -347,6 +347,8 @@
     "uploadedCoachSignatureKept": "La feuille a déjà la signature du coach : Accepter la garde et ne reprend pas celle téléchargée. Si quelqu'un d'autre signe comme coach, efface-la après avoir accepté et fais-le signer.",
     "uploadedCaptainSignatureKept": "La feuille a déjà la signature du capitaine : Accepter la garde et ne reprend pas celle téléchargée. Si le capitaine a changé, efface-la après avoir accepté et fais signer le nouveau capitaine.",
     "uploadPin": "Code PIN",
+    "guestMatchCode": "Code du match",
+    "guestMatchCodeHint": "L'équipe envoie son effectif avec ce code et le code PIN d'importation. Il reste au plus 6 heures dans la mémoire du serveur, jamais dans la base de données.",
     "uploadPdf": "Importer PDF",
     "noSupabaseConnection": "Erreur de connexion à la base de données.",
     "noRosterFound": "Aucun effectif trouvé pour ce match.",

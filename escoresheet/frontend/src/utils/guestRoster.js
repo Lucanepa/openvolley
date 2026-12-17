@@ -1,0 +1,70 @@
+/**
+ * The pending roster of a guest match (backend lib/guestRoster.js): no
+ * database row, so the coach's upload and the scorer's read go to the
+ * /api/guest/* routes, memory only on the server. The scorer proves it is the
+ * match's scorer with the match's Global key (globalKey); the coach with the
+ * team's upload PIN and the match code (the match's relay key, seedKey).
+ *
+ * Every call returns a plain result and never throws: a server that cannot
+ * answer is `{ error }`, the screens say so and keep the roster on the device.
+ */
+import { getCloudApiUrl } from './backendConfig'
+
+const offline = () => {
+  try { return typeof navigator !== 'undefined' && navigator.onLine === false } catch { return false }
+}
+
+async function post(path, body, { fetchImpl = fetch } = {}) {
+  const url = getCloudApiUrl(path)
+  if (!url) return { ok: false, status: 0, error: { code: 'no-backend', message: 'Backend not available' } }
+  if (offline()) return { ok: false, status: 0, error: { code: 'offline', message: 'Offline' } }
+  try {
+    const res = await fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    let json = null
+    try { json = await res.json() } catch { /* not JSON */ }
+    if (!res.ok || !json?.success) {
+      return { ok: false, status: res.status, error: { code: 'refused', message: json?.error || `HTTP ${res.status}` } }
+    }
+    return { ok: true, status: res.status, data: json }
+  } catch (err) {
+    return { ok: false, status: 0, error: { code: 'network', message: err?.message || 'network' } }
+  }
+}
+
+/**
+ * The scorer's device registers the upload PINs of its guest match (after they
+ * are shown). `pins`: { upload_home, upload_away }.
+ * @returns {Promise<{ok: boolean, status?: number, error?: object}>}
+ */
+export const registerGuestRosterPins = (seedKey, scorerKey, pins, options) =>
+  post('/api/guest/roster-pins', { seedKey, scorerKey, pins: { upload_home: pins?.upload_home, upload_away: pins?.upload_away } }, options)
+
+/**
+ * A coach's upload to a guest match, with the team's upload PIN.
+ * @param {'home'|'away'} team
+ * @returns {Promise<{ok: boolean, status?: number, error?: object}>}
+ */
+export const uploadGuestRoster = (seedKey, team, pin, roster, options) =>
+  post('/api/guest/roster', { seedKey, team, pin: String(pin ?? '').trim(), roster }, options)
+
+/**
+ * The pending roster of `team` (the scorer's read): { roster, at } or null.
+ * Same shape as fetchPendingRoster: `{ roster, error }`.
+ */
+export async function takeGuestRoster(seedKey, scorerKey, team, options) {
+  const r = await post('/api/guest/roster/take', { seedKey, scorerKey, team }, options)
+  if (!r.ok) return { roster: null, error: r.error }
+  const roster = r.data?.pending?.roster
+  return { roster: roster && typeof roster === 'object' && !Array.isArray(roster) ? roster : null, error: null }
+}
+
+/** The scorer accepted or rejected the pending roster of `team`. */
+export const clearGuestRoster = (seedKey, scorerKey, team, options) =>
+  post('/api/guest/roster/clear', { seedKey, scorerKey, team }, options)
+
+/** The guest match is closed: its pending rosters and room are dropped on the server. */
+export const dropGuestRoster = (seedKey, scorerKey, options) =>
+  post('/api/guest/roster/drop', { seedKey, scorerKey }, options)
+
+/** A match code of a guest match (its relay key): `test-match-default-…`. */
+export const isGuestRosterCode = (code) => typeof code === 'string' && code.startsWith('test-match-default-') && code.length >= 24
