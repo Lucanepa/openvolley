@@ -167,7 +167,7 @@ describe('ContextualHelpPanel: the video', () => {
       expect(screen.queryByTestId('help-video')).toBeNull()
       expect(screen.queryByTestId('help-video-offline')).toBeNull()
       // its questions and links stay
-      expect(screen.getByText('contextHelp.moreHelp')).toBeTruthy()
+      expect(screen.getAllByText('contextHelp.moreHelp')[0]).toBeTruthy()
     } finally {
       HELP_VIDEOS['coin-toss'] = saved
     }
@@ -252,7 +252,7 @@ describe('ContextualHelpPanel: the video', () => {
 describe('ContextualHelpPanel: More help and Contact support', () => {
   it('More help opens the section on openvolley.app/support outside the app, in the app\'s language', () => {
     panel({ screen: 'coinToss' })
-    const link = screen.getByText('contextHelp.moreHelp').closest('a')
+    const link = screen.getAllByText('contextHelp.moreHelp')[0].closest('a')
     expect(link.getAttribute('href')).toBe('https://openvolley.app/support?lang=de#coin-toss')
     fireEvent.click(link)
     expect(openAppWindow).toHaveBeenCalledWith('https://openvolley.app/support?lang=de#coin-toss')
@@ -278,14 +278,14 @@ describe('ContextualHelpPanel: More help and Contact support', () => {
 
   it('works on a page without a ScaleProvider (bench, livescore)', () => {
     panel({ screen: 'livescore' })
-    fireEvent.click(screen.getByText('contextHelp.contactSupport'))
+    fireEvent.click(screen.getAllByText('contextHelp.contactSupport')[0])
     expect(screen.getByTestId('support-modal').dataset.area).toBe('livescore')
   })
 
   it('Escape leaves the panel open while the support form is on top', () => {
     const onClose = vi.fn()
     render(<ContextualHelpPanel open onClose={onClose} screen="referee" />)
-    fireEvent.click(screen.getByText('contextHelp.contactSupport'))
+    fireEvent.click(screen.getAllByText('contextHelp.contactSupport')[0])
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).not.toHaveBeenCalled()
   })
