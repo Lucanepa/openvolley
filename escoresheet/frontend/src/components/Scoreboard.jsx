@@ -2243,7 +2243,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           device,
           // a guest or Global match restored or taken back here: the claim
           // (utils/guestHandover) until the relay answers it
-          handover: freshMatch.handoverPending === true ? await handoverOf(freshMatch, relayKey, writingDevice()) : null,
+          ...(freshMatch.handoverPending === true ? { handover: await handoverOf(freshMatch, relayKey, writingDevice()) } : {}),
           _timestamp: sendTimestamp // Track when sent from scoreboard
         }
 
