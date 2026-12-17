@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-**OpenVolley und OpenBeach** · Version 1.35 · Stand: 8. Dezember 2026
+**OpenVolley und OpenBeach** · Version 1.36 · Stand: 17. Dezember 2026
 
 Diese Erklärung gibt es auf Deutsch, Englisch, Französisch und Italienisch.
 Massgebend ist die englische Fassung.
@@ -14,6 +14,14 @@ Massgebend ist die englische Fassung.
   gespeichert, in der Datenbank des Servers erst, wenn du dich anmeldest.
   Damit Tablets ein laufendes Spiel erhalten, geht es in der Browser- und der
   Android-App auch ohne Anmeldung über meinen Server, nur im Arbeitsspeicher.
+  Das gilt auch für die Anmeldung per Telefon und die Übergabe eines Spiels an
+  ein zweites Gerät.
+- Kader eines Gast-Spiels: Lädt das Team seinen Kader mit dem Upload-PIN hoch,
+  während das Spiel ohne Konto läuft, geht er an meinen Server und bleibt nur im
+  Arbeitsspeicher, mit Geburtsdaten und Lizenznummern, höchstens 6 Stunden: bis
+  die Schreiberin oder der Schreiber ihn annimmt oder ablehnt oder das Spiel
+  abgeschlossen wird. Er wird nie in einer Datenbank oder Datei gespeichert und
+  nie protokolliert.
 - Das Global-Werkzeug von OpenVolley braucht kein Konto. Seine Spiele bleiben
   auf deinem Gerät. Nur eine Sicherung des Spiels und am Ende der Spielbericht
   als PDF liegen auf dem Server, unter einem zufälligen Sicherungscode und ohne
@@ -24,14 +32,16 @@ Massgebend ist die englische Fassung.
   (Abschnitt 7).
 - «Neues Spiel» in der Schweizer Version (abgemeldet) funktioniert gleich:
   kein Konto, das Spiel auf deinem Gerät, Sicherung und PDF unter seinem
-  Sicherungscode, und keine gespeicherten Teams, Vereinslisten oder das
-  Schiedsrichter-Verzeichnis.
+  Sicherungscode, und keine Vereinslisten oder das Schiedsrichter-Verzeichnis.
+  Gespeicherte Teams eines Gastes bleiben auf dem Gerät und können darin
+  verwendet werden.
 - Live-Bildschirm (freiwillig, in OpenVolley und OpenBeach): Schalten ihn die
   Schreibergeräte eines Anlasses ein, geht zusätzlich der Spielstand jedes
   ihrer Spiele (Teamnamen, Punkte und Sätze, keine Spielerinnen und Spieler)
   an den Server; er liegt nur im Arbeitsspeicher und ist für alle sichtbar,
-  die den Live-Bildschirm-Code haben, bei Global-Spielen auch für alle auf
-  livescore.openvolley.app, ausser es ist ausgeschaltet (Abschnitt 7).
+  die den Live-Bildschirm-Code haben, bei Global- und Gastspielen (ohne Konto)
+  auch für alle auf livescore.openvolley.app, ausser es ist ausgeschaltet
+  (Abschnitt 7).
 - Ein elektronischer Spielbericht enthält Daten von Spielerinnen und Spielern,
   Betreuungspersonen und Offiziellen: Namen, Rückennummern, Lizenznummern und
   Unterschriften. Ein Geburtsdatum steht nur auf dem Spielbericht eines Spiels,
@@ -41,7 +51,8 @@ Massgebend ist die englische Fassung.
   bei Beachvolleyball auch die Namen der Spielerinnen und Spieler, sowie die
   Namen der Schiedsrichterinnen und Schiedsrichter offizieller Spiele.
   **Geburtsdaten, Lizenznummern und Unterschriften sind nie öffentlich.**
-- Sonst wird nirgends ein Geburtsdatum gespeichert: nicht bei Konten,
+- Abgesehen vom Kader eines Gast-Spiels im Arbeitsspeicher (oben) wird nirgends
+  ein Geburtsdatum gespeichert: nicht bei Konten,
   Vereinslisten, gespeicherten Teams, im Voraus geschickten Kadern, im
   Schiedsrichter-Verzeichnis oder in den Spielansetzungen. Die vor dem
   19. November 2026 gespeicherten wurden gelöscht, auch aus vergangenen
@@ -112,8 +123,9 @@ Beachturnier, beachte ich zusätzlich die Datenschutz-Grundverordnung der EU
 
 - **Keine Cookies.** Die Apps setzen keine Cookies. Sie speichern nur das,
   was sie zum Funktionieren brauchen, im Speicher deines Browsers oder Geräts
-  (localStorage und IndexedDB): Spieldaten für den Offline-Betrieb, deine
-  Einstellungen und, wenn du angemeldet bist, ein Anmelde-Token.
+  (localStorage und IndexedDB): Spieldaten für den Offline-Betrieb,
+  gespeicherte Teams, deine Einstellungen und, wenn du angemeldet bist, ein
+  Anmelde-Token.
 - **Kein Tracking, keine Werbung, keine Analyse.** Es gibt keine
   Analyse-Werkzeuge, keine Fehlerberichte an Drittanbieter (Fehlerberichte gehen nur an
   meinen eigenen Server, Abschnitt 5), keine
@@ -147,11 +159,14 @@ Datenbearbeitung verantwortlich sind.
 ## 5. Die Scorer-Apps (Browser, Desktop, Android)
 
 **Ohne Anmeldung** speichert die App alles nur auf deinem Gerät: Spiele,
-Teams, Kaderlisten (mit Lizenznummern und Geburtsdaten, wo die Schreiberin
-oder der Schreiber sie eingetippt hat), Sätze, Spielereignisse, Listen von
-Offiziellen, Einstellungen und die Protokolle der App (siehe unten). Spiele
-bleiben gespeichert, bis du sie löschst oder die App-Daten löschst. Ohne
-Anmeldung gehen nur Fehlerberichte an meinen Server (siehe unten).
+Teams, gespeicherte Teams (Namen und Nummern, ohne Geburtsdaten), Kaderlisten
+(mit Lizenznummern und Geburtsdaten, wo die Schreiberin oder der Schreiber sie
+eingetippt hat), Sätze, Spielereignisse, Listen von Offiziellen, Einstellungen
+und die Protokolle der App (siehe unten). Spiele bleiben gespeichert, bis du
+sie löschst oder die App-Daten löschst. Ohne Anmeldung verlassen nur die
+Live-Übertragung und der Kader eines Gast-Spiels (hier und in Abschnitt 10),
+die Anmeldung per Telefon und die Übergabe an ein anderes Gerät (Abschnitt 7)
+sowie Fehlerberichte (siehe unten) das Gerät.
 
 **Live-Übertragung, auch ohne Anmeldung.** Sobald ein Spiel angelegt ist,
 senden die Browser- und die Android-App es (Teams, Kaderlisten, Spielstand,
@@ -629,10 +644,12 @@ PDF liegen auf die gleiche Weise unter einem zufälligen Sicherungscode
 (verschlüsselt, gelöscht 180 Tage nach der letzten Änderung). Es kann die
 öffentlichen Spielangaben aus dem Spielplan von Swiss Volley (Teams, Halle,
 Liga, Spielnummer, Namen der Schiedsrichter, ohne Geburtsdaten) und eine auf
-dem Gerät gelesene Einsatzliste verwenden. Gespeicherte Teams, die
-Lizenzlisten der Vereine, von Teams gesendete Kader und das
-Schiedsrichter-Verzeichnis stehen darin nicht zur Verfügung, auch wenn sich
-später jemand auf dem Gerät anmeldet.
+dem Gerät gelesene Einsatzliste verwenden. Gespeicherte Teams eines Gastes
+bleiben auf dem Gerät und können darin verwendet werden. Die Lizenzlisten der
+Vereine, von Teams gesendete Kader und das Schiedsrichter-Verzeichnis stehen
+darin nicht zur Verfügung, auch wenn sich später jemand auf dem Gerät anmeldet.
+Ihre Live-Zusammenfassung kann auf livescore.openvolley.app unter dem
+Live-Bildschirm-Schalter (unten) erscheinen.
 
 **In der Cloud speichern (Global-Werkzeug, freiwillig):** Im Match-Setup kann
 die Schreiberin oder der Schreiber für ein Global-Spiel «In der Cloud
@@ -673,7 +690,7 @@ und dass die Spielerinnen und Spieler und ihre Eltern informiert sind
 **Live-Bildschirm für TVs (freiwillig, jedes Spiel, auch OpenBeach):** Die
 Schreibergeräte eines Anlasses können mit einem gemeinsamen
 Live-Bildschirm-Code einen Live-Bildschirm einschalten (Optionen,
-Live-Bildschirm), für Meisterschafts-, Test-, Einfach- und Global-Spiele
+Live-Bildschirm), für Meisterschafts-, Test-, Einfach-, Global- und Gastspiele
 gleichermassen. Solange er eingeschaltet ist, schickt jede Live-Aktualisierung
 ihrer Spiele den Code und eine Zusammenfassung des Spielstands an meinen
 Server: die Teamnamen, Kurznamen und Farben, die Punkte, die gewonnenen Sätze
@@ -697,10 +714,12 @@ Zusammenfassung, die den Server nur über die Desktop-App oder ein
 Hallen-Relais erreicht, von OpenBeach bis 3.1.1 oder OpenVolley bis 26.11.5,
 kann überschreiben, wer den Code und die öffentliche Kennung des Spiels kennt.
 Ein Schreibergerät mit Live-Bildschirm-Code listet die
-Zusammenfassungen seiner Global-Spiele zudem auf livescore.openvolley.app, für
-alle und ohne den Code, ausser «Global-Spiele auf livescore.openvolley.app
-zeigen» ist auf ihm in Optionen, Live-Bildschirm ausgeschaltet (standardmässig
-ist es eingeschaltet). Ein Code mit einer Zusammenfassung auf dieser Liste
+Zusammenfassungen seiner Global- und Gastspiele (neues Spiel ohne Konto sowie
+ein offizielles Spiel aus dem Spielplan, das ohne Konto gewählt wurde) zudem auf
+livescore.openvolley.app, für alle und ohne den Code, ausser «Global-Spiele auf
+livescore.openvolley.app zeigen» ist auf ihm in Optionen, Live-Bildschirm
+ausgeschaltet (standardmässig ist es eingeschaltet). Die Zusammenfassung eines
+Gastspiels enthält dieselben Daten wie oben. Ein Code mit einer Zusammenfassung auf dieser Liste
 zeigt nur seine gelisteten Zusammenfassungen, auch auf den TVs; ein Spiel, das
 nicht gelistet werden soll, braucht einen eigenen Code. Meisterschaftsspiele
 sind ohnehin im Livescore; Test- und Einfach-Spiele werden nie gelistet.
@@ -724,7 +743,9 @@ Gerät der Schreiberin oder des Schreibers macht daraus das Unterschriftsbild.
 Es gehört wie eine dort gezeichnete Unterschrift zum Spiel, mit dem Vermerk,
 dass auf einem Telefon unterschrieben wurde (Weg und Zeitpunkt). Über den
 Server setzt das voraus, dass die Schreiberin oder der Schreiber mit einer
-Schreiber- oder Schiedsrichterrolle angemeldet ist.
+Schreiber- oder Schiedsrichterrolle angemeldet ist, oder dass das Spiel ohne
+Konto gestartet wurde; dann läuft der Link über den Arbeitsspeicher des Servers
+mit der Spiel-PIN, wie bei den Tablets (Abschnitt 9).
 
 **Spielinfo per E-Mail:** Eine angemeldete Schreiberin oder ein angemeldeter
 Schreiber kann die Spielinfo eines Spiels, das sie oder er erfasst hat oder
@@ -786,7 +807,10 @@ wird.
 
 **Über den Server (Cloud-Relay):** Die Live-Daten laufen über meinen Server.
 Er hält sie nur im Arbeitsspeicher und verwirft sie 24 Stunden nach der
-letzten Aktivität. Das gilt auch ohne Anmeldung.
+letzten Aktivität. Das gilt auch ohne Anmeldung. Ein zweites Gerät, das ein
+Spiel übernimmt, meldet sich im Relaisraum des Spiels mit einem aus dem
+Schlüssel des Spiels abgeleiteten Nachweis an, nie mit dem Schlüssel selbst;
+auch diese Meldung liegt nur im Arbeitsspeicher.
 
 **Hallen-Modus (LAN):** Die Desktop-App kann die Tablets direkt im lokalen
 Netz der Halle bedienen, auch über einen eigenen WLAN-Hotspot des Laptops.
@@ -859,6 +883,15 @@ er behält nur, dass der Kader übernommen wurde, wann und von welchem Konto.
 Ein Kader, den niemand übernimmt, wird 14 Tage nach dem Spiel gelöscht. Auf
 dem Gerät wird die Kopie gelöscht, sobald der Server von der Übernahme weiss,
 beim Abmelden und spätestens 36 Stunden nach dem Spiel.
+
+**Kader eines Gast-Spiels:** Bei einem Spiel, das ohne Konto läuft, kann die
+Trainerin oder der Trainer eines Teams den Kader mit dem Upload-PIN des Teams
+hochladen. Er geht an meinen Server und bleibt nur im Arbeitsspeicher, mit den
+Geburtsdaten und Lizenznummern der Spielerinnen und Spieler, falls der Kader sie
+enthält, höchstens 6 Stunden: bis die Schreiberin oder der Schreiber ihn
+annimmt oder ablehnt oder das Spiel abgeschlossen wird. Gespeichert werden nur
+Hashwerte der PINs. Der Kader wird nie in einer Datenbank oder Datei gespeichert
+und nie protokolliert. Ein Neustart des Servers löscht ihn.
 
 **Lizenzlisten der Vereine (OpenVolley):** Die Vereinsverantwortlichen
 können die Listen der Spielerinnen und Spieler, Schreiberinnen und Schreiber
@@ -972,6 +1005,9 @@ support@openvolley.app.
   Desktop-Systems, ruft dein Browser bei GitHub (`api.github.com`, USA) die
   Liste der neuesten Versionen ab, um den passenden Download anzubieten. Dabei
   erhält GitHub deine IP-Adresse.
+- **Dateien aus einem Gast-Spiel:** Die Spielinfos, die Spiel-PIN, das PDF des
+  Spielberichts und die Spieldaten werden beim Herunterladen als Dateien auf
+  deinem Gerät gespeichert. Nichts davon geht an meinen Server.
 - **GitHub und F-Droid:** Wenn du dort herunterlädst, gelten deren
   Datenschutzbestimmungen.
 
@@ -1161,12 +1197,15 @@ Anfrage erhältst du eine Kopie dieser Garantien.
 | Support-Anfragen (Postfach und Helpdesk, mit Anhängen und Diagnosedaten) | 2 Jahre nach der letzten Nachricht; auf Anfrage früher |
 | Serverprotokolle | Überschrieben nach Grösse, höchstens 10 Dateien zu 20 MB pro Dienst (Tage bis wenige Wochen) |
 | Live-Daten (Server und Hallen-Modus) | Nur im Arbeitsspeicher; auf dem Server 24 Stunden nach der letzten Aktivität verworfen |
+| Kader eines Gast-Spiels (Spielerinnen und Spieler, Betreuungspersonen, Geburtsdaten, Lizenznummern) | Nur im Arbeitsspeicher des Servers; höchstens 6 Stunden, bis die Schreiberin oder der Schreiber ihn annimmt oder ablehnt oder das Spiel abgeschlossen wird |
+| Übergabe-Meldung eines Gast-Spiels (Nachweis, nicht der Schlüssel) | Nur im Arbeitsspeicher des Servers, wie die Live-Daten |
 | Datensicherungen | Bis etwa 6 Monate (Abschnitt 18) |
+| Gespeicherte Teams ohne Konto (Namen und Nummern, keine Geburtsdaten) | Nur auf dem Gerät, bis du sie löschst oder die App-Daten löschst |
 | Daten auf deinem Gerät | Bis du sie löschst; Sicherungsdateien der Desktop- und Android-App 30 Tage |
 
 **Geburtsdaten gelöscht (19. November 2026).** Seither wird kein Geburtsdatum
 ausserhalb des Spielberichts eines Spiels gespeichert, und dort nur, wenn die
-Schreiberin oder der Schreiber eines eingetippt hat (Abschnitt 7). Die vorher
+Schreiberin oder der Schreiber eines eingetippt hat (Abschnitt 7), ausser einem Kader eines Gast-Spiels im Arbeitsspeicher (Abschnitt 10). Die vorher
 gespeicherten Geburtsdaten wurden auf dem Server gelöscht: bei den Konten
 (Profil und die gespeicherte Kopie der Registrierung), in den Lizenzlisten der
 Vereine, den gespeicherten Teams, den im Voraus geschickten Kadern, im

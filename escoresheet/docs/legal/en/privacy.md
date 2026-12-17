@@ -1,6 +1,6 @@
 # Privacy policy
 
-**OpenVolley and OpenBeach** · Version 1.35 · As of 8 December 2026
+**OpenVolley and OpenBeach** · Version 1.36 · As of 17 December 2026
 
 This policy is available in German, English, French and Italian. The English
 version is binding.
@@ -13,7 +13,13 @@ version is binding.
 - The apps work offline. Your matches are stored on your device, and in the
   server's database only once you sign in. So that tablets receive a running
   match, the browser and Android apps send it through my server even without
-  signing in, held in memory only.
+  signing in, held in memory only. This covers signing on a phone and handing a
+  match to a second device too.
+- Roster of a guest match: in a match started without an account, the roster a
+  team uploads with its upload PIN goes to my server and is kept in memory only,
+  with the players' dates of birth and licence numbers, for at most 6 hours: until
+  the scorer accepts or rejects it, or the match is closed. It is never written to
+  a database or a file, and never logged.
 - The Global tool of OpenVolley needs no account. Its matches stay on your
   device. Only a backup of the match and, at the end, the scoresheet as a PDF
   are stored on the server, under a random backup code and without any
@@ -23,13 +29,14 @@ version is binding.
   after the last save (section 7).
 - "New match" in the Swiss version (signed out) works the same way: no
   account, the match on your device, its backup and PDF under its backup
-  code, and none of the saved teams, club lists or the referee directory.
+  code, and no club lists or referee directory. Saved teams of a guest stay on
+  the device and can be used in it.
 - Live screen (optional, in OpenVolley and OpenBeach): if the scorer devices
   of an event switch it on, the score of each of their matches (team names,
   points and sets, no players) also goes to the server, is kept in memory only
   and can be seen by anyone who has the live screen code; that of Global
-  matches also by anyone on livescore.openvolley.app, unless it is switched
-  off (section 7).
+  matches and of guest matches (no account) also by anyone on
+  livescore.openvolley.app, unless it is switched off (section 7).
 - An electronic scoresheet contains data about players, team staff and
   officials: names, shirt numbers, licence numbers and signatures. A date of
   birth is on a match's own scoresheet only where the scorer types one (in the
@@ -37,10 +44,10 @@ version is binding.
   names, the score and shirt numbers are public, for beach volleyball also the
   players' names, as well as the referees' names for official matches.
   **Dates of birth, licence numbers and signatures are never public.**
-- No date of birth is kept anywhere else: not with accounts, club lists,
-  saved teams, rosters sent ahead, the referee directory or the schedule.
-  Those stored before 19 November 2026 were deleted, also from past
-  scoresheets (section 16).
+- Apart from a guest roster in memory (above), no date of birth is kept
+  anywhere else: not with accounts, club lists, saved teams, rosters sent
+  ahead, the referee directory or the schedule. Those stored before 19 November
+  2026 were deleted, also from past scoresheets (section 16).
 - The OpenVolley app keeps an activity log of each match, without PINs or
   passwords. When you are signed in it goes to the server. The text you type
   stays on your device; when you include diagnostics with a support request,
@@ -101,8 +108,8 @@ information both laws require.
 
 - **No cookies.** The apps set no cookies. They store only what they need to
   work in your browser's or device's storage (localStorage and IndexedDB):
-  match data for offline use, your settings and, when you are signed in, a
-  sign-in token.
+  match data for offline use, saved teams, your settings and, when you are
+  signed in, a sign-in token.
 - **No tracking, no ads, no analytics.** There are no analytics tools, no
   error reports to third parties (error reports go only to my own server,
   section 5), no advertising, no profiling and no
@@ -135,11 +142,13 @@ for their data processing.
 ## 5. The scorer apps (browser, desktop, Android)
 
 **Without signing in**, the app stores everything only on your device:
-matches, teams, rosters (with licence numbers, and dates of birth where the
-scorer typed them), sets, match events, lists of officials, settings and the
-app's logs (see below). Matches stay stored until
-you delete them or clear the app data. Without signing in, only error
-reports go to my server (see below).
+matches, saved teams (names and numbers, no dates of birth), rosters (with
+licence numbers, and dates of birth where the scorer typed them), sets, match
+events, lists of officials, settings and the app's logs (see below). Matches
+stay stored until you delete them or clear the app data. Without signing in,
+only these leave the device: the live transfer and the guest roster described
+here and in section 10, phone signing and a handover to another device
+(section 7), and error reports (see below).
 
 **Live transfer, also without signing in.** As soon as a match is created,
 the browser and Android apps send it (teams, rosters, score, events) to my
@@ -561,9 +570,11 @@ player records, and its backup and approved scoresheet PDF are stored under a
 random backup code in the same way (encrypted, deleted 180 days after the last
 change). It can use the public game information of the Swiss Volley schedule
 (teams, hall, league, game number, referees' names, without dates of birth)
-and an Einsatzliste read on the device. Saved teams, the clubs' licence lists,
-rosters sent by teams and the referee directory are not available in it, even
-if someone signs in on the device later.
+and an Einsatzliste read on the device. Saved teams of a guest stay on the device
+and can be used in it. The clubs' licence lists, rosters sent by teams and the
+referee directory are not available in it, even if someone signs in on the
+device later. Its live summary can be listed on
+livescore.openvolley.app under the live screen switch (below).
 
 **Save in the cloud (Global tool, optional):** in Match Setup the scorer can
 switch on "Save in the cloud" for a Global match; it is off by default. Then,
@@ -597,7 +608,7 @@ informing the players and their parents (section 17).
 
 **Live screen for TVs (optional, any match, also OpenBeach):** the scorer
 devices of an event can switch on a live screen with a shared live screen code
-(Options, Live screen), for league, test, Easy and Global matches alike. While
+(Options, Live screen), for league, test, Easy, Global and guest matches alike. While
 it is on, each live update of their matches also sends the code to my server
 with a summary of the score: the team names, short names and colours, the
 points, the sets won and the points of the finished sets, which team serves,
@@ -617,10 +628,12 @@ a summary that reaches the server only through the desktop app or a venue
 relay, from OpenBeach up to 3.1.1 or OpenVolley up to 26.11.5, can be
 overwritten by someone who knows the code and the match's public id. A scorer
 device with a live screen
-code also lists the summaries of its Global matches on
-livescore.openvolley.app, for anyone and without the code, unless "Show Global
-matches on livescore.openvolley.app" is switched off on it in Options, Live
-screen (it is on by default). A code with a summary on that list shows only
+code also lists the summaries of its Global matches and of its guest matches
+(New match without an account, and an official schedule game picked without an
+account) on livescore.openvolley.app, for anyone and without the code, unless
+"Show Global matches on livescore.openvolley.app" is switched off on it in
+Options, Live screen (it is on by default). The summary of a guest match holds
+the same data as above. A code with a summary on that list shows only
 its listed summaries, on the TVs too; a match that is not to be listed needs a
 code of its own. League matches are on the livescore anyway; test and Easy
 matches are never listed. Switch the live screen off in Options to stop
@@ -640,7 +653,9 @@ no local storage; the link is kept only in the browser tab during the session
 and is deleted at the end. Only the scorer's device turns it into the
 signature image. Like a signature drawn there, it is part of the match, with a
 note that it was signed on a phone (route and time). Through the server this
-requires the scorer to be signed in with a scorer or referee role.
+requires the scorer to be signed in with a scorer or referee role, or the match
+to be one started without an account; then the link runs through the server's
+memory with the game PIN, as for the tablets (section 9).
 
 **Sending match info by email:** a signed-in scorer can have the information
 of a match they recorded or edit (game number, teams, date and venue, no PIN)
@@ -697,7 +712,9 @@ the tablet.
 
 **Through the server (cloud relay):** the live data passes through my server.
 It holds it in memory only and discards it 24 hours after the last activity.
-This also applies without signing in.
+This also applies without signing in. A second device that takes over a match
+announces itself in the match's relay room with a proof derived from the match's
+key, never the key itself; that announcement is held in memory only.
 
 **Venue mode (LAN):** the desktop app can serve the tablets directly on the
 hall's local network, also through the laptop's own Wi-Fi hotspot. The data
@@ -763,6 +780,14 @@ it keeps only that the roster was accepted, when and by which account. A
 roster that nobody accepts is deleted 14 days after the game. On a scoring
 device the copy is deleted once the server knows that it was accepted, when
 the account signs out, and at the latest 36 hours after the game.
+
+**Roster of a guest match:** in a match started without an account, a team's
+coach can upload the roster with the team's upload PIN. It goes to my server
+and is kept in memory only, with the players' dates of birth and licence
+numbers if the roster has them, for at most 6 hours: until the scorer accepts
+or rejects it, or the match is closed. Only hashes of the PINs are kept. The
+roster is never written to a database or a file, and never logged. A server
+restart drops it.
 
 **Club licence lists (OpenVolley):** a club's managers can upload the
 club's lists of players, scorers and coaches from Swiss
@@ -868,6 +893,9 @@ If you do not want to be in the directory, write to support@openvolley.app.
   your browser fetches the list of the newest versions from GitHub
   (`api.github.com`, USA) to offer the right download. GitHub receives your
   IP address.
+- **Files from a guest match:** the match info, the game PIN, the scoresheet
+  PDF and the match data are saved as files on your device when you download
+  them. Nothing of them goes to my server.
 - **GitHub and F-Droid:** if you download there, their privacy policies
   apply.
 
@@ -1047,12 +1075,15 @@ copy of these safeguards.
 | Support requests (mailbox and helpdesk, with attachments and diagnostics) | 2 years after the last message; earlier on request |
 | Server logs | Overwritten by size, at most 10 files of 20 MB per service (days to a few weeks) |
 | Live data (server and venue mode) | In memory only; on the server discarded 24 hours after the last activity |
+| Roster of a guest match (players, staff, dates of birth, licence numbers) | In server memory only; at most 6 hours, until the scorer accepts or rejects it or the match is closed |
+| Handover announcement of a guest match (proof, not the key) | In server memory only, as the live data |
 | Backups | Up to about 6 months (section 18) |
+| Saved teams without an account (names and numbers, no dates of birth) | On the device only, until you delete them or clear the app data |
 | Data on your device | Until you delete it; backup files of the desktop and Android app 30 days |
 
 **Dates of birth deleted (19 November 2026).** Since then no date of birth is
 kept outside a match's own scoresheet, and there only where the scorer typed
-one (section 7). The dates of birth stored before were deleted on the server:
+one (section 7), apart from a guest roster in memory (section 10). The dates of birth stored before were deleted on the server:
 from the accounts (profile and the copy kept of the sign-up), the club licence
 lists, the saved teams, the rosters sent ahead, the referee directory, the
 match assignments from Swiss Volley and the past match records (rosters, team
