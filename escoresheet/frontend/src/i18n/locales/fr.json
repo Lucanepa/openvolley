@@ -3140,7 +3140,8 @@
       "laptop": "Wi-Fi de cet ordinateur",
       "laptopWhen": "Pas de Wi-Fi dans la salle, ou les tablettes n’y atteignent pas cet ordinateur. Sans internet.",
       "server": "Internet",
-      "serverWhen": "Les tablettes ont des données mobiles, ou le Wi-Fi de la salle isole les appareils. Connexion requise."
+      "serverWhen": "Les tablettes ont des données mobiles, ou le Wi-Fi de la salle isole les appareils. Connexion requise.",
+      "serverWhenGuest": "Les tablettes ont des données mobiles, ou le Wi-Fi de la salle isole les appareils."
     },
     "wifiQrCaption": "Scanne d’abord pour rejoindre ce Wi-Fi",
     "guideLink": "Mettre en place le serveur de salle"

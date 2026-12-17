@@ -3147,7 +3147,8 @@
       "laptop": "Wi-Fi from this computer",
       "laptopWhen": "No hall Wi-Fi, or tablets cannot reach this computer on it. No internet needed.",
       "server": "Internet",
-      "serverWhen": "Tablets have mobile data, or the hall Wi-Fi keeps devices apart. Sign-in needed."
+      "serverWhen": "Tablets have mobile data, or the hall Wi-Fi keeps devices apart. Sign-in needed.",
+      "serverWhenGuest": "Tablets have mobile data, or the hall Wi-Fi keeps devices apart."
     },
     "wifiQrCaption": "Scan to join this Wi-Fi first",
     "guideLink": "How to set up the hall server"

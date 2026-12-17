@@ -2868,7 +2868,8 @@
       "laptop": "WLAN von diesem Computer",
       "laptopWhen": "Kein WLAN in der Halle, oder die Tablets erreichen diesen Computer darin nicht. Kein Internet nötig.",
       "server": "Internet",
-      "serverWhen": "Die Tablets haben mobile Daten, oder das Hallen-WLAN trennt die Geräte. Anmeldung nötig."
+      "serverWhen": "Die Tablets haben mobile Daten, oder das Hallen-WLAN trennt die Geräte. Anmeldung nötig.",
+      "serverWhenGuest": "Die Tablets haben mobile Daten, oder das Hallen-WLAN trennt die Geräte."
     },
     "wifiQrCaption": "Zuerst scannen, um diesem WLAN beizutreten",
     "guideLink": "So richtest du den Hallenserver ein"

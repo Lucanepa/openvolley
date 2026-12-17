@@ -447,7 +447,7 @@ export default function ConnectTabletsModal({ open, onClose, match = null, fetch
                 <InfoDot title={t('connectTablets.mobileNote', 'On a computer, the desktop app also offers Wi-Fi from that computer and Bluetooth.')} data-testid="connect-mobile-note" />
               )}
             </div>
-            <TransportPicker options={options} value={transport} onChange={chooseTransport} labelledBy={step1Id} />
+            <TransportPicker options={options} value={transport} onChange={chooseTransport} labelledBy={step1Id} guest={guestMatch} />
             <div className="mt-3">
               {transport === 'hall' && (
                 <HallPanel

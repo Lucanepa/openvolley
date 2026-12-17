@@ -3141,7 +3141,8 @@
       "laptop": "WLAN vo däm Computer",
       "laptopWhen": "Kei WLAN i de Halle, oder d Tablets erreiched dä Computer det nöd. Kei Internet nötig.",
       "server": "Internet",
-      "serverWhen": "D Tablets händ mobili Date, oder s Halle-WLAN trennt d Grät. Aamäldig nötig."
+      "serverWhen": "D Tablets händ mobili Date, oder s Halle-WLAN trennt d Grät. Aamäldig nötig.",
+      "serverWhenGuest": "D Tablets händ mobili Date, oder s Halle-WLAN trennt d Grät."
     },
     "wifiQrCaption": "Zersch scanne, zum i das WLAN gah",
     "guideLink": "So richtsch de Halleserver ii"
