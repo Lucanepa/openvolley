@@ -1,4 +1,16 @@
 {
+  "guestTeams": {
+    "load": "Gspeicherte Team lade",
+    "title": "Gspeicherti Teams",
+    "save": "Team uf däm Gerät speichere",
+    "saved": "{{name}} gspeichert.",
+    "use": "Bruche",
+    "delete": "Lösche",
+    "empty": "No kei Team uf däm Gerät gspeichert.",
+    "noName": "Gib em Team zerst e Name.",
+    "noPlayers": "S Team hät no kei Spielerinne oder Spieler.",
+    "deviceNote": "Nume uf däm Gerät. Ohne Konto werden si nirgends gsichert."
+  },
   "common": {
     "showPassword": "Passwort aazeige",
     "hidePassword": "Passwort verstecke",
@@ -65,6 +77,10 @@
     "info": "Info"
   },
   "pinNotice": {
+    "saveFailed": "D Datei het nid chönne gspeicheret werde. Schrib de PIN stattdesse uf.",
+    "downloadHint": "Es Textfile uf däm Gerät mit PIN, Spielnummer, Teams und Datum.",
+    "downloadInfo": "PIN und Match-Info ufelade",
+    "saveHeading": "Spichere",
     "title": "Spiil-PIN ufschriibe",
     "writeDown": "Bitte schriib der de PIN irgendwo uf: Du bruuchsch en, zum s Spiil widerherstelle und/oder wider ufmache.",
     "emailHeading": "Per E-Mail schicke",
@@ -285,6 +301,10 @@
     "typeToSearch": "Tipp en Name ii, dänn findsch meh Schiris."
   },
   "matchSetup": {
+    "guestFinalSheetHint": "Am Änd vom Spiil lad du s Spielblatt (PDF) und d Matchdate uf das Gerät abe.",
+    "downloadFailed": "D Datei het nid chönne gspeicheret werde: {{error}}",
+    "downloadMatchInfoHint": "Spiichered Spielnummer, Teams und Datum als Textdatei uf däm Gerät. Mit Konto chunnt sie dir stattdesse per Mail.",
+    "downloadMatchInfo": "Match-Info ufelade",
     "playsAs": "Spiilt als",
     "playsAsNone": "Spiilt nöd",
     "roleName": "Name der Funktion",
@@ -1533,6 +1553,7 @@
     "options": "Optione",
     "myMatches": "Mini Spiil",
     "modals": {
+      "continueOpenMatch": "Witer mache",
       "existingMatchWarning": "Es git scho es Spiil. Wetsch es lösche und es neus offiziells Spiil erstelle?",
       "testMatchOverwriteWarning": "Es offiziells Spiil wird no ufzeichnet. Wänn du es neus Testspiil startisch, wird di vorherig Testsitzig glöscht. Wiiterfahre?",
       "officialMatchStillRecording": "Uf däm Grät lauft no es offiziells Spiil. Füehr es wiiter oder lösch es mit «Spiil lösche», bevor du es neus offiziells Spiil erstellsch.",
@@ -1615,7 +1636,7 @@
       "unchecked": "Nöd prüeft",
       "unsent": "Nöd gschickti Änderige"
     },
-    "signInForOfficial": "Mäld dich aa für SV-Spiil: gspeicherti Teams, Vereinslischte und s Schiedsrichter-Verzeichnis. Neui, Test- und eifachi Spiil gönd ohni Konto und bliibed uf däm Grät.",
+    "guestOfficialHint": "Mäld dich aa, um d Spiil und Kader vo dinem Verein z gseh. Ohne Konto gaht alles au so.",
     "todayGames": {
       "title": "Spiil vo hüt",
       "loading": "D Spiil vo hüt werded glade…",
@@ -2013,6 +2034,8 @@
     }
   },
   "matchEnd": {
+    "downloadMatchData": "Matchdate ufelade",
+    "downloadScoresheetPdf": "Spielblatt ufelade (PDF)",
     "technicalRemarks": {
       "title": "Technischi Bemerkige",
       "hint": "Wird nöd ufs Matchblatt druckt",

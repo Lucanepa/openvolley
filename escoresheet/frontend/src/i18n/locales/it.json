@@ -1,4 +1,16 @@
 {
+  "guestTeams": {
+    "load": "Carica squadra salvata",
+    "title": "Squadre salvate",
+    "save": "Salva squadra su questo dispositivo",
+    "saved": "{{name}} salvata su questo dispositivo.",
+    "use": "Usa",
+    "delete": "Elimina",
+    "empty": "Nessuna squadra salvata su questo dispositivo.",
+    "noName": "Dai prima un nome alla squadra.",
+    "noPlayers": "La rosa non ha ancora giocatori.",
+    "deviceNote": "Solo su questo dispositivo. Senza account non sono salvate da nessuna parte."
+  },
   "common": {
     "showPassword": "Mostra password",
     "hidePassword": "Nascondi password",
@@ -65,6 +77,10 @@
     "info": "Info"
   },
   "pinNotice": {
+    "saveFailed": "Il file non è stato salvato. Annota invece il PIN.",
+    "downloadHint": "Un file di testo su questo dispositivo con PIN, numero di partita, squadre e data.",
+    "downloadInfo": "Scarica PIN e info partita",
+    "saveHeading": "Salva",
     "title": "Annota il PIN partita",
     "writeDown": "Per favore annota il PIN da qualche parte: serve per recuperare la partita e/o per riaprirla.",
     "emailHeading": "Invialo per email",
@@ -285,6 +301,10 @@
     "typeToSearch": "Digita un nome per trovare altri arbitri."
   },
   "matchSetup": {
+    "guestFinalSheetHint": "Alla fine della partita scarichi il foglio di gara (PDF) e i dati della partita su questo dispositivo.",
+    "downloadFailed": "Il file non è stato salvato: {{error}}",
+    "downloadMatchInfoHint": "Salva numero di partita, squadre e data in un file di testo su questo dispositivo. Con un account può essere inviato per e-mail.",
+    "downloadMatchInfo": "Scarica info partita",
     "playsAs": "Gioca come",
     "playsAsNone": "Non gioca",
     "roleName": "Nome del ruolo",
@@ -1533,6 +1553,7 @@
     "options": "Opzioni",
     "myMatches": "Le mie partite",
     "modals": {
+      "continueOpenMatch": "Continua",
       "existingMatchWarning": "Esiste già una partita. Vuoi eliminarla e creare una nuova partita ufficiale?",
       "testMatchOverwriteWarning": "Una partita ufficiale è in corso. Iniziare una partita test cancellerà la sessione precedente. Continuare?",
       "officialMatchStillRecording": "Su questo dispositivo è ancora in registrazione una partita ufficiale. Continuala, o eliminala con \"Elimina partita\", prima di creare una nuova partita ufficiale.",
@@ -1615,7 +1636,7 @@
       "unchecked": "Non verificata",
       "unsent": "Modifiche non inviate"
     },
-    "signInForOfficial": "Accedi per le partite SV: squadre salvate, liste del club ed elenco degli arbitri. Le nuove partite, quelle di prova e semplici funzionano senza account e restano su questo dispositivo.",
+    "guestOfficialHint": "Accedi per vedere le partite e le rose del tuo club. Tutto funziona anche senza account.",
     "todayGames": {
       "title": "Partite di oggi",
       "loading": "Caricamento delle partite di oggi…",
@@ -2013,6 +2034,8 @@
     }
   },
   "matchEnd": {
+    "downloadMatchData": "Scarica dati della partita",
+    "downloadScoresheetPdf": "Scarica foglio di gara (PDF)",
     "technicalRemarks": {
       "title": "Osservazioni tecniche",
       "hint": "Non stampate sul referto",

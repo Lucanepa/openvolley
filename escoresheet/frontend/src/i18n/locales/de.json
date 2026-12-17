@@ -1,4 +1,16 @@
 {
+  "guestTeams": {
+    "load": "Gespeicherte Teams laden",
+    "title": "Gespeicherte Teams",
+    "save": "Team auf diesem Gerät speichern",
+    "saved": "{{name}} gespeichert.",
+    "use": "Verwenden",
+    "delete": "Löschen",
+    "empty": "Noch keine Teams auf diesem Gerät gespeichert.",
+    "noName": "Gib dem Team zuerst einen Namen.",
+    "noPlayers": "Das Team hat noch keine Spielerinnen oder Spieler.",
+    "deviceNote": "Nur auf diesem Gerät. Ohne Konto werden sie nirgends gesichert."
+  },
   "common": {
     "showPassword": "Passwort anzeigen",
     "hidePassword": "Passwort verbergen",
@@ -65,6 +77,10 @@
     "info": "Info"
   },
   "pinNotice": {
+    "saveFailed": "Die Datei konnte nicht gespeichert werden. Schreib den PIN stattdessen auf.",
+    "downloadHint": "Eine Textdatei auf diesem Gerät mit PIN, Spielnummer, Teams und Datum.",
+    "downloadInfo": "PIN und Match-Info herunterladen",
+    "saveHeading": "Speichern",
     "title": "Spiel-PIN aufschreiben",
     "writeDown": "Bitte schreib dir den PIN irgendwo auf: Du brauchst ihn, um das Spiel wiederherzustellen und/oder wieder zu öffnen.",
     "emailHeading": "Per E-Mail senden",
@@ -278,6 +294,10 @@
     "typeToSearch": "Tippe einen Namen ein, um weitere Schiedsrichter zu finden."
   },
   "matchSetup": {
+    "guestFinalSheetHint": "Am Ende des Spiels lädst du das Spielblatt (PDF) und die Matchdaten auf dieses Gerät herunter.",
+    "downloadFailed": "Die Datei konnte nicht gespeichert werden: {{error}}",
+    "downloadMatchInfoHint": "Speichert Spielnummer, Teams und Datum als Textdatei auf diesem Gerät. Mit Konto wird sie dir stattdessen gemailt.",
+    "downloadMatchInfo": "Match-Info herunterladen",
     "playsAs": "Spielt als",
     "playsAsNone": "Spielt nicht",
     "roleName": "Name der Funktion",
@@ -1526,6 +1546,7 @@
     "options": "Optionen",
     "myMatches": "Meine Spiele",
     "modals": {
+      "continueOpenMatch": "Weiterführen",
       "existingMatchWarning": "Es existiert bereits ein Spiel. Möchtest du es löschen und ein neues offizielles Spiel erstellen?",
       "testMatchOverwriteWarning": "Ein offizielles Spiel wird aufgezeichnet. Das Starten eines Testspiels löscht die vorherige Sitzung. Fortfahren?",
       "officialMatchStillRecording": "Auf diesem Gerät wird noch ein offizielles Spiel aufgezeichnet. Setze es fort oder lösche es mit \"Spiel löschen\", bevor du ein neues offizielles Spiel erstellst.",
@@ -1608,7 +1629,7 @@
       "unchecked": "Nicht geprüft",
       "unsent": "Nicht gesendete Änderungen"
     },
-    "signInForOfficial": "Melde dich an für SV-Spiele: gespeicherte Teams, Vereinslisten und das Schiedsrichter-Verzeichnis. Neue, Test- und einfache Spiele gehen ohne Konto und bleiben auf diesem Gerät.",
+    "guestOfficialHint": "Melde dich an, um die Spiele und Kader deines Vereins zu sehen. Ohne Konto geht alles auch so.",
     "todayGames": {
       "title": "Spiele von heute",
       "loading": "Spiele von heute werden geladen…",
@@ -3645,6 +3666,8 @@
     "awayRosterTooMany": "Gast: höchstens {{max}} Spielende im Kader (jetzt {{count}})"
   },
   "matchEnd": {
+    "downloadMatchData": "Matchdaten herunterladen",
+    "downloadScoresheetPdf": "Spielblatt herunterladen (PDF)",
     "technicalRemarks": {
       "title": "Technische Bemerkungen",
       "hint": "Nicht auf dem Matchblatt gedruckt",

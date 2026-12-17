@@ -1,4 +1,16 @@
 {
+  "guestTeams": {
+    "load": "Charger une équipe enregistrée",
+    "title": "Équipes enregistrées",
+    "save": "Enregistrer l'équipe sur cet appareil",
+    "saved": "{{name}} enregistrée sur cet appareil.",
+    "use": "Utiliser",
+    "delete": "Supprimer",
+    "empty": "Aucune équipe enregistrée sur cet appareil.",
+    "noName": "Donne d'abord un nom à l'équipe.",
+    "noPlayers": "L'équipe n'a pas encore de joueurs.",
+    "deviceNote": "Seulement sur cet appareil. Sans compte, elles ne sont sauvegardées nulle part."
+  },
   "common": {
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
@@ -65,6 +77,10 @@
     "info": "Info"
   },
   "pinNotice": {
+    "saveFailed": "Le fichier n'a pas pu être enregistré. Note plutôt le PIN.",
+    "downloadHint": "Un fichier texte sur cet appareil avec le PIN, le numéro de match, les équipes et la date.",
+    "downloadInfo": "Télécharger le PIN et les infos du match",
+    "saveHeading": "Enregistrer",
     "title": "Note le PIN du match",
     "writeDown": "Note le PIN quelque part, s'il te plaît : il est nécessaire pour récupérer le match et/ou pour le rouvrir.",
     "emailHeading": "L'envoyer par e-mail",
@@ -284,6 +300,10 @@
     "typeToSearch": "Tape un nom pour trouver d'autres arbitres."
   },
   "matchSetup": {
+    "guestFinalSheetHint": "À la fin du match, tu télécharges la feuille de match (PDF) et les données du match sur cet appareil.",
+    "downloadFailed": "Le fichier n'a pas pu être enregistré : {{error}}",
+    "downloadMatchInfoHint": "Enregistre le numéro de match, les équipes et la date dans un fichier texte sur cet appareil. Avec un compte, il peut t'être envoyé par e-mail.",
+    "downloadMatchInfo": "Télécharger les infos du match",
     "playsAs": "Joue comme",
     "playsAsNone": "Ne joue pas",
     "roleName": "Nom de la fonction",
@@ -1532,6 +1552,7 @@
     "options": "Options",
     "myMatches": "Mes matchs",
     "modals": {
+      "continueOpenMatch": "Continuer",
       "existingMatchWarning": "Un match existe déjà. Veux-tu le supprimer et créer un nouveau match officiel ?",
       "testMatchOverwriteWarning": "Un match officiel est en cours. Démarrer un match test effacera la session précédente. Continuer ?",
       "officialMatchStillRecording": "Un match officiel est encore en cours d'enregistrement sur cet appareil. Continue-le, ou supprime-le avec \"Supprimer le match\", avant de créer un nouveau match officiel.",
@@ -1614,7 +1635,7 @@
       "unchecked": "Non vérifié",
       "unsent": "Modifications non envoyées"
     },
-    "signInForOfficial": "Connecte-toi pour les matchs SV : équipes enregistrées, listes du club et répertoire des arbitres. Les nouveaux matchs, les matchs de test et simples fonctionnent sans compte et restent sur cet appareil.",
+    "guestOfficialHint": "Connecte-toi pour voir les matchs et les listes de ton club. Tout marche aussi sans compte.",
     "todayGames": {
       "title": "Matchs du jour",
       "loading": "Chargement des matchs du jour…",
@@ -2012,6 +2033,8 @@
     }
   },
   "matchEnd": {
+    "downloadMatchData": "Télécharger les données du match",
+    "downloadScoresheetPdf": "Télécharger la feuille de match (PDF)",
     "technicalRemarks": {
       "title": "Remarques techniques",
       "hint": "Non imprimées sur la feuille de match",

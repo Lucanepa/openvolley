@@ -29,7 +29,9 @@ import HomePage from './components/pages/HomePage'
 import EasyMatchModal from './components/EasyMatchModal'
 import SimpleScoreboard from './components/SimpleScoreboard'
 import TodayGamesModal from './components/TodayGamesModal'
+import LoadOfficialMatchModal from './components/LoadOfficialMatchModal'
 import PrepareOfflineModal, { PrepareOfflineEntry } from './components/PrepareOffline'
+import { GUEST_PREP_ID } from './lib/prepareOffline'
 import { isWalkthroughDemoUser } from './domain/walkthroughDemo'
 import { useAuth } from './contexts/AuthContext'
 import { EASY_TEAM_SEED_KEYS, easyMatchPrefill } from './domain/easyMatch'
@@ -309,11 +311,13 @@ export default function App() {
       else sessionStorage.removeItem(SIMPLE_BOARD_OPEN_KEY)
     } catch { /* storage blocked: the board only stays open until a reload */ }
   }, [])
-  const [alertModal, setAlertModal] = useState(null) // { message: string }
+  const [alertModal, setAlertModal] = useState(null) // a string, or { message, action?: { label, onClick } }
   const [confirmModal, setConfirmModal] = useState(null) // { message: string, onConfirm: function, onCancel: function }
   // Official game, signed in: today's home games of the account's clubs; the
   // game picked fills the new match's setup (MatchSetup initialOfficialGame)
   const [todayGamesOpen, setTodayGamesOpen] = useState(false)
+  // a guest's SV match: the public schedule, unfiltered (no account, no club list)
+  const [guestSchedulePickerOpen, setGuestSchedulePickerOpen] = useState(false)
   const [pendingOfficialGame, setPendingOfficialGame] = useState(null)
   const { user: signedInUser, access: signedInAccess } = useAuth()
   // Home's "Prepare for offline" (owner 28.11.2026, components/PrepareOffline)
@@ -3010,13 +3014,20 @@ export default function App() {
   // home games of the account's clubs first; else the blank setup, typed in
   // (the desktop app offline, a venue box: no sign-in there)
   const signInAvailable = !offlineMode && !!getCloudApiUrl('/api/auth/sign-in')
-  // "Prepare for offline": a scorer signed in, in the Swiss tool (never the
-  // walkthrough's demo account, never during the tour)
-  const canPrepareOffline = !!signedInUser && signInAvailable && !globalTool && !!signedInAccess?.canScore &&
-    !signedInAccess?.isPending && !isWalkthroughDemoUser(signedInUser.id) && !walkthrough.active
+  // "Prepare for offline": a guest (no account) gets the tools; a scorer signed
+  // in gets them with the account's extras. Not in the Global tool, never the
+  // walkthrough's demo account, never during the tour
+  const canPrepareOffline = !globalTool && !walkthrough.active && (signedInUser
+    ? signInAvailable && !!signedInAccess?.canScore && !signedInAccess?.isPending && !isWalkthroughDemoUser(signedInUser.id)
+    : true)
+  const prepareOfflineUserId = signedInUser?.id ?? GUEST_PREP_ID
   function openOfficialGame() {
     if (signedInUser && signInAvailable) {
       setTodayGamesOpen(true)
+      return
+    }
+    if (signInAvailable) {
+      setGuestSchedulePickerOpen(true)
       return
     }
     setPendingOfficialGame(null)
@@ -3366,9 +3377,11 @@ export default function App() {
   async function keyStoreMatchBlocks() {
     const open = await db.matches.filter(m => usesKeyStore(m) && m.status !== 'final').first()
     if (!open) return false
-    setAlertModal(open.global === true
+    // one match slot: the open match is continued from here, or deleted with its PIN
+    const action = { label: t('home.modals.continueOpenMatch', 'Continue it'), onClick: () => { setAlertModal(null); continueTestMatch() } }
+    setAlertModal({ action, message: open.global === true
       ? t('home.modals.globalMatchStillOpen', 'A Global match is still open on this device. Continue it, or delete it with "Delete match" (with its game PIN), before starting another match.')
-      : t('home.modals.guestMatchStillOpen', 'A match without an account is still open on this device. Continue it, or delete it with "Delete match" (with its game PIN), before starting another match.'))
+      : t('home.modals.guestMatchStillOpen', 'A match without an account is still open on this device. Continue it, or delete it with "Delete match" (with its game PIN), before starting another match.') })
     return true
   }
 
@@ -3443,7 +3456,7 @@ export default function App() {
     return createKeyStoreMatch('guest')
   }
 
-  async function createKeyStoreMatch(kind) {
+  async function createKeyStoreMatch(kind, officialGame = null) {
     if (easyMatchLoading || testMatchLoading) return
     const recording = matchStatus?.status === 'Match recording' && currentOfficialMatch && !isScorerMoved(matchStatus.match)
     if (recording) {
@@ -3473,6 +3486,7 @@ export default function App() {
         updatedAt: timestamp
       })
       markGlobalMatch(newMatchId)
+      setPendingOfficialGame(officialGame)
       setMatchId(newMatchId)
       setShowMatchSetup(true)
       setShowCoinToss(false)
@@ -4033,7 +4047,7 @@ export default function App() {
   // Home's own match set-up while no match id is set yet: the Easy match
   // form, today's games, the new-match / replace and other confirms, the
   // restore and delete dialogs, a test or easy match being prepared
-  const homeSetupDialog = !!easyMatchForm || todayGamesOpen || prepareOfflineOpen || !!newMatchModal || !!confirmModal || !!restoreMatchModal || !!restorePreviewData ||
+  const homeSetupDialog = !!easyMatchForm || todayGamesOpen || guestSchedulePickerOpen || prepareOfflineOpen || !!newMatchModal || !!confirmModal || !!restoreMatchModal || !!restorePreviewData ||
     !!deleteMatchModal || testMatchLoading || easyMatchLoading || !!homeWhilePreparing
   // the walkthrough holds the check and its card back while it runs (Home is its first chapter)
   const homeQuiet = homeQuietForCheck({ matchId, homeVisible, firstStartDialog, openingMatch: !!openingMatch, covered: simpleBoardShown || !!manageTab || sizeGateShown || homeSetupDialog, tour: walkthrough.active })
@@ -4375,7 +4389,7 @@ export default function App() {
                     onOpenSettings={() => setHomeOptionsModal(true)}
                     onRestoreMatch={() => setRestoreMatchModal(true)}
                     tourCard={walkthrough.active ? null : <HomeTourCard onStart={() => startWalkthrough()} className="mb-4" />}
-                    prepareOffline={canPrepareOffline ? <PrepareOfflineEntry userId={signedInUser.id} onOpen={() => setPrepareOfflineOpen(true)} /> : null}
+                    prepareOffline={canPrepareOffline ? <PrepareOfflineEntry userId={prepareOfflineUserId} onOpen={() => setPrepareOfflineOpen(true)} /> : null}
                   />
                   )}
                 </>
@@ -4437,6 +4451,17 @@ export default function App() {
             )}
 
             {/* Official game, signed in: pick one of today's home games, or type it in */}
+            {guestSchedulePickerOpen && (
+              <LoadOfficialMatchModal
+                open={true}
+                access={null}
+                onClose={() => setGuestSchedulePickerOpen(false)}
+                onSelectMatch={(matchData) => {
+                  setGuestSchedulePickerOpen(false)
+                  createKeyStoreMatch('guest', matchData)
+                }}
+              />
+            )}
             {todayGamesOpen && (
               <TodayGamesModal
                 open={true}
@@ -4459,8 +4484,8 @@ export default function App() {
             {prepareOfflineOpen && canPrepareOffline && (
               <PrepareOfflineModal
                 open={true}
-                userId={signedInUser.id}
-                access={signedInAccess}
+                userId={prepareOfflineUserId}
+                access={signedInUser ? signedInAccess : null}
                 onClose={() => setPrepareOfflineOpen(false)}
               />
             )}
@@ -4893,9 +4918,14 @@ export default function App() {
               >
                 <div className="ov-kit p-2 sm:p-4">
                   <p className="text-base text-stone-700">
-                    {alertModal}
+                    {typeof alertModal === 'string' ? alertModal : alertModal.message}
                   </p>
-                  <div className="mt-6 flex justify-end gap-2">
+                  <div className="mt-6 flex flex-wrap justify-end gap-2">
+                    {typeof alertModal === 'object' && alertModal.action && (
+                      <Button variant="secondary" size="xl" onClick={alertModal.action.onClick} className="rounded-lg">
+                        {alertModal.action.label}
+                      </Button>
+                    )}
                     <Button variant="dark" size="xl" onClick={() => setAlertModal(null)} className="min-w-24 rounded-lg">
                       {t('common.ok', 'OK')}
                     </Button>

@@ -30,6 +30,7 @@ import { parseRosterPdf, rosterPdfErrorText } from '../utils/parseRosterPdf'
 import { importedRosterOf, importedToSetup } from '../domain/importedRoster'
 import { getCloudApiUrl } from '../utils/backendConfig'
 import { sendMatchInfoMail } from '../utils/matchInfoMail'
+import { downloadMatchInfo } from '../utils/matchInfoText'
 import MatchPinNotice from './MatchPinNotice'
 import { needsPinNotice, scorerEmailOf } from '../utils/pinNotice'
 import { exportMatchData, officialsFromCloud } from '../utils/backupManager'
@@ -76,6 +77,8 @@ import CloudBlockNotice from './CloudBlockNotice'
 import { savedTeamToRoster, findSavedTeamSuggestions, savedNumberFinder, clubOfMatchTeam } from '../domain/savedTeams'
 import { readRosterImportMode, saveRosterImportMode, rosterImportModeFor } from '../utils/rosterImportMode'
 import { getSavedTeams, refreshSavedTeams } from '../db/savedTeams'
+import { listGuestTeams, saveGuestTeam } from '../db/guestTeams'
+import GuestTeamsModal from './GuestTeamsModal'
 import { markGameRosterAccepted, offeredSentRosters, refreshGameRosters, rosterSearchOutcome, rowToPendingRoster, sentRostersSameAsUsed } from '../db/gameRosters'
 import { REMOTE_PANEL_CHECK_MS, useSentRosterRefresh } from '../hooks/useSentRosterRefresh'
 import { useBrowserOnline } from '../hooks/useBrowserOnline'
@@ -983,6 +986,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // suggestions for a schedule game, and the official-game claim of another
   // scorer (spec 6.5)
   const [savedPicker, setSavedPicker] = useState(null) // 'home' | 'away' | null
+  // a guest's saved teams (this device only): the side being filled from them
+  const [guestTeamsSide, setGuestTeamsSide] = useState(null)
   const [savedSuggestion, setSavedSuggestion] = useState(null) // { home, away } | null
   // "Choose the players" (domain/playerPool): { side, pool, teamLabel,
   // savedTeam, summary } | null; and, after a schedule load, how many players
@@ -1320,6 +1325,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // shirt numbers an Einsatzliste import and "Add from club" fill in (owner
   // 2026-11-19; the server keeps the latest official match's numbers in them,
   // backend lib/rosterSaveBack.js). Read again whenever the copy changes.
+  const guestTeamRows = useLiveQuery(async () => (guestMatch ? listGuestTeams() : []), [guestMatch], [])
   const savedTeamRows = useLiveQuery(async () => (guestMatch || !access?.canReadTeams ? [] : getSavedTeams({ userId: user?.id ?? null })),
     [guestMatch, access?.canReadTeams, user?.id])
   // Online, Match Setup asks for a fresh copy (at most every 10 minutes,
@@ -3361,6 +3367,16 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // A saved team picked (the picker or the schedule suggestion): straight in
   // when it fits and nothing else is known of the team; else the choice,
   // with all its players and those of earlier matches
+  // a guest's roster to this device's saved teams (db/guestTeams); a name and players needed
+  const saveGuestRoster = async (side) => {
+    const name = (side === 'home' ? home : away)?.trim() || ''
+    const roster = side === 'home' ? homeRoster : awayRoster
+    if (!name) { toast.error(t('guestTeams.noName')); return }
+    const saved = await saveGuestTeam({ name, roster })
+    if (!saved) { toast.error(t('guestTeams.noPlayers')); return }
+    toast.success(t('guestTeams.saved', { name }))
+  }
+
   const pickSavedTeam = async (side, team) => {
     if (!team) return
     const pool = await buildPoolFor(side, { savedTeam: team, includeCurrent: false })
@@ -3632,7 +3648,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   const [pickedGamePhase, setPickedGamePhase] = useState(0)
   useEffect(() => {
     if (!initialOfficialGame || pickedGamePhase !== 0 || !matchId || storedAppliedFor !== matchId) return
-    if (match?.matchInfoConfirmedAt || isLocalOnly(match)) {
+    // a guest match is local too, but takes the schedule the guest picked
+    if (match?.matchInfoConfirmedAt || (isLocalOnly(match) && !isGuestMatch(match))) {
       onInitialOfficialGameUsed?.()
       return
     }
@@ -4265,6 +4282,16 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       <h1 className="m-0 text-xl sm:text-2xl font-bold tracking-tight text-stone-900">{t('roster.title')}</h1>
       {/* the other ways: beside the title on a wide screen, their own line below it otherwise */}
       <div role="group" aria-label={t('matchSetup.rosterWays')} className="order-3 flex basis-full flex-wrap gap-2 lg:order-2 lg:basis-auto" data-testid={`roster-ways-${side}`}>
+        {guestMatch && (
+          <>
+            <Button variant="secondary" size="xl" icon={<Users size={16} aria-hidden />} onClick={() => setGuestTeamsSide(side)} data-testid={`guest-load-team-${side}`}>
+              {t('guestTeams.load')}
+            </Button>
+            <Button variant="secondary" size="xl" onClick={() => saveGuestRoster(side)} data-testid={`guest-save-team-${side}`}>
+              {t('guestTeams.save')}
+            </Button>
+          </>
+        )}
         {access?.canReadTeams && !guestMatch && (
           <Button variant="secondary" size="xl" icon={<Users size={16} aria-hidden />} onClick={() => setSavedPicker(side)} data-testid={`load-saved-team-${side}`}>
             {t('savedTeams.load')}
@@ -4700,7 +4727,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               setCountry={setRef1Country}
               setDob={setRef1Dob}
               email={ref1Email}
-              setEmail={setRef1Email}
+              setEmail={user ? setRef1Email : undefined}
               hasDatabase={refereeDatabase}
               selectorKey="ref1"
               onOpenDatabase={handleOpenDatabase}
@@ -4720,7 +4747,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               setCountry={setRef2Country}
               setDob={setRef2Dob}
               email={ref2Email}
-              setEmail={setRef2Email}
+              setEmail={user ? setRef2Email : undefined}
               hasDatabase={refereeDatabase}
               selectorKey="ref2"
               onOpenDatabase={handleOpenDatabase}
@@ -4843,9 +4870,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   </Field>
                 </div>
                 {/* the team's contact: gets the final scoresheet by email, as a typed referee address (domain/officials team contact) */}
-                <Field tone="compact" className={cn(FIELD, 'mt-3')} label={t('matchSetup.teamContactEmail', 'Team contact email (optional)')} hint={t('matchSetup.teamContactEmailHint', 'Gets the final scoresheet by email. Only this match\'s scorers see it.')}>
+                {user && <Field tone="compact" className={cn(FIELD, 'mt-3')} label={t('matchSetup.teamContactEmail', 'Team contact email (optional)')} hint={t('matchSetup.teamContactEmailHint', 'Gets the final scoresheet by email. Only this match\'s scorers see it.')}>
                   <Input aria-label={`${t('common.homeTeam')} ${t('matchSetup.teamContactEmail', 'Team contact email (optional)')}`} type="email" inputMode="email" autoComplete="off" value={homeContactEmail} onChange={e => setHomeContactEmail(e.target.value)} maxLength={254} />
-                </Field>
+                </Field>}
                 {/* Sponsors on clothing (domain/sponsors.js): while the option is on, or the match is marked */}
                 {showSponsors && (
                   <div className="mt-3 flex items-center gap-3">
@@ -4923,9 +4950,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   </Field>
                 </div>
                 {/* the team's contact: gets the final scoresheet by email, as a typed referee address (domain/officials team contact) */}
-                <Field tone="compact" className={cn(FIELD, 'mt-3')} label={t('matchSetup.teamContactEmail', 'Team contact email (optional)')} hint={t('matchSetup.teamContactEmailHint', 'Gets the final scoresheet by email. Only this match\'s scorers see it.')}>
+                {user && <Field tone="compact" className={cn(FIELD, 'mt-3')} label={t('matchSetup.teamContactEmail', 'Team contact email (optional)')} hint={t('matchSetup.teamContactEmailHint', 'Gets the final scoresheet by email. Only this match\'s scorers see it.')}>
                   <Input aria-label={`${t('common.awayTeam')} ${t('matchSetup.teamContactEmail', 'Team contact email (optional)')}`} type="email" inputMode="email" autoComplete="off" value={awayContactEmail} onChange={e => setAwayContactEmail(e.target.value)} maxLength={254} />
-                </Field>
+                </Field>}
+                {!user && <p className="mt-3 text-xs text-stone-500">{t('matchSetup.guestFinalSheetHint', 'At the end of the match you download the scoresheet (PDF) and the match data to this device.')}</p>}
                 {/* Sponsors on clothing (domain/sponsors.js): while the option is on, or the match is marked */}
                 {showSponsors && (
                   <div className="mt-3 flex items-center gap-3">
@@ -4955,7 +4983,32 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               <div className="mt-1 text-[11px] text-stone-500">
                 {t('matchSetup.gamePinDescription')}
               </div>
-              {match && !match.test && match.gamePin && (
+              {/* a guest has no account to mail to: the match info is saved to the device (no PIN in it) */}
+              {match && !match.test && match.gamePin && !user && (
+                <div className="mt-4 flex justify-center">
+                  <div className="w-full max-w-[400px] text-left">
+                    <Button
+                      variant="dark"
+                      size="xl"
+                      className="w-full"
+                      onClick={async () => {
+                        try {
+                          await downloadMatchInfo({ gameN, home, away, date, time, hall, city, league }, window)
+                        } catch (err) {
+                          console.error('[MatchSetup] match info download failed:', err)
+                          showAlert(t('matchSetup.downloadFailed', 'The file could not be saved: {{error}}', { error: err?.message || String(err) }), 'error')
+                        }
+                      }}
+                    >
+                      {t('matchSetup.downloadMatchInfo', 'Download match info')}
+                    </Button>
+                    <p className="mt-2 text-xs text-stone-500">
+                      {t('matchSetup.downloadMatchInfoHint', 'Saves the game number, teams and date as a text file on this device. An account can mail it to you instead.')}
+                    </p>
+                  </div>
+                </div>
+              )}
+              {match && !match.test && match.gamePin && user && (
                 <div className="mt-4 flex justify-center">
                   <div className="w-full max-w-[400px] text-left">
                     <label className="mt-0 mb-1.5 block text-sm font-medium text-stone-700">
@@ -6013,6 +6066,12 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         {playerPoolModal}
         {clubPickerFor('home')}
         {/* Saved teams: load into this roster, or save it as a saved team */}
+        <GuestTeamsModal
+          open={!!guestTeamsSide}
+          teams={guestTeamRows || []}
+          onClose={() => setGuestTeamsSide(null)}
+          onPick={(team) => { const side = guestTeamsSide; setGuestTeamsSide(null); pickSavedTeam(side, team) }}
+        />
         <SavedTeamPickerModal
           open={savedPicker === 'home'}
           club={savedPicker === 'home' ? savedTeamClubOf('home') : null}

@@ -90,7 +90,7 @@ export default function HomePage({
   const { t, i18n } = useTranslation()
   const [supportFeedbackOpen, setSupportFeedbackOpen] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
-  // Signed out where an account could sign in: no official game here
+  // Signed out where an account could sign in (a guest): the SV match picks from the public schedule, New match is the guest match
   const testOnly = signInAvailable && !signedIn
   // Swiss or Global: chosen at first open, changed in Options (utils/toolMode)
   const toolMode = useToolMode()
@@ -239,7 +239,7 @@ export default function HomePage({
                 {t('home.match', 'Match')}
               </Button>
             )}
-            {!testOnly && !globalMode && (
+            {!globalMode && (
               <Button
                 variant="primary"
                 block
@@ -253,7 +253,7 @@ export default function HomePage({
             )}
             {/* before a match day, while there is internet: what today's
                 matches need, kept on this device (owner 28.11.2026) */}
-            {!testOnly && !globalMode && prepareOffline}
+            {!globalMode && prepareOffline}
             {/* Signed out (owner 2026-11-18): a real match in the Swiss format
                 without an account, like the Global tool's Match (domain/
                 matchKind isGuestMatch): public schedule and Einsatzliste yes,
@@ -303,7 +303,7 @@ export default function HomePage({
           </div>
           {testOnly && !globalMode && (
             <div className="rounded-xl bg-stone-50 px-3 py-3 text-center" data-testid="home-sign-in-note">
-              <p className="text-sm text-stone-600">{t('home.signInForOfficial')}</p>
+              <p className="text-sm text-stone-600">{t('home.guestOfficialHint')}</p>
               <Button variant="secondary" size="xl" icon={LogIn} onClick={() => setLoginOpen(true)} className="mt-2" data-testid="home-sign-in">
                 {t('auth.login', 'Login')}
               </Button>
