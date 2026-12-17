@@ -405,6 +405,11 @@ db.version(24).stores({
   global_pending: 'id, notBefore'
 })
 
+// Guest saved teams (no account): this device only, never sent anywhere (db/guestTeams.js)
+db.version(25).stores({
+  guest_teams: 'id, nameKey'
+})
+
 // Undo / delete / edit history of events, from Dexie hooks (see db/eventHistory.js)
 installEventHistoryHooks(db)
 
