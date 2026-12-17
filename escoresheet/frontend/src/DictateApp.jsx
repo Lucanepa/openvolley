@@ -24,6 +24,8 @@ const LOGO = '/openvolley_logo.png'
 // A changed media file gets a new name: the same name would be served
 // from Cloudflare's edge cache (max-age 1 day)
 const MEDIA = 'https://openvolley-media.openvolley.app/dictate'
+// Bump when the media on R2 are replaced: Cloudflare keeps the old files a day under the same URL
+const MEDIA_V = '?v=20261217'
 
 // The dictation's teams, named as the test match names them: VBC Musterau
 // (MUS, home) and VC Beispielstadt (BSP, away). Videos, step lists, print PDFs,
@@ -165,8 +167,8 @@ export default function DictateApp() {
     v.play?.().catch(() => {})
   }
 
-  const videoSrc = `${MEDIA}/diktat${version === 'exc' ? '_exceptional' : ''}_${lang}_silent.mp4`
-  const printPdf = `${MEDIA}/print/diktat_${version}_${lang}.pdf`
+  const videoSrc = `${MEDIA}/diktat${version === 'exc' ? '_exceptional' : ''}_${lang}_silent.mp4${MEDIA_V}`
+  const printPdf = `${MEDIA}/print/diktat_${version}_${lang}.pdf${MEDIA_V}`
   const rowOf = (step) => data?.rows?.find(r => r[1] === step)
   const resultBase = `${MEDIA}/result_${version}`
 
@@ -333,8 +335,8 @@ export default function DictateApp() {
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {h.shots.map(id => (
-                  <a key={id} href={`${MEDIA}/howto/${id}.jpg`} target="_blank" rel="noopener noreferrer" className="block">
-                    <img src={`${MEDIA}/howto/${id}.jpg`} alt={tx.title} loading="lazy" className="w-full rounded-lg border border-stone-200" />
+                  <a key={id} href={`${MEDIA}/howto/${id}.jpg${MEDIA_V}`} target="_blank" rel="noopener noreferrer" className="block">
+                    <img src={`${MEDIA}/howto/${id}.jpg${MEDIA_V}`} alt={tx.title} loading="lazy" className="w-full rounded-lg border border-stone-200" />
                   </a>
                 ))}
               </div>
@@ -371,7 +373,7 @@ export default function DictateApp() {
             <p>{T.resultNote}</p>
             {version === 'exc' && <p>{T.resultExc}</p>}
             <a
-              href={`${resultBase}.pdf`}
+              href={`${resultBase}.pdf${MEDIA_V}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-9 items-center gap-2 rounded-lg border border-stone-200 px-3 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60"
@@ -380,9 +382,9 @@ export default function DictateApp() {
             </a>
           </div>
         </div>
-        <a href={`${resultBase}.pdf`} target="_blank" rel="noopener noreferrer" className="mt-4 block">
+        <a href={`${resultBase}.pdf${MEDIA_V}`} target="_blank" rel="noopener noreferrer" className="mt-4 block">
           <img
-            src={`${resultBase}.jpg`}
+            src={`${resultBase}.jpg${MEDIA_V}`}
             alt={T.resultSheet}
             loading="lazy"
             className="w-full rounded-xl border border-stone-200"
