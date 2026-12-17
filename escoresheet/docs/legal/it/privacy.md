@@ -1,6 +1,6 @@
 # Informativa sulla protezione dei dati
 
-**OpenVolley e OpenBeach** · Versione 1.35 · Aggiornata all'8 dicembre 2026
+**OpenVolley e OpenBeach** · Versione 1.36 · Aggiornata al 17 dicembre 2026
 
 Questa informativa esiste in tedesco, inglese, francese e italiano. Fa fede
 la versione inglese.
@@ -13,7 +13,15 @@ la versione inglese.
 - Le app funzionano offline. Le tue partite sono salvate sul tuo dispositivo,
   e nella banca dati del server solo dopo l'accesso. Affinché i tablet
   ricevano una partita in corso, le app browser e Android la fanno passare dal
-  mio server anche senza accesso, solo nella memoria di lavoro.
+  mio server anche senza accesso, solo nella memoria di lavoro. Questo vale
+  anche per l'accesso con il telefono e per il passaggio di una partita a un
+  secondo dispositivo.
+- Rosa di una partita senza account: in una partita avviata senza account, la
+  rosa che una squadra carica con il suo PIN di caricamento arriva al mio server
+  e resta solo nella memoria di lavoro, con le date di nascita e i numeri di
+  licenza dei giocatori, per al massimo 6 ore: finché il segnapunti non la
+  accetta o la rifiuta, o finché la partita non viene chiusa. Non viene mai
+  salvata in una banca dati o in un file, né registrata nei log.
 - Lo strumento Global di OpenVolley non richiede un account. Le sue partite
   restano sul tuo dispositivo. Sul server si trovano solo un backup della
   partita e, alla fine, il referto in PDF, sotto un codice di backup casuale e
@@ -24,13 +32,14 @@ la versione inglese.
   (sezione 7).
 - «Nuova partita» nella versione svizzera (senza accesso) funziona allo
   stesso modo: nessun account, la partita sul tuo dispositivo, backup e PDF
-  sotto il suo codice di backup, e niente squadre salvate, liste del club o
-  elenco degli arbitri.
+  sotto il suo codice di backup, e niente liste del club o elenco degli arbitri.
+  Le squadre salvate di un ospite restano sul dispositivo e possono esservi
+  usate.
 - Schermo live (facoltativo, in OpenVolley e OpenBeach): se i dispositivi
   segnapunti di un evento lo attivano, anche il punteggio di ognuna delle loro
   partite (nomi delle squadre, punti e set, nessun giocatore) va al server; è
   conservato solo in memoria ed è visibile a chiunque abbia il codice dello
-  schermo live, e per le partite Global anche a chiunque su
+  schermo live, e per le partite Global e senza account anche a chiunque su
   livescore.openvolley.app, a meno che sia disattivato (sezione 7).
 - Un referto elettronico contiene dati di giocatrici e giocatori, staff e
   ufficiali di gara: nomi, numeri di maglia, numeri di licenza e firme. Una
@@ -41,7 +50,8 @@ la versione inglese.
   beach volley anche i nomi delle giocatrici e dei giocatori, nonché i nomi
   degli arbitri delle partite ufficiali. **Date di nascita, numeri di licenza
   e firme non sono mai pubblici.**
-- Nessuna data di nascita è conservata altrove: né con gli account, né negli
+- A parte la rosa di una partita senza account in memoria (sopra), nessuna data
+  di nascita è conservata altrove: né con gli account, né negli
   elenchi delle società, nelle squadre salvate, negli elenchi inviati in
   anticipo, nell'elenco degli arbitri o nelle designazioni. Quelle salvate
   prima del 19 novembre 2026 sono state cancellate, anche dai referti passati
@@ -111,8 +121,8 @@ entrambe le leggi.
 
 - **Nessun cookie.** Le app non impostano cookie. Salvano solo ciò che serve
   per funzionare nella memoria del tuo browser o dispositivo (localStorage e
-  IndexedDB): i dati delle partite per l'uso offline, le tue impostazioni e,
-  se hai effettuato l'accesso, un token di accesso.
+  IndexedDB): i dati delle partite per l'uso offline, le squadre salvate, le
+  tue impostazioni e, se hai effettuato l'accesso, un token di accesso.
 - **Nessun tracciamento, nessuna pubblicità, nessuna analisi.** Non ci sono
   strumenti di analisi, invii di segnalazioni di errore a terzi (le segnalazioni di errore vanno
   solo al mio server, sezione 5), pubblicità,
@@ -146,12 +156,14 @@ del loro trattamento dei dati.
 ## 5. Le app di refertazione (browser, desktop, Android)
 
 **Senza accesso**, l'app salva tutto solo sul tuo dispositivo: partite,
-squadre, liste squadra (con numeri di licenza, e date di nascita dove il
+squadre, squadre salvate (nomi e numeri, senza date di nascita), liste squadra (con numeri di licenza, e date di nascita dove il
 segnapunti le ha digitate), set, eventi della partita, elenchi di ufficiali di
 gara, impostazioni e i registri dell'app (vedi sotto). Le
 partite restano salvate finché non le cancelli o non cancelli i dati dell'app.
-Senza accesso, al mio server vanno solo le segnalazioni di errore (vedi
-sotto).
+Senza accesso, dal dispositivo escono solo la trasmissione in diretta e la rosa
+di una partita senza account (qui e nella sezione 10), l'accesso con il telefono
+e il passaggio a un altro dispositivo (sezione 7), oltre alle segnalazioni di
+errore (vedi sotto).
 
 **Trasmissione in diretta, anche senza accesso.** Appena una partita è
 creata, le app browser e Android la inviano (squadre, liste squadra,
@@ -608,9 +620,11 @@ sono salvati allo stesso modo sotto un codice di backup casuale (cifrati,
 cancellati 180 giorni dopo l'ultima modifica). Può usare i dati pubblici del
 calendario di Swiss Volley (squadre, palestra, lega, numero della partita,
 nomi degli arbitri, senza date di nascita) e un'Einsatzliste letta sul
-dispositivo. Le squadre salvate, le liste delle licenze dei club, i roster
-inviati dalle squadre e l'elenco degli arbitri non sono disponibili, anche se
-qualcuno accede più tardi sul dispositivo.
+dispositivo. Le squadre salvate di un ospite restano sul dispositivo e possono esservi
+usate. Le liste delle licenze dei club, i roster inviati dalle squadre e l'elenco
+degli arbitri non sono disponibili, anche se qualcuno accede più tardi sul
+dispositivo. Le sue sintesi in diretta possono comparire su
+livescore.openvolley.app sotto l'interruttore dello schermo live (sotto).
 
 **Salva nel cloud (strumento Global, facoltativo):** nella preparazione della
 partita il segnapunti può attivare «Salva nel cloud» per una partita Global;
@@ -647,7 +661,7 @@ giocatrici, i giocatori e i loro genitori (sezione 17).
 **Schermo live per TV (facoltativo, qualsiasi partita, anche OpenBeach):** i
 dispositivi segnapunti di un evento possono attivare uno schermo live con un
 codice comune (Opzioni, Schermo live), per partite di campionato, di prova,
-semplici e Global allo stesso modo. Finché è attivo, ogni aggiornamento live
+semplici, Global e senza account allo stesso modo. Finché è attivo, ogni aggiornamento live
 delle loro partite invia al mio server anche il codice, con un riepilogo del
 punteggio: i nomi delle squadre, i nomi brevi e i colori, i punti, i set vinti
 e i punti dei set conclusi, quale squadra è al servizio, lo stato della
@@ -669,10 +683,10 @@ tramite l'app desktop o un relay di palestra, da OpenBeach fino alla 3.1.1 o
 da OpenVolley fino alla 26.11.5, può essere sovrascritto da chi conosce il
 codice e l'identificativo pubblico della partita. Un
 dispositivo segnapunti con un codice dello schermo live elenca inoltre i
-riepiloghi delle sue partite Global su livescore.openvolley.app, per chiunque
+riepiloghi delle sue partite Global e senza account su livescore.openvolley.app, per chiunque
 e senza il codice, a meno che «Mostra le partite Global su
 livescore.openvolley.app» sia disattivato su di esso in Opzioni, Schermo live
-(di default è attivo). Un codice con un riepilogo in questa lista mostra solo
+(di default è attivo). Il riepilogo di una partita senza account contiene gli stessi dati di cui sopra. Un codice con un riepilogo in questa lista mostra solo
 i suoi riepiloghi elencati, anche sui TV; una partita che non deve essere
 elencata ha bisogno di un codice proprio. Le partite di campionato sono
 comunque nel livescore; le partite di prova e semplici non vi compaiono mai.
@@ -694,7 +708,7 @@ viene cancellato alla fine. Solo il dispositivo del segnapunti ne ricava
 l'immagine della firma. Come una firma disegnata lì, fa parte della partita,
 con l'annotazione che è stata fatta su un telefono (via e ora). Tramite il
 server occorre che il segnapunti abbia effettuato l'accesso con un ruolo di
-segnapunti o di arbitro.
+segnapunti o di arbitro, oppure che la partita sia stata avviata senza account; il link passa allora dalla memoria di lavoro del server con il PIN della partita, come per i tablet (sezione 9).
 
 **Invio delle info della partita per e-mail:** un segnapunti che ha
 effettuato l'accesso può farsi inviare le info di una partita che ha
@@ -756,7 +770,7 @@ browser se il tablet è usato da più persone.
 
 **Tramite il server (relay cloud):** i dati in diretta passano dal mio server.
 Li tiene solo nella memoria di lavoro e li elimina 24 ore dopo l'ultima
-attività. Ciò vale anche senza accesso.
+attività. Ciò vale anche senza accesso. Un secondo dispositivo che subentra in una partita si annuncia nella sala relay della partita con una prova derivata dalla chiave della partita, mai con la chiave stessa; anche questo annuncio resta solo nella memoria di lavoro.
 
 **Modalità palestra (LAN):** l'app desktop può servire i tablet direttamente
 nella rete locale della palestra, anche tramite un hotspot Wi-Fi proprio del
@@ -828,6 +842,15 @@ l'elenco è stato accettato, quando e da quale account. Un elenco che nessuno
 accetta viene cancellato 14 giorni dopo la partita. Su un dispositivo di
 refertazione la copia viene cancellata appena il server sa che è stato
 accettato, all'uscita e al più tardi 36 ore dopo la partita.
+
+**Rosa di una partita senza account:** in una partita avviata senza account, il
+allenatore di una squadra può caricare la rosa con il PIN di caricamento della
+squadra. Arriva al mio server e resta solo nella memoria di lavoro, con le date
+di nascita e i numeri di licenza dei giocatori se la rosa li contiene, per al
+massimo 6 ore: finché il segnapunti non la accetta o la rifiuta, o finché la
+partita non viene chiusa. Sono conservati solo gli hash dei PIN. La rosa non
+viene mai salvata in una banca dati o in un file, né registrata nei log. Un
+riavvio del server la cancella.
 
 **Elenchi delle licenze delle società (OpenVolley):** i responsabili di una
 società possono caricare gli elenchi di giocatrici e giocatori, segnapunti e
@@ -934,6 +957,7 @@ Se non desideri figurare nell'elenco, scrivi a support@openvolley.app.
   computer, il tuo browser ottiene da GitHub (`api.github.com`, USA) l'elenco
   delle versioni più recenti per proporre il download adatto. GitHub riceve il
   tuo indirizzo IP.
+- **File di una partita senza account:** le informazioni sulla partita, il PIN della partita, il PDF del referto e i dati della partita vengono salvati come file sul tuo dispositivo quando li scarichi. Niente di tutto questo arriva sul mio server.
 - **GitHub e F-Droid:** se scarichi da loro, valgono le loro informative sulla
   protezione dei dati.
 
@@ -1121,12 +1145,15 @@ ricevi una copia di queste garanzie.
 | Richieste di supporto (casella postale e sistema di ticket, con gli allegati e i dati diagnostici) | 2 anni dopo l'ultimo messaggio; prima su richiesta |
 | Registri del server | Sovrascritti in base alla dimensione, al massimo 10 file da 20 MB per servizio (alcuni giorni o poche settimane) |
 | Dati in diretta (server e modalità palestra) | Solo nella memoria di lavoro; sul server eliminati 24 ore dopo l'ultima attività |
+| Rosa di una partita senza account (giocatori, staff, date di nascita, numeri di licenza) | Solo nella memoria di lavoro del server; al massimo 6 ore, finché il segnapunti non la accetta o la rifiuta o la partita non viene chiusa |
+| Annuncio di passaggio di una partita senza account (prova, non la chiave) | Solo nella memoria di lavoro del server, come i dati in diretta |
+| Squadre salvate senza account (nomi e numeri, senza date di nascita) | Solo sul dispositivo, finché non le cancelli o non cancelli i dati dell'app |
 | Copie di sicurezza del server | Fino a circa 6 mesi (sezione 18) |
 | Dati sul tuo dispositivo | Finché non li cancelli; copie di sicurezza delle app desktop e Android 30 giorni |
 
 **Date di nascita cancellate (19 novembre 2026).** Da allora nessuna data di
 nascita è conservata al di fuori del referto di una partita, e lì solo se il
-segnapunti ne ha digitata una (sezione 7). Le date di nascita salvate prima
+segnapunti ne ha digitata una (sezione 7), a parte la rosa di una partita senza account in memoria (sezione 10). Le date di nascita salvate prima
 sono state cancellate sul server: negli account (il profilo e la copia
 conservata della registrazione), negli elenchi delle licenze delle società,
 nelle squadre salvate, negli elenchi inviati in anticipo, nell'elenco degli
