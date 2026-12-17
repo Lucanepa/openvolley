@@ -26,6 +26,28 @@ describe('guest saved teams on this device', () => {
     expect(back[1]).toMatchObject({ libero: 'libero1' })
   })
 
+  it('keeps licences and the coach + bench officials, never a date of birth', async () => {
+    const withIds = [
+      { number: 3, firstName: 'Cora', lastName: 'Probe', dob: '12345', libero: '', isCaptain: true },
+      { number: 4, firstName: 'Dina', lastName: 'Probe', dob: '10.03.2000', libero: '', isCaptain: false }
+    ]
+    const bench = [
+      { role: 'Coach', firstName: 'Eva', lastName: 'Trainer', dob: '01.01.1980' },
+      { role: 'Assistant Coach 1', firstName: 'Fritz', lastName: 'Hilfe', dob: '777' },
+      { role: 'Coach', firstName: '', lastName: '', dob: '' }
+    ]
+    await saveGuestTeam({ name: 'Mit Bank', roster: withIds, bench })
+    const [team] = await listGuestTeams()
+    expect(JSON.stringify(team)).not.toContain('2000')
+    expect(JSON.stringify(team)).not.toContain('1980')
+    const back = savedTeamToRoster(team)
+    expect(back.roster.map(p => p.dob)).toEqual(['12345', ''])
+    expect(back.bench).toEqual([
+      { role: 'Coach', firstName: 'Eva', lastName: 'Trainer', dob: '' },
+      { role: 'Assistant Coach 1', firstName: 'Fritz', lastName: 'Hilfe', dob: '777' }
+    ])
+  })
+
   it('refuses a team without a name or without players (nothing is written)', async () => {
     expect(await saveGuestTeam({ name: '  ', roster })).toBeNull()
     expect(await saveGuestTeam({ name: 'Leer', roster: [roster[2]] })).toBeNull()

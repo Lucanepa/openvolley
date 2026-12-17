@@ -3383,8 +3383,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   const saveGuestRoster = async (side) => {
     const name = (side === 'home' ? home : away)?.trim() || ''
     const roster = side === 'home' ? homeRoster : awayRoster
+    const bench = side === 'home' ? benchHome : benchAway
     if (!name) { toast.error(t('guestTeams.noName')); return }
-    const saved = await saveGuestTeam({ name, roster })
+    const saved = await saveGuestTeam({ name, roster, bench })
     if (!saved) { toast.error(t('guestTeams.noPlayers')); return }
     toast.success(t('guestTeams.saved', { name }))
   }
