@@ -6901,11 +6901,20 @@
     "bestOf": "Best of {{count}}",
     "start": "Zur Auslosung"
   },
+  "guestHandover": {
+    "title": "Auf einem anderen Gerät weiterführen",
+    "sectionTitle": "Anderes Gerät",
+    "open": "Backup-Code anzeigen",
+    "step1": "Öffne auf dem anderen Gerät die Startseite und tippe auf «Spiel wiederherstellen».",
+    "step2": "Gib diesen Backup-Code ein. Die App fragt danach nach dem Schiedsrichter-PIN.",
+    "step3": "Bis dahin scorst du hier weiter. Sobald das andere Gerät das Spiel hat, hört dieses auf und zeigt, dass das Spiel dort läuft."
+  },
   "scorerMoved": {
     "title": "Auf einem anderen Gerät geführt",
     "body": "Dieses Spiel wird jetzt auf einem anderen Gerät geführt ({{platform}}, {{time}}). Dieses Gerät führt es nicht mehr.",
     "bodyUnknown": "Dieses Spiel wird jetzt auf einem anderen Gerät geführt. Dieses Gerät führt es nicht mehr.",
     "bodyClosed": "Dieses Spiel wurde auf einem anderen Gerät weitergeführt und ist jetzt abgeschlossen. Dieses Gerät führt es nicht mehr.",
+    "guestTakeBackHint": "Nimm es nur zurück, wenn du auf diesem Gerät wieder scorst. Das andere Gerät wird dann informiert und hört auf.",
     "takeBackHint": "Übernimm es nur, wenn du wieder auf diesem Gerät schreibst. Zuerst wird der Spielstand des anderen Geräts geladen (braucht eine Verbindung); das andere Gerät erfährt es dann und hört auf.",
     "takeBack": "Hier wieder übernehmen",
     "showResult": "Endergebnis laden",

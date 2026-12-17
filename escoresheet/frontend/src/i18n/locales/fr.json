@@ -6912,11 +6912,20 @@
     "bestOf": "Au meilleur des {{count}}",
     "start": "Tirage au sort"
   },
+  "guestHandover": {
+    "title": "Continuer sur un autre appareil",
+    "sectionTitle": "Autre appareil",
+    "open": "Afficher le code de sauvegarde",
+    "step1": "Sur l’autre appareil, ouvre l’accueil et touche « Restaurer le match ».",
+    "step2": "Saisis ce code de sauvegarde. L’application demande ensuite le code PIN de l’arbitre.",
+    "step3": "D’ici là, tu marques ici. Dès que l’autre appareil a le match, celui-ci s’arrête et indique que le match se joue là-bas."
+  },
   "scorerMoved": {
     "title": "Tenu sur un autre appareil",
     "body": "Ce match est désormais tenu sur un autre appareil ({{platform}}, {{time}}). Cet appareil ne le tient plus.",
     "bodyUnknown": "Ce match est désormais tenu sur un autre appareil. Cet appareil ne le tient plus.",
     "bodyClosed": "Ce match a été poursuivi sur un autre appareil et il est maintenant clôturé. Cet appareil ne le tient plus.",
+    "guestTakeBackHint": "Ne reprends le match que si tu marques à nouveau sur cet appareil. L’autre appareil est alors informé et s’arrête.",
     "takeBackHint": "Reprends-le seulement si tu marques à nouveau sur cet appareil. Le score de l'autre appareil est d'abord chargé (connexion nécessaire) ; l'autre appareil en est alors informé et s'arrête.",
     "takeBack": "Reprendre le match ici",
     "showResult": "Charger le résultat final",
