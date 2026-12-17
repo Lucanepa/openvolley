@@ -53,16 +53,17 @@ async function postJson(url, body, { headers = {}, signal, timeoutMs, keepalive 
 }
 
 /**
- * POST /api/sign/start. Cloud: with the account's session. LAN: the relay
- * host itself needs nothing; another device sends the match's game PIN.
+ * POST /api/sign/start. Cloud: with the account's session, or for a guest or
+ * Global match (localOnly) the game PIN alone. LAN: the relay host itself
+ * needs nothing; another device sends the match's game PIN.
  * @param {{ transport: 'cloud'|'lan', apiBase: string, phoneBase: string, slot: string,
- *   matchKey?: string|null, context: object, gamePin?: string|null, fetchImpl?: Function }} opts
+ *   matchKey?: string|null, context: object, gamePin?: string|null, localOnly?: boolean, fetchImpl?: Function }} opts
  * @returns {Promise<{ ok: true, handle: object } | { ok: false, status: number, code: string, network?: boolean }>}
  */
-export async function startPhoneSign({ transport, apiBase, phoneBase, slot, matchKey = null, context, gamePin = null, fetchImpl }) {
+export async function startPhoneSign({ transport, apiBase, phoneBase, slot, matchKey = null, context, gamePin = null, localOnly = false, fetchImpl }) {
   const headers = {}
-  if (transport === 'cloud') Object.assign(headers, authorizationHeader())
-  else if (gamePin && !isLoopbackPage()) headers['X-OV-Match-Pin'] = String(gamePin)
+  if (transport === 'cloud' && !localOnly) Object.assign(headers, authorizationHeader())
+  else if (gamePin && (transport === 'cloud' || !isLoopbackPage())) headers['X-OV-Match-Pin'] = String(gamePin)
   const body = { slot, context }
   if (matchKey) body.matchKey = String(matchKey)
   let r = await postJson(`${apiBase}/api/sign/start`, body, { headers, timeoutMs: START_TIMEOUT_MS, fetchImpl })

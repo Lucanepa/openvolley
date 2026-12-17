@@ -6,6 +6,8 @@ import { Button, SegmentedControl, Skeleton } from '../../ui'
 import { useAuth } from '../../contexts/AuthContext'
 import { getCloudApiBaseUrl, getLocalServerStatusUrl, isCloudBlockedOnThisPort, isServedFromLanOrigin } from '../../utils/backendConfig'
 import { availableTransports, rememberTransport, rememberedTransport } from '../../utils/phoneSignTransport'
+import { db } from '../../db/db'
+import { usesKeyStore } from '../../domain/matchKind'
 import { wifiQrString } from '../../utils/tabletLinks'
 import { displayedWifi, firewall, hotspot, isTabletNetworkAvailable, needsFirewallStep } from '../../utils/tabletNetwork'
 import { copyToClipboard } from '../../utils/networkInfo'
@@ -27,7 +29,7 @@ function readConnectView() {
  * serves this page and (desktop app) the laptop's own Wi-Fi.
  * @returns {{ loading: boolean, transports: ReturnType<typeof availableTransports> }}
  */
-export function usePhoneSignTransports(active, { fetchImpl = typeof fetch === 'function' ? fetch : null, win = typeof window !== 'undefined' ? window : undefined, hallIp = null } = {}) {
+export function usePhoneSignTransports(active, { fetchImpl = typeof fetch === 'function' ? fetch : null, win = typeof window !== 'undefined' ? window : undefined, hallIp = null, localOnly = false } = {}) {
   // Outside an AuthProvider (a test, an embedded page) there is no account
   let auth = null
   try { auth = useAuth() || null } catch { auth = null }
@@ -84,6 +86,7 @@ export function usePhoneSignTransports(active, { fetchImpl = typeof fetch === 'f
       hallIp,
       hotspot: hs,
       remembered: rememberedTransport(),
+      localOnly,
     })
     if (t.lan.ok && t.lan.wifiStep) {
       const wifi = displayedWifi(hs)
@@ -91,7 +94,7 @@ export function usePhoneSignTransports(active, { fetchImpl = typeof fetch === 'f
     }
     t.lan.firewallStep = desktop && needsFirewallStep(fw, hs)
     return t
-  }, [online, auth?.user, auth?.access, statusUrl, relay.status, hs, fw, desktop, hallIp])
+  }, [online, auth?.user, auth?.access, statusUrl, relay.status, hs, fw, desktop, hallIp, localOnly])
 
   // Loading from the first render until the local server first answered: the
   // fetch starts in an effect, so relay.loading alone is false on the first
@@ -99,6 +102,25 @@ export function usePhoneSignTransports(active, { fetchImpl = typeof fetch === 'f
   // network was offered). A later re-check keeps the last answer shown.
   const loading = !!(active && statusUrl && fetchImpl) && relay.checked !== statusUrl
   return { loading, transports }
+}
+
+/**
+ * Whether the match with this key is a guest or Global match on this device:
+ * its phone sign and pairing need no account, only its game PIN. False until
+ * the device's own matches answered (and when no such match is here).
+ */
+export function useLocalOnlyMatch(matchKey) {
+  const [localOnly, setLocalOnly] = useState(false)
+  useEffect(() => {
+    setLocalOnly(false)
+    if (!matchKey) return undefined
+    let alive = true
+    db.matches.filter((m) => (m.seed_key || m.seedKey) === matchKey && usesKeyStore(m)).first()
+      .then((m) => { if (alive) setLocalOnly(!!m) })
+      .catch(() => { /* no local database: the account way, as before */ })
+    return () => { alive = false }
+  }, [matchKey])
+  return localOnly
 }
 
 function formatLeft(ms) {
@@ -139,6 +161,8 @@ export default function PhoneSignPanel({ transports, slot, matchKey = null, cont
 
   const both = !!(transports?.cloud?.ok && transports?.lan?.ok)
   const current = transports?.[transport]
+  // The cloud way of a guest or Global match: the game PIN, no account
+  const localOnly = transport === 'cloud' && current?.localOnly === true
 
   const closeSession = useCallback((keepalive = false) => {
     const h = handleRef.current
@@ -160,7 +184,7 @@ export default function PhoneSignPanel({ transports, slot, matchKey = null, cont
         setPhase('error')
         return
       }
-      const r = await api.startPhoneSign({ transport, apiBase: current.apiBase, phoneBase: current.phoneBase, slot, matchKey, context, gamePin })
+      const r = await api.startPhoneSign({ transport, apiBase: current.apiBase, phoneBase: current.phoneBase, slot, matchKey, context, gamePin, localOnly })
       if (!alive) {
         if (r.ok) api.closePhoneSign(r.handle, { keepalive: true })
         return
@@ -354,7 +378,7 @@ export default function PhoneSignPanel({ transports, slot, matchKey = null, cont
           </div>
 
           <div className="flex min-w-0 flex-col gap-2 text-sm">
-            <StatusLine phase={phase} t={t} failure={startFailureKey(startError, transport)} />
+            <StatusLine phase={phase} t={t} failure={startFailureKey(startError, transport, localOnly)} />
             {live && (
               <>
                 <p className="text-stone-600">{t('phoneSign.scanHint')}</p>
@@ -402,9 +426,10 @@ export default function PhoneSignPanel({ transports, slot, matchKey = null, cont
  * a test match never reaches the server, a new one only once it synced),
  * else the generic "try again".
  */
-export function startFailureKey(err, transport) {
+export function startFailureKey(err, transport, localOnly = false) {
   if (err?.status === 401 || err?.code === 'OV_AUTH_REQUIRED') return 'phoneSign.reasonSignIn'
-  if (transport === 'cloud' && err?.code === 'OV_SIGN_FORBIDDEN') return 'phoneSign.reasonRole'
+  // A guest or Global match has no account role to be refused for
+  if (transport === 'cloud' && !localOnly && err?.code === 'OV_SIGN_FORBIDDEN') return 'phoneSign.reasonRole'
   if (transport === 'cloud' && err?.code === 'OV_SIGN_MATCH') return 'phoneSign.notOnServer'
   return 'phoneSign.startFailed'
 }

@@ -77,5 +77,7 @@ export function phonePairMatchOf(data, { lang = 'en', fallbackHome = 'Home', fal
   const context = { home: name(data.homeTeam, fallbackHome), away: name(data.awayTeam, fallbackAway), lang }
   const no = match.game_n ?? match.gameNumber ?? match.externalId ?? null
   if (no != null && String(no).trim()) context.matchNo = String(no).trim().slice(0, 20)
-  return { matchId: match.id ?? null, matchKey: match.seed_key || match.seedKey || null, gamePin: match.gamePin || null, context }
+  // A guest or Global match: no account on the cloud, its game PIN instead
+  const localOnly = match.guest === true || match.global === true
+  return { matchId: match.id ?? null, matchKey: match.seed_key || match.seedKey || null, gamePin: match.gamePin || null, context, localOnly }
 }
