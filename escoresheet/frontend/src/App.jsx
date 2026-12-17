@@ -3497,6 +3497,9 @@ export default function App() {
       const newMatchId = await db.matches.add({
         status: 'scheduled',
         refereePin,
+        // the game PIN from the start: the Match info page shows it (and its
+        // Download match info) before Create match, and a reload keeps it
+        gamePin: generateSecurePin([refereePin]),
         coinTossConfirmed: false,
         test: false,
         ...(kind === 'guest' ? { guest: true } : { global: true }),
