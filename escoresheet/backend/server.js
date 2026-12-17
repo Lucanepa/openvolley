@@ -2066,6 +2066,8 @@ function setGuestClaim(clientInfo, matchId, deviceId, proof) {
     if (id === clientInfo.id || c?.role !== 'scoreboard' || c.ws.readyState !== 1) continue
     try { c.ws.send(data) } catch { /* closing */ }
   }
+  // and to the claimer: its claim is taken, its next syncs carry no handover
+  try { if (clientInfo.ws.readyState === 1) clientInfo.ws.send(data) } catch { /* closing */ }
   console.log(`🔁 Guest match handover: room ${logValue(matchId)} is scored on another device now`)
 }
 

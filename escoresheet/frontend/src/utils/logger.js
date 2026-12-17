@@ -562,6 +562,7 @@ export function resetLoggerForTests() {
   isBackupInProgress = false
   if (trailingBackup) clearTimeout(trailingBackup.timer)
   trailingBackup = null
+  eagerBackups.clear()
   debugOverride = null
   debugEnabled = false
 }
@@ -748,6 +749,17 @@ export function formatBackupTimestamp(date, time, ms) {
  */
 export const BACKUP_MIN_INTERVAL_MS = 60 * 1000
 
+// "Continue on another device" shown (GuestHandoverModal): the match's backup
+// goes up after every action for a while, so the device that restores it by
+// the backup code gets the newest score, not one up to a minute old. A guest
+// or Global backup replaces the last one in its store: no files pile up.
+const EAGER_BACKUP_MS = 10 * 60 * 1000
+const eagerBackups = new Map() // matchId -> until
+export function backupEveryActionFor(matchId, now = Date.now()) {
+  eagerBackups.set(matchId, now + EAGER_BACKUP_MS)
+}
+const eagerBackup = (matchId) => (eagerBackups.get(matchId) || 0) > Date.now()
+
 /**
  * Backup after an action (non-blocking): at once when the last one is a
  * minute old, else at the end of that minute (BACKUP_MIN_INTERVAL_MS). The
@@ -773,7 +785,7 @@ export async function triggerContinuousBackup(matchId, getBackupData, gameNumber
     // Silent fail - don't block UI
   })
 
-  const wait = lastBackupTime + BACKUP_MIN_INTERVAL_MS - Date.now()
+  const wait = eagerBackup(matchId) ? 0 : lastBackupTime + BACKUP_MIN_INTERVAL_MS - Date.now()
   if (isBackupInProgress || wait > 0) {
     // The newest state goes up at the end of the interval
     if (trailingBackup) {

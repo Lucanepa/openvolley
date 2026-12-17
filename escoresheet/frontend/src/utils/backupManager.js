@@ -31,7 +31,7 @@ import { recomputeMatch, isRotationLiberoExit } from '../domain/recompute'
 import { queueEventSync } from './eventSync'
 import { officialsToArray } from '../domain/officials'
 import { unsentOfMatch } from './deviceSelfCheck'
-import { isLocalOnly } from '../domain/matchKind'
+import { isLocalOnly, usesKeyStore } from '../domain/matchKind'
 import { keepFieldsFromEvents } from '../domain/gameCaptainKeep'
 
 // IndexedDB key for storing file system directory handle
@@ -328,6 +328,8 @@ function unlockedPin(jsonData) {
 // The connection PINs an encrypted cloud copy carries beside its match row
 // (utils/backupFile keepConnectionPins), as local match fields
 const CARRIED_PIN_FIELDS = {
+  // a guest or Global match's copy only (utils/backupFile connectionPinsOf)
+  game: 'gamePin',
   referee: 'refereePin',
   bench_home: 'homeTeamPin',
   bench_away: 'awayTeamPin',
@@ -339,6 +341,7 @@ function carriedPins(jsonData) {
   const out = {}
   if (!block || typeof block !== 'object') return out
   for (const [key, field] of Object.entries(CARRIED_PIN_FIELDS)) {
+    if (key === 'game' && !usesKeyStore(jsonData.match)) continue
     if (hasValue(block[key])) out[field] = String(block[key]).trim()
   }
   return out

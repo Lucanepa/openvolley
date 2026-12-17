@@ -73,7 +73,8 @@ describe('guest handover: the relay keeps the room\'s scorer claim', () => {
     assert.equal(seen.length, 1)
     assert.equal(seen[0].deviceId, DEV_B)
     assert.equal(seen[0].proof, PROOF_B)
-    assert.equal(claimsOf(b, room).length, 0, 'the sender is not told its own claim')
+    // the sender gets its own claim back: its handover is taken (it stops claiming)
+    assert.deepEqual(claimsOf(b, room).map((m) => [m.deviceId, m.proof]), [[DEV_B, PROOF_B]])
   })
 
   it('the device the claim does not name is refused, with the claim, and its copy stays out of the room', async () => {

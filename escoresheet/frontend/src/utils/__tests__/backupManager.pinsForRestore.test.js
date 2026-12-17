@@ -22,4 +22,16 @@ describe('pinsForRestore', () => {
     expect(pinsForRestore(file({}), { gamePin: '999999' }).gamePin).toBe('999999')
     expect(pinsForRestore(file({ test: true }), null).gamePin).toBeUndefined()
   })
+
+  it('a guest or Global copy brings its own game PIN (the relay room knows it), an official file never', () => {
+    const withBlock = (match) => ({ ...file(match, { pin: 'referee', field: 'refereePin', value: '4321' }), connectionPins: { game: '246810', referee: '4321' } })
+    for (const kind of [{ guest: true }, { global: true }]) {
+      const pins = pinsForRestore(withBlock({ seed_key: 's', ...kind }), null)
+      expect(pins.gamePin).toBe('246810')
+      expect(pins.gamePinGenerated).toBeUndefined()
+    }
+    const official = pinsForRestore(withBlock({ seed_key: 's' }), null)
+    expect(official.gamePin).not.toBe('246810')
+    expect(official.gamePinGenerated).toBe(true)
+  })
 })
