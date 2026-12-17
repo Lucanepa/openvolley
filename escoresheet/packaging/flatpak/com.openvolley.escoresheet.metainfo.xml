@@ -71,6 +71,19 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.6" date="2026-12-17">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.6</url>
+      <description>
+        <ul>
+          <li>No account needed for anything any more: an account only saves you steps</li>
+          <li>Without an account: pick any game from the official schedule in "SV match", "Download match info", the scoresheet, "Saved teams" on this device</li>
+          <li>"Sign on phone" and "Connect tablets" over the internet with the game PIN</li>
+          <li>Coaches send their roster with the "Upload PIN"</li>
+          <li>"Continue on another device" moves a match</li>
+          <li>Fix: crash when sending match info without an account</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.5" date="2026-12-17">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.5</url>
       <description>
