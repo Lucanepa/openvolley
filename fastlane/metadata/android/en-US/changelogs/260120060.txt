@@ -1,0 +1,7 @@
+OpenVolley 26.12.6
+- No account needed for anything any more: an account only saves you steps
+- Without an account: pick any game from the official schedule in "SV match", "Download match info", the scoresheet, "Saved teams" on this device
+- "Sign on phone" and "Connect tablets" over the internet with the game PIN
+- Coaches send their roster with the "Upload PIN"
+- "Continue on another device" moves a match
+- Fix: crash when sending match info without an account

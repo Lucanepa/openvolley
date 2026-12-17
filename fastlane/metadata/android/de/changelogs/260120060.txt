@@ -1,0 +1,7 @@
+OpenVolley 26.12.6
+- Kein Konto mehr nötig: Ein Konto spart dir nur Schritte
+- Ohne Konto: jedes Spiel aus dem offiziellen Spielplan unter «SV-Spiel», «Match-Info herunterladen», das Spielblatt, «Gespeicherte Teams» auf diesem Gerät
+- «Auf dem Handy unterschreiben» und «Tablets verbinden» über das Internet mit der Spiel-PIN
+- Trainer senden ihr Kader mit dem «Upload-PIN»
+- «Auf einem anderen Gerät weiterführen» zieht ein Spiel um
+- Behoben: Absturz beim Senden der Spielinfo ohne Konto
