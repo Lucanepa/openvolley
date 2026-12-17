@@ -197,6 +197,8 @@ export function createGlobalLive({
   maxCourtsPerCode = 24,
   idleMs = 3 * HOUR_MS,
   endedKeepMs = 45 * 60 * 1000,
+  // an ended court leaves the public list sooner (its TV page keeps it)
+  listEndedMs = 5 * 60 * 1000,
   // an unproved court with a single push (nobody scores it)
   onceMs = 15 * 60 * 1000,
   // a court without an update this long may give way to a new one
@@ -444,7 +446,8 @@ export function createGlobalLive({
     sweep()
     const events = []
     for (const [code, entry] of codes) {
-      const shown = [...entry.courts.values()].filter((c) => c.listed).map((c) => c.summary)
+      const t = now()
+      const shown = [...entry.courts.values()].filter((c) => c.listed && !(c.endedAt && t - c.endedAt > listEndedMs)).map((c) => c.summary)
       if (shown.length === 0) continue
       shown.sort(order)
       const updatedAt = shown.reduce((m, c) => (c.updatedAt > m ? c.updatedAt : m), '')
@@ -456,6 +459,22 @@ export function createGlobalLive({
     return { updatedAt: out.reduce((m, e) => (e.updatedAt > m ? e.updatedAt : m), '') || null, events: out }
   }
 
+  /**
+   * A relay room's court goes now: its match was deleted from the relay, or
+   * its scorer turned the live screen off (updates without a code).
+   */
+  function dropRoom(room) {
+    const b = room != null ? rooms.get(room) : null
+    if (!b) return false
+    const entry = codes.get(b.code)
+    if (entry) {
+      dropCourt(b.code, entry, b.id)
+      if (entry.courts.size === 0) codes.delete(b.code)
+    }
+    rooms.delete(room)
+    return true
+  }
+
   /** For /health: the store's size and what it refused since the start. */
   function stats() {
     let courts = 0
@@ -463,7 +482,7 @@ export function createGlobalLive({
     return { codes: codes.size, courts, refused: { ...refused } }
   }
 
-  return { put, update, get, list, sweep, stats, size: () => codes.size }
+  return { put, update, get, list, dropRoom, sweep, stats, size: () => codes.size }
 }
 
 /**

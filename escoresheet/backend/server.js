@@ -7633,6 +7633,10 @@ function handleSocketMessage(clientInfo, data) {
             })
             if (r.ok) forwardGlobalLive(message.globalLive, r.token, entry.liveState, entry, screen, listed)
           }
+        } else if (liveTaken && message.globalLive == null) {
+          // the live screen turned off: the room's court goes at once
+          const liveKey = resolveMatchKey(clientInfo, message.matchId)
+          if (clientInfo.ownedMatches?.has(liveKey)) globalLive.dropRoom(liveKey)
         }
         if (liveTaken && liveStateRelay && !isTestRoom) {
           // the live subscribers prove no PIN: no covered line-up (relayLiveStateView)
@@ -9577,6 +9581,8 @@ function removeMatch(matchId) {
   }
   broadcastToRoom(matchId, { type: 'match-deleted', matchId })
   dropRoom(matchId)
+  // its court leaves the live screens and the public list now
+  globalLive.dropRoom(matchId)
 }
 
 // Handle clear-all-matches: only ever the sender's OWN (proven) matches —
