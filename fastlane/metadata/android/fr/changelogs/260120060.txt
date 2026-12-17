@@ -1,0 +1,7 @@
+OpenVolley 26.12.6
+- Plus besoin de compte : un compte t'épargne juste des étapes
+- Sans compte : tout match du calendrier officiel dans « Match SV », « Télécharger les infos du match », la feuille de match, « Équipes enregistrées » sur cet appareil
+- « Signer sur le téléphone » et « Connecter des tablettes » par internet avec le PIN
+- Les coachs envoient l'effectif avec le « Code PIN »
+- « Continuer sur un autre appareil » déplace un match
+- Corrigé : plantage à l'envoi des infos sans compte
