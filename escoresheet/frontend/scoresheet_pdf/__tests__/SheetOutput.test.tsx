@@ -654,14 +654,14 @@ describe('set 5, defaults and sanctions on the sheet', () => {
     expect(resultRow(container, 3).b).toContain('12')
   })
 
-  it('best of 5 won 3:0: sets 4 and 5 print no numbers; RESULT has rows 1-5, 4 and 5 empty', () => {
+  it('best of 5 won 3:0: sets 4 and 5 print no numbers; RESULT has rows 1-5, 4 and 5 empty and unnumbered (owner 2026-12-18)', () => {
     const base = fixture({ match: { status: 'ended' } })
     const threeNil = [0, 30, 60].map((m, i) => ({ index: i + 1, homePoints: 25, awayPoints: 20, finished: true, startTime: local(2026, 10, 7, 20, m), endTime: local(2026, 10, 7, 20, m + 25) }))
     const { container } = render(<App matchData={{ ...base, sets: threeNil }} autoAction="preview" />)
     const grids = [...container.querySelectorAll('[data-testid="points-grid"]')]
     expect(grids.slice(0, 6).map(numbersOf)).toEqual([25, 20, 20, 25, 25, 20])
     expect(grids.slice(6).map(numbersOf)).toEqual([0, 0, 0, 0, 0])
-    expect([1, 2, 3, 4, 5].map(n => resultRow(container, n).label)).toEqual(['1', '2', '3', '4', '5'])
+    expect([1, 2, 3, 4, 5].map(n => resultRow(container, n).label)).toEqual(['1', '2', '3', '', ''])
     expect(resultRow(container, 3).a).toContain('25')
     for (const n of [4, 5]) expect(resultRow(container, n)).toMatchObject({ a: '', b: '' })
   })
