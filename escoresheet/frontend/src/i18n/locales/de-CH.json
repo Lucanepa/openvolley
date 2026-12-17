@@ -2435,6 +2435,9 @@
     "failedToSaveRoster": "S Kader hät nöd chönne gspeicheret werde"
   },
   "uploadRoster": {
+    "matchCode": "Match-Code (Match ohni Konto)",
+    "matchCodeInvalid": "Das isch kein Match-Code. Nimm ihn vom Schriiber (Kader bearbeite › Remote).",
+    "matchCodeGo": "Öffne",
     "title": "Kader ufelade",
     "selectGame": "Spiil uswähle, zum s Kader ufelade",
     "loadingGames": "Lade verfüegbari Spiil...",

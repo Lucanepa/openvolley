@@ -2436,6 +2436,9 @@
     "failedToSaveRoster": "Failed to save roster"
   },
   "uploadRoster": {
+    "matchCode": "Match code (match without an account)",
+    "matchCodeInvalid": "This is no match code. Copy it from the scorer (Edit roster › Remote).",
+    "matchCodeGo": "Open",
     "title": "Upload roster",
     "selectGame": "Select a game to upload roster",
     "loadingGames": "Loading available games...",

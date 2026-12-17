@@ -2435,6 +2435,9 @@
     "failedToSaveRoster": "Salvataggio della lista fallito"
   },
   "uploadRoster": {
+    "matchCode": "Codice della partita (partita senza account)",
+    "matchCodeInvalid": "Questo non è un codice partita. Copialo dal segnapunti (Modifica rosa › Remoto).",
+    "matchCodeGo": "Apri",
     "title": "Carica rosa",
     "selectGame": "Seleziona una partita per caricare la rosa",
     "loadingGames": "Caricamento partite disponibili...",

@@ -303,6 +303,9 @@ describe('publicColumns: the match relay bundle', () => {
       [true, false]
     )
     assert.ok(!/314159|987654|dob|Ref|data:image/.test(json(row)))
+    // a guest room says so (the roster page uploads to /api/guest), a Global one does not
+    assert.equal(relayMatchListRow({ matchId: 'x', match: { guest: true } }).guest, true)
+    assert.equal('guest' in relayMatchListRow({ matchId: 'x', match: { guest: true, global: true } }), false)
     // No status counts as scheduled; finished matches are not listed
     assert.equal(relayMatchListRow({ matchId: 'x', match: {} }).status, 'scheduled')
     assert.equal(relayMatchListRow({ matchId: 'x', match: { status: 'final' } }), null)

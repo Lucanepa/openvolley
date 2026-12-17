@@ -2162,6 +2162,9 @@
     "failedToSaveRoster": "Aufstellung konnte nicht gespeichert werden"
   },
   "uploadRoster": {
+    "matchCode": "Match-Code (Match ohne Konto)",
+    "matchCodeInvalid": "Das ist kein Match-Code. Übernimm ihn vom Schreiber (Kader bearbeiten › Remote).",
+    "matchCodeGo": "Öffnen",
     "title": "Kader hochladen",
     "selectGame": "Spiel auswählen um Kader hochzuladen",
     "loadingGames": "Lade verfügbare Spiele...",

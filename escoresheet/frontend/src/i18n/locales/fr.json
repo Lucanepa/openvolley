@@ -2434,6 +2434,9 @@
     "failedToSaveRoster": "Échec de l'enregistrement de la liste"
   },
   "uploadRoster": {
+    "matchCode": "Code du match (match sans compte)",
+    "matchCodeInvalid": "Ce n’est pas un code de match. Recopie-le chez le marqueur (Modifier l’effectif › À distance).",
+    "matchCodeGo": "Ouvrir",
     "title": "Envoyer l'effectif",
     "selectGame": "Choisir le match concerné",
     "loadingGames": "Recherche des matchs...",

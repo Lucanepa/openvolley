@@ -68,3 +68,18 @@ export const dropGuestRoster = (seedKey, scorerKey, options) =>
 
 /** A match code of a guest match (its relay key): `test-match-default-…`. */
 export const isGuestRosterCode = (code) => typeof code === 'string' && code.startsWith('test-match-default-') && code.length >= 24
+
+const nameOf = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+
+/**
+ * A match list row (the relay's GET /api/match/list or a cloud row) as the
+ * roster page reads it: the team names under homeTeamName / awayTeamName
+ * (the relay sends homeTeam / awayTeam), and a guest room (the relay's
+ * guest: true) with its match code as the key the guest upload goes to.
+ */
+export function rosterPickerRow (m) {
+  if (!m || typeof m !== 'object') return m
+  const row = { ...m, homeTeamName: m.homeTeamName || nameOf(m.homeTeam), awayTeamName: m.awayTeamName || nameOf(m.awayTeam) }
+  if (m.guest !== true) return row
+  return { ...row, guest: true, external_id: m.id, relayMatchId: m.id }
+}
