@@ -1,0 +1,6 @@
+OpenVolley 26.12.5
+- Aide : le panneau d'aide affiche toujours « Plus d'aide » (page de support) et « Contacter le support » en bas
+- Accueil : lien vers le match test avec la vidéo de dictée et les étapes
+- Menus, boutons et messages plus fluides
+- La traduction du navigateur ne bloque plus la page
+- Fichiers de feuille de match enregistrés plus petits
