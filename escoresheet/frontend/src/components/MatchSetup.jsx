@@ -4998,7 +4998,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                             if (data.success) {
                               showAlert(t('matchSetup.emailSent') || 'Email sent successfully!', 'success')
                             } else {
-                              showAlert(data.error || t('matchSetup.emailFailed') || 'Failed to send email', 'error')
+                              // auth errors are { message, code }: an object here crashed React (#31)
+                              showAlert((typeof data.error === 'string' ? data.error : data.error?.message) || t('matchSetup.emailFailed') || 'Failed to send email', 'error')
                             }
                           } catch (err) {
                             console.error('Failed to send email:', err)
