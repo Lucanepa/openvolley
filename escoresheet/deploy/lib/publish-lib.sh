@@ -398,7 +398,7 @@ desktop_fetch() {
     read -r draft pre < <(gh release view "$tag" --repo "$OV_GH_REPO" --json isDraft,isPrerelease -q '"\(.isDraft) \(.isPrerelease)"') ||
       die "no GitHub release $tag"
     [[ "$draft $pre" == "false false" ]] || die "release $tag is a draft or a prerelease"
-    gh release download "$tag" --repo "$OV_GH_REPO" -p '*-setup.exe' -p '*.AppImage' -p '*.deb' -p '*.app.tar.gz' -D "$dir" --clobber >/dev/null ||
+    gh release download "$tag" --repo "$OV_GH_REPO" -p '*-setup.exe' -p "openvolley-escoresheet_${v}_*.AppImage" -p '*.deb' -p '*.app.tar.gz' -D "$dir" --clobber >/dev/null ||
       die "could not download the $tag installers"
   fi
   for kind in '*-setup.exe' '*.AppImage' '*.deb'; do
