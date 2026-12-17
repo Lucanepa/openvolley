@@ -360,6 +360,8 @@
     "uploadedCoachSignatureKept": "Das Blatt hat schon eine Trainer-Unterschrift: Akzeptieren behält sie und übernimmt die hochgeladene nicht. Unterschreibt jetzt jemand anderes als Trainer, lösche sie nach dem Akzeptieren und lass neu unterschreiben.",
     "uploadedCaptainSignatureKept": "Das Blatt hat schon eine Kapitän-Unterschrift: Akzeptieren behält sie und übernimmt die hochgeladene nicht. Ist es ein anderer Kapitän, lösche sie nach dem Akzeptieren und lass den neuen Kapitän unterschreiben.",
     "uploadPin": "Upload-PIN",
+    "guestMatchCode": "Match-Code",
+    "guestMatchCodeHint": "Das Team lädt sein Kader mit diesem Code und dem Upload-PIN hoch. Es bleibt höchstens 6 Stunden im Speicher des Servers, nie in der Datenbank.",
     "roleLibero": "Libero",
     "uploadPdf": "PDF hochladen",
     "noSupabaseConnection": "Keine Datenbankverbindung verfügbar. Bitte überprüfe deine Verbindungseinstellungen.",

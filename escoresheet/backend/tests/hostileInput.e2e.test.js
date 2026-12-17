@@ -142,6 +142,7 @@ const GET_ROUTES_SINCE_1411 = [
   '/api/public/v1/matches/:x/stream', '/api/display/lookup', '/api/errors', '/api/geo', ...PAIR_ROUTES
 ]
 const POST_ROUTES_SINCE_1411 = [
+  '/api/guest/roster-pins', '/api/guest/roster', '/api/guest/roster/take', '/api/guest/roster/clear', '/api/guest/roster/drop',
   '/api/display/lookup', '/api/display/live', ...PAIR_ROUTES, '/api/errors',
   '/api/global/live/:x', '/api/global/live/ABCDEFGH', '/api/global/save', '/api/global/load', '/api/global/:x',
   '/api/global/cloud/save', '/api/global/cloud/load', '/api/global/cloud/share', '/api/global/cloud/delete', '/api/global/cloud/:x',

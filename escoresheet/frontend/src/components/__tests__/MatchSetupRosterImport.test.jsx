@@ -192,14 +192,14 @@ describe('Roster import: Remote · PDF · Photo', () => {
     expect(radio('matchSetup.rosterImport.pdf')).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('a guest match has no Remote: PDF, also when Remote was chosen last on the device', async () => {
+  it('a guest match offers Remote too (its upload waits on the server), with the Remote choice kept on the device', async () => {
     localStorage.setItem(KEY, 'remote')
     seed({ guest: true, seed_key: null, game_n: null })
     render(<Setup matchId={1} />)
     const section = await openEditor()
-    expect(section.dataset.mode).toBe('pdf')
-    expect(screen.queryByRole('radio', { name: 'matchSetup.remote' })).toBeNull()
-    expect(within(section).getAllByRole('radio')).toHaveLength(2)
+    expect(section.dataset.mode).toBe('remote')
+    expect(screen.getByRole('radio', { name: 'matchSetup.remote' })).toBeInTheDocument()
+    expect(within(section).getAllByRole('radio')).toHaveLength(3)
   })
 
   it('"Show me" and the walkthrough find each way once in every mode: its controls, or its segment', async () => {

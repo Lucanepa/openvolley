@@ -368,6 +368,8 @@
     "uploadedCoachSignatureKept": "The sheet already has the coach's signature: Accept keeps it and does not take the uploaded one. If someone else signs as coach now, clear it after Accept and let them sign.",
     "uploadedCaptainSignatureKept": "The sheet already has the captain's signature: Accept keeps it and does not take the uploaded one. If the captain changed, clear it after Accept and let the new captain sign.",
     "uploadPin": "Upload PIN",
+    "guestMatchCode": "Match code",
+    "guestMatchCodeHint": "The team uploads its roster with this code and the upload PIN. It stays in the server's memory for up to 6 hours, never in the database.",
     "uploadPdf": "Upload PDF",
     "noSupabaseConnection": "No database connection available. Please check your connection settings.",
     "noRosterFound": "No pending roster found for this match.",

@@ -51,6 +51,7 @@ import { buildConnectionPins } from '../utils/connectionPins'
 import { coloursTooClose, DEFAULT_AWAY_COLOUR, DEFAULT_HOME_COLOUR, isCustomColour, isDefaultTeamColour, readableTextOn, teamBoxStyle } from '../utils/teamColours'
 import { deriveTeamShortLabel } from '../domain/teamIdentity'
 import { missingConnectionPins, connectionPinsSyncJob, fetchPendingRoster, clearPendingRosterJob, isKnownDob, cleanLicence, scorerIdentified } from '../utils/remoteRoster'
+import { registerGuestRosterPins, takeGuestRoster, clearGuestRoster } from '../utils/guestRoster'
 import { ClipboardIcon } from './icons'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import { Button, Checkbox, DateField, Field, Input, Select, TimeField, SegmentedControl, SectionHeader, KeyValue, CountBadge, Switch, ScreenLoading, IconButton, InfoDot, cn, FOCUS_RING, confirmDialog, toast } from '../ui'
@@ -1277,9 +1278,20 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // club's lists, other matches' rosters on the device and the referee
   // directory stay out; the public schedule and the Einsatzliste import stay.
   const guestMatch = isGuestMatch(match)
-  // Roster import: Remote is not offered in a guest match (sent and uploaded
-  // rosters live on the server); an official game with a number opens on it
-  const remoteImportOffered = !guestMatch
+  // Roster import: Remote is offered in a guest match too (its upload waits in
+  // the server's memory, utils/guestRoster); an official game with a number opens on it
+  const remoteImportOffered = true
+  // A guest match's Remote panel talks to /api/guest: the match code (seedKey)
+  // and the scorer's key (globalKey, the same key its backup is stored under)
+  const guestRosterKeys = guestMatch && match?.seedKey && match?.globalKey ? { seedKey: match.seedKey, scorerKey: match.globalKey } : null
+  // The guest match's upload PINs go to the server once they exist (the
+  // coach's upload is checked there); a refusal is only logged, the panel
+  // keeps the PIN on screen
+  useEffect(() => {
+    if (!guestRosterKeys || !match?.homeTeamUploadPin || !match?.awayTeamUploadPin) return
+    registerGuestRosterPins(guestRosterKeys.seedKey, guestRosterKeys.scorerKey, { upload_home: match.homeTeamUploadPin, upload_away: match.awayTeamUploadPin })
+      .then((r) => { if (!r.ok) console.warn('[MatchSetup] Guest upload PINs not registered:', r.error?.code) })
+  }, [guestRosterKeys?.seedKey, guestRosterKeys?.scorerKey, match?.homeTeamUploadPin, match?.awayTeamUploadPin]) // eslint-disable-line react-hooks/exhaustive-deps
   const officialGameImport = !!match && !isLocalOnly(match) && !!(match.game_n || match.gameNumber || gameN)
   const importModeOf = (side) => {
     const picked = importModeBySide[side]
@@ -1301,7 +1313,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // The side whose roster editor shows its Remote panel: that panel checks
   // the server itself (every REMOTE_PANEL_CHECK_MS, below), so the screen's
   // own refresh of the sent rosters rests meanwhile
-  const remotePanelSide = !match || setupLocked || guestMatch ? null
+  const remotePanelSide = !match || setupLocked ? null
     : currentView === 'home' && importModeOf('home') === 'remote' ? 'home'
       : currentView === 'away' && importModeOf('away') === 'remote' ? 'away'
         : null
@@ -3800,6 +3812,11 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // Only that upload (`roster`): one the team made again before the job is
   // sent stays on the server for the next check (21.11.2026).
   const clearServerPendingRoster = async (team, roster = null) => {
+    if (guestRosterKeys) {
+      const r = await clearGuestRoster(guestRosterKeys.seedKey, guestRosterKeys.scorerKey, team)
+      if (!r.ok) console.warn('[MatchSetup] Guest pending roster not cleared:', r.error?.code)
+      return
+    }
     if (!match?.seed_key || !match?.matchInfoConfirmedAt) return
     try {
       await db.sync_queue.add(clearPendingRosterJob(match.seed_key, team, roster))
@@ -4094,7 +4111,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         return
       }
       const [remoteRes, sentRes] = await Promise.allSettled([
-        fetchPendingRoster(apiFrom, match.seed_key, team),
+        guestRosterKeys
+          ? takeGuestRoster(guestRosterKeys.seedKey, guestRosterKeys.scorerKey, team)
+          : fetchPendingRoster(apiFrom, match.seed_key, team),
         canAskSentRosters ? refreshSentRosters() : Promise.resolve('skipped')
       ])
       const remoteFailed = remoteRes.status === 'rejected' || !!remoteRes.value?.error
@@ -4373,12 +4392,22 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 <RosterCheckStatus side={side} state={rosterCheck[side]} online={browserOnline} preparedAt={preparedAt} />
                 <InfoDot title={t('matchSetup.rosterCheck.hint')} className="shrink-0" data-testid={`search-roster-hint-${side}`} />
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-stone-500">{t('matchSetup.gameNumber')}:</span>
-                <span className="font-mono text-sm font-semibold tabular-nums text-stone-900">
-                  {match?.game_n || match?.gameNumber || gameN || 'N/A'}
-                </span>
-              </div>
+              {guestRosterKeys ? (
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-medium text-stone-500">{t('matchSetup.guestMatchCode')}:</span>
+                    <span className="break-all font-mono text-sm font-semibold text-stone-900" data-testid="guest-match-code">{guestRosterKeys.seedKey}</span>
+                  </div>
+                  <p className="m-0 text-xs text-stone-500">{t('matchSetup.guestMatchCodeHint')}</p>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-stone-500">{t('matchSetup.gameNumber')}:</span>
+                  <span className="font-mono text-sm font-semibold tabular-nums text-stone-900">
+                    {match?.game_n || match?.gameNumber || gameN || 'N/A'}
+                  </span>
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-stone-500">{t('matchSetup.uploadPin')}:</span>
                 {s.pin && (
