@@ -29,7 +29,7 @@ import { accessFromRoles } from '../access'
 import { cacheTodayGames, TODAY_GAMES_CACHE_KEY } from '../todayGamesCache'
 import { OFFLINE_PREP_KEY, preparedGame, readOfflinePrep } from '../offlinePrep'
 import { resetClubPlayersThrottle } from '../../db/clubPlayers'
-import { PREP_EXTRAS, PREP_ITEMS, PREP_TOOLS, appCacheState, filesOfHtml, gamesToPrepare, htmlFilesCached, pdfImportState, photoFilesState, prepareForOffline, scoresheetState, waitForInstalled } from '../prepareOffline'
+import { GUEST_PREP_ID, PREP_EXTRAS, PREP_ITEMS, PREP_TOOLS, appCacheState, filesOfHtml, gamesToPrepare, htmlFilesCached, pdfImportState, photoFilesState, prepareForOffline, scoresheetState, waitForInstalled } from '../prepareOffline'
 
 const scorer = accessFromRoles(['scorer'])
 // the app, the scoresheet and the PDF import on the device (their own tests below); the photo files through ocrWarmup (mocked)
@@ -170,6 +170,18 @@ describe('Prepare for offline', () => {
     expect(record.ready).toBe(true)
     expect(record.items.rosters).toMatchObject({ state: 'ok', have: 3, expected: 4 })
     expect(record.items.rosters.missing).toEqual([{ game: '940003', side: 'away', team: 'VC Nirgendwo H2' }])
+  })
+
+  it('a guest (no account) prepares the tools only: the account extras are not asked for', async () => {
+    const asked = vi.fn(async () => ({ data: { games: [] } }))
+    fetchTodayGames.mockImplementation(asked)
+    const { cancelled, record } = await prepareForOffline({ userId: null, access: null, now, tools: TOOLS })
+    expect(cancelled).toBe(false)
+    expect(asked).not.toHaveBeenCalled()
+    expect(record.userId).toBe(GUEST_PREP_ID)
+    expect(record.ready).toBe(true)
+    for (const item of ['games', 'rosters', 'savedTeams', 'clubLists']) expect(record.items[item]?.state).toBe('na')
+    expect(readOfflinePrep(GUEST_PREP_ID, DAY)?.ready).toBe(true)
   })
 
   it('a tool not on the device: not ready, whatever the extras say', async () => {

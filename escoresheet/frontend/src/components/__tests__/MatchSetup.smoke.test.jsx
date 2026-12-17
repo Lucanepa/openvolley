@@ -197,6 +197,7 @@ describe('MatchSetup smoke render', () => {
   // saved with the match's officials (never public: officials are read by the
   // match's scorers only)
   it('a referee\'s address typed in the setup is saved with the officials', async () => {
+    auth.user = { id: 'u1' } // a guest has no referee e-mail field (no final mail): the scorer is signed in here
     store.tables.matches = new Map([[1, {
       id: 1, status: 'setup', seed_key: 'match_1_ref', matchInfoConfirmedAt: '2026-10-06T10:00:00Z',
       homeTeamId: 11, awayTeamId: 12, homeName: 'Home V', awayName: 'Away V', homeShortName: 'HOM', awayShortName: 'AWA',

@@ -1,4 +1,16 @@
 {
+  "guestTeams": {
+    "load": "Load saved team",
+    "title": "Saved teams",
+    "save": "Save team on this device",
+    "saved": "{{name}} saved on this device.",
+    "use": "Use",
+    "delete": "Delete",
+    "empty": "No teams saved on this device yet.",
+    "noName": "Give the team a name first.",
+    "noPlayers": "The roster has no players yet.",
+    "deviceNote": "Only on this device. Without an account they are not backed up anywhere."
+  },
   "common": {
     "showPassword": "Show password",
     "hidePassword": "Hide password",
@@ -65,6 +77,10 @@
     "info": "Info"
   },
   "pinNotice": {
+    "saveFailed": "The file could not be saved. Write the PIN down instead.",
+    "downloadHint": "A text file on this device with the PIN, game number, teams and date.",
+    "downloadInfo": "Download PIN and match info",
+    "saveHeading": "Save it",
     "title": "Write down the game PIN",
     "writeDown": "Please write the PIN down somewhere: it is needed to recover the match and/or to reopen it.",
     "emailHeading": "Send it by email",
@@ -286,6 +302,10 @@
     "typeToSearch": "Type a name to find more referees."
   },
   "matchSetup": {
+    "guestFinalSheetHint": "At the end of the match you download the scoresheet (PDF) and the match data to this device.",
+    "downloadFailed": "The file could not be saved: {{error}}",
+    "downloadMatchInfoHint": "Saves the game number, teams and date as a text file on this device. An account can mail it to you instead.",
+    "downloadMatchInfo": "Download match info",
     "playsAs": "Plays as",
     "playsAsNone": "Not a player",
     "roleName": "Role name",
@@ -295,7 +315,7 @@
     "pointsDeciding": "Deciding set",
     "loadingScheduleGame": "Loading the game…",
     "scorerDobForCoinToss": "Scorer: licence (or date of birth) needed to create the match",
-    "guestNote": "New match without an account: it stays on this device, with a backup under its backup code. Saved teams, club lists and the referee directory need a sign-in (SV match).",
+    "guestNote": "Match without an account: it stays on this device, with a backup under its backup code. Saved teams stay on this device too. Club lists and the referee directory need a sign-in.",
     "dobRequiredForCoinToss": "Needed to create the match: enter the scorer's licence (or date of birth)",
     "licenceNumber": "Licence number",
     "title": "Match setup",
@@ -1490,7 +1510,7 @@
     "scorer": "Scorer"
   },
   "restoreGlobal": {"title": "Restore from the online backup", "desc": "Enter the backup code of the match (Match Setup, Backups). The app then asks for its referee PIN.", "titleCode": "Restore with the backup code", "descGuest": "A match without an account (New match while signed out): enter its backup code (Match Setup, Backups). The app then asks for its referee PIN.", "code": "Backup code", "notFound": "No backup found for this code.", "notGlobal": "This code holds no Global match and no match without an account.", "button": "Find backup"},
-  "toolChooser": {"title": "How do you use OpenVolley?", "swissBody": "Swiss league games: sign-in, game list, Einsatzliste, club rosters and the cloud.", "globalBody": "Any tournament or friendly: no sign-in, rosters and games from Excel. Teams and players stay on this device.", "later": "You can change this later in Options, as long as no match is on this device."},
+  "toolChooser": {"title": "How do you use OpenVolley?", "swissBody": "Swiss league games: official schedule, Einsatzliste and rosters, no account needed. Signed in, you also get your club's games, club rosters and the cloud.", "globalBody": "Any tournament or friendly: no sign-in, rosters and games from Excel. Teams and players stay on this device.", "later": "You can change this later in Options, as long as no match is on this device."},
   "idMode": {"title": "Next to each name", "dob": "Use birthdates", "number": "Use an ID number", "text": "Use text", "label": {"dob": "Date of birth", "number": "ID number", "text": "Info", "licence": "Licence"}, "hint": {"licence": "or date of birth (dd.mm.yyyy)"}, "placeholder": {"licence": "Licence/DoB"}, "info": {"label": "What goes in the licence column", "licence": "The Swiss Volley licence number identifies the player on the scoresheet. Dates of birth are no longer used (data protection). For someone without a licence, type the date of birth with dots (dd.mm.yyyy)."}},
   "globalImport": {"templateGames": "Games template (Excel)", "templateRosters": "Rosters template (Excel)", "gamesTitle": "Import games", "rostersTitle": "Import rosters", "gamesHint": "An Excel or CSV file with one row per game: game, date, time, hall, city, league, home, away, best of, referees. Nothing is stored: the file is read on this device.", "rostersHint": "An Excel or CSV file with one row per person: team, number, first name, last name, role (player, libero, captain, coach...), date of birth. Nothing is stored: the file is read on this device.", "choose": "Choose file", "template": "Template", "errFile": "The file could not be read.", "errEmpty": "The file has no rows.", "errColumns": "The columns were not found. Use the template.", "noTeamName": "(no team name)", "counts": "{{players}} players, {{staff}} staff", "warnings": "{{count}} rows were not clean: {{list}}", "applied": "{{count}} players added", "gamesButton": "Import games (Excel)", "rostersButton": "Import rosters (Excel)"},
   "home": {
@@ -1534,6 +1554,7 @@
     "options": "Options",
     "myMatches": "My matches",
     "modals": {
+      "continueOpenMatch": "Continue it",
       "existingMatchWarning": "There is an existing match. Do you want to delete it and create a new official match?",
       "testMatchOverwriteWarning": "An official match is still recording. Starting a new test match will wipe the previous test session. Continue?",
       "officialMatchStillRecording": "An official match is still recording on this device. Continue it, or delete it with \"Delete match\", before creating a new official match.",
@@ -1616,7 +1637,7 @@
       "unchecked": "Not checked",
       "unsent": "Unsent changes"
     },
-    "signInForOfficial": "Sign in for SV matches: saved teams, club lists and the referee directory. New, test and easy matches work without an account and stay on this device.",
+    "guestOfficialHint": "Sign in to see your club's games and rosters. Everything also works without an account.",
     "todayGames": {
       "title": "Today's games",
       "loading": "Loading today's games…",
@@ -2014,6 +2035,8 @@
     }
   },
   "matchEnd": {
+    "downloadMatchData": "Download match data",
+    "downloadScoresheetPdf": "Download scoresheet (PDF)",
     "technicalRemarks": {
       "title": "Technical remarks",
       "hint": "Not printed on the scoresheet",

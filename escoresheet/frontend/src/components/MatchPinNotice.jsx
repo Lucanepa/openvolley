@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Mail, Send } from 'lucide-react'
+import { Download, Mail, Send } from 'lucide-react'
 import { Button, Field, Input, Modal, Notice, SectionHeader } from '../ui'
 import { getCloudApiUrl } from '../utils/backendConfig'
 import { authorizationHeader } from '../lib/apiClient'
@@ -9,6 +9,7 @@ import { openAppWindow } from '../utils/openAppWindow'
 import { useBrowserOnline } from '../hooks/useBrowserOnline'
 import { dayTimeLabel } from '../ui/format'
 import { gameNumberOf, gamePinOf, isMailAddress, pinMailContent, pinMailtoHref, teamsLine } from '../utils/pinNotice'
+import { downloadMatchInfo, localDateTimeParts } from '../utils/matchInfoText'
 
 // The server's answer to send-pin, as the line under the button. Each one
 // points to the mail app below, which needs no server.
@@ -58,6 +59,7 @@ export default function MatchPinNotice ({ open, match, homeName = '', awayName =
   const [mailError, setMailError] = useState('')
   const [mailOpened, setMailOpened] = useState(false)
   const [account, setAccount] = useState({ state: 'idle', errorKey: null })
+  const [saveFailed, setSaveFailed] = useState(false)
 
   // a new match (or a prefill that arrived late) starts clean
   useEffect(() => {
@@ -66,6 +68,7 @@ export default function MatchPinNotice ({ open, match, homeName = '', awayName =
     setMailError('')
     setMailOpened(false)
     setAccount({ state: 'idle', errorKey: null })
+    setSaveFailed(false)
   }, [open, match?.id, prefillEmail])
 
   if (!open || !match) return null
@@ -73,8 +76,11 @@ export default function MatchPinNotice ({ open, match, homeName = '', awayName =
   const pin = gamePinOf(match)
   const sendUrl = getCloudApiUrl('/api/match/send-pin')
   const externalId = match.seed_key || null
+  const guest = !authorizationHeader().Authorization
   const canSendToAccount = !!(accountEmail && sendUrl && externalId && authorizationHeader().Authorization)
   const game = gameNumberOf(match)
+  // a guest's PIN and match info go to a file on this device (the mail is for accounts)
+  const saveInfo = () => downloadMatchInfo({ gameN: game, home: homeName, away: awayName, ...localDateTimeParts(match.scheduledAt), hall: match.hall, city: match.city, league: match.league, pin }, window)
   const date = dayTimeLabel(match.scheduledAt)
   const names = { home: homeName, away: awayName }
   const meta = [teamsLine(t, match, names), date || null, game ? t('pinNotice.mailGame', 'Game {{number}}', { number: game }) : null].filter(Boolean).join(' · ')
@@ -129,7 +135,16 @@ export default function MatchPinNotice ({ open, match, homeName = '', awayName =
           </p>
 
           <div className="mt-5 space-y-3">
-            <SectionHeader as="h4" title={t('pinNotice.emailHeading', 'Send it by email')} />
+            <SectionHeader as="h4" title={guest ? t('pinNotice.saveHeading', 'Save it') : t('pinNotice.emailHeading', 'Send it by email')} />
+            {guest && (
+              <div>
+                <Button variant="dark" size="xl" block icon={Download} onClick={() => saveInfo().catch(() => setSaveFailed(true))} data-testid="pin-notice-download" className="h-auto min-h-11 py-2 text-center leading-snug">
+                  {t('pinNotice.downloadInfo', 'Download PIN and match info')}
+                </Button>
+                {saveFailed && <Notice tone="error" className="mt-2">{t('pinNotice.saveFailed', 'The file could not be saved. Write the PIN down instead.')}</Notice>}
+                <p className="mt-2 text-xs text-stone-500">{t('pinNotice.downloadHint', 'A text file on this device with the PIN, game number, teams and date.')}</p>
+              </div>
+            )}
             {canSendToAccount && (
               <div>
                 <Button

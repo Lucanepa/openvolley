@@ -1124,6 +1124,24 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
     }
   }
 
+  // A guest's match data as a file on this device (the ZIP at approval is the
+  // same data; this is the copy for a guest when no ZIP was saved, e.g. on iOS)
+  const handleDownloadMatchData = async () => {
+    cLogger.logHandler('handleDownloadMatchData', { matchId })
+    try {
+      const exportData = await exportMatchData(matchId)
+      const { backupFileText } = await import('../utils/backupFile')
+      const text = await backupFileText(matchId, exportData, new Date(exportData.lastUpdated), { pinSource: match })
+      const matchDate = match?.scheduledAt
+        ? new Date(match.scheduledAt).toLocaleDateString('en-GB').replace(/\//g, '-')
+        : new Date().toLocaleDateString('en-GB').replace(/\//g, '-')
+      await shareFile(new Blob([text], { type: 'application/json' }), `MatchData_${sanitizeForFilename(homeTeam?.name || t('common.homeTeam'))}_vs_${sanitizeForFilename(awayTeam?.name || t('common.awayTeam'))}_${matchDate}.json`)
+    } catch (err) {
+      console.error('[MatchEnd] Match data download failed:', err)
+      showAlert(t('matchEnd.shareFailed', 'The file could not be shared: {{error}}', { error: err?.message || String(err) }), 'error')
+    }
+  }
+
   // Handle downloading comprehensive interaction logs
   const handleDownloadLogs = async () => {
     cLogger.logHandler('handleDownloadLogs', { matchId })
@@ -2216,7 +2234,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
               items={[
                 { key: 'preview', icon: <SearchIcon />, label: t('matchEnd.preview', 'Preview'), onClick: () => handleShowScoresheet('preview') },
                 { key: 'print', icon: <PrinterIcon />, label: t('matchEnd.print', 'Print'), onClick: () => handleShowScoresheet('print') },
-                { key: 'save', icon: <SaveIcon />, label: t('matchEnd.savePdf', 'Save PDF'), onClick: () => handleShowScoresheet('save') },
+                { key: 'save', icon: <SaveIcon />, label: signedIn ? t('matchEnd.savePdf', 'Save PDF') : t('matchEnd.downloadScoresheetPdf', 'Download scoresheet (PDF)'), onClick: () => handleShowScoresheet('save') },
+                ...(signedIn ? [] : [{ key: 'guest-data', icon: <SaveIcon />, label: t('matchEnd.downloadMatchData', 'Download match data'), onClick: handleDownloadMatchData }]),
                 ...(exportFiles?.pdf ? [{ key: 'share-pdf', icon: <ShareIcon />, label: t('matchEnd.sharePdf', 'Share PDF'), onClick: () => handleShareFile(exportFiles.pdf) }] : []),
                 ...(exportFiles?.zip ? [{ key: 'share-zip', icon: <ShareIcon />, label: t('matchEnd.shareAllFiles', 'Share all files (ZIP)'), onClick: () => handleShareFile(exportFiles.zip) }] : []),
                 { key: 'logs', icon: <ChartIcon />, label: t('matchEnd.downloadLogs', 'Download logs'), onClick: handleDownloadLogs }
