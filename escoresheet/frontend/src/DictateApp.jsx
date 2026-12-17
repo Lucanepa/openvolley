@@ -25,14 +25,12 @@ const LOGO = '/openvolley_logo.png'
 // from Cloudflare's edge cache (max-age 1 day)
 const MEDIA = 'https://openvolley-media.openvolley.app/dictate'
 
-// The dictation's teams as its videos and step lists name them (Swiss Volley's
-// script: ZÜRICH and LUZERN). The test match plays them as the made-up
-// VBC Musterau (MUS, home) and VC Beispielstadt (BSP, away): the "Before you
-// start" lines say so, and the result sheets and how-to pictures (regenerated
-// 20.11.2026 from a UI replay, ~/ov-ops/diktat-video/driver) show those names.
-// New videos with the test match's names would come from ~/ov-ops/diktat-video
-// (cards*.json, render.py).
-const TEAM = { ZUR: 'ZÜRICH', LUZ: 'LUZERN' }
+// The dictation's teams, named as the test match names them: VBC Musterau
+// (MUS, home) and VC Beispielstadt (BSP, away). Videos, step lists, print PDFs,
+// result sheets and how-to pictures all come from ~/ov-ops/diktat-video
+// (cards*.json, render.py, gen_page_data.py, gen_print.py, driver/; redone
+// 17.12.2026 with these names, Swiss Volley's script says ZÜRICH and LUZERN).
+const TEAM = { ZUR: 'MUSTERAU', LUZ: 'BEISPIELSTADT' }
 const TEAM_COLOUR = { ZUR: '#3b82f6', LUZ: '#dc2626' } // the test match's team colours (testSeeds.js)
 const SETS = [[13, 25], [27, 25], [25, 13], [23, 25], [18, 16]]
 
@@ -46,13 +44,13 @@ const TEXT = {
     version: 'Version',
     original: 'Original',
     exceptional: 'With exceptional substitutions',
-    exceptionalNote: 'Adds three exceptional substitutions in set 5: injury (LUZERN #9 → #4 at 15:16), expulsion (ZÜRICH #1 → #10) and disqualification (LUZERN #4 → #2), both at 16:16. Everything else is the same as the original.',
+    exceptionalNote: 'Adds three exceptional substitutions in set 5: injury (BEISPIELSTADT #9 → #4 at 15:16), expulsion (MUSTERAU #1 → #10) and disqualification (BEISPIELSTADT #4 → #2), both at 16:16. Everything else is the same as the original.',
     chapters: 'Jump to',
     howTitle: 'Before you start',
     how: [
       'Open OpenVolley and start a test match from Home.',
-      "The dictation's ZÜRICH is the test match's home team, VBC Musterau (MUS); its LUZERN is the away team, VC Beispielstadt (BSP). The test rosters and benches already match the dictation.",
-      'Coin toss: LUZERN is Team A and starts on the left, ZÜRICH serves first.',
+      'Home team: VBC MUSTERAU (MUS); away team: VC BEISPIELSTADT (BSP). The test rosters and benches already match the dictation.',
+      'Coin toss: BEISPIELSTADT is Team A and starts on the left, MUSTERAU serves first.',
       'Pause the video whenever you need more time. Each step shows the score to check.'
     ],
     openApp: 'Open OpenVolley',
@@ -61,10 +59,10 @@ const TEXT = {
     set: 'Set',
     score: 'Score',
     resultTitle: 'End result',
-    winner: 'ZÜRICH wins 3–2',
+    winner: 'MUSTERAU wins 3–2',
     resultSheet: 'OpenVolley scoresheet (PDF)',
     resultNote: 'The scoresheet OpenVolley wrote when this version was played through the app, step by step.',
-    resultExc: 'On top of the original: the three exceptional substitutions are in the remarks, the expulsion of ZÜRICH #1 and the disqualification of LUZERN #4 under sanctions; exceptional substitutions do not count toward the 6.',
+    resultExc: 'On top of the original: the three exceptional substitutions are in the remarks, the expulsion of MUSTERAU #1 and the disqualification of BEISPIELSTADT #4 under sanctions; exceptional substitutions do not count toward the 6.',
     source: 'Based on Swiss Volley\'s eScoresheet dictation (v5.0, 13.09.2021). The video is silent: read the cards.',
     print: 'Printable step list (PDF)',
     howTitle2: 'How to enter the special steps',
@@ -80,13 +78,13 @@ const TEXT = {
     version: 'Version',
     original: 'Original',
     exceptional: 'Mit ausnahmsweisen Auswechslungen',
-    exceptionalNote: 'Fügt in Satz 5 drei ausnahmsweise Auswechslungen ein: Verletzung (LUZERN #9 → #4 bei 15:16), Hinausstellung (ZÜRICH #1 → #10) und Disqualifikation (LUZERN #4 → #2), beide bei 16:16. Alles andere ist wie im Original.',
+    exceptionalNote: 'Fügt in Satz 5 drei ausnahmsweise Auswechslungen ein: Verletzung (BEISPIELSTADT #9 → #4 bei 15:16), Hinausstellung (MUSTERAU #1 → #10) und Disqualifikation (BEISPIELSTADT #4 → #2), beide bei 16:16. Alles andere ist wie im Original.',
     chapters: 'Springe zu',
     howTitle: 'Bevor du startest',
     how: [
       'Öffne OpenVolley und starte auf Home ein Testspiel.',
-      'ZÜRICH im Diktat ist das Heimteam des Testspiels, VBC Musterau (MUS); LUZERN ist das Gastteam, VC Beispielstadt (BSP). Kader und Bänke des Testspiels stimmen schon mit dem Diktat überein.',
-      'Auslosung: LUZERN ist Team A und beginnt links, ZÜRICH hat den ersten Aufschlag.',
+      'Heimteam: VBC MUSTERAU (MUS); Gastteam: VC BEISPIELSTADT (BSP). Kader und Bänke des Testspiels stimmen schon mit dem Diktat überein.',
+      'Auslosung: BEISPIELSTADT ist Team A und beginnt links, MUSTERAU hat den ersten Aufschlag.',
       'Halte das Video an, wenn du mehr Zeit brauchst. Jeder Schritt zeigt den Spielstand zum Kontrollieren.'
     ],
     openApp: 'OpenVolley öffnen',
@@ -95,10 +93,10 @@ const TEXT = {
     set: 'Satz',
     score: 'Stand',
     resultTitle: 'Endresultat',
-    winner: 'ZÜRICH gewinnt 3:2',
+    winner: 'MUSTERAU gewinnt 3:2',
     resultSheet: 'OpenVolley-Matchblatt (PDF)',
     resultNote: 'Das Matchblatt, das OpenVolley geschrieben hat, als diese Version Schritt für Schritt in der App gespielt wurde.',
-    resultExc: 'Zusätzlich zum Original: die drei ausnahmsweisen Auswechslungen stehen in den Bemerkungen, die Hinausstellung von ZÜRICH #1 und die Disqualifikation von LUZERN #4 bei den Sanktionen; ausnahmsweise Auswechslungen zählen nicht zu den 6.',
+    resultExc: 'Zusätzlich zum Original: die drei ausnahmsweisen Auswechslungen stehen in den Bemerkungen, die Hinausstellung von MUSTERAU #1 und die Disqualifikation von BEISPIELSTADT #4 bei den Sanktionen; ausnahmsweise Auswechslungen zählen nicht zu den 6.',
     source: 'Nach dem eScoresheet-Diktat von Swiss Volley (v5.0, 13.09.2021). Das Video ist stumm: lies die Karten.',
     print: 'Schrittliste zum Drucken (PDF)',
     howTitle2: 'So erfasst du die speziellen Schritte',
@@ -353,8 +351,8 @@ export default function DictateApp() {
               <thead>
                 <tr className="text-[11px] font-bold uppercase tracking-wide text-stone-500">
                   <th className="pr-4 text-left font-bold">{T.set}</th>
-                  <th className="pr-4 text-right font-bold">ZÜRICH</th>
-                  <th className="text-right font-bold">LUZERN</th>
+                  <th className="pr-4 text-right font-bold">MUSTERAU</th>
+                  <th className="text-right font-bold">BEISPIELSTADT</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
