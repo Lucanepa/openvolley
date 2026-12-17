@@ -14,7 +14,7 @@
  * synced). The game PIN stays where it was (match info page, Home, Match ›
  * Show PINs).
  */
-import { isLocalOnly } from '../domain/matchKind'
+import { isGuestMatch, isLocalOnly } from '../domain/matchKind'
 import { dayTimeLabel } from '../ui/format'
 
 const PAST_SETUP = ['live', 'ended', 'final', 'approved']
@@ -24,12 +24,13 @@ export const gamePinOf = (match) => String(match?.gamePin ?? '').trim()
 
 /**
  * Does this match (as stored right after Create match) show the PIN notice?
- * An official match (not test, Global, guest or easy: those have no game PIN
- * on the server) with a game PIN, before its coin toss, that has not shown it
- * on this device yet.
+ * An official or guest match (not test, Global or easy) with a game PIN,
+ * before its coin toss, that has not shown it on this device yet. A guest
+ * match's PIN is its only key to the backup and the handover, so it gets the
+ * notice too (with Download instead of the account mail).
  */
 export function needsPinNotice (match) {
-  if (!match || isLocalOnly(match) || match.easy === true) return false
+  if (!match || (isLocalOnly(match) && !isGuestMatch(match)) || match.easy === true) return false
   if (!gamePinOf(match)) return false
   if (match.pinNoticeShownAt) return false
   if (match.coinTossConfirmed === true || match.approved === true || PAST_SETUP.includes(match.status)) return false
