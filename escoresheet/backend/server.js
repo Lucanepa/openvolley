@@ -2795,6 +2795,56 @@ function isLocalCaller(req) {
   return isOwnAddress(req.socket?.remoteAddress) && isOwnAddress(getClientIp(req))
 }
 
+/**
+ * A room this relay holds for a match of no account: a guest or Global match
+ * (never a test one, never a database match). Only these may start a phone
+ * sign or a pairing on the cloud without a Bearer token (owner 17.12.2026:
+ * sign-up is optional for guests).
+ */
+function localRoomOf(matchKey) {
+  const entry = matchKey ? activeMatches.get(matchKey) : null
+  const m = entry?.match
+  return m && m.test !== true && (m.guest === true || m.global === true) ? entry : null
+}
+
+/**
+ * The game PIN of a room this relay holds, from the scoring device that holds
+ * it (spec D3; on the cloud only a local room, localOnly): { entry } when the
+ * PIN is right, else { error: { status, code, headers } } for the caller's
+ * reply (code without its prefix: FORBIDDEN, PIN_INVALID, RATE_LIMITED). Wrong
+ * PINs count in pinFailureLimiter per address, right ones refund the count.
+ */
+function heldRoomPin(req, matchKey, ipKey, { localOnly = false } = {}) {
+  const pin = String(req.headers['x-ov-match-pin'] || '').trim().slice(0, 32)
+  if (!pin) return { error: { status: 403, code: 'FORBIDDEN' } }
+  // Only the scoring device that holds the room (before any PIN is compared)
+  const entry = matchKey && roomHeldFrom(matchKey, ipKey) && (!localOnly || localRoomOf(matchKey)) ? activeMatches.get(matchKey) : null
+  const stored = gamePinOf(entry?.match)
+  if (!stored) return { error: { status: 403, code: 'FORBIDDEN' } }
+  const scope = pinScope.match(matchKey, 'game')
+  if (pinFailureLimiter.isLimited(ipKey, scope)) return { error: { status: 429, code: 'RATE_LIMITED', headers: { 'Retry-After': '600' } } }
+  if (!safeEqualStr(stored, pin)) return { error: { status: 403, code: 'PIN_INVALID' } }
+  pinFailureLimiter.refund(ipKey, scope)
+  return { entry }
+}
+
+/**
+ * A phone page's context for a room that is not in the database: the team
+ * names and game number of the relay's room state, not the request's (the
+ * phone shows what the room says). Any other body passes unchanged.
+ */
+function roomBodyOf(body, room) {
+  const ctx = body.context
+  if (!ctx || typeof ctx !== 'object' || Array.isArray(ctx)) return body
+  const name = (team) => (typeof team === 'string' ? team : team?.name)
+  const text = (v) => (typeof v === 'string' && v.trim() ? v : null)
+  const no = [room.gameNumber, room.match?.gameNumber, room.match?.game_n].find((v) => v != null && v !== '')
+  return {
+    ...body,
+    context: { ...ctx, home: text(name(room.homeTeam)) ?? ctx.home, away: text(name(room.awayTeam)) ?? ctx.away, ...(no != null ? { matchNo: String(no) } : {}) }
+  }
+}
+
 async function handleSignRequest(req, res, endpoint) {
   const send = (r) => sendJson(res, r.status, r.body, {
     ...SIGN_API_HEADERS,
@@ -2809,10 +2859,11 @@ async function handleSignRequest(req, res, endpoint) {
   let layer = null
   let access = null
   let userId = null
-  if (endpoint === 'start' && DB_MODE) {
+  // Cloud without a token: a guest or Global room's game PIN (checked below)
+  const guestStart = endpoint === 'start' && DB_MODE && !bearerFromHeaders(req.headers)
+  if (endpoint === 'start' && DB_MODE && !guestStart) {
     // The account first, before the body is read
     const token = bearerFromHeaders(req.headers)
-    if (!token) return refuse(signError(401, 'OV_AUTH_REQUIRED'))
     let user = null
     try {
       layer = await getDataLayer()
@@ -2834,24 +2885,25 @@ async function handleSignRequest(req, res, endpoint) {
   } catch (err) {
     return send(err?.code === 'BODY_TOO_LARGE' ? signError(413, 'OV_SIGN_TOO_LARGE') : signError(400, 'OV_SIGN_BAD_REQUEST'))
   }
+  // A guest or Global room on the cloud: its game PIN from the scoring device
+  // that holds it, as on the LAN (the caps are the caller's address's)
+  let room = null
+  if (guestStart) {
+    const matchKey = typeof body?.matchKey === 'string' ? normalizeMatchId(body.matchKey) : null
+    if (!localRoomOf(matchKey)) return send(signError(401, 'OV_AUTH_REQUIRED'))
+    const held = heldRoomPin(req, matchKey, ipKey, { localOnly: true })
+    if (held.error) return send(signError(held.error.status, `OV_SIGN_${held.error.code}`, held.error.headers))
+    room = held.entry
+    owner = `pin:${ipKey}`
+  }
   if (endpoint === 'start' && !DB_MODE) {
     if (isLocalCaller(req)) {
       owner = 'local'
     } else {
-      const pin = String(req.headers['x-ov-match-pin'] || '').trim().slice(0, 32)
-      if (!pin) return send(signError(403, 'OV_SIGN_FORBIDDEN'))
-      const matchKey = typeof body?.matchKey === 'string' ? normalizeMatchId(body.matchKey) : null
-      // Only the scoring device that holds the room (before any PIN is
-      // compared): a device that only knows the game PIN, or a room whose
-      // scoreboard is gone, starts nothing
-      const stored = matchKey && roomHeldFrom(matchKey, ipKey) ? gamePinOf(activeMatches.get(matchKey)?.match) : null
-      if (!stored) return send(signError(403, 'OV_SIGN_FORBIDDEN'))
-      // The brute-force budget of every PIN check (this match's game PIN):
-      // counted now, refunded on success
-      const scope = pinScope.match(matchKey, 'game')
-      if (pinFailureLimiter.isLimited(ipKey, scope)) return send(signError(429, 'OV_SIGN_RATE_LIMITED', { 'Retry-After': '600' }))
-      if (!safeEqualStr(stored, pin)) return send(signError(403, 'OV_SIGN_PIN_INVALID'))
-      pinFailureLimiter.refund(ipKey, scope)
+      // Only the scoring device that holds the room starts (a device that
+      // only knows the game PIN, or a room whose scoreboard is gone, does not)
+      const held = heldRoomPin(req, typeof body?.matchKey === 'string' ? normalizeMatchId(body.matchKey) : null, ipKey)
+      if (held.error) return send(signError(held.error.status, `OV_SIGN_${held.error.code}`, held.error.headers))
       // the caps of the caller's address, however many rooms it holds
       owner = `pin:${ipKey}`
     }
@@ -2860,9 +2912,13 @@ async function handleSignRequest(req, res, endpoint) {
   if (endpoint === 'start') {
     // cloud: the match the account writes, its stored teams and its app
     // (the phone page's name and mark); only after the account check, and
-    // after the request's own shape (a bad body or slot is the core's 400)
+    // after the request's own shape (a bad body or slot is the core's 400).
+    // A guest or Global room: its own team names and number (roomBodyOf)
     let app = null
-    if (DB_MODE && body && typeof body === 'object' && !Array.isArray(body) && SIGN_SLOTS.includes(body.slot)) {
+    if (room) {
+      body = roomBodyOf(body, room)
+      app = room.sportType === 'beach' ? 'beach' : null
+    } else if (DB_MODE && body && typeof body === 'object' && !Array.isArray(body) && SIGN_SLOTS.includes(body.slot)) {
       const bound = await signMatchOf(layer, body, userId, access)
       if (bound.error) return send(bound.error)
       body = bound.body
@@ -2971,10 +3027,11 @@ async function handlePairRequest(req, res, endpoint) {
   let layer = null
   let access = null
   let userId = null
-  if (endpoint === 'start' && DB_MODE) {
+  // Cloud without a token: a guest or Global room's game PIN (checked below)
+  const guestStart = endpoint === 'start' && DB_MODE && !bearerFromHeaders(req.headers)
+  if (endpoint === 'start' && DB_MODE && !guestStart) {
     // The account first, before the body is read (the Sign on phone rule, D2)
     const token = bearerFromHeaders(req.headers)
-    if (!token) return refuse(pairError(401, 'OV_AUTH_REQUIRED'))
     let user = null
     try {
       layer = await getDataLayer()
@@ -2996,28 +3053,36 @@ async function handlePairRequest(req, res, endpoint) {
   } catch (err) {
     return send(err?.code === 'BODY_TOO_LARGE' ? pairError(413, 'OV_PAIR_TOO_LARGE') : pairError(400, 'OV_PAIR_BAD_REQUEST'))
   }
+  // A guest or Global room on the cloud: its game PIN from the scoring device
+  // that holds it (as /api/sign/start)
+  let room = null
+  if (guestStart) {
+    const matchKey = typeof body?.matchKey === 'string' ? normalizeMatchId(body.matchKey) : null
+    if (!localRoomOf(matchKey)) return send(pairError(401, 'OV_AUTH_REQUIRED'))
+    const held = heldRoomPin(req, matchKey, ipKey, { localOnly: true })
+    if (held.error) return send(pairError(held.error.status, `OV_PAIR_${held.error.code}`, held.error.headers))
+    room = held.entry
+    owner = `pin:${ipKey}`
+  }
   if (endpoint === 'start' && !DB_MODE) {
     if (isLocalCaller(req)) {
       owner = 'local'
     } else {
       // the scoring device that holds the room, with its game PIN (as /api/sign/start)
-      const pin = String(req.headers['x-ov-match-pin'] || '').trim().slice(0, 32)
-      if (!pin) return send(pairError(403, 'OV_PAIR_FORBIDDEN'))
-      const matchKey = typeof body?.matchKey === 'string' ? normalizeMatchId(body.matchKey) : null
-      const stored = matchKey && roomHeldFrom(matchKey, ipKey) ? gamePinOf(activeMatches.get(matchKey)?.match) : null
-      if (!stored) return send(pairError(403, 'OV_PAIR_FORBIDDEN'))
-      const scope = pinScope.match(matchKey, 'game')
-      if (pinFailureLimiter.isLimited(ipKey, scope)) return send(pairError(429, 'OV_PAIR_RATE_LIMITED', { 'Retry-After': '600' }))
-      if (!safeEqualStr(stored, pin)) return send(pairError(403, 'OV_PAIR_PIN_INVALID'))
-      pinFailureLimiter.refund(ipKey, scope)
+      const held = heldRoomPin(req, typeof body?.matchKey === 'string' ? normalizeMatchId(body.matchKey) : null, ipKey)
+      if (held.error) return send(pairError(held.error.status, `OV_PAIR_${held.error.code}`, held.error.headers))
       owner = `pin:${ipKey}`
     }
   }
   const sessions = getPairSessions()
   if (endpoint === 'start') {
-    // cloud: the match the account writes, its stored teams and its app
+    // cloud: the match the account writes, its stored teams and its app;
+    // a guest or Global room: its own team names and number (roomBodyOf)
     let app = null
-    if (DB_MODE && body && typeof body === 'object' && !Array.isArray(body)) {
+    if (room) {
+      body = roomBodyOf(body, room)
+      app = room.sportType === 'beach' ? 'beach' : null
+    } else if (DB_MODE && body && typeof body === 'object' && !Array.isArray(body)) {
       const bound = await signMatchOf(layer, body, userId, access, PAIR_MATCH_ERRORS)
       if (bound.error) return send(bound.error)
       body = bound.body
