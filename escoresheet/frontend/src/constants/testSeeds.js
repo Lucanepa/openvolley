@@ -41,7 +41,7 @@ export const TEST_AWAY_TEAM_EXTERNAL_ID = 'test-team-bravo'
 
 export const TEST_MATCH_DEFAULTS = {
   hall: 'Sporthalle Musterdorf (Halle A)',
-  city: 'Zürich',
+  city: 'Musterdorf',
   league: '3L B',
   gameNumber: '123456',
   bestOf: 5
