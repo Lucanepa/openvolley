@@ -24077,8 +24077,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             // screen's Undo out of reach): the set-end dialog closes for it
             // and, cancelled or with the set still won, comes back
             // (cancelUndo, handleUndo). Nothing else to take back: it says so
-            // and stays
-            if (isPenaltyPoint(pointEvent)) {
+            // and stays. A set forfait's points (incomplete team) are no
+            // rally either: Undo takes the forfait back as a whole
+            if (isPenaltyPoint(pointEvent) || pointEvent?.payload?.forfeitAwarded === true) {
               if (!showUndoConfirm({ fromDialog: 'setEnd' })) {
                 showAlert(t('scoreboard.dialogs.decisionAfterSanction'), 'warning')
                 return
@@ -24797,7 +24798,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           <div style={{ padding: '4px 0', textAlign: 'center' }}>
             {/* asked from the set-end or change-of-courts dialog's
                 Decision change: why the penalty goes first */}
-            {undoConfirm.fromDialog && (
+            {undoConfirm.fromDialog && undoConfirm.event?.type !== 'forfait' && (
               <p className="text-sm text-stone-600" style={{ marginBottom: '12px' }}>
                 {t('scoreboard.dialogs.decisionAfterSanction')}
               </p>
