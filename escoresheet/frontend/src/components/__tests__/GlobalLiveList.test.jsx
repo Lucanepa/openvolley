@@ -48,3 +48,19 @@ describe('GlobalLiveList (cloud livescore)', () => {
     expect(r.container.innerHTML).toBe('')
   })
 })
+
+describe('GlobalLiveList polling (18.12: 55 requests per second per visitor)', () => {
+  it('without a fetchImpl it asks once per poll, not after every render', async () => {
+    const real = globalThis.fetch
+    const spy = answer({ updatedAt: 'x', events: [{ code: 'ABCD2345', updatedAt: 'x', courts: [court()] }] })
+    globalThis.fetch = spy
+    try {
+      render(<GlobalLiveList pollMs={60000} />)
+      await waitFor(() => expect(screen.getAllByTestId('global-live-court-row')).toHaveLength(1))
+      await new Promise((r) => setTimeout(r, 200))
+      expect(spy).toHaveBeenCalledTimes(1)
+    } finally {
+      globalThis.fetch = real
+    }
+  })
+})
