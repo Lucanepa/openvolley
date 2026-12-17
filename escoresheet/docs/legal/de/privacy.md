@@ -14,6 +14,12 @@ Massgebend ist die englische Fassung.
   gespeichert, in der Datenbank des Servers erst, wenn du dich anmeldest.
   Damit Tablets ein laufendes Spiel erhalten, geht es in der Browser- und der
   Android-App auch ohne Anmeldung über meinen Server, nur im Arbeitsspeicher.
+- Kader eines Gast-Spiels: Lädt das Team sein Kader mit dem Upload-PIN hoch, während
+  das Spiel ohne Konto läuft, geht es an meinen Server und bleibt nur im
+  Arbeitsspeicher, mit Geburtsdaten und Lizenznummern, höchstens 6 Stunden: bis die
+  Schreiberin oder der Schreiber es annimmt oder ablehnt oder das Spiel
+  abgeschlossen wird. Es wird nie in einer Datenbank oder Datei gespeichert und nie
+  protokolliert.
 - Das Global-Werkzeug von OpenVolley braucht kein Konto. Seine Spiele bleiben
   auf deinem Gerät. Nur eine Sicherung des Spiels und am Ende der Spielbericht
   als PDF liegen auf dem Server, unter einem zufälligen Sicherungscode und ohne

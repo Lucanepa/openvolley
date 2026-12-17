@@ -14,6 +14,11 @@ version is binding.
   server's database only once you sign in. So that tablets receive a running
   match, the browser and Android apps send it through my server even without
   signing in, held in memory only.
+- Roster of a guest match: in a match started without an account, the roster a
+  team uploads with its upload PIN goes to my server and is kept in memory only,
+  with the players' dates of birth and licence numbers, for at most 6 hours: until
+  the scorer accepts or rejects it, or the match is closed. It is never written to
+  a database or a file, and never logged.
 - The Global tool of OpenVolley needs no account. Its matches stay on your
   device. Only a backup of the match and, at the end, the scoresheet as a PDF
   are stored on the server, under a random backup code and without any
