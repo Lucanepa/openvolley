@@ -6945,11 +6945,20 @@
     "bestOf": "Best of {{count}}",
     "start": "Coin toss"
   },
+  "guestHandover": {
+    "title": "Continue on another device",
+    "sectionTitle": "Another device",
+    "open": "Show the backup code",
+    "step1": "On the other device, open Home and tap “Restore match”.",
+    "step2": "Enter this backup code. The app then asks for the referee PIN.",
+    "step3": "This device keeps scoring until then. Once the other device has the match, this one stops and shows that the match runs there."
+  },
   "scorerMoved": {
     "title": "Scored on another device",
     "body": "This match is now scored on another device ({{platform}}, {{time}}). This device no longer scores it.",
     "bodyUnknown": "This match is now scored on another device. This device no longer scores it.",
     "bodyClosed": "This match was continued on another device and is closed now. This device no longer scores it.",
+    "guestTakeBackHint": "Take it back only if you score on this device again. The other device is then told and stops.",
     "takeBackHint": "Take it back only if you score on this device again. It first loads the score from the other device (needs a connection); that device is then told and stops.",
     "takeBack": "Take back scoring here",
     "showResult": "Load the final result",

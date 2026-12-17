@@ -35,7 +35,7 @@ const PLATFORM_KEYS = {
  *   onTakeBack: () => Promise<{ok?: boolean, error?: string}|void>|void, onClose: () => void,
  *   onPreview?: () => Promise<{score?: object, error?: string}>, onScoresheet?: () => void }} props
  */
-export default function ScorerMovedModal({ scorer, closed = false, onTakeBack, onClose, onPreview = null, onScoresheet = null, onKeepLocal = null }) {
+export default function ScorerMovedModal({ scorer, closed = false, guest = false, onTakeBack, onClose, onPreview = null, onScoresheet = null, onKeepLocal = null }) {
   const { t, i18n } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -78,7 +78,7 @@ export default function ScorerMovedModal({ scorer, closed = false, onTakeBack, o
           <MonitorSmartphone size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-amber-700" />
           <p className="m-0">{body}</p>
         </div>
-        {!closed && !preview && <p className="mt-2 text-xs text-stone-500">{t('scorerMoved.takeBackHint')}</p>}
+        {!closed && !preview && <p className="mt-2 text-xs text-stone-500">{t(guest ? 'scorerMoved.guestTakeBackHint' : 'scorerMoved.takeBackHint')}</p>}
         {preview && (
           <div data-testid="scorer-moved-preview" className="mt-3 rounded-xl border border-stone-200/70 bg-stone-50/60 px-4 py-3">
             <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">{t('scorerMoved.serverScore')}</div>

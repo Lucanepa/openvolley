@@ -6939,11 +6939,20 @@
     "bestOf": "Best of {{count}}",
     "start": "Zur Usloosig"
   },
+  "guestHandover": {
+    "title": "Uf eme andere Grät witermache",
+    "sectionTitle": "Anders Grät",
+    "open": "Backup-Code zeige",
+    "step1": "Öffne uf em andere Grät d’Startsyte und tipp uf «Spiil widerherstelle».",
+    "step2": "Gib dä Backup-Code y. D’App fragt dänn nach em Schiri-PIN.",
+    "step3": "Bis dahin scorsch du do witer. Sobald das andere Grät s’Spiil het, hört das uf und zeigt, dass s’Spiil dört lauft."
+  },
   "scorerMoved": {
     "title": "Uf emne andere Grät gfüehrt",
     "body": "Das Spiil wird jetzt uf emne andere Grät gfüehrt ({{platform}}, {{time}}). Das Grät füehrt s nüme.",
     "bodyUnknown": "Das Spiil wird jetzt uf emne andere Grät gfüehrt. Das Grät füehrt s nüme.",
     "bodyClosed": "Das Spiil isch uf emne andere Grät wiitergfüehrt worde und isch jetzt abgschlosse. Das Grät füehrt s nüme.",
+    "guestTakeBackHint": "Nimm es nume zrügg, wenn du uf däm Grät wider scorsch. Das ander Grät wird dänn informiert und hört uf.",
     "takeBackHint": "Übernimm s nur, wänn du wieder uf däm Grät erfassisch. Zersch wird de Spielstand vom andere Grät glade (bruucht e Verbindig); s ander Grät wird dänn informiert und hört uf.",
     "takeBack": "Da wieder übernäh",
     "showResult": "Schlussresultat lade",

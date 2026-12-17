@@ -41,6 +41,8 @@ import HomeOptionsModal from './components/options/HomeOptionsModal'
 import ConnectTabletsModal from './components/connect/ConnectTabletsModal'
 import { useSyncQueue, useUserMatchLink, checkScorerMoved, askScoringDevice, matchEndUpdateNeeded, isClosedHere, hasStoredSessionToken, noteMatchClosedOnServer } from './hooks/useSyncQueue'
 import { isScorerMoved, takeBackScoring, relaySyncDevice, serverScoreForTakeBack } from './utils/matchHandover'
+import { GUEST_MOVED, handoverOf, lockForClaim, takeBackGuestScoring, markHandoverPending } from './utils/guestHandover'
+import GuestHandoverModal from './components/GuestHandoverModal'
 import ScorerMovedModal from './components/ScorerMovedModal'
 import ClosedOnServerModal from './components/ClosedOnServerModal'
 import SelfCheckNotice from './components/SelfCheckNotice'
@@ -322,6 +324,7 @@ export default function App() {
   const { user: signedInUser, access: signedInAccess } = useAuth()
   // Home's "Prepare for offline" (owner 28.11.2026, components/PrepareOffline)
   const [prepareOfflineOpen, setPrepareOfflineOpen] = useState(false)
+  const [guestHandoverOpen, setGuestHandoverOpen] = useState(false)
   const [homeOptionsModal, setHomeOptionsModal] = useState(false)
   const [helpPanelOpen, setHelpPanelOpen] = useState(false)
   // A dialog's help button opens the panel on the dialog's own screen
@@ -1634,6 +1637,14 @@ export default function App() {
           scorerRelay.send({ type: 'delete-match', matchId: previousKey })
         }
 
+        // A guest or Global copy another device took over stays silent until
+        // this device takes it back (takeBackGuestScoring sets handoverPending):
+        // this sync is that handover, and the relay names this device the scorer
+        const copy = await db.matches.get(activeMatchId)
+        const handing = copy?.handoverPending === true
+        if (copy?.cloudBlock?.code === GUEST_MOVED && !handing) return
+        const handover = handing ? await handoverOf(copy, relayKey, writingDevice()) : null
+
         // Full match object - scoreboard is source of truth, always overwrite.
         // PINs only on this connection's first sync of the key and when one
         // changed; never game_pin / connection_pins (see relayMatchPayload).
@@ -1653,6 +1664,8 @@ export default function App() {
           awayPlayers: bundle.awayPlayers,
           sets: bundle.sets,
           events: bundle.events,
+          // A guest or Global match taken over here (utils/guestHandover)
+          handover,
           // This installation (db/019): the cloud relay refuses the copy of a
           // device the match has moved away from ('scorer-moved'), which
           // re-syncs at once when it comes back online; a venue relay, the
@@ -1665,6 +1678,7 @@ export default function App() {
         ws.send(JSON.stringify(syncPayload))
         commitPins()
         publishedRelayKeyRef.current = relayKey
+        if (handing) await db.matches.update(activeMatchId, { handoverPending: false })
       } catch (err) {
         console.error('[App WebSocket] Error syncing match data:', err)
       }
@@ -1821,6 +1835,10 @@ export default function App() {
           handleMatchDataRequest(message)
         } else if (message.type === 'game-number-request') {
           handleGameNumberRequest(message)
+        } else if (message.type === 'scorer-claim') {
+          // A guest or Global match another device scores now (the relay's
+          // claim, utils/guestHandover): verified here, the copy locks
+          lockForClaim(message, writingDevice()?.id)
         } else if (message.type === 'scorer-moved') {
           // Another device took a match over (db/019): the server says whether
           // it is this device's (ScorerMovedModal), the message names no device
@@ -2074,6 +2092,9 @@ export default function App() {
         newMatchId = await importMatchFromSupabase(cloudData, { replaceNewer: true })
       } else {
         newMatchId = await restoreMatchFromJson(cloudData, { replaceNewer })
+        // A guest or Global match restored by its backup code: this device
+        // scores it from now on, and its first sync claims it (utils/guestHandover)
+        if (restorePreviewData.backupName === 'global') await markHandoverPending(newMatchId)
       }
 
       // Close modals
@@ -4060,6 +4081,11 @@ export default function App() {
   // ScorerMovedModal (Take back lands on them) but inert, so no tap, key or
   // focus reaches a scoring control (read-only, the owner 2026-10-27)
   const movedCopyOpen = matchId != null && isScorerMoved({ cloudBlock: openMatchBlock })
+  // A guest or Global match (here or Continue match): its key is the backup code
+  // another device restores it with (Continue on another device)
+  const guestKey = currentMatch && (currentMatch.guest === true || currentMatch.global === true) && currentMatch.globalKey
+    ? currentMatch.globalKey
+    : null
 
   // The walkthrough's view of the screens (walkthroughFlow.js): read live
   // (this render's values), so its steps see where the app is now
@@ -4422,15 +4448,24 @@ export default function App() {
               <ScorerMovedModal
                 scorer={openMatchBlock?.scorer || null}
                 closed={openMatchBlock?.closed === true}
-                // The other device's score from the cloud first, then the claim
-                onTakeBack={() => loadOfficialVersion(matchId)}
+                guest={openMatchBlock?.guest === true}
+                // The other device's score from the cloud first, then the claim.
+                // A guest or Global copy has no cloud score: the take-back is
+                // the handover itself (utils/guestHandover), then this device's sync
+                onTakeBack={openMatchBlock?.guest
+                  ? () => takeBackGuestScoring(matchId).then(() => relaySyncRef.current?.())
+                  : () => loadOfficialVersion(matchId)}
                 // ... or this device's own score, its unsent points included
-                onKeepLocal={() => loadOfficialVersion(matchId, { keepLocal: true })}
+                onKeepLocal={openMatchBlock?.guest ? null : () => loadOfficialVersion(matchId, { keepLocal: true })}
                 // the server's score to compare, before the take-back
-                onPreview={() => previewTakeBack(matchId)}
+                onPreview={openMatchBlock?.guest ? null : () => previewTakeBack(matchId)}
                 onScoresheet={() => openCopyScoresheet(matchId)}
                 onClose={goHome}
               />
+            )}
+
+            {guestHandoverOpen && guestKey && (
+              <GuestHandoverModal code={guestKey} onClose={() => setGuestHandoverOpen(false)} />
             )}
 
             {/* A copy the server has closed (2026-10-23): no scoring screen,
@@ -4964,6 +4999,7 @@ export default function App() {
             <HomeOptionsModal
               toolMode={{ mode: toolMode, locked: toolLocked, onChange: setToolMode }}
               canCheckDevice={!matchId && !openingMatch}
+              onContinueElsewhere={guestKey ? () => { setHomeOptionsModal(false); setGuestHandoverOpen(true) } : null}
               open={homeOptionsModal}
               onClose={() => setHomeOptionsModal(false)}
               onOpenConnectionSetup={() => setConnectionSetupModal(true)}

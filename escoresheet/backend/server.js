@@ -2039,6 +2039,36 @@ const rooms = new Map() // Match rooms for isolated communication
 // the take-over grace (holdRoom)
 const heldRooms = new Map()
 
+// Guest and Global matches (local rooms, no database row): the latest "scored
+// on this device now" claim of a room, by room key and device id only. A sync
+// of another device is refused with it, so a device that lost the match learns
+// it at once or on its next connect. An owner's sync carrying a handover proof
+// (HMAC of the match's key, made on the device: the relay holds no key) makes
+// the claim. In memory with the rooms; pruned after 30 days.
+const guestClaims = new Map()
+const GUEST_CLAIM_KEEP_MS = 30 * 24 * 60 * 60 * 1000
+const GUEST_PROOF_RE = /^[0-9a-f]{64}$/
+const guestClaimOut = (matchId, c) => ({ type: 'scorer-claim', matchId, deviceId: c.deviceId, proof: c.proof, at: c.at })
+const guestHandoverOf = (raw) => (raw && typeof raw === 'object' && typeof raw.proof === 'string' && GUEST_PROOF_RE.test(raw.proof) ? raw.proof : null)
+// The claim a sync of `deviceId` is refused under: null when none, or the device's own
+const guestClaimAgainst = (matchId, deviceId) => {
+  const claim = guestClaims.get(matchId)
+  return claim && deviceId && claim.deviceId !== deviceId ? claim : null
+}
+function setGuestClaim(clientInfo, matchId, deviceId, proof) {
+  const now = Date.now()
+  for (const [key, c] of guestClaims) if (now - c.at > GUEST_CLAIM_KEEP_MS) guestClaims.delete(key)
+  const claim = { deviceId, proof, at: now }
+  guestClaims.set(matchId, claim)
+  const data = JSON.stringify(guestClaimOut(matchId, claim))
+  for (const id of rooms.get(matchId)?.clients || []) {
+    const c = connections.get(id)
+    if (id === clientInfo.id || c?.role !== 'scoreboard' || c.ws.readyState !== 1) continue
+    try { c.ws.send(data) } catch { /* closing */ }
+  }
+  console.log(`🔁 Guest match handover: room ${logValue(matchId)} is scored on another device now`)
+}
+
 // relay live-state-update -> match_live_state db-change for live subscribers
 // (livescore, the referee's scorer alarm) even while the scorer's HTTP sync is down.
 if (realtimeHub) {
@@ -9137,6 +9167,16 @@ function handleSyncMatchData(clientInfo, message, opts = {}) {
     return
   }
 
+  // A guest or Global match another device took over (setGuestClaim): this
+  // device's copy is refused, with the claim, until its own handover takes the match back
+  const guestHandover = guestHandoverOf(message.handover)
+  const guestKey = relayKeyOf(normalizeMatchId(message.matchId), message.match)
+  const movedTo = guestClaimAgainst(guestKey, deviceOf(message.device)?.id)
+  if (movedTo && !guestHandover) {
+    clientInfo.ws.send(JSON.stringify(guestClaimOut(guestKey, movedTo)))
+    return
+  }
+
   // Support both formats:
   // Frontend format: { matchId, match, homeTeam, awayTeam, homePlayers, awayPlayers, sets, events }
   // Legacy format: { matchId, match, teams, players, sets, events }
@@ -9372,6 +9412,7 @@ function handleSyncMatchData(clientInfo, message, opts = {}) {
     updatedAt: new Date().toISOString(),
     updatedBy: clientInfo.id
   })
+  if (guestHandover && device && relayRoomIsLocal(match)) setGuestClaim(clientInfo, matchId, device.id, guestHandover)
   // A key whose held claim lapsed (heldRoomOf: its scorer gone past the grace
   // of a match in play) is new, but that claim's game PIN may reclaim it once
   // from this one, as after a stale take-over

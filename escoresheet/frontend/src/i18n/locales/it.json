@@ -6944,11 +6944,20 @@
     "bestOf": "Al meglio dei {{count}}",
     "start": "Coin toss"
   },
+  "guestHandover": {
+    "title": "Continuare su un altro dispositivo",
+    "sectionTitle": "Altro dispositivo",
+    "open": "Mostra il codice di backup",
+    "step1": "Sull’altro dispositivo apri la schermata iniziale e tocca «Ripristina partita».",
+    "step2": "Inserisci questo codice di backup. L’app chiede poi il PIN dell’arbitro.",
+    "step3": "Fino ad allora segni qui. Appena l’altro dispositivo ha la partita, questo si ferma e mostra che la partita si svolge là."
+  },
   "scorerMoved": {
     "title": "Tenuta su un altro dispositivo",
     "body": "Questa partita ora è tenuta su un altro dispositivo ({{platform}}, {{time}}). Questo dispositivo non la tiene più.",
     "bodyUnknown": "Questa partita ora è tenuta su un altro dispositivo. Questo dispositivo non la tiene più.",
     "bodyClosed": "Questa partita è stata continuata su un altro dispositivo ed è ora chiusa. Questo dispositivo non la tiene più.",
+    "guestTakeBackHint": "Riprendila solo se segni di nuovo su questo dispositivo. L’altro dispositivo viene avvisato e si ferma.",
     "takeBackHint": "Riprendila solo se segni di nuovo su questo dispositivo. Prima viene caricato il punteggio dell'altro dispositivo (serve una connessione); l'altro dispositivo viene poi avvisato e si ferma.",
     "takeBack": "Riprendi la partita qui",
     "showResult": "Carica il risultato finale",

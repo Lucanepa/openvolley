@@ -263,7 +263,9 @@ export default function HomeOptionsModal({
   dashboardServer = null, // Optional dashboard server props from useDashboardServer
   toolMode = null, // { mode, locked, onChange }: Swiss / Global (utils/toolMode)
   // Effects and speed: Check this device only where no match is open (App)
-  canCheckDevice = false
+  canCheckDevice = false,
+  // A guest or Global match open: its backup code, for another device (GuestHandoverModal)
+  onContinueElsewhere = null
 }) {
   const globalTool = useToolMode() === 'global'
   const { t } = useTranslation()
@@ -946,6 +948,12 @@ export default function HomeOptionsModal({
 
 
       
+
+        {onContinueElsewhere && (
+          <Section title={t('guestHandover.sectionTitle')}>
+            <Button variant="secondary" block onClick={onContinueElsewhere}>{t('guestHandover.open')}</Button>
+          </Section>
+        )}
 
         {backup?.nativeMode && (
           <Section title={t('options.backup')}>
