@@ -3129,6 +3129,7 @@
     },
     "serverNotSynced": "The match is not in the cloud yet. Tablets find it once sync shows Synced.",
     "serverSignIn": "Sign in so tablets can find this match on the internet.",
+    "serverGuest": "A guest match needs no account. Tablets find it on the internet with the links and PINs below, while this device stays online.",
     "signInFirst": "Sign in first (step 1)",
     "step": {
       "connect": "How tablets connect",
@@ -3653,7 +3654,7 @@
       "q_shows": "What does the livescore show?",
       "a_shows": "The team names, the score, the sets and the serving team. It shows no player data.",
       "q_notListed": "My game is not listed?",
-      "a_notListed": "The scorer must be online and signed in, with the match started and synced. Test matches never appear on the online livescore. On the hall network, open the livescore address shown in “Connect tablets”.",
+      "a_notListed": "The scorer must be online, with the match started and synced. Test matches never appear on the online livescore. A league match shows there by itself. A Global or guest match shows only when its scorer turned on “Show Global and guest matches on livescore” under Options › Live screen. On the hall network, open the livescore address shown in “Connect tablets”.",
       "q_bigScreen": "Can I show the score on a big screen?",
       "a_bigScreen": "Yes. Open the livescore on the screen's computer and choose the game: it fills the page. The browser's fullscreen (F11 on most computers) hides the bars.",
       "q_stale": "It says “Connection problem: showing the last known scores”?",
@@ -7246,7 +7247,7 @@
     }
   },
   "globalLive": {
-    "listedLabel": "Show Global matches on livescore.openvolley.app (the score only, as on the TVs)",
+    "listedLabel": "Show Global and guest matches on livescore.openvolley.app (the score only, as on the TVs)",
     "listedHint": "When a court of this code is on livescore.openvolley.app, the code shows only the courts listed there (anyone finds the code on that list). A court that is not listed needs a code of its own.",
     "list": {
       "title": "Global matches",

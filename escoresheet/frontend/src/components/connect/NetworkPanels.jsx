@@ -292,7 +292,7 @@ export function HotspotPanel({ desktop, status, loading, busy, error, wifi, wifi
 const SYNC_TONE = { synced: 'done', syncing: 'planned', connecting: 'planned', auth_required: 'todo', error: 'attention', offline: 'neutral', online_no_supabase: 'neutral' }
 
 /** Internet: the cloud, which needs the scorer signed in and the match synced. */
-export function ServerPanel({ user, onSignIn, syncStatus, cloudBlocked, gameNumber }) {
+export function ServerPanel({ user, onSignIn, syncStatus, cloudBlocked, gameNumber, localOnly = false }) {
   const { t } = useTranslation()
   const syncText = {
     synced: t('connectTablets.sync.synced', 'Synced'),
@@ -307,6 +307,18 @@ export function ServerPanel({ user, onSignIn, syncStatus, cloudBlocked, gameNumb
     return (
       <div className={BLOCK} data-testid="server-panel">
         <Notice tone="warning">{t('connectTablets.cloudBlocked', 'Cloud sync is off for this app window (it does not run on port 5173). Choose Hall Wi-Fi or Wi-Fi from this computer.')}</Notice>
+      </div>
+    )
+  }
+  if (localOnly) {
+    // A guest or Global match: no account, nothing to sign in to
+    return (
+      <div className={BLOCK} data-testid="server-panel">
+        <Notice tone="info">{t('connectTablets.serverGuest', 'A guest match needs no account. Tablets find it on the internet with the links and PINs below, while this device stays online.')}</Notice>
+        <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 text-sm">
+          <dt className={EYEBROW}>{t('connectTablets.gameNumber', 'Game number')}</dt>
+          <dd className="font-semibold tabular-nums text-stone-900" data-testid="server-game-number">{gameNumber ?? '–'}</dd>
+        </dl>
       </div>
     )
   }

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Smartphone } from 'lucide-react'
 import Modal from './Modal'
 import { Button } from '../ui/Button.jsx'
-import PhoneSignPanel, { usePhoneSignTransports } from './signature/PhoneSignPanel'
+import PhoneSignPanel, { usePhoneSignTransports, useLocalOnlyMatch } from './signature/PhoneSignPanel'
 import { REASON_KEYS } from '../utils/phoneSignTransport'
 
 /**
@@ -49,7 +49,9 @@ export default function SignaturePad({ open, onClose, onSave, title = 'Sign', ex
   const phoneLocked = phoneOffered && !!phone.locked
   // Locked while on the phone view: unmounting PhoneSignPanel closes its session
   const showPhone = mode === 'phone' && phoneOffered && !phoneLocked
-  const { transports, loading: phoneChecking } = usePhoneSignTransports(open && phoneOffered && !phoneLocked, { hallIp })
+  // A guest or Global match signs on the phone with its game PIN, no account
+  const localOnly = useLocalOnlyMatch(phone?.matchKey || null)
+  const { transports, loading: phoneChecking } = usePhoneSignTransports(open && phoneOffered && !phoneLocked, { hallIp, localOnly })
 
   // Every opening starts on the pad, and a lock sends it back there
   useEffect(() => {

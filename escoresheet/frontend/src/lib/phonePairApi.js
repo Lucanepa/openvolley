@@ -58,10 +58,10 @@ async function postJson(url, body, { headers = {}, signal, timeoutMs, keepalive 
  * session; LAN: the relay host itself, else the match's game PIN).
  * @returns {Promise<{ ok: true, handle: object } | { ok: false, status: number, code: string, network?: boolean }>}
  */
-export async function startPhonePair({ transport, apiBase, phoneBase, matchKey = null, context, gamePin = null, fetchImpl }) {
+export async function startPhonePair({ transport, apiBase, phoneBase, matchKey = null, context, gamePin = null, localOnly = false, fetchImpl }) {
   const headers = {}
-  if (transport === 'cloud') Object.assign(headers, authorizationHeader())
-  else if (gamePin && !isLoopbackPage()) headers['X-OV-Match-Pin'] = String(gamePin)
+  if (transport === 'cloud' && !localOnly) Object.assign(headers, authorizationHeader())
+  else if (gamePin && (transport === 'cloud' || !isLoopbackPage())) headers['X-OV-Match-Pin'] = String(gamePin)
   const body = { context }
   if (matchKey) body.matchKey = String(matchKey)
   let r = await postJson(`${apiBase}/api/pair/start`, body, { headers, timeoutMs: START_TIMEOUT_MS, fetchImpl })

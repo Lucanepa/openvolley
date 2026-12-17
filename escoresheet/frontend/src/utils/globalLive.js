@@ -277,8 +277,11 @@ export function setLiveListed(on) {
 export function useLiveListed() {
   return useSyncExternalStore(subscribe, getLiveListed, () => true)
 }
-/** The live push asks the cloud to list this match's court on the livescore. */
-export const liveListedForMatch = (match) => match?.global === true && getLiveListed()
+/**
+ * The live push asks the cloud to list this match's court on the livescore: a
+ * Global or a guest match (no database row either) under the same option.
+ */
+export const liveListedForMatch = (match) => (match?.global === true || (match?.guest === true && match?.test !== true)) && getLiveListed()
 
 /** The code a match's live push carries: any match on a device that opted in. */
 export const liveCodeForMatch = (match) => (match ? getLiveCode() : null)

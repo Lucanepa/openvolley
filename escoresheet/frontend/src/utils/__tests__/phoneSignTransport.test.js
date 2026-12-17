@@ -13,6 +13,22 @@ const SPOT = { name: 'hotspot', ip: '10.42.0.1', kind: 'hotspot' }
 const online = { online: true, cloudApiBase: 'https://backend.openvolley.app/', signedIn: true, access: scorer }
 const relay = { relayOrigin: 'http://localhost:5173', relayStatus: relayStatus([HALL]) }
 
+describe('availableTransports, guest and Global matches (localOnly)', () => {
+  it('the cloud is offered with no account: the game PIN is the way in', () => {
+    const t = availableTransports({ ...online, signedIn: false, access: null, localOnly: true, ...relay })
+    expect(t.cloud).toMatchObject({ ok: true, localOnly: true, apiBase: 'https://backend.openvolley.app' })
+    expect(t.default).toBe('cloud')
+  })
+
+  it('still offline without a cloud, and the account rules stay for a database match', () => {
+    expect(availableTransports({ ...online, online: false, localOnly: true }).cloud.reason).toBe('offline')
+    expect(availableTransports({ ...online, cloudApiBase: null, localOnly: true }).cloud.reason).toBe('offline')
+    const db = availableTransports({ ...online, signedIn: false, access: null, localOnly: false })
+    expect(db.cloud.reason).toBe('signIn')
+    expect(db.cloud.localOnly).toBeUndefined()
+  })
+})
+
 describe('availableTransports', () => {
   it('cloud: online, signed in with a scorer, referee or admin account', () => {
     const t = availableTransports(online)
