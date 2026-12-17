@@ -113,7 +113,8 @@ export function useLocalOnlyMatch(matchKey) {
   const [localOnly, setLocalOnly] = useState(false)
   useEffect(() => {
     setLocalOnly(false)
-    if (!matchKey) return undefined
+    // No local database (a test, a browser without IndexedDB): the account way
+    if (!matchKey || typeof indexedDB === 'undefined') return undefined
     let alive = true
     db.matches.filter((m) => (m.seed_key || m.seedKey) === matchKey && usesKeyStore(m)).first()
       .then((m) => { if (alive) setLocalOnly(!!m) })

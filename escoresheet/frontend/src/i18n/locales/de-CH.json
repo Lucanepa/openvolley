@@ -3100,7 +3100,7 @@
     },
     "serverNotSynced": "S Spiil isch no nöd i de Cloud. D Tablets finded s, sobald de Sync «Synchronisiert» zeigt.",
     "serverSignIn": "Mäld dich aa, dass d Tablets das Spiil übers Internet finded.",
-    "serverGuest": "E Gastspiil bruucht kei Konto. D Tablets finded s übers Internet mit de Links und PINs unde, solang das Gerät online bliibt.",
+    "serverGuest": "E Gastspiil bruucht kei Konto. D Tablets finded s übers Internet mit de Links und PINs unde, solang das Grät online bliibt.",
     "signInFirst": "Zersch aamälde (Schritt 1)",
     "step": {
       "connect": "Wie d Tablets verbinded",
