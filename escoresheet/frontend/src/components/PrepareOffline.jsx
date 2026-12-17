@@ -6,7 +6,7 @@ import { Button, cn, Notice, ProgressBar, Switch } from '../ui'
 import { timeLabel } from '../ui/format'
 import { useBrowserOnline } from '../hooks/useBrowserOnline'
 import { useOfflinePrep } from '../hooks/useOfflinePrep'
-import { PREP_EXTRAS, PREP_ITEMS, PREP_TOOLS, prepareForOffline } from '../lib/prepareOffline'
+import { GUEST_PREP_ID, PREP_EXTRAS, PREP_ITEMS, PREP_TOOLS, prepareForOffline } from '../lib/prepareOffline'
 import { formatBytes, removeHelpVideos, setWantsHelpVideos, wantsHelpVideos } from '../lib/helpFiles'
 import { readOfflinePrep, writeOfflinePrep } from '../lib/offlinePrep'
 
@@ -340,7 +340,8 @@ export default function PrepareOfflineModal({ open, userId, access, onClose, run
     setResult(null)
     setPhase('running')
     const res = await run({
-      userId,
+      // a guest's record is kept under GUEST_PREP_ID; the run itself has no account
+      userId: userId === GUEST_PREP_ID ? null : userId,
       access,
       lang: i18n?.resolvedLanguage || i18n?.language,
       signal: controller.signal,
@@ -416,7 +417,8 @@ export default function PrepareOfflineModal({ open, userId, access, onClose, run
   // the run of this opening, else (offline, nothing run yet) today's run
   const shown = phase === 'idle' ? saved?.items || null : items
   const record = phase === 'done' ? result : (phase === 'idle' ? saved : null)
-  const doneCount = PREP_ITEMS.filter((id) => items[id] && items[id].state !== 'running').length
+  const guestItems = userId === GUEST_PREP_ID
+  const doneCount = (guestItems ? PREP_TOOLS : PREP_ITEMS).filter((id) => items[id] && items[id].state !== 'running').length
   // closing stops a run (what came before stays on the device)
   const close = () => {
     controllerRef.current?.abort()
@@ -453,7 +455,7 @@ export default function PrepareOfflineModal({ open, userId, access, onClose, run
               <Loader2 size={16} aria-hidden className="animate-spin text-stone-400" />
               {t('offlinePrep.running')}
             </p>
-            <ProgressBar value={doneCount} max={PREP_ITEMS.length} label={t('offlinePrep.running')} />
+            <ProgressBar value={doneCount} max={(guestItems ? PREP_TOOLS : PREP_ITEMS).length} label={t('offlinePrep.running')} />
           </div>
         )}
         {phase === 'cancelled' && <Notice tone="info">{t('offlinePrep.cancelled')}</Notice>}
