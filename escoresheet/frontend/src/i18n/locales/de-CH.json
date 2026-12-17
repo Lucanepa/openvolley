@@ -2,14 +2,14 @@
   "guestTeams": {
     "load": "Gspeicherte Team lade",
     "title": "Gspeicherti Teams",
-    "save": "Team uf däm Gerät speichere",
+    "save": "Team uf däm Grät speichere",
     "saved": "{{name}} gspeichert.",
     "use": "Bruche",
     "delete": "Lösche",
-    "empty": "No kei Team uf däm Gerät gspeichert.",
+    "empty": "No kei Team uf däm Grät gspeichert.",
     "noName": "Gib em Team zerst e Name.",
     "noPlayers": "S Team hät no kei Spielerinne oder Spieler.",
-    "deviceNote": "Nume uf däm Gerät. Ohne Konto werden si nirgends gsichert."
+    "deviceNote": "Nume uf däm Grät. Ohni Konto wärded si nienen gsicheret."
   },
   "common": {
     "showPassword": "Passwort aazeige",
@@ -78,7 +78,7 @@
   },
   "pinNotice": {
     "saveFailed": "D Datei het nid chönne gspeicheret werde. Schrib de PIN stattdesse uf.",
-    "downloadHint": "Es Textfile uf däm Gerät mit PIN, Spielnummer, Teams und Datum.",
+    "downloadHint": "Es Textfile uf däm Grät mit PIN, Spielnummer, Teams und Datum.",
     "downloadInfo": "PIN und Match-Info ufelade",
     "saveHeading": "Spichere",
     "title": "Spiil-PIN ufschriibe",
@@ -301,9 +301,9 @@
     "typeToSearch": "Tipp en Name ii, dänn findsch meh Schiris."
   },
   "matchSetup": {
-    "guestFinalSheetHint": "Am Änd vom Spiil lad du s Spielblatt (PDF) und d Matchdate uf das Gerät abe.",
+    "guestFinalSheetHint": "Lad am Änd vom Spiil s Spielblatt (PDF) und d Matchdate uf das Grät abe.",
     "downloadFailed": "D Datei het nid chönne gspeicheret werde: {{error}}",
-    "downloadMatchInfoHint": "Spiichered Spielnummer, Teams und Datum als Textdatei uf däm Gerät. Mit Konto chunnt sie dir stattdesse per Mail.",
+    "downloadMatchInfoHint": "Spiichered Spielnummer, Teams und Datum als Textdatei uf däm Grät. Mit Konto chunnt si dir stattdesse per Mail.",
     "downloadMatchInfo": "Match-Info ufelade",
     "playsAs": "Spiilt als",
     "playsAsNone": "Spiilt nöd",
@@ -314,7 +314,7 @@
     "pointsDeciding": "Entscheidungssatz",
     "loadingScheduleGame": "Spiel wird geladen…",
     "scorerDobForCoinToss": "Schriiber: Lizenz (oder Geburtsdatum) nötig, zum s Spiel erstelle",
-    "guestNote": "Neus Spiil ohni Konto: Es bliibt uf däm Grät, mit ere Sicherig under sim Sicherigscode. Gspeicherti Teams, Vereinslischte und s Schiedsrichter-Verzeichnis bruuched e Aamäldig (SV-Spiil).",
+    "guestNote": "Spiil ohni Konto: Es bliibt uf däm Grät, mit ere Sicherig under sim Sicherigscode. Gspeicherti Teams bliibed au uf däm Grät. Vereinslischte und s Schiedsrichter-Verzeichnis bruuched e Aamäldig.",
     "dobRequiredForCoinToss": "Nötig, zum s Spiel erstelle: Gib d Lizenz (oder s Geburtsdatum) vom Schriiber ii",
     "licenceNumber": "Lizenznummer",
     "title": "Spiiliirichtig",
@@ -1509,7 +1509,7 @@
     "scorer": "Schriiber"
   },
   "restoreGlobal": {"title": "Aus der Online-Sicherung wiederherstellen", "desc": "Gib den Sicherungscode des Spiels ein (Spiel einrichten, Sicherungen). Danach fragt die App nach seiner Schiedsrichter-PIN.", "titleCode": "Mit em Sicherigscode widerherstelle", "descGuest": "Es Spiil ohni Konto (Neus Spiil ohni Aamäldig): Gib sin Sicherigscode ii (Spiil iirichte, Sicherige). Dänn fragt d App nach sinere Schiedsrichter-PIN.", "code": "Sicherungscode", "notFound": "Zu diesem Code wurde keine Sicherung gefunden.", "notGlobal": "Under däm Code isch weder es Global-Spiil no es Spiil ohni Konto.", "button": "Sicherung suchen"},
-  "toolChooser": {"title": "Wie nutzt du OpenVolley?", "swissBody": "Schweizer Ligaspiele: Anmeldung, Spielliste, Einsatzliste, Club-Kader und die Cloud.", "globalBody": "Jedes Turnier oder Freundschaftsspiel: ohne Anmeldung, Kader und Spiele aus Excel. Mannschaften und Spieler bleiben auf diesem Gerät.", "later": "Du kannst das später in den Optionen ändern, solange kein Spiel auf diesem Gerät ist."},
+  "toolChooser": {"title": "Wie nutzt du OpenVolley?", "swissBody": "Schweizer Ligaspiele: offizieller Spielplan, Einsatzliste und Kader, ohne Konto. Angemeldet bekommst du dazu die Spiele deines Clubs, die Club-Kader und die Cloud.", "globalBody": "Jedes Turnier oder Freundschaftsspiel: ohne Anmeldung, Kader und Spiele aus Excel. Mannschaften und Spieler bleiben auf diesem Gerät.", "later": "Du kannst das später in den Optionen ändern, solange kein Spiel auf diesem Gerät ist."},
   "idMode": {"title": "Neben jedem Namen", "dob": "Geburtsdaten verwenden", "number": "ID-Nummer verwenden", "text": "Text verwenden", "label": {"dob": "Geburtsdatum", "number": "ID-Nummer", "text": "Info", "licence": "Lizenz"}, "hint": {"licence": "oder Geburtsdatum (tt.mm.jjjj)"}, "placeholder": {"licence": "Lizenz/Geb."}, "info": {"label": "Was ghört i d Spalte Lizenz", "licence": "D Lizenznummere vo Swiss Volley bezeichnet d Person uf em Matchblatt. Geburtsdate wärded nüme brucht (Dateschutz). Hät öpper kei Lizenz, gib s Geburtsdatum mit Pünkt ii (tt.mm.jjjj)."}},
   "globalImport": {"templateGames": "Spiele-Vorlage (Excel)", "templateRosters": "Kader-Vorlage (Excel)", "gamesTitle": "Spiele importieren", "rostersTitle": "Kader importieren", "gamesHint": "Eine Excel- oder CSV-Datei mit einer Zeile pro Spiel: Spiel, Datum, Zeit, Halle, Ort, Liga, Heim, Gast, Best of, Schiedsrichter. Nichts wird gespeichert: Die Datei wird auf diesem Gerät gelesen.", "rostersHint": "Eine Excel- oder CSV-Datei mit einer Zeile pro Person: Mannschaft, Nummer, Vorname, Nachname, Rolle (Spieler, Libero, Kapitän, Trainer ...), Geburtsdatum. Nichts wird gespeichert: Die Datei wird auf diesem Gerät gelesen.", "choose": "Datei wählen", "template": "Vorlage", "errFile": "Die Datei konnte nicht gelesen werden.", "errEmpty": "Die Datei enthält keine Zeilen.", "errColumns": "Die Spalten wurden nicht gefunden. Nimm die Vorlage.", "noTeamName": "(ohne Mannschaftsname)", "counts": "{{players}} Spieler, {{staff}} Betreuer", "warnings": "{{count}} Zeilen waren nicht sauber: {{list}}", "applied": "{{count}} Spieler hinzugefügt", "gamesButton": "Spiele importieren (Excel)", "rostersButton": "Kader importieren (Excel)"},
   "home": {
