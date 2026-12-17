@@ -3099,6 +3099,7 @@
     },
     "serverNotSynced": "Le match n’est pas encore dans le cloud. Les tablettes le trouvent dès que la synchronisation affiche « Synchronisé ».",
     "serverSignIn": "Connecte-toi pour que les tablettes trouvent ce match via internet.",
+    "serverGuest": "Un match invité n'a pas besoin de compte. Les tablettes le trouvent sur internet avec les liens et les PIN ci-dessous, tant que cet appareil reste en ligne.",
     "signInFirst": "Connecte-toi d’abord (étape 1)",
     "step": {
       "connect": "Comment les tablettes se connectent",
@@ -3623,7 +3624,7 @@
       "q_shows": "Que montre le livescore ?",
       "a_shows": "Les noms des équipes, le score, les sets et l'équipe au service. Il ne montre aucune donnée de joueur.",
       "q_notListed": "Mon match n'est pas dans la liste ?",
-      "a_notListed": "Le marqueur doit être en ligne et connecté, avec le match commencé et synchronisé. Les matchs test n'apparaissent jamais dans le livescore en ligne. Sur le réseau de la salle, ouvre l'adresse du livescore indiquée dans « Connecter des tablettes ».",
+      "a_notListed": "Le marqueur doit être en ligne, avec le match commencé et synchronisé. Les matchs test n'apparaissent jamais dans le livescore en ligne. Un match de championnat apparaît tout seul. Un match Global ou invité n'apparaît que si le marqueur a activé « Afficher les matchs Global et invités sur livescore.openvolley.app » dans Options › Écran live. Sur le réseau de la salle, ouvre l'adresse du livescore indiquée dans « Connecter des tablettes ».",
       "q_bigScreen": "Puis-je afficher le score sur un grand écran ?",
       "a_bigScreen": "Oui. Ouvre le livescore sur l'ordinateur de l'écran et choisis le match : il remplit la page. Le plein écran du navigateur (F11 sur la plupart des ordinateurs) masque les barres.",
       "q_stale": "Il est écrit « Problème de connexion : derniers scores connus affichés » ?",
@@ -7216,7 +7217,7 @@
     }
   },
   "globalLive": {
-    "listedLabel": "Afficher les matchs Global sur livescore.openvolley.app (le score seulement, comme sur les TV)",
+    "listedLabel": "Afficher les matchs Global et invités sur livescore.openvolley.app (le score seulement, comme sur les TV)",
     "listedHint": "Dès qu’un terrain de ce code figure sur livescore.openvolley.app, le code n’affiche que les terrains qui y figurent (tout le monde trouve le code sur cette liste). Un terrain qui n’y figure pas a besoin de son propre code.",
     "list": {
       "title": "Matchs Global",

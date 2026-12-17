@@ -3100,6 +3100,7 @@
     },
     "serverNotSynced": "S Spiil isch no nöd i de Cloud. D Tablets finded s, sobald de Sync «Synchronisiert» zeigt.",
     "serverSignIn": "Mäld dich aa, dass d Tablets das Spiil übers Internet finded.",
+    "serverGuest": "E Gastspiil bruucht kei Konto. D Tablets finded s übers Internet mit de Links und PINs unde, solang das Gerät online bliibt.",
     "signInFirst": "Zersch aamälde (Schritt 1)",
     "step": {
       "connect": "Wie d Tablets verbinded",
@@ -3624,7 +3625,7 @@
       "q_shows": "Was zeigt de Livescore?",
       "a_shows": "D Teamnäme, de Spielstand, d Sätz und s ufschlagend Team. Er zeigt kei Spielerdate.",
       "q_notListed": "Mis Spiil isch nöd i de Lischte?",
-      "a_notListed": "De Schriiber muess online und aagmäldet sii, s Spiil gstartet und synchronisiert. Testspiil erschiined nie im Online-Livescore. Im Hallenetz machsch d Livescore-Adresse us «Tablets verbinde» uf.",
+      "a_notListed": "De Schriiber muess online sii, s Spiil gstartet und synchronisiert. Testspiil erschiined nie im Online-Livescore. Ligaspiil erschiined vo sälber. Global- und Gastspiil erschiined nur, wenn de Schriiber under Optione › Live-Bildschirm «Global- und Gastspiil uf livescore.openvolley.app zeige» aktiviert hät. Im Hallenetz machsch d Livescore-Adresse us «Tablets verbinde» uf.",
       "q_bigScreen": "Chan ich de Spielstand uf emne grosse Bildschirm zeige?",
       "a_bigScreen": "Ja. Mach de Livescore uf em Computer vom Bildschirm uf und wähl s Spiil: Es füllt d Siite. De Vollbildmodus vom Browser (uf de meischte Computer F11) blendet d Leiste uus.",
       "q_stale": "Es staht «Verbindigsproblem: di zletscht bekannte Ergebnis werded aazeigt»?",
@@ -7217,7 +7218,7 @@
     }
   },
   "globalLive": {
-    "listedLabel": "Global-Spiil uf livescore.openvolley.app zeige (nur de Spielstand, wie uf de TVs)",
+    "listedLabel": "Global- und Gastspiil uf livescore.openvolley.app zeige (nur de Spielstand, wie uf de TVs)",
     "listedHint": "Ist ein Feld dieses Codes auf livescore.openvolley.app, zeigt der Code nur die dort gelisteten Felder (auf der Liste findet jede und jeder den Code). Ein Feld, das nicht gelistet ist, braucht einen eigenen Code.",
     "list": {
       "title": "Global-Spiil",

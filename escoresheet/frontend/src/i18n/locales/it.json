@@ -3105,6 +3105,7 @@
     },
     "serverNotSynced": "La partita non è ancora nel cloud. I tablet la trovano quando la sincronizzazione mostra «Sincronizzato».",
     "serverSignIn": "Accedi perché i tablet trovino questa partita via internet.",
+    "serverGuest": "Una partita ospite non richiede un account. I tablet la trovano via internet con i link e i PIN qui sotto, finché questo dispositivo resta online.",
     "signInFirst": "Prima accedi (passo 1)",
     "step": {
       "connect": "Come si collegano i tablet",
@@ -3629,7 +3630,7 @@
       "q_shows": "Cosa mostra il livescore?",
       "a_shows": "I nomi delle squadre, il punteggio, i set e la squadra al servizio. Non mostra dati dei giocatori.",
       "q_notListed": "La mia partita non è nell'elenco?",
-      "a_notListed": "Il segnapunti deve essere online e aver effettuato l'accesso, con la partita iniziata e sincronizzata. Le partite test non compaiono mai nel livescore online. Sulla rete della palestra, apri l'indirizzo del livescore mostrato in «Collega tablet».",
+      "a_notListed": "Il segnapunti deve essere online, con la partita iniziata e sincronizzata. Le partite test non compaiono mai nel livescore online. Una partita di campionato compare da sola. Una partita Global o ospite compare solo se il segnapunti ha attivato «Mostra le partite Global e ospiti su livescore.openvolley.app» in Opzioni › Schermo live. Sulla rete della palestra, apri l'indirizzo del livescore mostrato in «Collega tablet».",
       "q_bigScreen": "Posso mostrare il punteggio su un grande schermo?",
       "a_bigScreen": "Sì. Apri il livescore sul computer dello schermo e scegli la partita: riempie la pagina. Lo schermo intero del browser (F11 sulla maggior parte dei computer) nasconde le barre.",
       "q_stale": "C'è scritto «Problema di connessione: vengono mostrati gli ultimi punteggi noti»?",
@@ -7222,7 +7223,7 @@
     }
   },
   "globalLive": {
-    "listedLabel": "Mostra le partite Global su livescore.openvolley.app (solo il punteggio, come sui TV)",
+    "listedLabel": "Mostra le partite Global e ospiti su livescore.openvolley.app (solo il punteggio, come sui TV)",
     "listedHint": "Se un campo di questo codice è su livescore.openvolley.app, il codice mostra solo i campi elencati lì (chiunque trova il codice in quella lista). Un campo non elencato ha bisogno di un codice proprio.",
     "list": {
       "title": "Partite Global",
