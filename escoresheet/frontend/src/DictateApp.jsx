@@ -41,7 +41,6 @@ const TEXT = {
   en: {
     kicker: 'OpenVolley · test match',
     title: 'Dictation to score along',
-    lead: "A dictation for the OpenVolley test match, based on Swiss Volley's eScoresheet dictation: play the video, score every step in OpenVolley, compare the score after each step and the end result.",
     language: 'Language',
     version: 'Version',
     original: 'Original',
@@ -75,7 +74,6 @@ const TEXT = {
   de: {
     kicker: 'OpenVolley · Testspiel',
     title: 'Diktat zum Mitschreiben',
-    lead: 'Ein Diktat für das OpenVolley-Testspiel, nach dem eScoresheet-Diktat von Swiss Volley: Video abspielen, jeden Schritt in OpenVolley erfassen, den Spielstand nach jedem Schritt und das Endresultat vergleichen.',
     language: 'Sprache',
     version: 'Version',
     original: 'Original',
@@ -182,7 +180,6 @@ export default function DictateApp() {
         title={T.title}
         logo={<img src={LOGO} alt="OpenVolley" className="h-9 sm:h-11 w-auto" />}
       />
-      <p className="mb-6 max-w-3xl text-sm text-stone-600">{T.lead}</p>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <SegmentedControl
