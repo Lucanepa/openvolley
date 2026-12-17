@@ -390,7 +390,7 @@ jobs:
           path: |
             escoresheet/frontend/src-tauri/target/release/bundle/**/*.exe
             escoresheet/frontend/src-tauri/target/release/bundle/**/*.msi
-            escoresheet/frontend/src-tauri/target/release/bundle/**/*.AppImage
+            escoresheet/frontend/src-tauri/target/release/bundle/**/*_amd64.AppImage
             escoresheet/frontend/src-tauri/target/release/bundle/**/*.deb
             escoresheet/frontend/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
             escoresheet/frontend/src-tauri/target/universal-apple-darwin/release/bundle/macos/*_universal.app.tar.gz
