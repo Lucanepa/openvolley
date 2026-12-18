@@ -825,6 +825,11 @@ export function setLostReversalCheck(events, head, ctx = {}) {
   return { decided: false }
 }
 
+/** The set lost that set `setIndex` does not count after, or null. */
+export function setLostDroppingSet(events, setIndex) {
+  return (events || []).find(e => e.type === 'rectification' && e.payload?.kind === 'set_lost' && (e.payload?.notCountedSets || []).includes(setIndex)) || null
+}
+
 /** The set lost a line of the remarks belongs to (its automatic remark), or null. */
 export function setLostHeadOfRemark(events, line) {
   const text = String(line ?? '').trim()

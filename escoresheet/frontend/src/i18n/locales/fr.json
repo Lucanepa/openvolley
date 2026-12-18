@@ -2035,6 +2035,7 @@
     }
   },
   "matchEnd": {
+    "reopenNotCounted": "Le set {{set}} ne compte pas après la correction du set {{lost}}. Supprime d'abord cette correction.",
     "setNotCounted": "Non compté",
     "downloadMatchData": "Télécharger les données du match",
     "downloadScoresheetPdf": "Télécharger la feuille de match (PDF)",

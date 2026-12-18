@@ -84,6 +84,18 @@ export function clearedPostMatchSignatures() {
 const otherTeam = (teamKey) => (teamKey === 'home' ? 'away' : 'home')
 const pointsKey = (teamKey) => (teamKey === 'home' ? 'homePoints' : 'awayPoints')
 
+/**
+ * The sets marked not counted by their set end (played after a corrected set
+ * decided the match, domain/rectify planLoseSet): the set row of a copy from
+ * the server has no such column, its set end's payload carries it. Events in
+ * the app's shape (setIndex) or the server's (set_index).
+ */
+export function notCountedSetIndexes(events) {
+  return new Set((events || [])
+    .filter(e => e?.type === 'set_end' && e.payload?.notCounted === true)
+    .map(e => Number(e.setIndex ?? e.set_index ?? e.payload?.setIndex ?? 1)))
+}
+
 /** Sets won by each team, counting finished sets only. */
 export function countSetsWon(sets) {
   let home = 0

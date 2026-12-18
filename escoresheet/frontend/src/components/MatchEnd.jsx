@@ -26,6 +26,7 @@ import { uploadGlobalFinal } from '../utils/globalCloud'
 import { publishMatchEndLiveState } from '../utils/matchEndLiveState'
 import { isoOf, matchTimes, setDurationMinutes } from '../../scoresheet_pdf/utils/matchTimes'
 import { displaySetNumber, getScoreBeforeEvent, isDefaultSet, consistencyWarnings } from '../../scoresheet_pdf/utils/scoresheetModel'
+import { setLostDroppingSet } from '../domain/rectify'
 import { sheetAutoRemarks } from '../../scoresheet_pdf/utils/sheetRemarks'
 import { SANCTION_ROWS } from '../../scoresheet_pdf/components/FooterSection'
 import { useComponentLogging } from '../contexts/LoggingContext'
@@ -1754,6 +1755,18 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
         return
       }
       let lastSet = allSets.reduce((a, b) => (a.index > b.index ? a : b))
+
+      // A set not counted (played after a corrected set decided the match,
+      // domain/rectify planLoseSet) is not played on: its correction goes first
+      if (lastSet.notCounted) {
+        const dropping = setLostDroppingSet(await db.events.where('matchId').equals(matchId).toArray(), lastSet.index)
+        showAlert(t('matchEnd.reopenNotCounted', {
+          defaultValue: 'Set {{set}} does not count after the correction of set {{lost}}. Remove that correction first.',
+          set: displaySetNumber(lastSet.index, match?.bestOf),
+          lost: dropping ? displaySetNumber(dropping.setIndex ?? 1, match?.bestOf) : '?'
+        }), 'error')
+        return
+      }
 
       // A forfeit is REVERSED, not reopened as it stands: the last set is often
       // one the forfeit created (0-25) and the forfeit set holds awarded points.

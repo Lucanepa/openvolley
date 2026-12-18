@@ -2037,6 +2037,7 @@
     }
   },
   "matchEnd": {
+    "reopenNotCounted": "Set {{set}} does not count after the correction of set {{lost}}. Remove that correction first.",
     "setNotCounted": "Not counted",
     "downloadMatchData": "Download match data",
     "downloadScoresheetPdf": "Download scoresheet (PDF)",

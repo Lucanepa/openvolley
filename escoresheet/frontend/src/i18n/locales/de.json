@@ -3669,6 +3669,7 @@
     "awayRosterTooMany": "Gast: höchstens {{max}} Spielende im Kader (jetzt {{count}})"
   },
   "matchEnd": {
+    "reopenNotCounted": "Satz {{set}} zählt nach der Korrektur von Satz {{lost}} nicht. Entferne zuerst diese Korrektur.",
     "setNotCounted": "Nicht gewertet",
     "downloadMatchData": "Matchdaten herunterladen",
     "downloadScoresheetPdf": "Spielblatt herunterladen (PDF)",

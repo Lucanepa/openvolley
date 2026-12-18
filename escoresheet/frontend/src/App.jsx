@@ -108,7 +108,7 @@ import { fetchMatchByPin, fetchMatchToContinue, importMatchFromSupabase, cloudBe
 import UpdateBanner from './components/UpdateBanner'
 import DesktopUpdateNotice from './components/DesktopUpdateNotice'
 import { isMatchFinished as isMatchFinishedUtil, getNextSetIndex, resolveBestOf } from './utils/matchFormat'
-import { getMatchWinner, opensAtMatchEnd, isMatchOverStatus } from './domain/matchEnd'
+import { getMatchWinner, opensAtMatchEnd, isMatchOverStatus, notCountedSetIndexes } from './domain/matchEnd'
 import { jobMatchKey, setExtId } from './utils/syncIds'
 import { deviceMatchRows, jobsOfMatch, matchGameNumber, resumeStage, setScore } from './utils/deviceMatches'
 import { PhoneIcon } from './components/icons'
@@ -2589,12 +2589,15 @@ export default function App() {
     })
 
     if (Array.isArray(setsData) && setsData.length > 0) {
+      // a set not counted (domain/rectify planLoseSet): the server's set row has no such column
+      const notCounted = notCountedSetIndexes(eventsData)
       await db.sets.bulkAdd(setsData.map(set => ({
         matchId: matchDexieId,
         index: set.index ?? set.set_index ?? 1,
         homePoints: set.home_points ?? 0,
         awayPoints: set.away_points ?? 0,
         finished: set.finished ?? false,
+        ...(notCounted.has(Number(set.index ?? set.set_index ?? 1)) ? { notCounted: true } : {}),
         startTime: set.start_time || null,
         endTime: set.end_time || null,
         externalId: set.external_id,

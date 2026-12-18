@@ -9,14 +9,17 @@ const lineupOf = (list) => Object.fromEntries(POS.map((p, i) => [p, String(list[
 
 // remarksModel: the match's remarks model (match_info.remarks_model; 2: its
 // technical remarks stay off the sheet, frontend domain/technicalRemarks.js)
-export function fixtureRecord ({ longRemarks = false, remarksModel = null } = {}) {
+// notCounted: set 1 lost by home after the match (the app's "Set lost", owner
+// 18.12.2026): 17:25, away wins 0:2 after set 2, the deciding set played
+// before the correction is not counted (its set end says so)
+export function fixtureRecord ({ longRemarks = false, remarksModel = null, notCounted = false } = {}) {
   let seq = 0
   let id = 100
   const events = []
   const push = (setIndex, type, payload, ts) => events.push({ external_id: `${seed}:e:${++id}`, seq: ++seq, set_index: setIndex, type, payload, ts, created_at: ts })
   push(1, 'coin_toss', {}, at(10))
   const sets = []
-  const plan = [[1, 25, 20, 15], [2, 20, 25, 40], [5, 15, 13, 65]]
+  const plan = [[1, notCounted ? 17 : 25, notCounted ? 25 : 20, 15], [2, 20, 25, 40], [5, 15, 13, 65]]
   for (const [index, h, a, startMin] of plan) {
     push(index, 'lineup', { team: 'home', lineup: lineupOf([1, 2, 3, 4, 5, 6]), isInitial: true }, at(startMin - 1))
     push(index, 'lineup', { team: 'away', lineup: lineupOf([21, 22, 23, 24, 25, 26]), isInitial: true }, at(startMin - 1))
@@ -31,7 +34,7 @@ export function fixtureRecord ({ longRemarks = false, remarksModel = null } = {}
       if (index === 1 && hh + aa === 5) push(1, 'sanction', { team: 'away', type: 'warning', playerNumber: 22, playerType: 'player' }, at(startMin, 30 * k + 5))
     }
     const end = at(startMin, 30 * k)
-    push(index, 'set_end', { team: hh > aa ? 'home' : 'away' }, end)
+    push(index, 'set_end', { team: hh > aa ? 'home' : 'away', ...(notCounted && index === 5 ? { notCounted: true } : {}) }, end)
     sets.push({ external_id: `${seed}:s:${index}`, index, home_points: h, away_points: a, finished: true, start_time: at(startMin), end_time: end })
   }
   const remarks = longRemarks

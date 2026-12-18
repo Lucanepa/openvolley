@@ -76,6 +76,25 @@ test('the fixture match prints as a vector PDF with the sheet as text', { skip, 
   }
 })
 
+test('a set not counted (the app\'s "Set lost"): struck in the RESULT table, RESULT and WINNER without it', { skip, timeout: 120_000 }, async () => {
+  const renderer = createRenderer({ distDir: DIST, launch: () => chromium.launch({ executablePath: exe, args: LAUNCH_ARGS }) })
+  try {
+    const out = await renderer.render({ record: fixtureRecord({ notCounted: true }), withText: true })
+    const text = (out.info.sheetText || '').toLowerCase()
+    assert.ok(text.includes('not counted'), 'the set is marked not counted')
+    if (has('pdftotext')) {
+      const dir = mkdtempSync(join(tmpdir(), 'ov-vector-'))
+      const file = join(dir, 'sheet.pdf')
+      writeFileSync(file, out.pdf)
+      const pdf = execFileSync('pdftotext', ['-raw', file, '-']).toString().toLowerCase()
+      assert.ok(pdf.includes('not counted'), '"not counted" as text in the PDF')
+      assert.ok(pdf.includes('away volley club'), 'the winner')
+    }
+  } finally {
+    await renderer.close()
+  }
+})
+
 test('REMARKS that do not fit go on further pages as text', { skip, timeout: 120_000 }, async () => {
   const renderer = createRenderer({ distDir: DIST, launch: () => chromium.launch({ executablePath: exe, args: LAUNCH_ARGS }) })
   try {

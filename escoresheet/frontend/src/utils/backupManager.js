@@ -30,6 +30,7 @@ import { redactMatch, SECRETS_REMOVED } from './nativeBackup/redact'
 import { recomputeMatch, isRotationLiberoExit } from '../domain/recompute'
 import { queueEventSync } from './eventSync'
 import { officialsToArray } from '../domain/officials'
+import { notCountedSetIndexes } from '../domain/matchEnd'
 import { unsentOfMatch } from './deviceSelfCheck'
 import { isLocalOnly } from '../domain/matchKind'
 import { keepFieldsFromEvents } from '../domain/gameCaptainKeep'
@@ -2136,12 +2137,15 @@ export async function importMatchFromSupabase(cloudData, { replaceNewer = false 
     const setFloor = Math.max(Number(floor.set) || 0, ...setIds.map(id => id || 0))
     const eventFloor = Math.max(Number(floor.event) || 0, ...eventIds.map(id => id || 0))
 
+    // a set not counted (domain/rectify planLoseSet): the server's set row has no such column, its set end says so
+    const notCounted = notCountedSetIndexes(events)
     const setRow = (set) => ({
       matchId: localMatchId,
       index: set.index,
       homePoints: set.home_points,
       awayPoints: set.away_points,
       finished: set.finished,
+      ...(notCounted.has(Number(set.index)) ? { notCounted: true } : {}),
       startTime: set.start_time,
       endTime: set.end_time,
       externalId: set.external_id

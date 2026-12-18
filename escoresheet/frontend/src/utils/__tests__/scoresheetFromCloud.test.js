@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { scoresheetDataFromCloud, rebuildSetStart } from '../scoresheetFromCloud'
 import { setTargetsOf, courtSwitchPointOf, DEFAULT_SET_TARGETS } from '../../domain/rules'
+import { buildSheetModel } from '../../../scoresheet_pdf/utils/sheetModel'
 
 // The server's record of a closed match (GET /api/scoresheets/:id/match) as
 // the sheet takes it, with nothing written to this device (Rebuild PDF)
@@ -116,5 +117,32 @@ describe('scoresheetDataFromCloud', () => {
       expect(rebuildSetStart({ index: 2, start_time: at('14', '30') }, events)).toBe(at('14', '30'))
       expect(rebuildSetStart({ index: 1, start_time: null }, events)).toBeNull()
     })
+  })
+})
+
+// owner 18.12.2026: the server's PDF (escoresheet/render) and the scoresheet
+// site build the sheet from these rows: a set not counted after a set lost
+// (domain/rectify planLoseSet) has no column on the set row, its set end says so
+describe('scoresheetDataFromCloud: a set not counted', () => {
+  it('BO3, set 1 lost by home: the server copy prints RESULT 2-0 for B and set 3 not counted', () => {
+    const r = record()
+    r.match.match_info = { best_of: 3 }
+    r.sets = [
+      { external_id: 'match_1_abc:s:1', index: 1, home_points: 17, away_points: 25, finished: true },
+      { external_id: 'match_1_abc:s:2', index: 2, home_points: 20, away_points: 25, finished: true },
+      { external_id: 'match_1_abc:s:3', index: 5, home_points: 15, away_points: 10, finished: true }
+    ]
+    r.events = [
+      { external_id: 'match_1_abc:e:1', set_index: 1, type: 'set_end', seq: 1, ts: '2026-11-15T14:34:00Z', payload: { team: 'away', setIndex: 1 } },
+      { external_id: 'match_1_abc:e:2', set_index: 2, type: 'set_end', seq: 2, ts: '2026-11-15T14:58:00Z', payload: { team: 'away', setIndex: 2 } },
+      { external_id: 'match_1_abc:e:3', set_index: 5, type: 'set_end', seq: 3, ts: '2026-11-15T15:20:00Z', payload: { team: 'home', setIndex: 5, notCounted: true } }
+    ]
+    const d = scoresheetDataFromCloud(r)
+    expect(d.sets.find(s => s.index === 5).notCounted).toBe(true)
+    expect(d.sets.find(s => s.index === 1).notCounted).toBeUndefined()
+    const sheet = buildSheetModel(d, { lfpShown: false })
+    expect(sheet.result).toBe('2-0')
+    expect(sheet.winner).toBe('Away Club')
+    expect(sheet.setResults[4]).toMatchObject({ teamAPoints: 15, teamBPoints: 10, teamAWon: 0, teamBWon: 0, notCounted: true })
   })
 })

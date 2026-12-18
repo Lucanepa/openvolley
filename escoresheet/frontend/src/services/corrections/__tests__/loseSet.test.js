@@ -312,3 +312,30 @@ describe('planLoseSet: a set played after the corrected decision is not counted'
     expect(plan.setUpdates).toContainEqual({ setIndex: 5, changes: { notCounted: true } })
   })
 })
+
+// what the device uploads for the server's copy (its PDF, the scoresheet site):
+// the set end of the set not counted, with the flag in its payload, and the
+// match's set results and winner without that set
+describe('planLoseSet: the upload of a set not counted', () => {
+  it('queues the set end with notCounted and set_results / winner / final_score without it', async () => {
+    await db.open()
+    await Promise.all(db.tables.map(t => t.clear()))
+    const bo3 = { ...MATCH, bestOf: 3, status: 'ended' }
+    const built = buildMatch({ match: bo3, sets: [{ points: pointsFor(25, 12), finished: true }, { points: pointsFor(20, 25), finished: true }, { index: 5, points: pointsFor(15, 10), finished: true }] })
+    const matchId = await db.matches.add({ ...bo3, id: undefined, seed_key: 'match_1759740000000_nc12ab', test: false })
+    for (const x of built.sets) await db.sets.add({ ...x, id: undefined, matchId })
+    for (const e of built.events) await db.events.add({ ...e, id: undefined, matchId })
+    const { events, sets } = await read(matchId)
+    const ctx = ctxOf(bo3, { matchId })
+    await db.sync_queue.clear()
+    await applyCorrectionPlan(planLoseSet(events, sets, { setIndex: 1, team: 'home', moment: faultAt(events, 1, 'home', 17, ctx) }, ctx), { matchId, db, mode: 'review' })
+    await settle()
+    const jobs = await db.sync_queue.toArray()
+    const end5 = jobs.filter(j => j.resource === 'event' && j.action === 'insert').map(j => j.payload).find(p => p.type === 'set_end' && p.set_index === 5)
+    expect(end5?.payload?.notCounted).toBe(true)
+    const m = jobs.filter(j => j.resource === 'match').map(j => j.payload).find(p => p.set_results)
+    expect(m.set_results.map(x => x.set)).toEqual([1, 2])
+    expect(m.winner).toBe('away')
+    expect(m.final_score).toBe('0-2')
+  })
+})
