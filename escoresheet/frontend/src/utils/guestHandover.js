@@ -81,12 +81,11 @@ export async function pullNewerGuestCopy(match, { loadBackup = null } = {}) {
   return true
 }
 
-// The device that scores the match now: its backup goes up after every action
-// for a while, so a take-back (or the next handover) starts from its newest score
-// (marked as a key-store match first: a restored one is not yet, and its
-// backups waited for that answer; utils/logger triggerContinuousBackup)
-const backupEveryAction = (matchId) => Promise.all([import('./globalCloud'), import('./logger')])
-  .then(([{ markGlobalMatch }, { backupEveryActionFor }]) => { markGlobalMatch(matchId); backupEveryActionFor(matchId) })
+// The device that scores the match now: marked as a key-store match, so its
+// backups (debounced, utils/logger triggerContinuousBackup) do not wait for the
+// answer a restored match does not have yet
+const backupEveryAction = (matchId) => import('./globalCloud')
+  .then(({ markGlobalMatch }) => markGlobalMatch(matchId))
   .catch(() => {})
 
 /**

@@ -5649,7 +5649,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     // once the action has committed
     if (sendsCloudBackup(match)) {
       const gameNum = data?.match?.gameNumber || data?.match?.game_n || null
-      deferEffect({ once: 'backup', run: () => triggerContinuousBackup(matchId, () => exportMatchData(matchId), gameNum) })
+      deferEffect({ once: 'backup', run: () => triggerContinuousBackup(matchId, () => exportMatchData(matchId), gameNum, { noAccount: usesKeyStore(match) }) })
     }
 
     // Return the sequence number so it can be used for related events
