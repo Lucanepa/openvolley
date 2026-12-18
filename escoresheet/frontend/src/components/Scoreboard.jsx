@@ -9116,10 +9116,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       // request warning first (domain/interruptionRequests.js)
       const issues = timeoutRequestIssues(data.events, data.set.index, teamKey, { intervalRunning: isBetweenSets && betweenSetsCountdown !== null })
         .filter(i => !acknowledged.includes(i.reason))
-      // Both time-outs used: no third one can be asked for at all (owner
-      // 15.11.2026), from any entry. An improper request is recorded with the
-      // team's own "Improper request" button.
-      if (issues.some(i => i.reason === 'third_timeout')) return
+      // Both time-outs used: the request warning, as for a 7th substitution
+      // (final human test 18.12.2026: the tap did nothing): the rule, then an
+      // improper request, a delay when the time-out already started, or cancel
       if (issues.length > 0) {
         if (rallyStatus === 'idle') openRequestWarning('timeout', { team: teamKey }, issues, acknowledged)
         return
@@ -16157,9 +16156,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               <div
                 data-help-id="scoreboard-timeout-left"
                 onClick={() => {
-                  // Clicking calls a time-out; with both used it does nothing
-                  // (owner 15.11.2026: no third time-out can be asked for)
-                  const canCallTimeout = rallyStatus !== 'in_play' && !timeoutBlocked('left') && getTimeoutsUsed('left') < 2
+                  // Clicking calls a time-out; with both used it opens the
+                  // request warning (a third time-out: improper request)
+                  const canCallTimeout = rallyStatus !== 'in_play' && !timeoutBlocked('left')
                   if (canCallTimeout) {
                     handleTimeout('left')
                   }
@@ -16180,7 +16179,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     : (rallyStatus === 'in_play' || timeoutBlocked('left')
                       ? '1px solid var(--border)'
                       : '1px solid rgba(34, 197, 94, 0.4)'),
-                  cursor: rallyStatus === 'in_play' || timeoutBlocked('left') || getTimeoutsUsed('left') >= 2 ? 'not-allowed' : 'pointer',
+                  cursor: rallyStatus === 'in_play' || timeoutBlocked('left') ? 'not-allowed' : 'pointer',
                   position: 'relative'
                 }}
               >
@@ -19663,9 +19662,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               <div
                 data-help-id="scoreboard-timeout-right"
                 onClick={() => {
-                  // Clicking calls a time-out; with both used it does nothing
-                  // (owner 15.11.2026: no third time-out can be asked for)
-                  const canCallTimeout = rallyStatus !== 'in_play' && !timeoutBlocked('right') && getTimeoutsUsed('right') < 2
+                  // Clicking calls a time-out; with both used it opens the
+                  // request warning (a third time-out: improper request)
+                  const canCallTimeout = rallyStatus !== 'in_play' && !timeoutBlocked('right')
                   if (canCallTimeout) {
                     handleTimeout('right')
                   }
@@ -19686,7 +19685,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     : (rallyStatus === 'in_play' || timeoutBlocked('right')
                       ? '1px solid var(--border)'
                       : '1px solid rgba(34, 197, 94, 0.4)'),
-                  cursor: rallyStatus === 'in_play' || timeoutBlocked('right') || getTimeoutsUsed('right') >= 2 ? 'not-allowed' : 'pointer',
+                  cursor: rallyStatus === 'in_play' || timeoutBlocked('right') ? 'not-allowed' : 'pointer',
                   position: 'relative'
                 }}
               >
