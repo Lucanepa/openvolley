@@ -71,6 +71,8 @@ for (const [name, x0, top, x1, bottom, size] of TEXT) {
   const f = form.createTextField(name)
   f.addToPage(page, { x: X(x0), y: Y(bottom), width: x1 - x0, height: bottom - top, borderWidth: 0, borderColor: undefined, backgroundColor: undefined, font })
   f.setFontSize(size)
+  // centred in its box (owner 18.12); the remark lines are running text, left
+  if (!name.startsWith('bemerkungen')) f.setAlignment(lib.TextAlignment.Center)
 }
 const S = 9
 const cross = crossAppearance(lib)
