@@ -19,6 +19,7 @@ const KEYS = [
   'scoreboard.modals.undoQuestion', 'scoreboard.modals.subOut', 'scoreboard.modals.subIn',
   'scoreboard.modals.fifthSubstitution', 'scoreboard.modals.sixthSubstitution',
   'scoreboard.rotateDeviceTitle', 'scoreboard.rotateDeviceMessage', 'scoreboard.rotateDeviceTip',
+  'scoreboard.rotateScreenTitle', 'scoreboard.rotateScreenMessage',
   'common.yes', 'common.cancel'
 ]
 const lookup = (locale, key) => key.split('.').reduce((o, k) => (o == null ? undefined : o[k]), locale)
@@ -30,7 +31,8 @@ describe('Scoreboard dialogs in the scorer\'s language', () => {
     }
     // the Yes / Cancel of the two dialogs
     expect(sb).not.toMatch(/onClick=\{(handleUndo|cancelUndo|confirmSubstitution|cancelSubstitutionConfirm)\}\s*>\s*(Yes|Cancel)\s*</)
-    for (const key of KEYS) expect(sb, key).toContain(`t('${key}'`)
+    // the rotate title / message pick a key by device (tablet or computer, owner 18.12.2026)
+    for (const key of KEYS) expect(sb, key).toContain(`'${key}'`)
   })
 
   it.each([['en', en], ['de', de], ['de-CH', deCH], ['fr', fr], ['it', it_]])('%s has every key', (_, locale) => {
