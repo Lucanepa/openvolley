@@ -4673,8 +4673,8 @@ export default function App() {
                   {/* Restore by the match's backup code: first in the Global tool; in the Swiss
                       tool after match number + game PIN, which finds a guest match too (A5-F1) */}
                   {!offlineMode && globalTool && restoreByCodeSection()}
-                  {/* Restore from Cloud Backup */}
-                  {!offlineMode && !globalTool && (
+                  {/* Restore from Cloud Backup (Global tool: by number + game PIN only, no account lists) */}
+                  {!offlineMode && (
                     <div className="mb-6 flex flex-col">
                       <h3 className="shrink-0 text-sm font-semibold text-stone-800">
                         {t('settings.backup.restoreFromCloudBackup')}
@@ -4742,8 +4742,8 @@ export default function App() {
                             // ... and a match without an account by the same number and
                             // game PIN (utils/globalLookup, A5-F1: grandma's dead tablet)
                             const [cloudResults, dbMatch, guestFound] = await Promise.all([
-                              listCloudBackups(cloudBackupPin, gameN).catch(() => []),
-                              fetchMatchByPin(cloudBackupPin, gameN).catch(() => null),
+                              globalTool ? [] : listCloudBackups(cloudBackupPin, gameN).catch(() => []),
+                              globalTool ? null : fetchMatchByPin(cloudBackupPin, gameN).catch(() => null),
                               import('./utils/globalLookup').then(({ restoreDataByNumber }) => restoreDataByNumber(cloudBackupGameN, cloudBackupPin)).catch(() => null)
                             ])
                             if (guestFound?.data) {
