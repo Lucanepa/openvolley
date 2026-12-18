@@ -5,6 +5,7 @@
  * Safari/Firefox: Falls back to periodic auto-downloads
  */
 
+import { LOCAL_ONLY_EVENT_TYPES } from '../domain/eventRevisions'
 import { db } from '../db/db'
 import { wipeMatchEvents, withoutEventHistory } from '../db/eventHistory'
 import { apiFrom, apiStorage, apiMatchRestoreByPin } from '../lib/apiClient'
@@ -979,7 +980,7 @@ export async function restoreMatchFromJson(jsonData, { checkServer = serverClose
         payload: e.payload,
         ts: e.ts,
         seq: e.seq
-      }))
+      })).filter((e) => !LOCAL_ONLY_EVENT_TYPES.includes(e.type)) // rally starts / replays stay local (A2-F6)
 
       // Build live state payload from latest set data
       const latestSet = sets?.length > 0
@@ -1233,7 +1234,7 @@ export async function restoreMatchInPlace(matchId, jsonData, { checkServer = ser
         payload: e.payload,
         ts: e.ts,
         seq: e.seq
-      }))
+      })).filter((e) => !LOCAL_ONLY_EVENT_TYPES.includes(e.type)) // rally starts / replays stay local (A2-F6)
 
       // Build live state payload from latest set data
       const latestSet = sets?.length > 0
