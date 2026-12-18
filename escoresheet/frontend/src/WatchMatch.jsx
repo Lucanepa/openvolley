@@ -46,7 +46,7 @@ const TEXT = {
     sanction: { W: 'Warning', P: 'Penalty', E: 'Expulsion', D: 'Disqualification' },
     delay: { W: 'Delay warning', P: 'Delay penalty' },
     coach: 'Coach',
-    timesNote: 'Times: when the replay\'s score changes, about two seconds after the rally.',
+    timesNote: 'Times: a point where its rally starts, other steps where the score they follow shows up.',
     failed: 'The steps could not be loaded.'
   },
   de: {
@@ -74,7 +74,7 @@ const TEXT = {
     sanction: { W: 'Verwarnung', P: 'Bestrafung', E: 'Hinausstellung', D: 'Disqualifikation' },
     delay: { W: 'Verwarnung Spielverzögerung', P: 'Bestrafung Spielverzögerung' },
     coach: 'Trainer',
-    timesNote: 'Zeiten: wann der Spielstand der Aufzeichnung wechselt, etwa zwei Sekunden nach dem Ballwechsel.',
+    timesNote: 'Zeiten: ein Punkt dort, wo sein Ballwechsel beginnt, andere Schritte dort, wo der Spielstand erscheint, dem sie folgen.',
     failed: 'Die Schritte konnten nicht geladen werden.'
   },
   fr: {
@@ -102,7 +102,7 @@ const TEXT = {
     sanction: { W: 'Avertissement', P: 'Pénalité', E: 'Expulsion', D: 'Disqualification' },
     delay: { W: 'Avertissement pour retard', P: 'Pénalité pour retard' },
     coach: 'Entraîneur',
-    timesNote: 'Temps : quand le score de l\'enregistrement change, environ deux secondes après l\'échange.',
+    timesNote: 'Temps : un point là où son échange commence, les autres étapes là où apparaît le score qu’elles suivent.',
     failed: 'Les étapes n\'ont pas pu être chargées.'
   },
   it: {
@@ -130,7 +130,7 @@ const TEXT = {
     sanction: { W: 'Ammonizione', P: 'Penalizzazione', E: 'Espulsione', D: 'Squalifica' },
     delay: { W: 'Ammonizione per ritardo', P: 'Penalizzazione per ritardo' },
     coach: 'Allenatore',
-    timesNote: 'Tempi: quando cambia il punteggio della registrazione, circa due secondi dopo lo scambio.',
+    timesNote: 'Tempi: un punto dove inizia il suo scambio, gli altri passi dove compare il punteggio che seguono.',
     failed: 'Non è stato possibile caricare i passi.'
   }
 }
@@ -150,7 +150,8 @@ export function watchSteps (sheet) {
   sheet.sets.forEach((set, si) => {
     const times = sheet.video?.points?.[si] || []
     for (const st of setTimeline(sheet, set).steps) {
-      const at = st.kind === 'point' ? times[st.after - 1] : times[st.after]
+      // a set's first rally: its score shows up after it, the 0:0 long before
+      const at = st.kind !== 'point' ? times[st.after] : st.after === 1 ? (times[1] != null ? times[1] - 20 : null) : times[st.after - 1]
       out.push({ ...st, set: set.index, time: at ?? null })
     }
   })

@@ -111,7 +111,8 @@ describe.skipIf(!existsSync(join(PDF_DIR, '401089.pdf')))('reader on the origina
     const { readPdf } = await import('../../../scripts/swiss-sheet.mjs')
     const { words, paths } = await readPdf(join(PDF_DIR, `${game}.pdf`))
     const sheet = parseSheet(words, paths)
-    expect(anonymizeSheet(sheet)).toEqual(SHEETS[game])
+    const { video, ...sheetOnly } = SHEETS[game]
+    expect(anonymizeSheet(sheet)).toEqual(sheetOnly)
   })
 })
 
@@ -121,7 +122,8 @@ describe('the real-match view steps', () => {
     const sheet = { ...s401078, video: { event: 80086, start: 0, points: s401078.sets.map((_, si) => Array.from({ length: 60 }, (_, i) => si * 1000 + i * 10)) } }
     const steps = watchSteps(sheet)
     const firstPoint = steps.find(s => s.kind === 'point')
-    expect(firstPoint.time).toBe(0)
+    expect(firstPoint.time).toBe(sheet.video.points[0][1] - 20)
+    expect(steps.filter(s => s.kind === 'point')[1].time).toBe(sheet.video.points[0][1])
     const to = steps.find(s => s.kind === 'timeout')
     expect(to.time).toBe(Math.floor(steps.indexOf(to) >= 0 ? sheet.video.points[to.set - 1][to.after] : NaN))
     expect(steps.filter(s => s.kind === 'point').length).toBe(s401078.results.sets.reduce((n, r) => n + r.A.P + r.B.P, 0))

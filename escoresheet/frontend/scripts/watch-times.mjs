@@ -32,22 +32,63 @@ export function overlayPath (sheet) {
   return states
 }
 
-/** Share of differing pixels of two equal-size 0/1 pictures (over the lit ones). */
-export function bitDistance (a, b) {
-  let diff = 0
-  let lit = 0
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) diff++
-    if (a[i] || b[i]) lit++
-  }
-  return lit ? diff / lit : 0
+/**
+ * One box's own path: the values it shows set after set (a state of the
+ * match path changes one box). The overlay may draw two points in another
+ * order than the sheet (a click fixed later), so each box is tracked on its own.
+ */
+export function boxPath (states, box) {
+  const out = []
+  states.forEach((s, i) => {
+    const last = out[out.length - 1]
+    if (!last || last.set !== s.set || last[box] !== s[box]) out.push({ set: s.set, [box]: s[box], at: i })
+  })
+  return out
 }
 
-const SAME = 0.27
-const UNLIKE = 0.27
+/** The match path's times from the two boxes' own: each state takes the time its changed box changed. */
+export function combineBoxTimes (states, top, bottom) {
+  const times = new Array(states.length).fill(null)
+  for (const [path, t] of [top, bottom]) path.forEach((p, i) => { if (t[i] != null && (times[p.at] == null || t[i] < times[p.at])) times[p.at] = t[i] })
+  // a change behind a cut-away gets the time the overlay was seen again: an
+  // upper bound, so a later state seen earlier caps it
+  for (let i = times.length - 2; i >= 0; i--) {
+    if (times[i + 1] != null && states[i + 1].set === states[i].set && (times[i] == null || times[i] > times[i + 1])) times[i] = times[i + 1]
+  }
+  return times
+}
+
+/**
+ * Share of differing pixels of two equal-size 0/1 pictures (over the lit
+ * ones). With the pictures' width, the worse of their left and right halves:
+ * "15" and "16" share a digit, and one wrong digit must count in full.
+ */
+export function bitDistance (a, b, width = 0) {
+  const half = (from, to) => {
+    let diff = 0
+    let lit = 0
+    for (let i = 0; i < a.length; i++) {
+      const x = width ? i % width : 0
+      if (x < from || x >= to) continue
+      if (a[i] !== b[i]) diff++
+      if (a[i] || b[i]) lit++
+    }
+    return { d: lit ? diff / lit : 0, lit }
+  }
+  if (!width) return half(0, 1).d
+  let right = 0
+  for (let i = 0; i < a.length; i++) if (a[i] || b[i]) right = Math.max(right, i % width)
+  const mid = Math.ceil((right + 1) / 2)
+  const parts = [half(0, mid), half(mid, width)].filter(p => p.lit >= 3)
+  return parts.length ? Math.max(...parts.map(p => p.d)) : half(0, width).d
+}
+
+const BOXES = ['top', 'bottom']
+const SAME = 0.22
+const UNLIKE = 0.22
 
 // templates: Map number -> pictures seen for it; distance to the nearest
-const nearest = (list, pic) => Math.min(...list.map(t => bitDistance(t, pic)))
+const nearest = (list, pic, width) => Math.min(...list.map(t => bitDistance(t, pic, width)))
 
 /**
  * Where a sample sits on the path, looking from state k up to `ahead` steps
@@ -56,22 +97,23 @@ const nearest = (list, pic) => Math.min(...list.map(t => bitDistance(t, pic)))
  *   { ambiguous, first }      more than one fits (unknown pictures): halve the gap
  *   { none: true }            nothing fits (overlay hidden, a replay, a wrong click)
  */
-export function placeSample (states, k, sample, templates, ahead = 6) {
+export function placeSample (states, k, sample, templates, ahead = 6, width = 0) {
   const fits = []
   for (let j = k; j <= Math.min(states.length - 1, k + ahead); j++) {
     const s = states[j]
     let ok = true
     let unknown = 0
-    for (const [box, value] of [['top', s.top], ['bottom', s.bottom]]) {
+    for (const box of BOXES.filter(b => b in s)) {
+      const value = s[box]
       // each box has its own pictures: the two boxes draw a number a pixel apart
       const tpl = templates.get(`${box}${value}`)
       if (tpl) {
-        if (nearest(tpl, sample[box]) > SAME) ok = false
+        if (nearest(tpl, sample[box], width) > SAME) ok = false
       } else {
         unknown++
         // a number not seen yet must not look like the one the box shows now
         const now = templates.get(`${box}${states[k][box]}`)
-        if (now && nearest(now, sample[box]) <= UNLIKE) ok = false
+        if (now && nearest(now, sample[box], width) <= UNLIKE) ok = false
       }
     }
     if (ok) fits.push({ j, unknown })
@@ -88,24 +130,35 @@ export function placeSample (states, k, sample, templates, ahead = 6) {
  * read(t) -> { top, bottom } pictures, or null when the overlay is not on screen.
  * @returns {{ times: (number|null)[], seeks: number }}
  */
-export async function trackTimes (states, read, { from = 0, to, step = 10, minGap = 1, debug = null } = {}) {
+export async function trackTimes (states, read, { from = 0, to, step = 10, minGap = 1, width = 0, debug = null } = {}) {
   const templates = new Map()
   const times = new Array(states.length).fill(null)
+  // the last time each state was not shown yet: times[j] - lower[j] is how sure the time is
+  const lower = new Array(states.length).fill(null)
   let seeks = 0
   const sample = async (t) => { seeks++; return read(t) }
   const learn = (j, s) => {
-    for (const box of ['top', 'bottom']) {
+    for (const box of BOXES.filter(b => b in states[j])) {
       const v = `${box}${states[j][box]}`
       const list = templates.get(v) || []
       // keep a few looks of each number (the two boxes draw it a pixel apart)
-      if (list.length < 6 && (!list.length || nearest(list, s[box]) > 0.05)) list.push(s[box])
-      templates.set(v, list)
+      const d = list.length ? nearest(list, s[box], width) : 1
+      if (!list.length) {
+        // a number's first look must not be another number's: else it was a misread
+        const taken = [...templates].some(([key, l]) => key !== v && key.startsWith(box) && nearest(l, s[box], width) <= UNLIKE)
+        if (!taken) templates.set(v, [s[box]])
+      } else if (list.length < 6 && d > 0.05 && d <= SAME / 2) {
+        // a new look of a number only when it is close (a far one may be a misread)
+        list.push(s[box])
+      }
     }
   }
-  const at = async (t, k) => {
+  // how far the path can move in dt seconds: a rally takes several seconds
+  const reach = (dt) => Math.max(1, Math.min(6, Math.ceil(dt / 6)))
+  const at = async (t, k, since = t - step) => {
     const s = await sample(t)
     if (!s) return { none: true }
-    const r = { ...placeSample(states, k, s, templates), s }
+    const r = { ...placeSample(states, k, s, templates, reach(t - since), width), s }
     if (debug) debug(t, k, r, templates)
     return r
   }
@@ -122,21 +175,32 @@ export async function trackTimes (states, read, { from = 0, to, step = 10, minGa
     if (kb <= ka) return
     if (b - a <= minGap) {
       // shortcut: changes inside one gap share its end time
-      for (let j = ka + 1; j <= kb; j++) times[j] = b
+      for (let j = ka + 1; j <= kb; j++) { times[j] = b; lower[j] = a }
       learn(kb, sb)
       return
     }
     const m = Math.round((a + b) / 2 * 2) / 2
-    let r = await at(m, ka)
+    let r = await at(m, ka, a)
     if (r.ambiguous) r = { ...r, k: null }
     if (r.k == null || r.k > kb) {
       // hidden or unclear in the middle: try the other half first
       const m2 = Math.round((m + b) / 2 * 2) / 2
       if (m2 < b && m2 > m) {
-        const r2 = await at(m2, ka)
+        const r2 = await at(m2, ka, a)
         if (r2.k != null && r2.k <= kb) { if (r2.k > ka) learn(r2.k, r2.s); await refine(a, ka, m2, r2.k, r2.s); await refine(m2, r2.k, b, kb, sb); return }
       }
-      for (let j = ka + 1; j <= kb; j++) times[j] = b
+      // the overlay is off between: their production cuts away to replay the
+      // rally, so the cut's start (to a second) is when the rally ended
+      let lo = a
+      let hi = r.none ? m : b
+      while (hi - lo > minGap) {
+        const c = Math.round((lo + hi) / 2 * 2) / 2
+        const rc = await at(c, ka, a)
+        if (rc.none) hi = c
+        else if (rc.k === ka) lo = c
+        else break
+      }
+      for (let j = ka + 1; j <= kb; j++) { times[j] = j === ka + 1 && hi < b ? hi : b; lower[j] = lo }
       learn(kb, sb)
       return
     }
@@ -146,7 +210,7 @@ export async function trackTimes (states, read, { from = 0, to, step = 10, minGa
   }
   for (let t = last + step; t <= to && k < states.length - 1; t = Math.max(t + step, last + step)) {
     let b = t
-    let r = await at(b, k)
+    let r = await at(b, k, last)
     if (r.ambiguous) {
       // more than one state fits: halve between the last sure sample and here
       // until the first change is pinned to minGap; that sample is one step on
@@ -155,7 +219,7 @@ export async function trackTimes (states, read, { from = 0, to, step = 10, minGa
       let rh = r
       while (hi - lo > minGap) {
         const m = Math.round((lo + hi) / 2 * 2) / 2
-        const rm = await at(m, k)
+        const rm = await at(m, k, lo)
         if (rm.k === k || rm.none) lo = m
         else { hi = m; rh = rm }
       }
@@ -170,7 +234,7 @@ export async function trackTimes (states, read, { from = 0, to, step = 10, minGa
     } else learn(k, r.s)
     last = b
   }
-  return { times, seeks }
+  return { times, lower, seeks }
 }
 
 // ---- the browser side -------------------------------------------------------
@@ -321,7 +385,7 @@ async function main () {
   const cache = cacheFile && existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, 'utf8')) : {}
   let ov = null
   const open = async () => {
-    if (!ov) { ov = await openOverlay(eventId); cache.meta = { duration: ov.duration, start: ov.start } }
+    if (!ov) { ov = await openOverlay(eventId); cache.meta = { duration: ov.duration, start: ov.start, width: ov.boxes[0].w } }
     return ov
   }
   if (!cache.meta) await open()
@@ -338,7 +402,22 @@ async function main () {
     return unpack(cache[t])
   }
   const t0 = Date.now()
-  const { times, seeks } = await trackTimes(states, read, { from: Math.max(0, start - 60), to: Math.min(duration - 1, opt('--to', Infinity)), step: opt('--step', 10) })
+  const opts = { from: Math.max(0, start - 60), to: Math.min(duration - 1, opt('--to', Infinity)), step: opt('--step', 10), width: opt('--width', 0) || cache.meta.width || (await open()).boxes[0].w }
+  const topPath = boxPath(states, 'top')
+  const bottomPath = boxPath(states, 'bottom')
+  const top = await trackTimes(topPath, read, opts)
+  const bottom = await trackTimes(bottomPath, read, opts)
+  const times = combineBoxTimes(states, [topPath, top.times], [bottomPath, bottom.times])
+  const seeks = top.seeks + bottom.seeks
+  // how sure each point's time is: seconds since the overlay last showed the score before it
+  const spread = []
+  for (const [path, r] of [[topPath, top], [bottomPath, bottom]]) {
+    path.forEach((p, i) => { if (states[p.at].point > 0 && r.times[i] != null && r.lower[i] != null && r.times[i] === times[p.at]) spread[p.at] = r.times[i] - r.lower[i] })
+  }
+  if (process.env.WATCH_DEBUG) spread.forEach((v, i) => { if (v > 5) console.log('wide', i, states[i].set, `${states[i].top}:${states[i].bottom}`, times[i], v) })
+  const points = states.filter(st => st.point > 0).length
+  const within = (lim) => spread.filter(v => v != null && v <= lim).length
+  console.log(`points timed to 1 s: ${within(1)}, to 5 s: ${within(5)}, to 20 s: ${within(20)}, of ${points}; ${points - states.filter((st, i) => st.point > 0 && times[i] != null).length} without a time`)
   await close()
   if (cacheFile) writeFileSync(cacheFile, JSON.stringify(cache))
   const found = times.filter(t => t != null).length
