@@ -28,20 +28,28 @@ import java.io.IOException;
  *
  * Only a file inside one of those scoresheet folders is ever handed out: the
  * page names the file, but cannot reach anything else this way. Open takes a
- * PDF; Share also the match-end ZIP and the Global template .xlsx
- * (shareFile.js), each with its own type (08.12.2026: an .xlsx was refused).
+ * PDF; Share also the match-end ZIP, the Global template .xlsx and the
+ * guest .txt / .json downloads (shareFile.js), each with its own type
+ * (08.12.2026: an .xlsx was refused; 18.12.2026: .txt and .json were).
  */
 @CapacitorPlugin(name = "OpenVolleyFiles")
 public class ScoresheetFilesPlugin extends Plugin {
 
     static final String SUBDIR = "OpenVolley/scoresheets";
 
-    /** The type Share sends a saved file with: PDF, ZIP or XLSX, else null (not handed out). */
+    /**
+     * The type Share sends a saved file with: PDF, ZIP, XLSX, and the guest
+     * downloads' TXT (match info, PIN + match info) and JSON (match data;
+     * security audit 18.12.2026: they were refused), else null (not handed
+     * out). Kept in step with shareFile.js NATIVE_SHARE_TYPES (its test reads this).
+     */
     static String shareType(String name) {
         String n = name == null ? "" : name.toLowerCase();
         if (n.endsWith(".pdf")) return "application/pdf";
         if (n.endsWith(".zip")) return "application/zip";
         if (n.endsWith(".xlsx")) return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        if (n.endsWith(".txt")) return "text/plain";
+        if (n.endsWith(".json")) return "application/json";
         return null;
     }
 

@@ -17,6 +17,26 @@
 import { detectOs } from './deviceKind.js'
 import { filesPlugin, writePdfNative } from './openAppWindow.js'
 
+/**
+ * What the native apps' share accepts (android ScoresheetFilesPlugin.java
+ * shareType, ios ScoresheetFilesPlugin.swift types; their test reads both):
+ * extension -> type. The guest downloads' .txt (match info, PIN + match info)
+ * and .json (match data) were refused there (security audit 18.12.2026).
+ */
+export const NATIVE_SHARE_TYPES = {
+  pdf: 'application/pdf',
+  zip: 'application/zip',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  txt: 'text/plain',
+  json: 'application/json'
+}
+
+/** The type the native share sends `filename` with, or null when it would refuse it. */
+export function nativeShareType(filename) {
+  const m = /\.([a-z0-9]+)$/i.exec(String(filename || ''))
+  return (m && NATIVE_SHARE_TYPES[m[1].toLowerCase()]) || null
+}
+
 const isNative = (win) => {
   try { return !!win?.Capacitor?.isNativePlatform?.() } catch { return false }
 }
@@ -43,6 +63,8 @@ function downloadBlob(blob, filename, win) {
  */
 export async function shareFile(blob, filename, { mime = blob?.type || 'application/octet-stream', title = filename, win = window } = {}) {
   if (isNative(win)) {
+    // a file the native share refuses would be written and then fail silently
+    if (!nativeShareType(filename)) throw new Error(`the app cannot share this file type: ${filename}`)
     const fs = await import('@capacitor/filesystem')
     const { uri } = await writePdfNative(fs, await blob.arrayBuffer(), filename)
     // { plugin }: a bare Capacitor plugin is a thenable that never settles (filesPlugin)

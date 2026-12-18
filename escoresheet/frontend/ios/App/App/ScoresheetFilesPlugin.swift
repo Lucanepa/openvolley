@@ -28,10 +28,12 @@ public class ScoresheetFilesPlugin: CAPPlugin, CAPBridgedPlugin, QLPreviewContro
     /// The folder the scoresheet PDFs are saved in (openAppWindow.js PDF_SUBDIR).
     static let subdir = ["OpenVolley", "scoresheets"]
     /// What the page saves there: the PDF, the match-end ZIP that "Share all
-    /// files" writes the same way, and the Global template .xlsx (shareFile.js,
-    /// 08.12.2026: it was refused); never a backup or a log, which live in
-    /// other folders.
-    static let types: Set<String> = ["pdf", "zip", "xlsx"]
+    /// files" writes the same way, the Global template .xlsx (shareFile.js,
+    /// 08.12.2026: it was refused) and the guest downloads' .txt (match info,
+    /// PIN + match info) and .json (match data; 18.12.2026: refused); never a
+    /// backup or a log, which live in other folders. Kept in step with
+    /// shareFile.js NATIVE_SHARE_TYPES (its test reads this).
+    static let types: Set<String> = ["pdf", "zip", "xlsx", "txt", "json"]
 
     /// The saved file a file:// URL names, if it is one of ours: symlinks
     /// resolved and the path standardised first, then a regular .pdf (or the

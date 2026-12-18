@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { prefersShare, shareFile } from '../shareFile.js'
+import { prefersShare, shareFile, NATIVE_SHARE_TYPES, nativeShareType } from '../shareFile.js'
 
 // The native app writes the file with @capacitor/filesystem first
 const nativeFs = vi.hoisted(() => ({
@@ -80,4 +80,34 @@ describe('shareFile (native app)', () => {
     expect(share).toHaveBeenCalledWith({ uri: 'file:///data/user/0/com.openvolley.escoresheet/files/OpenVolley/scoresheets/match.zip' })
     expect(win.clicks).toEqual([])
   }, 2000)
+})
+
+// Security audit 18.12.2026: the native share took only pdf, zip, xlsx; the
+// guest downloads (.txt match info / PIN file, .json match data) failed there
+describe('native share types', () => {
+  it('maps the guest downloads and refuses anything else', () => {
+    expect(nativeShareType('Game_418411_match_info.txt')).toBe('text/plain')
+    expect(nativeShareType('MatchData_A_vs_B.JSON')).toBe('application/json')
+    expect(nativeShareType('sheet.pdf')).toBe('application/pdf')
+    expect(nativeShareType('match.zip')).toBe('application/zip')
+    expect(nativeShareType('games.xlsx')).toMatch(/spreadsheetml/)
+    expect(nativeShareType('debug.log')).toBeNull()
+    expect(nativeShareType('noext')).toBeNull()
+  })
+
+  it('is the list the Android and iOS plugins accept', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const java = readFileSync(resolve(__dirname, '../../../android/app/src/main/java/com/openvolley/escoresheet/ScoresheetFilesPlugin.java'), 'utf8')
+    const swift = readFileSync(resolve(__dirname, '../../../ios/App/App/ScoresheetFilesPlugin.swift'), 'utf8')
+    const javaMap = Object.fromEntries([...java.matchAll(/endsWith\("\.(\w+)"\)\) return "([^"]+)"/g)].map(m => [m[1], m[2]]))
+    expect(javaMap).toEqual(NATIVE_SHARE_TYPES)
+    const swiftTypes = JSON.parse(/static let types: Set<String> = (\[[^\]]*\])/.exec(swift)[1])
+    expect(swiftTypes.sort()).toEqual(Object.keys(NATIVE_SHARE_TYPES).sort())
+  })
+
+  it('the native app refuses an unknown type before writing anything', async () => {
+    const win = { Capacitor: { isNativePlatform: () => true } }
+    await expect(shareFile(new Blob(['x']), 'x.log', { win })).rejects.toThrow(/cannot share/)
+  })
 })

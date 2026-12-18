@@ -43,8 +43,14 @@ public class ScoresheetFilesPluginTest {
         Files.write(xlsx.toPath(), "PK".getBytes());
         File zip = new File(root, "match.zip");
         Files.write(zip.toPath(), "PK".getBytes());
-        File txt = new File(root, "notes.txt");
+        File txt = new File(root, "Game_123_match_info.txt");
         Files.write(txt.toPath(), "x".getBytes());
+        File json = new File(root, "MatchData.json");
+        Files.write(json.toPath(), "{}".getBytes());
+        File log = new File(root, "debug.log");
+        Files.write(log.toPath(), "x".getBytes());
+        File outsideTxt = new File(base, "files/notes.txt");
+        Files.write(outsideTxt.toPath(), "x".getBytes());
         File outside = new File(base, "files/backup.xlsx");
         Files.write(outside.toPath(), "PK".getBytes());
         File[] roots = { root };
@@ -53,10 +59,17 @@ public class ScoresheetFilesPluginTest {
         assertEquals(zip.getCanonicalFile(), ScoresheetFilesPlugin.allowedFile(zip.getPath(), roots, false));
         // Open stays PDF only; never another type or a file outside the folder
         assertNull(ScoresheetFilesPlugin.allowedPdf(xlsx.getPath(), roots));
-        assertNull(ScoresheetFilesPlugin.allowedFile(txt.getPath(), roots, false));
+        // the guest downloads (18.12.2026): .txt and .json inside the folder, nothing else
+        assertEquals(txt.getCanonicalFile(), ScoresheetFilesPlugin.allowedFile(txt.getPath(), roots, false));
+        assertEquals(json.getCanonicalFile(), ScoresheetFilesPlugin.allowedFile(json.getPath(), roots, false));
+        assertNull(ScoresheetFilesPlugin.allowedPdf(txt.getPath(), roots));
+        assertNull(ScoresheetFilesPlugin.allowedFile(log.getPath(), roots, false));
+        assertNull(ScoresheetFilesPlugin.allowedFile(outsideTxt.getPath(), roots, false));
         assertNull(ScoresheetFilesPlugin.allowedFile(outside.getPath(), roots, false));
         assertEquals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ScoresheetFilesPlugin.shareType("A.XLSX"));
         assertEquals("application/zip", ScoresheetFilesPlugin.shareType("m.zip"));
-        assertNull(ScoresheetFilesPlugin.shareType("x.txt"));
+        assertEquals("text/plain", ScoresheetFilesPlugin.shareType("x.TXT"));
+        assertEquals("application/json", ScoresheetFilesPlugin.shareType("m.json"));
+        assertNull(ScoresheetFilesPlugin.shareType("x.log"));
     }
 }
