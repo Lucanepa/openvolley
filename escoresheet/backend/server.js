@@ -622,7 +622,9 @@ function getGlobalStore() {
 // beside the Global store, the same retention
 let globalLookupPromise = null
 function getGlobalLookup() {
-  globalLookupPromise ||= import('./lib/globalLookup.js').then((m) => m.createGlobalLookup({ root: STORAGE_ROOT, pepper: process.env.OV_PIN_SECRET || '' }))
+  globalLookupPromise ||= import('./lib/globalLookup.js').then((m) => m.createGlobalLookup({
+    root: STORAGE_ROOT, pepper: process.env.OV_PIN_SECRET || '', holds: (key) => getGlobalStore().then((st) => st.holds(key))
+  }))
   globalLookupPromise.catch(() => { globalLookupPromise = null })
   return globalLookupPromise
 }

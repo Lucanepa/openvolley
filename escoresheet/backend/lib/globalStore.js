@@ -383,6 +383,12 @@ export function createGlobalStore({ root, logger = console, now = Date.now, stat
     return ok({ deleted: true })
   }
 
+  /** Does the store hold any file under `key` (a backup was saved)? */
+  async function holds(key) {
+    if (typeof key !== 'string' || !KEY_RE.test(key)) return false
+    return (await fsp.readdir(dirOf(key)).catch(() => [])).length > 0
+  }
+
   async function handle(action, body, ctx = {}) {
     // retention runs on any request, a load too (and on server.js's timer)
     maybeSweep().catch((e) => logger.warn?.('[Global] sweep failed:', e?.message))
@@ -395,5 +401,5 @@ export function createGlobalStore({ root, logger = console, now = Date.now, stat
   /** What the keys a network created since the start hold (tests). */
   const createdBy = (ip) => { const h = holdings.get(creatorOf(ip)); return h ? { keys: h.keys.size, bytes: h.bytes } : { keys: 0, bytes: 0 } }
 
-  return { handle, sweep, maybeSweep, usage, budget, createdBy, maxBodyBytes: maxBodyBytesFor(o.maxFileBytes) }
+  return { handle, holds, sweep, maybeSweep, usage, budget, createdBy, maxBodyBytes: maxBodyBytesFor(o.maxFileBytes) }
 }

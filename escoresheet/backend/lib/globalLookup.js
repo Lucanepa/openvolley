@@ -78,7 +78,10 @@ const fail = (status, code, message) => ({ status, body: { data: null, error: { 
 const ok = (data) => ({ status: 200, body: { data, error: null } })
 const hex = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 32)
 
-export function createGlobalLookup({ root, pepper = '', now = Date.now, logger = console, ...limits } = {}) {
+// holds(key): does the Global store hold files under the key? An entry is
+// taken only for a match whose backup is stored (S1-3: else anyone could
+// fill any number, and "this number exists" at New match would lie).
+export function createGlobalLookup({ root, pepper = '', now = Date.now, logger = console, holds = null, ...limits } = {}) {
   if (!root) throw new TypeError('globalLookup: root required')
   const o = { ...LOOKUP_DEFAULTS, ...limits }
   const base = path.join(root, 'global-lookup')
@@ -130,6 +133,7 @@ export function createGlobalLookup({ root, pepper = '', now = Date.now, logger =
       return fail(400, 'OV_GLOBAL_INVALID', 'Invalid request')
     }
     if (!(await sentinel())) return fail(503, 'OV_GLOBAL_UNAVAILABLE', 'Storage unavailable')
+    if (holds && !(await holds(key))) return fail(409, 'OV_GLOBAL_NO_BACKUP', 'Save the backup first')
     const file = fileOf(number, key)
     const exists = await fsp.access(file).then(() => true, () => false)
     const name = path.basename(file)

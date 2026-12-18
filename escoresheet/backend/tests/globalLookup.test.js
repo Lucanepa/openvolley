@@ -31,6 +31,17 @@ describe('globalLookup', () => {
     assert.deepEqual(wrong.body.data.matches, [])
   })
 
+  it('takes an entry only for a key the Global store holds files under (S1-3)', async () => {
+    const held = new Set([KEY])
+    const l = createGlobalLookup({ root, pepper: 'p'.repeat(32), holds: async (k) => held.has(k), ...FAST })
+    const squat = await l.save({ number: '990321', key: KEY2, pin: '111111', wrap: wrap('s') })
+    assert.equal(squat.status, 409)
+    assert.equal(squat.body.error.code, 'OV_GLOBAL_NO_BACKUP')
+    assert.equal(await l.known('990321'), false, 'a refused entry makes no number "known"')
+    assert.equal((await l.save({ number: '990321', key: KEY, pin: '111111', wrap: wrap('r') })).status, 200)
+    assert.equal(await l.known('990321'), true)
+  })
+
   it('several matches with one number: the PIN decides', async () => {
     const l = createGlobalLookup({ root, pepper: 'p'.repeat(32), ...FAST })
     await l.save({ number: '990001', key: KEY, pin: '111111', wrap: wrap('one') })

@@ -178,6 +178,12 @@ describe('guest matches by number and PIN (cloud, OV_PIN_ONLY_LOOKUP=beach)', { 
   })
 
   it('restore lookup by number + game PIN: same answer for unknown and wrong, a lock with the real wait, delete removes it', async () => {
+    // S1-3: no entry before the match's backup is in the Global store
+    const early = await api(srv.base, '/api/global/lookup-save', { proto: null, headers: ip(), body: { number: '990555', key: KEY, pin: '246802', wrap: WRAP } })
+    assert.equal(early.status, 409)
+    assert.equal((await api(srv.base, '/api/global/known', { proto: null, headers: ip(), body: { number: '990555' } })).json.data.exists, false)
+    const pdf = Buffer.from('%PDF-1.4 test').toString('base64')
+    assert.equal((await api(srv.base, '/api/global/save', { proto: null, headers: ip(), body: { key: KEY, kind: 'scoresheet', contentType: 'application/pdf', fileBase64: pdf } })).status, 200)
     const save = await api(srv.base, '/api/global/lookup-save', { proto: null, headers: ip(), body: { number: '990555', key: KEY, pin: '246802', wrap: WRAP } })
     assert.equal(save.status, 200, save.text)
     const hit = await api(srv.base, '/api/global/lookup', { proto: null, headers: ip(), body: { number: '990555', pin: '246802' } })
