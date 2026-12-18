@@ -878,6 +878,7 @@ export function struckThrough (gray, width, height, words, { ink = 170 } = {}) {
     return false
   }
   // 1. the gaps between the words: crossed when ink lies across (nearly) all of one
+  // (reach 0.4: a row's own cell rules lie about 0.55 line-heights off its middle when the words fill the cell; 0.6 read them as a line)
   let gaps = 0
   let crossed = 0
   let run = 0
@@ -888,7 +889,7 @@ export function struckThrough (gray, width, height, words, { ink = 170 } = {}) {
     if (b - a < 0.4 * h) continue
     gaps++
     let inked = 0
-    for (let x = a; x <= b; x++) if (inkAt(x, 0.6)) inked++
+    for (let x = a; x <= b; x++) if (inkAt(x, 0.4)) inked++
     if (inked >= 0.85 * (b - a + 1)) { crossed++; run++; longest = Math.max(longest, run) } else run = 0
   }
   if (longest >= 2 || (gaps >= 2 && crossed >= Math.max(2, Math.ceil(0.6 * gaps)))) return true

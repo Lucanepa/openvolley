@@ -224,6 +224,16 @@ describe('a row struck out, the team\'s handwriting, a page turned', () => {
     expect(struckThrough(page(400, 60, (x, y) => (longName.some((w) => x >= w.x0 && x < w.x1 && y >= w.y0 && y < w.y1 && (x + y) % 3 === 0) ? 20 : undefined)), 400, 60, longName)).toBe(false)
   })
 
+  it('struckThrough: a tall name filling its cell is no strike for the cell\'s own rules; a pen line through its middle is', () => {
+    // the measured case (18.12 human test): 41 px words, the rules above and below the row 0.57 of a line off its middle
+    const cell = [{ x0: 20, y0: 20, x1: 70, y1: 61 }, { x0: 110, y0: 20, x1: 150, y1: 61 }, { x0: 190, y0: 20, x1: 330, y1: 61 }, { x0: 370, y0: 20, x1: 395, y1: 61 }]
+    const text = (x, y) => (cell.some((w) => x >= w.x0 && x < w.x1 && y >= w.y0 && y < w.y1 && (x + y) % 3 === 0) ? 20 : undefined)
+    const rules = (x, y) => ((y === 17 || y === 64) && x >= 0 && x < 400 ? 30 : undefined)
+    const pen = (x, y) => (y === 40 && x >= 15 && x <= 385 ? 40 : undefined)
+    expect(struckThrough(page(400, 80, (x, y) => text(x, y) ?? rules(x, y)), 400, 80, cell)).toBe(false)
+    expect(struckThrough(page(400, 80, (x, y) => text(x, y) ?? rules(x, y) ?? pen(x, y)), 400, 80, cell)).toBe(true)
+  })
+
   it('handInk: ink left of the SV number and between the names, none of the printed words, a pale pen too', () => {
     // a number in the margin (pale grey), a mark between the 2nd and 3rd word, a speck
     const g = page(400, 60, (x, y) => {
