@@ -1124,6 +1124,7 @@
         "replaced_by_libero": "Libero in for him"
       },
       "since": "Since then: {{what}}.",
+      "bothTimeoutsUsed": "Both time-outs are used in this set",
       "between": {
         "timeout": "a time-out of team {{team}}",
         "substitution": "a substitution of team {{team}}",
@@ -1131,10 +1132,10 @@
         "replay": "a rally that was replayed"
       },
       "options": {
-        "improper": "Record as improper request",
-        "delay": "Game was delayed: delay sanction",
-        "timeoutStarted": "Time-out already started: delay sanction",
-        "illegal": "Illegal substitution requested: reject + delay sanction",
+        "improper": "Record an improper request (only if the referee says so)",
+        "delay": "Record a delay warning (only if the referee says so)",
+        "delayPenalty": "Record a delay penalty (only if the referee says so)",
+        "illegal": "Record the illegal request as a delay (only if the referee says so)",
         "continue": "Continue anyway"
       },
       "records": {
@@ -1206,6 +1207,7 @@
     },
     "teamSanctionConfirm": {
       "thirdTimeout": "{{team}} has used both time-outs of this set. A third request is an improper request.",
+      "recordIfReferee": "Record it (only if the referee says so)",
       "applyImproperRequest": "Record an improper request for {{team}}?",
       "applyDelayWarning": "Record a delay warning for {{team}}?",
       "applyDelayPenalty": "Record a delay penalty for {{team}}?",

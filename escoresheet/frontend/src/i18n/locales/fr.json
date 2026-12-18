@@ -1122,6 +1122,7 @@
         "replaced_by_libero": "Libéro à sa place"
       },
       "since": "Depuis : {{what}}.",
+      "bothTimeoutsUsed": "Les deux temps-morts sont déjà utilisés dans ce set",
       "between": {
         "timeout": "un temps-mort de l'équipe {{team}}",
         "substitution": "un remplacement de l'équipe {{team}}",
@@ -1129,10 +1130,10 @@
         "replay": "un échange rejoué"
       },
       "options": {
-        "improper": "Enregistrer comme demande non fondée",
-        "delay": "Le jeu a été retardé : sanction pour retard",
-        "timeoutStarted": "Le temps-mort a déjà commencé : sanction pour retard",
-        "illegal": "Remplacement irrégulier demandé : refuser + sanction pour retard",
+        "improper": "Enregistrer une demande non fondée (seulement si l'arbitre le dit)",
+        "delay": "Enregistrer un avertissement pour retard (seulement si l'arbitre le dit)",
+        "delayPenalty": "Enregistrer une sanction pour retard (seulement si l'arbitre le dit)",
+        "illegal": "Enregistrer le remplacement irrégulier comme retard (seulement si l'arbitre le dit)",
         "continue": "Continuer quand même"
       },
       "records": {
@@ -1204,6 +1205,7 @@
     },
     "teamSanctionConfirm": {
       "thirdTimeout": "{{team}} a utilisé ses deux temps-morts de ce set. Une troisième demande est une demande non fondée.",
+      "recordIfReferee": "Enregistrer (seulement si l'arbitre le dit)",
       "applyImproperRequest": "Enregistrer une demande non fondée pour {{team}} ?",
       "applyDelayWarning": "Enregistrer un avertissement pour retard pour {{team}} ?",
       "applyDelayPenalty": "Enregistrer une pénalisation pour retard pour {{team}} ?",

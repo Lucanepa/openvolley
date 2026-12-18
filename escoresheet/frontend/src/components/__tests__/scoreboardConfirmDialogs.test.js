@@ -110,23 +110,28 @@ describe('time-out request (owner report: "this set?" and the 1st/2nd flash)', (
     expect(sb).not.toContain('timeoutAlreadyTaken')
   })
 
-  // Final human test 18.12.2026 (replaces owner 15.11.2026 "no third
-  // time-out can be asked for"): the tap did nothing; like a 7th substitution
-  // it opens the request warning (improper request / delay / cancel)
-  it('a third time-out tap opens the request warning, from the TO counter too', () => {
-    const open = between('const handleTimeout = useCallback(', 'const runTimeoutConfirm')
+  // Owner D3 (18.12.2026): the third time-out is a notice only ("Both
+  // time-outs are used in this set"), from the TO box, the keys, the phone,
+  // the corrections panel and the bench's grant. Nothing is recorded and no
+  // sanction is offered; the improper request stays the team's own button
+  it('a third time-out tap shows only the notice, from the TO counter too', () => {
+    const open = between('const handleTimeout = useCallback(', 'const chooseRequestWarning')
     // domain/interruptionRequests timeoutRequestIssues: third_timeout, set
     // interval, replay pending, after a delay warning
     expect(open).toContain('timeoutRequestIssues(data.events, data.set.index, teamKey')
     expect(open).not.toContain("if (issues.some(i => i.reason === 'third_timeout')) return")
-    expect(open).toContain("openRequestWarning('timeout', { team: teamKey }, issues, acknowledged)")
+    // the notice comes before any request warning and records nothing
+    const notice = open.indexOf("if (issues[0].reason === 'third_timeout') {")
+    expect(notice).toBeGreaterThan(-1)
+    expect(open.slice(notice, notice + 200)).toContain("toast.info(t('scoreboard.requestWarning.bothTimeoutsUsed'))")
+    expect(notice).toBeLessThan(open.indexOf("openRequestWarning('timeout', { team: teamKey }, issues, acknowledged)"))
+    expect(open.slice(notice, open.indexOf("openRequestWarning('timeout'"))).not.toContain('recordTeamSanction')
     // the TO counters call it with both used
     for (const side of ['left', 'right']) {
       expect(sb).toContain(`const canCallTimeout = rallyStatus !== 'in_play' && !timeoutBlocked('${side}')\n`)
     }
   })
 
-  // Final human test 18.12.2026
   it('the player penalty confirm says point and service to the opponent, as the delay penalty does', () => {
     const dialog = between('{sanctionConfirmModal && (() => {', '</Modal>')
     expect(dialog).toContain("sanctionConfirmModal.sanctionType === 'penalty' && (() => {")
@@ -150,6 +155,39 @@ describe('time-out request (owner report: "this set?" and the 1st/2nd flash)', (
     const dialog = between('{sanctionConfirm && (', '</Modal>')
     expect(dialog).toContain("reason === 'third_timeout'")
     expect(dialog).toContain("t('scoreboard.teamSanctionConfirm.thirdTimeout'")
+  })
+
+  // Owner D3 (18.12.2026): the team's own Improper request / Delay confirm
+  // defaults to cancel; recording needs the explicit, labelled button
+  it('the team sanction confirm: No is the focused default, the record button says it is only if the referee says so', () => {
+    const dialog = between('{sanctionConfirm && (', '</Modal>')
+    const cancel = dialog.indexOf('data-testid="team-sanction-cancel"')
+    const record = dialog.indexOf('data-testid="team-sanction-record"')
+    expect(cancel).toBeGreaterThan(-1)
+    expect(record).toBeGreaterThan(cancel)
+    expect(dialog.slice(cancel - 120, cancel)).toContain('autoFocus')
+    expect(dialog.slice(record - 200, record + 200)).toContain('onClick={confirmSanction}')
+    expect(dialog.slice(record, record + 200)).toContain("t('scoreboard.teamSanctionConfirm.recordIfReferee')")
+    expect(dialog).not.toContain("t('common.yes')")
+  })
+
+  // Owner D3: Escape is Cancel on the request warning and the team sanction
+  // confirm (nothing recorded), with the keyboard shortcuts on or off
+  it('Escape cancels the request warning and the team sanction confirm, recording nothing', () => {
+    const esc = between("if (!requestWarning && !sanctionConfirm) return undefined", 'document.removeEventListener')
+    expect(esc).toContain("e.key !== 'Escape'")
+    expect(esc).toContain("chooseRequestWarning('cancel')")
+    expect(esc).toContain('setSanctionConfirm(null)')
+    expect(esc).not.toContain('confirmSanction')
+    expect(esc).not.toContain('recordTeamSanction')
+  })
+
+  // The request warning's Cancel is the first, focused and primary button
+  // (components/scoreboard/__tests__/RequestWarningDialog.test.jsx renders it)
+  it('the request warning is rendered by RequestWarningDialog', () => {
+    const dialog = between('{requestWarning && (() => {', '/>\n')
+    expect(dialog).toContain('<RequestWarningDialog')
+    expect(dialog).toContain('onChoose={chooseRequestWarning}')
   })
 })
 

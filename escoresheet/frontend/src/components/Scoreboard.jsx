@@ -9132,10 +9132,16 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       // request warning first (domain/interruptionRequests.js)
       const issues = timeoutRequestIssues(data.events, data.set.index, teamKey, { intervalRunning: isBetweenSets && betweenSetsCountdown !== null })
         .filter(i => !acknowledged.includes(i.reason))
-      // Both time-outs used: the request warning, as for a 7th substitution
-      // (final human test 18.12.2026: the tap did nothing): the rule, then an
-      // improper request, a delay when the time-out already started, or cancel
+      // Both time-outs used: a notice only, nothing recorded and no sanction
+      // offered (owner D3, 18.12.2026). An improper request or a delay is
+      // recorded only from the team's own "Improper request" / "Delay" buttons,
+      // when the referee says so
       if (issues.length > 0) {
+        if (issues[0].reason === 'third_timeout') {
+          // a toast, not a dialog: nothing to answer (owner D3)
+          toast.info(t('scoreboard.requestWarning.bothTimeoutsUsed'))
+          return
+        }
         if (rallyStatus === 'idle') openRequestWarning('timeout', { team: teamKey }, issues, acknowledged)
         return
       }
@@ -14609,6 +14615,20 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     return () => window.removeEventListener('keyup', handleKeyUp)
   }, [keybindingsEnabled, continuousPlay, keyBindings])
 
+  // Escape on the request warning and the team sanction confirm is Cancel:
+  // nothing is recorded (owner D3, 18.12.2026). Shortcuts on or off
+  useEffect(() => {
+    if (!requestWarning && !sanctionConfirm) return undefined
+    const onEscape = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      if (requestWarning) chooseRequestWarning('cancel')
+      else setSanctionConfirm(null)
+    }
+    document.addEventListener('keydown', onEscape)
+    return () => document.removeEventListener('keydown', onEscape)
+  }, [requestWarning, sanctionConfirm, chooseRequestWarning])
+
   // Escape closes the anchored popovers (the court and bench player menus,
   // the libero menus, the sanction menu, the substitution / libero / injury
   // lists) as a tap outside does, the keyboard shortcuts on or off (off by
@@ -16186,8 +16206,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               <div
                 data-help-id="scoreboard-timeout-left"
                 onClick={() => {
-                  // Clicking calls a time-out; with both used it opens the
-                  // request warning (a third time-out: improper request)
+                  // Clicking calls a time-out; with both used it only shows the notice
                   const canCallTimeout = rallyStatus !== 'in_play' && !timeoutBlocked('left')
                   if (canCallTimeout) {
                     handleTimeout('left')
@@ -19692,8 +19711,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               <div
                 data-help-id="scoreboard-timeout-right"
                 onClick={() => {
-                  // Clicking calls a time-out; with both used it opens the
-                  // request warning (a third time-out: improper request)
+                  // Clicking calls a time-out; with both used it only shows the notice
                   const canCallTimeout = rallyStatus !== 'in_play' && !timeoutBlocked('right')
                   if (canCallTimeout) {
                     handleTimeout('right')
@@ -24327,16 +24345,18 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     {t('scoreboard.teamSanctionConfirm.pointToOpponent', { opponent })}
                   </p>
                 )}
-                <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', marginTop: '8px' }}>
-                  <SbButton variant="positive"
-                    onClick={confirmSanction}
-                  >
-                    {t('common.yes')}
-                  </SbButton>
-                  <SbButton variant="secondary"
+                {/* Nothing is recorded unless the scorer taps the explicit
+                    record button (owner D3, 18.12.2026): No is the focused default */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
+                  <SbButton variant="dark" autoFocus data-testid="team-sanction-cancel"
                     onClick={() => setSanctionConfirm(null)}
                   >
                     {t('common.no')}
+                  </SbButton>
+                  <SbButton variant="secondary" data-testid="team-sanction-record"
+                    onClick={confirmSanction}
+                  >
+                    {t('scoreboard.teamSanctionConfirm.recordIfReferee')}
                   </SbButton>
                 </div>
               </div>

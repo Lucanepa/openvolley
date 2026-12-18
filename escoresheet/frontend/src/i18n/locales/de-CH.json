@@ -1123,6 +1123,7 @@
         "replaced_by_libero": "Libero für ihn dinne"
       },
       "since": "Sithär: {{what}}.",
+      "bothTimeoutsUsed": "Beide Auszeiten sind in diesem Satz scho verbruucht",
       "between": {
         "timeout": "e Auszeit vo Team {{team}}",
         "substitution": "e Auswechslung vo Team {{team}}",
@@ -1130,10 +1131,10 @@
         "replay": "en wiederholte Spielzug"
       },
       "options": {
-        "improper": "Als nicht ordnungsgemässe Antrag erfasse",
-        "delay": "Spiel verzögeret: Sanktion wegen Verzögerung",
-        "timeoutStarted": "Auszeit lauft scho: Sanktion wegen Verzögerung",
-        "illegal": "Irreguläre Auswechslung beaatreit: ablehne + Sanktion wegen Verzögerung",
+        "improper": "Als nicht ordnungsgemässen Antrag erfasse (nur wenn der Schiedsrichter es sagt)",
+        "delay": "Verzögerungs-Verwarnig erfasse (nur wenn der Schiedsrichter es sagt)",
+        "delayPenalty": "Verzögerungs-Strafe erfasse (nur wenn der Schiedsrichter es sagt)",
+        "illegal": "Irreguläri Auswechslig als Verzögerig erfasse (nur wenn der Schiedsrichter es sagt)",
         "continue": "Trotzdem wiiter"
       },
       "records": {
@@ -1205,6 +1206,7 @@
     },
     "teamSanctionConfirm": {
       "thirdTimeout": "{{team}} hät beide Auszeiten vo däm Satz gnoh. Es dritts Gsuech isch en nicht ordnungsgemässe Antrag.",
+      "recordIfReferee": "Erfasse (nur wenn der Schiedsrichter es sagt)",
       "applyImproperRequest": "Nicht ordnungsgemässe Antrag für {{team}} erfasse?",
       "applyDelayWarning": "Verwarnung wegen Verzögerung für {{team}} erfasse?",
       "applyDelayPenalty": "Bestrafung wegen Verzögerung für {{team}} erfasse?",

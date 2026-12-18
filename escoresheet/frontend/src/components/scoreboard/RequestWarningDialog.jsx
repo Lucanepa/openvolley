@@ -10,11 +10,13 @@ import { FOCUS_RING, Button } from '../../ui/Button.jsx'
  * in going out again, the 7th substitution, the 3rd time-out, a request
  * after a delay warning, an illegal substitution.
  *
- * Every option says what it records, taken from the sanction ladder when the
- * dialog opened (`consequences`), so the scorer sees it before the tap:
+ * Nothing is recorded by default (owner D3, 18.12.2026): the primary, focused
+ * button is Cancel (also Escape, the backdrop). Each record option is a
+ * secondary choice, labelled "only if the referee says so", and says what it
+ * records, taken from the sanction ladder when the dialog opened
+ * (`consequences`), so the scorer sees it before the tap:
  *  improper        the improper-request ladder (15.11.2 / 15.11.3)
  *  delay           the delay ladder (16.1, 16.2)
- *  timeoutStarted  the delay ladder: the 3rd time-out was already granted (CB 4.29)
  *  illegal         the delay ladder: an illegal substitution requested (16.1.3)
  *  continue        nothing (the referee allowed the request)
  *
@@ -41,6 +43,9 @@ export default function RequestWarningDialog({ issue, team, opponent, consequenc
     if (type === 'delay_warning') return t('scoreboard.requestWarning.records.delayWarning')
     return t('scoreboard.requestWarning.records.delayPenalty', { opponent: opponentName })
   }
+  const delayLabel = consequences.delay === 'delay_penalty'
+    ? t('scoreboard.requestWarning.options.delayPenalty')
+    : t('scoreboard.requestWarning.options.delay')
   const optionText = {
     improper: {
       label: t('scoreboard.requestWarning.options.improper'),
@@ -49,13 +54,11 @@ export default function RequestWarningDialog({ issue, team, opponent, consequenc
         : `${recorded(consequences.improper)} ${t('scoreboard.requestWarning.records.repeatedImproper')}`,
       card: consequences.improper === 'improper_request' ? null : consequences.improper
     },
-    delay: { label: t('scoreboard.requestWarning.options.delay'), sub: recorded(consequences.delay), card: consequences.delay },
-    timeoutStarted: { label: t('scoreboard.requestWarning.options.timeoutStarted'), sub: recorded(consequences.delay), card: consequences.delay },
+    delay: { label: delayLabel, sub: recorded(consequences.delay), card: consequences.delay },
     illegal: { label: t('scoreboard.requestWarning.options.illegal'), sub: recorded(consequences.delay), card: consequences.delay },
     continue: { label: t('scoreboard.requestWarning.options.continue'), sub: t('scoreboard.requestWarning.records.nothing') }
   }
   const choices = issue.options.filter(o => o !== 'cancel')
-  const isNotice = issue.kind === 'notice'
 
   return (
     <Modal
@@ -87,11 +90,9 @@ export default function RequestWarningDialog({ issue, team, opponent, consequenc
         </p>
 
         <div className="mt-4 flex flex-col gap-2">
-          {isNotice && (
-            <Button variant="dark" size="xl" block data-option="cancel" onClick={() => onChoose('cancel')}>
-              {t('common.cancel')}
-            </Button>
-          )}
+          <Button variant="dark" size="xl" block autoFocus data-option="cancel" onClick={() => onChoose('cancel')}>
+            {t('common.cancel')}
+          </Button>
           {choices.map(option => {
             const { label, sub, card } = optionText[option]
             return (
@@ -106,11 +107,6 @@ export default function RequestWarningDialog({ issue, team, opponent, consequenc
               />
             )
           })}
-          {!isNotice && (
-            <Button variant="secondary" size="xl" block data-option="cancel" className="mt-1" onClick={() => onChoose('cancel')}>
-              {t('common.cancel')}
-            </Button>
-          )}
         </div>
       </div>
     </Modal>

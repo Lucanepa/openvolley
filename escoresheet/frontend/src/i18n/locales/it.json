@@ -1123,6 +1123,7 @@
         "replaced_by_libero": "Il libero è al suo posto"
       },
       "since": "Da allora: {{what}}.",
+      "bothTimeoutsUsed": "Entrambi i time-out sono già stati usati in questo set",
       "between": {
         "timeout": "un timeout della squadra {{team}}",
         "substitution": "una sostituzione della squadra {{team}}",
@@ -1130,10 +1131,10 @@
         "replay": "uno scambio ripetuto"
       },
       "options": {
-        "improper": "Registrare come richiesta impropria",
-        "delay": "Il gioco è stato ritardato: sanzione per ritardo",
-        "timeoutStarted": "Il timeout è già iniziato: sanzione per ritardo",
-        "illegal": "Sostituzione irregolare richiesta: respingere + sanzione per ritardo",
+        "improper": "Registra come richiesta impropria (solo se l'arbitro lo dice)",
+        "delay": "Registra un avvertimento per ritardo (solo se l'arbitro lo dice)",
+        "delayPenalty": "Registra una sanzione per ritardo (solo se l'arbitro lo dice)",
+        "illegal": "Registra la sostituzione irregolare come ritardo (solo se l'arbitro lo dice)",
         "continue": "Continuare comunque"
       },
       "records": {
@@ -1205,6 +1206,7 @@
     },
     "teamSanctionConfirm": {
       "thirdTimeout": "{{team}} ha usato entrambi i timeout di questo set. Una terza richiesta è una richiesta impropria.",
+      "recordIfReferee": "Registra (solo se l'arbitro lo dice)",
       "applyImproperRequest": "Registrare una richiesta impropria per {{team}}?",
       "applyDelayWarning": "Registrare un avvertimento per ritardo per {{team}}?",
       "applyDelayPenalty": "Registrare una penalità per ritardo per {{team}}?",

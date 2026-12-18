@@ -326,11 +326,12 @@ describe('time-outs (rows 5, 6, 7, 14, 16)', () => {
     expect(timeoutRequestIssues([point('away'), subst('home', 1, 7), timeout('home')], 1, 'home')).toEqual([])
   })
 
-  it('the 3rd time-out is a warning with the "already started" delay option (CB 4.29, Q40)', () => {
+  it('the 3rd time-out is a notice only, no sanction offered (owner D3, 18.12.2026)', () => {
     const events = [timeout('home'), point('away'), timeout('home'), point('away')]
     const issues = timeoutRequestIssues(events, 1, 'home')
     expect(reasons(issues)).toEqual(['third_timeout'])
-    expect(issues[0].options).toEqual(['improper', 'timeoutStarted', 'cancel'])
+    expect(issues[0].kind).toBe('notice')
+    expect(issues[0].options).toEqual([])
   })
 
   it('time-outs are counted per set', () => {
@@ -485,7 +486,8 @@ describe('requestBlockReason = the first block issue of the request lists (oracl
 describe('REQUEST_ISSUES', () => {
   it('every warn / notice can be cancelled; only the request warnings offer "Continue anyway"', () => {
     for (const [reason, spec] of Object.entries(REQUEST_ISSUES)) {
-      if (spec.kind === 'block') { expect(spec.options).toEqual([]); continue }
+      // a block, or the third time-out's notice (owner D3): nothing to choose
+      if (spec.kind === 'block' || reason === 'third_timeout') { expect(spec.options).toEqual([]); continue }
       expect(spec.options).toContain('cancel')
       const continues = ['after_delay_warning', 'second_substitution_request', 'no_rally_since_entry'].includes(reason)
       expect(spec.options.includes('continue')).toBe(continues)
