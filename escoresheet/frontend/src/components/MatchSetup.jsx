@@ -446,7 +446,7 @@ function PlaysAsSelect({ official, players, onChange, t, testId }) {
     <label className="cell-plays">
       <span className="plays-label">{t('matchSetup.playsAs', 'Plays as')}</span>
       <select aria-label={t('matchSetup.playsAs', 'Plays as')} data-testid={testId} value={value} onChange={e => onChange(e.target.value)}>
-        {playsAsOptions(players, t).map(o => <option key={o.value || 'auto'} value={o.value}>{o.label}</option>)}
+        {playsAsOptions(players, t).map(o => <option key={o.key} value={o.value}>{o.label}</option>)}
       </select>
     </label>
   )

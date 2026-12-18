@@ -565,6 +565,26 @@ describe('MatchSetup smoke render', () => {
     expect(screen.getByTestId('roster-confirm-home')).toBeTruthy()
   })
 
+  // Retest R1 18.12.2026 (A5-F7): a duplicate #7 in the editor made React log
+  // "two children with the same key"
+  it('the roster editor renders a duplicate number without a duplicate key', async () => {
+    store.tables.matches = new Map([[1, {
+      id: 1, status: 'setup', seed_key: 'match_1_dup', matchInfoConfirmedAt: '2026-10-06T10:00:00Z',
+      homeTeamId: 11, awayTeamId: 12, game_n: 991410, ...PINS
+    }]])
+    store.tables.teams = new Map([[11, { id: 11, name: 'Home V', benchOfficials: [{ role: 'Coach', firstName: 'C', lastName: 'Coach' }] }], [12, { id: 12, name: 'Away V' }]])
+    store.tables.players = new Map([
+      [401, { id: 401, teamId: 11, number: 7, lastName: 'Sieben', firstName: 'A' }],
+      [402, { id: 402, teamId: 11, number: 7, lastName: 'Doppelt', firstName: 'B' }]
+    ])
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<Setup matchId={1} />)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'matchSetup.editRoster' }))[0])
+    await waitFor(() => expect(document.querySelectorAll('.roster-grid:not(.roster-add) input.cell-last')).toHaveLength(2))
+    expect(errors.mock.calls.filter(c => String(c[0]).includes('same key'))).toEqual([])
+    errors.mockRestore()
+  })
+
   // Edit roster > Choose players > Use 3 of 5, then Back: the card showed 5
   // again, but the stored players were already the 3 (a reload, Continue
   // match and the coin toss read them)

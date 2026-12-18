@@ -383,7 +383,7 @@ export default function ReopenRosterModal({ teamKey, teamName, players, bench, o
                     onChange={(e) => setEditingBench(prev => prev.map((b, i) => i === idx ? withPlays(b, e.target.value) : b))}
                     className="min-w-0 max-w-[16rem] flex-1 pl-2.5"
                   >
-                    {playsAsOptions(editingPlayers, t).map(o => <option key={o.value || 'auto'} value={o.value}>{o.label}</option>)}
+                    {playsAsOptions(editingPlayers, t).map(o => <option key={o.key} value={o.value}>{o.label}</option>)}
                   </Select>
                 </label>
               </div>
