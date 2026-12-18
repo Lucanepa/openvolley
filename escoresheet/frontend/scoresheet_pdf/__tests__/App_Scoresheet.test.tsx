@@ -313,6 +313,13 @@ describe('Results', () => {
     const { container } = render(<Results setResults={setResults} bestOf={3} result="2-0" blankResultUntilFinished />)
     expect(resultBox(container)).toBe('2:0')
   })
+
+  // owner 2026-12-18: a 2:0 shows sets 1 and 2 only, no "3" for the set never played
+  it('numbers only the played sets once the match has a winner', () => {
+    const labels = (c: HTMLElement) => Array.from(c.querySelectorAll('[data-testid="result-row-label"]')).map(el => el.textContent)
+    expect(labels(render(<Results setResults={setResults} bestOf={3} />).container)).toEqual(['1', '2', '3', '', ''])
+    expect(labels(render(<Results setResults={setResults} bestOf={3} winner="A" result="2-0" />).container)).toEqual(['1', '2', '', '', ''])
+  })
 })
 
 describe('App_Scoresheet rosters', () => {
