@@ -78,7 +78,7 @@
   },
   "pinNotice": {
     "saveFailed": "Le fichier n'a pas pu être enregistré. Note plutôt le PIN.",
-    "downloadHint": "Un fichier texte sur cet appareil avec le PIN, le numéro de match, les équipes et la date.",
+    "downloadHint": "Un fichier texte sur cet appareil avec le PIN du match, le numéro de match, les équipes et la date. Garde-le comme le PIN lui-même : qui l'a peut ouvrir et modifier le match.",
     "downloadInfo": "Télécharger le PIN et les infos du match",
     "saveHeading": "Enregistrer",
     "title": "Note le PIN du match",
@@ -7631,6 +7631,7 @@
     "league": "Ligue",
     "generated": "Créé avec eScoresheet",
     "gamePin": "PIN du match",
+    "pinWarning": "Ce fichier contient le PIN du match. Garde-le comme le PIN lui-même.",
     "notAvailable": "–",
     "toBeDecided": "à définir"
   }

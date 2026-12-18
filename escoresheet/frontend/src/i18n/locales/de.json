@@ -78,7 +78,7 @@
   },
   "pinNotice": {
     "saveFailed": "Die Datei konnte nicht gespeichert werden. Schreib den PIN stattdessen auf.",
-    "downloadHint": "Eine Textdatei auf diesem Gerät mit PIN, Spielnummer, Teams und Datum.",
+    "downloadHint": "Eine Textdatei auf diesem Gerät mit der Spiel-PIN, Spielnummer, Teams und Datum. Bewahre sie auf wie die PIN selbst: Wer sie hat, kann das Spiel öffnen und ändern.",
     "downloadInfo": "PIN und Match-Info herunterladen",
     "saveHeading": "Speichern",
     "title": "Spiel-PIN aufschreiben",
@@ -7620,6 +7620,7 @@
     "league": "Liga",
     "generated": "Erstellt mit eScoresheet",
     "gamePin": "Spiel-PIN",
+    "pinWarning": "Diese Datei enthält die Spiel-PIN. Bewahre sie auf wie die PIN selbst.",
     "notAvailable": "–",
     "toBeDecided": "offen"
   }

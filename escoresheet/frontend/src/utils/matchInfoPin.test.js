@@ -4,7 +4,8 @@ import { localDateTimeParts, matchInfoText } from './matchInfoText'
 describe('the PIN notice file', () => {
   it('adds the game PIN only when given (the mail to the account never carries it)', () => {
     expect(matchInfoText({ gameN: '5' })).not.toMatch(/Game PIN/)
-    expect(matchInfoText({ gameN: '5', pin: 'ab12' })).toMatch(/\nGame PIN: ab12\n$/)
+    // audit L3: the file says it holds the PIN
+    expect(matchInfoText({ gameN: '5', pin: 'ab12' })).toMatch(/\nGame PIN: ab12\nThis file contains the game PIN\. Keep it like the PIN itself\.\n$/)
   })
 
   it('reads the local day and clock of a stored match time', () => {

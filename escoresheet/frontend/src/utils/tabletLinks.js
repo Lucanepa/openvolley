@@ -6,8 +6,10 @@
  * away benches and the livescore. A link only *preselects* the match
  * (`?match=<seed key>`, never the Dexie id); the tablet still asks for the
  * role's PIN, which is shown on the scorer's screen and never put in a link
- * or a QR code. The game PIN is never shown at all: the relay accepts it for
- * every role.
+ * or a QR code. The game PIN is never shown in this dialog (the relay accepts
+ * it for every role); the scorer gets it once, at match creation, in the PIN
+ * notice, which can save it to a text file that says it holds the PIN
+ * (MatchPinNotice, utils/matchInfoText; audit L3).
  */
 
 import { cloudTabletBase } from '../components/QRCodeModal'
