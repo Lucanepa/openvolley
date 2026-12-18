@@ -38,3 +38,21 @@ describe('restampedRunningScores', () => {
     expect(scoreRewrites).toEqual([])
   })
 })
+
+// The monkey's minimised replay (chaos 18.12.2026, a5/monkey
+// s21-guest-kid-match-replay): set 1, the first point (home, 1:0) changed to
+// away by a decision change; the point kept {home:1, away:0} and the rebuild
+// proposed {home:0, away:1}
+describe('restampedRunningScores: the monkey replay s21', () => {
+  it('the swapped first point carries 0:1 and the rebuild proposes no score rewrite', async () => {
+    const { buildMatch, MATCH } = await import('./fixtures/correctionsMatch')
+    const { events } = buildMatch({ match: { ...MATCH, status: 'live' }, sets: [{ points: 'H', finished: false }] })
+    const point = events.find(e => e.type === 'point')
+    expect(point.payload.score).toEqual({ home: 1, away: 0 })
+    const swapped = events.map(e => (e.id === point.id ? { ...e, payload: { ...e.payload, team: 'away', swappedFrom: 'home' } } : e))
+    const fixes = restampedRunningScores(swapped, 1)
+    expect(fixes).toEqual([{ id: point.id, payload: { team: 'away', score: { home: 0, away: 1 }, swappedFrom: 'home' } }])
+    const out = recomputeMatch(apply(swapped, fixes), { match: { ...MATCH, status: 'live' } })
+    expect((out.update || []).filter(u => u.changes?.payload?.score)).toEqual([])
+  })
+})
