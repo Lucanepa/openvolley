@@ -42,8 +42,13 @@ import crypto from 'node:crypto'
 export const LOOKUP_DEFAULTS = Object.freeze({
   retentionDays: 180,
   // entries one number holds (several guest matches may share a number: the
-  // PIN decides); a full number takes no new match, existing ones stay
+  // PIN decides); a full number gives a new match the place of the entry
+  // refreshed longest ago
   maxPerNumber: 20,
+  // new entries one network (IPv6 /48, IPv4 /24) may hold under one number:
+  // one attacker cannot fill a predictable number before the real match
+  // registers (counted in memory only: no address is ever stored)
+  perNetPerNumber: 3,
   // scrypt of the verifier: about 30 ms here, run in the thread pool
   scrypt: Object.freeze({ N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }),
   sweepEveryMs: 60 * 60 * 1000
@@ -80,6 +85,10 @@ export function createGlobalLookup({ root, pepper = '', now = Date.now, logger =
   const dirOf = (number) => path.join(base, hex(`n\0${number}`))
   const fileOf = (number, key) => path.join(dirOf(number), `${hex(`k\0${key}`)}.json`)
   let lastSweep = 0
+  // `${number dir}\n${network}` -> Set of entry file names it created (memory only)
+  const byNet = new Map()
+  const netKey = (number, net) => `${path.basename(dirOf(number))}\n${net}`
+  const forgetFile = (number, name) => { for (const [k, set] of byNet) if (k.startsWith(`${path.basename(dirOf(number))}\n`)) { set.delete(name); if (!set.size) byNet.delete(k) } }
 
   const secret = (number, pin) => crypto.createHmac('sha256', String(pepper)).update(`${number}\0${pin}`).digest()
   const scrypt = (pw, salt) => new Promise((resolve, reject) => {
@@ -109,8 +118,12 @@ export function createGlobalLookup({ root, pepper = '', now = Date.now, logger =
     return out
   }
 
-  /** The scoring device saves (or refreshes) its match's entry. */
-  async function save(body) {
+  /**
+   * The scoring device saves (or refreshes) its match's entry. `net`: the
+   * caller's network (server.js: the /48 or /24 of its address), for its
+   * share of one number.
+   */
+  async function save(body, { net = null } = {}) {
     const number = normalizeNumber(body?.number)
     const { key, pin, wrap } = body || {}
     if (!number || typeof key !== 'string' || !KEY_RE.test(key) || typeof pin !== 'string' || !PIN_RE.test(pin) || !isWrap(wrap)) {
@@ -119,13 +132,30 @@ export function createGlobalLookup({ root, pepper = '', now = Date.now, logger =
     if (!(await sentinel())) return fail(503, 'OV_GLOBAL_UNAVAILABLE', 'Storage unavailable')
     const file = fileOf(number, key)
     const exists = await fsp.access(file).then(() => true, () => false)
+    const name = path.basename(file)
     if (!exists) {
-      const names = await fsp.readdir(dirOf(number)).catch(() => [])
-      if (names.filter((n) => n.endsWith('.json')).length >= o.maxPerNumber) return fail(507, 'OV_GLOBAL_FULL', 'Too many matches with this number')
+      const mine = net ? byNet.get(netKey(number, net)) : null
+      if (mine && mine.size >= o.perNetPerNumber) return fail(429, 'OV_GLOBAL_BUSY', 'Too many matches with this number from this network')
+      const dir = dirOf(number)
+      const names = (await fsp.readdir(dir).catch(() => [])).filter((n) => n.endsWith('.json'))
+      if (names.length >= o.maxPerNumber) {
+        // full: the entry refreshed longest ago gives way (never refuse a real match)
+        let oldest = null
+        for (const n of names) {
+          const st = await fsp.stat(path.join(dir, n)).catch(() => null)
+          if (st && (!oldest || st.mtimeMs < oldest.t)) oldest = { n, t: st.mtimeMs }
+        }
+        if (oldest) { await fsp.rm(path.join(dir, oldest.n), { force: true }); forgetFile(number, oldest.n) }
+      }
     }
     const salt = crypto.randomBytes(16)
     const verifier = await scrypt(secret(number, pin), salt)
     await writeAtomic(file, JSON.stringify({ v: 1, salt: salt.toString('base64'), verifier: verifier.toString('base64'), wrap, at: new Date(now()).toISOString() }))
+    if (!exists && net) {
+      const k = netKey(number, net)
+      if (!byNet.has(k)) byNet.set(k, new Set())
+      byNet.get(k).add(name)
+    }
     return ok({ saved: true })
   }
 
@@ -158,7 +188,10 @@ export function createGlobalLookup({ root, pepper = '', now = Date.now, logger =
     const number = normalizeNumber(body?.number)
     const key = body?.key
     if (typeof key !== 'string' || !KEY_RE.test(key)) return fail(400, 'OV_GLOBAL_INVALID', 'Invalid request')
-    if (number) await fsp.rm(fileOf(number, key), { force: true })
+    if (number) {
+      await fsp.rm(fileOf(number, key), { force: true })
+      forgetFile(number, path.basename(fileOf(number, key)))
+    }
     return ok({ deleted: true })
   }
 
@@ -180,7 +213,11 @@ export function createGlobalLookup({ root, pepper = '', now = Date.now, logger =
       const names = await fsp.readdir(dir).catch(() => [])
       for (const n of names) {
         const st = await fsp.stat(path.join(dir, n)).catch(() => null)
-        if (st && st.mtimeMs < cutoff) { await fsp.rm(path.join(dir, n), { force: true }); removed++ }
+        if (st && st.mtimeMs < cutoff) {
+          await fsp.rm(path.join(dir, n), { force: true })
+          removed++
+          for (const [k, set] of byNet) if (k.startsWith(`${d}\n`)) { set.delete(n); if (!set.size) byNet.delete(k) }
+        }
       }
       if ((await fsp.readdir(dir).catch(() => ['x'])).length === 0) await fsp.rmdir(dir).catch(() => {})
     }

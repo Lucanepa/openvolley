@@ -666,7 +666,7 @@ function handleGlobalLookup(req, res, action) {
         const lookup = await getGlobalLookup()
         const headers = { 'Cache-Control': 'no-store' }
         if (action === 'lookup-save') {
-          const r = await lookup.save(body)
+          const r = await lookup.save(body, { net: wideNetOf(ipKey) })
           sendJson(res, r.status, r.body, headers)
           return
         }

@@ -49,11 +49,10 @@ describe('globalLookup', () => {
     assert.deepEqual(Object.keys(JSON.parse(readFileSync(files[0], 'utf8'))).sort(), ['at', 'salt', 'v', 'verifier', 'wrap'])
   })
 
-  it('delete by key; the number holds at most maxPerNumber; malformed input is refused', async () => {
+  it('delete by key; malformed input is refused', async () => {
     const l = createGlobalLookup({ root, pepper: '', maxPerNumber: 2, ...FAST })
     await l.save({ number: '42', key: KEY, pin: '123123', wrap: wrap() })
     await l.save({ number: '42', key: KEY2, pin: '123123', wrap: wrap() })
-    assert.equal((await l.save({ number: '42', key: 'CCCCCCCCCCCCCCCCCCCCCC-key3', pin: '123123', wrap: wrap() })).status, 507)
     assert.equal((await l.save({ number: '42', key: KEY, pin: '123124', wrap: wrap() })).status, 200, 'its own entry is refreshed')
     assert.equal(await l.known('42'), true)
     await l.remove({ number: '42', key: KEY })
@@ -76,5 +75,23 @@ describe('globalLookup', () => {
     t += 1000
     assert.ok(await l.sweep() >= 1)
     assert.equal(await l.known('7777'), false)
+  })
+
+  // follow-up 18.12: one attacker must not fill a predictable number before the real match registers
+  it('one network holds at most 3 entries of a number; a full number gives the real match the place refreshed longest ago', async () => {
+    let t = Date.parse('2026-12-18T10:00:00Z')
+    const l = createGlobalLookup({ root, now: () => t, maxPerNumber: 4, perNetPerNumber: 3, ...FAST })
+    const k = (i) => `FillKeyAAAAAAAAAAAAAAA${String(i).padStart(3, '0')}`
+    for (let i = 0; i < 3; i++) assert.equal((await l.save({ number: '1', key: k(i), pin: '111111', wrap: wrap() }, { net: 'evil/24' })).status, 200)
+    assert.equal((await l.save({ number: '1', key: k(3), pin: '111111', wrap: wrap() }, { net: 'evil/24' })).status, 429, 'the network share')
+    assert.equal((await l.save({ number: '1', key: k(4), pin: '111111', wrap: wrap() }, { net: 'evil2/24' })).status, 200)
+    // full (4): the real match arrives and takes the place of the entry refreshed longest ago
+    const dir = join(root, 'global-lookup')
+    for (const d of readdirSync(dir)) for (const f of readdirSync(join(dir, d))) utimesSync(join(dir, d, f), new Date(t - 60_000), new Date(t - 60_000))
+    assert.equal((await l.save({ number: '1', key: KEY, pin: '654321', wrap: wrap('real') }, { net: 'hall/24' })).status, 200)
+    assert.equal((await l.find({ number: '1', pin: '654321' })).found, true)
+    let n = 0
+    for (const d of readdirSync(dir)) n += readdirSync(join(dir, d)).filter((f) => f.endsWith('.json') && readFileSync(join(dir, d, f), 'utf8').length > 0).length
+    assert.ok(n >= 4)
   })
 })
