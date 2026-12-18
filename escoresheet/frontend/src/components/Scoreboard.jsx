@@ -4242,7 +4242,12 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       return
     }
     console.log(`[CaptainOnCourt] Asking for a game captain for ${teamKey} - playersOnCourt:`, playersOnCourt, `captain #${captainNumberStr}`, `last #${rememberedCourtCaptain ?? '-'}`)
-    setCaptainOnCourtModal({ team: teamKey })
+    // Never open the dialog without choices (A1-F3: the six just saved may not
+    // be in `data` yet, so the dialog showed an empty grid). The six this check
+    // used travel with the dialog.
+    const choices = playersOnCourt.filter(n => n != null && n !== '').map(String)
+    if (!choices.length) return
+    setCaptainOnCourtModal({ team: teamKey, onCourt: choices })
   }, [localManageCaptainOnCourt, data, matchId, getTeamLineupState, syncLiveStateToSupabase, syncToReferee])
 
   // The kept game captain designated without asking: the same
@@ -14752,6 +14757,16 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   const handleCancelCaptainOnCourt = useCallback(() => {
     setCaptainOnCourtModal(null)
   }, [])
+  // The six the Game captain dialog offers: the court in `data` when it holds
+  // all the players the check saw, else those players (by number)
+  const captainDialogLineup = (team) => {
+    const fromData = getTeamLineupState(team).currentLineup || {}
+    const onCourt = captainOnCourtModal?.onCourt
+    if (!onCourt?.length) return fromData
+    const shown = Object.values(fromData).map(String)
+    if (onCourt.every(n => shown.includes(String(n)))) return fromData
+    return Object.fromEntries(onCourt.slice(0, 6).map((n, i) => [['I', 'II', 'III', 'IV', 'V', 'VI'][i], n]))
+  }
 
   const runCourtSwitchConfirm = useConfirmAction(onConfirmFailed)
   const confirmCourtSwitch = useCallback(() => runCourtSwitchConfirm(() => runAction('courtSwitch', async () => {
@@ -20996,7 +21011,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         return (
           <GameCaptainDialog
             mode={needed ? 'choose' : 'settings'}
-            lineup={getTeamLineupState(team).currentLineup || {}}
+            lineup={captainDialogLineup(team)}
             remembered={data?.match?.[team === 'home' ? 'homeRememberedCourtCaptain' : 'awayRememberedCourtCaptain'] ?? null}
             keep={keepsGameCaptain(data?.match, team)}
             acting={status.captainOnCourt ? null : (status.courtCaptainOnCourt ? status.courtCaptainNumber : null)}
