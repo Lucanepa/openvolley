@@ -29,6 +29,14 @@ describe('GlobalLiveList (cloud livescore)', () => {
     expect(screen.getByRole('link').getAttribute('href')).toBe('?t=ABCD2345')
     expect(screen.getAllByText('Bergtal IS')).toHaveLength(2)
   })
+  // Retest R1 18.12.2026: the livescore header counts these courts too
+  it('reports how many courts are still live', async () => {
+    const onCourts = vi.fn()
+    const fetchImpl = answer({ updatedAt: 'x', events: [{ code: 'ABCD2345', updatedAt: 'x', courts: [court(), court({ id: 'c2', ended: true, status: 'ended' })] }, { code: 'EFGH6789', updatedAt: 'x', courts: [court({ id: 'c3' })] }] })
+    render(<GlobalLiveList fetchImpl={fetchImpl} pollMs={60000} onCourts={onCourts} />)
+    await waitFor(() => expect(onCourts).toHaveBeenCalledWith(2))
+  })
+
   it('a best-of-3 decider (stored as set 5) is Set 3 (audit LOG-20)', async () => {
     const fetchImpl = answer({ updatedAt: 'x', events: [{ code: 'ABCD2345', updatedAt: 'x', courts: [court({ currentSet: 5, bestOf: 3 }), court({ id: 'c2', currentSet: 5, bestOf: 5 })] }] })
     render(<GlobalLiveList fetchImpl={fetchImpl} pollMs={60000} />)

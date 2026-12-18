@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { typedShirtNumber, shirtNumberProblem, thinRosterCount } from '../roster'
+import { typedShirtNumber, shirtNumberProblem, rosterSaveWarning } from '../roster'
 import { validateSavedRoster } from '../savedTeams'
 
 describe('typed shirt numbers are kept as typed, never rewritten', () => {
@@ -26,13 +26,19 @@ describe('typed shirt numbers are kept as typed, never rewritten', () => {
   })
 })
 
-describe('thinRosterCount', () => {
-  it('0 for an empty roster, the numbered count below 6, null when enough', () => {
-    expect(thinRosterCount([])).toBe(0)
-    expect(thinRosterCount([{ number: 1 }, { number: 2 }])).toBe(2)
-    expect(thinRosterCount([1, 2, 3, 4, 5, 6].map(n => ({ number: n })))).toBeNull()
+describe('rosterSaveWarning', () => {
+  it('empty, thin (numbered below 6, with the players lacking a number), or null when enough', () => {
+    expect(rosterSaveWarning([])).toEqual({ kind: 'empty' })
+    expect(rosterSaveWarning([{ number: 1 }, { number: 2 }])).toEqual({ kind: 'thin', players: 2, numbered: 2, unnumbered: 0 })
+    expect(rosterSaveWarning([1, 2, 3, 4, 5, 6].map(n => ({ number: n })))).toBeNull()
     // liberos do not count toward the six
-    expect(thinRosterCount([1, 2, 3, 4, 5].map(n => ({ number: n })).concat([{ number: 9, libero: 'libero1' }]))).toBe(5)
+    expect(rosterSaveWarning([1, 2, 3, 4, 5].map(n => ({ number: n })).concat([{ number: 9, libero: 'libero1' }])).numbered).toBe(5)
+  })
+  // Retest R1 18.12.2026: a coach's upload of 10 players without numbers was
+  // called a roster with no players
+  it('ten players without shirt numbers are ten players, not an empty roster', () => {
+    const ten = Array.from({ length: 10 }, (_, i) => ({ number: '', lastName: `P${i}` }))
+    expect(rosterSaveWarning(ten)).toEqual({ kind: 'thin', players: 10, numbered: 0, unnumbered: 10 })
   })
 })
 

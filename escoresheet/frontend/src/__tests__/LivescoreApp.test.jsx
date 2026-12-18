@@ -2,7 +2,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, act, fireEvent } from '@testing-library/react'
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key, fallback) => fallback || key })
+  // a string fallback as given; a plural key from en.json (the header's "1 game live")
+  useTranslation: () => ({
+    t: (key, o) => {
+      if (typeof o === 'string') return o
+      if (o && typeof o.count === 'number') {
+        const forms = { 'livescore.gamesLive': ['{{count}} game live', '{{count}} games live'] }[key]
+        if (forms) return (o.count === 1 ? forms[0] : forms[1]).replace('{{count}}', o.count)
+      }
+      return o?.defaultValue || key
+    }
+  })
 }))
 
 const env = vi.hoisted(() => ({ staticDeployment: true, localServer: false, override: null }))
