@@ -69,6 +69,23 @@ describe('Global live page through the relay', () => {
   })
   const open = async () => { const c = await openSocket(srv.wsUrl); sockets.push(c); return c }
 
+  it('a deleted match or a live screen turned off leaves the public list at once', async () => {
+    const listed = async () => (await (await fetch(`${srv.base}/api/global/live`)).json()).data.events.find((e) => e.code === 'GVNE2345')?.courts.length || 0
+    const scorer = await open()
+    for (const [room, end] of [[`match_test_${hex()}`, 'delete'], [`match_test_${hex()}`, 'off']]) {
+      scorer.send(sync(room, { guest: true, test: false }))
+      await settle(scorer)
+      scorer.send({ type: 'live-state-update', matchId: room, liveState: liveState(), globalLive: 'GVNE2345', globalLiveListed: true })
+      await settle(scorer)
+      assert.equal(await listed(), 1, end)
+      scorer.send(end === 'delete'
+        ? { type: 'delete-match', matchId: room }
+        : { type: 'live-state-update', matchId: room, liveState: liveState({ points_a: 4 }) })
+      await settle(scorer)
+      assert.equal(await listed(), 0, end)
+    }
+  })
+
   it('a Global match with the code shows its court, summary only, CORS *', async () => {
     const room = `match_test_${hex()}`
     const scorer = await open()
