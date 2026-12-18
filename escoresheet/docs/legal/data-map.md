@@ -305,13 +305,26 @@ the account (4.5a).
 | **Retention as built** | With the match (FK cascade on `match_final_mails`) |
 | **Audit** | `settings.final_email`, `match.final_mail` (number of recipients, corrected, game number, with or without the PDF, a give-up) |
 
+### 4.7b Lookup of a match without an account (number and game PIN, privacy 1.37)
+
+| | |
+|---|---|
+| **Data** | `POST /api/global/lookup-save`, `lookup`, `delete` (`backend/lib/globalLookup.js`). Per match: the match number (1 to 20 characters), a scrypt verifier of HMAC-SHA256(`OV_PIN_SECRET`, number + game PIN) with a random salt, and the backup key wrapped on the device (AES-GCM; key from the game PIN by argon2id, `frontend/src/utils/globalLookup.js`). No team, name, score, address or PIN in clear |
+| **Whose** | The scorers of a match without an account (guest or Global with a cloud backup) |
+| **Purpose** | A new device finds the backup of such a match by its number and game PIN, as printed on the match sheet |
+| **Basis** | As 4.7 (Global tool, no account): the scorer chose to keep a cloud backup |
+| **Stored** | One JSON file per match under `{root}/global-lookup/` on the VM storage volume (CH, Infomaniak), beside the Global store (`global/`, 4.7); no database table; written atomically |
+| **Who sees it** | The server operator with file access. A caller who sends the number and the right PIN gets the wrapped key, which is useless without the game PIN. No list, no search |
+| **Retention as built** | Entries untouched for 180 days go; the device refreshes its entry with every backup. Deleted with the backup when the match is deleted in the app (`/api/global/delete`). At most 20 entries per number. Wrong PINs: 20 per network, then lookups of that number are refused for 10 minutes (in memory) |
+| **Risk (stated in privacy 1.37, section 7)** | A copy of the disk allows an offline search of all 900,000 game PINs per match, about 14 to 28 CPU-hours per match (argon2id, 32 MiB, 3 passes); then that match's backup (4.7) is readable. The backup code (128 random bits) cannot be guessed. Accepted trade-off: restore with what is on the match sheet |
+
 ### 4.8 What is public (no account, no PIN)
 
 | Where | Fields |
 |---|---|
 | Livescore, live sockets (`LIVE_COLUMNS`) | Team names, short names and colours, scores, sets, serving team, server number, line-ups **by player number**, sanctions and substitutions **by number**, timeouts, venue fields of `match_info`, league, gender, game number. **Beach team names are usually the players' surnames**, so for beach the player names are public |
 | `/api/db` without a session (`ANON_DB_COLUMNS`) | Matches as above plus the connection flags. Rosters (names, numbers, flags, bench roles; no DOB) **only for the match whose PIN the caller proved**. `referee_database`: **refused** (401 `OV_SIGN_IN_REQUIRED`, since 2026-11-18). `svrz_games`: game data **including referee and line-judge names and the convocation list** (no DOB: none kept since db/048, the columns dropped by db/049, answered as null to an app that still selects them; **no referee licence numbers**: `referee_1_licence` / `referee_2_licence`, db/051, are not in `ANON_DB_COLUMNS`, 4.10) |
-| Relay match list / summary | Teams, status, scores; a match's room id only to the referee-enabled ones or to the venue's own IP (`cloudListsMatch`) |
+| Relay match list / summary | Teams, status, scores; a match's room id only to the referee-enabled ones or to the venue's own IP (`cloudListsMatch`). Since 1.37 no match without an account (guest or Global) is in the list |
 | Public beach tournament page (`/api/public/beach/t/:slug`) | Only tournaments marked public and not drafts: pair names, **player first and last names and countries**, seeds, ranks, schedule, courts. Never licence numbers |
 | Sign-up form's clubs (`/api/public/clubs`, db/025) | Club ids, names and Swiss Volley club numbers (db/063) and their teams' ids and schedule names (`clubs`, `club_teams`): no account, no person, no count. Rate-limited per IP, cached 60 s |
 | LED board | Team names and scores |
