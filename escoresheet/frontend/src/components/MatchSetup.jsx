@@ -92,6 +92,8 @@ import SentRosterCard from './SentRosterCard'
 import BackupTargetsPanel from './BackupTargetsPanel'
 import GlobalCloudPanel from './GlobalCloudPanel'
 import ClubPlayerPickerModal from './ClubPlayerPickerModal'
+import MissingNote from './MissingNote'
+import { TEAM_NAME_MAX, PERSON_NAME_MAX, PLACE_MAX } from '../domain/textLimits'
 import ClubGenderNotice from './ClubGenderNotice'
 import JanuaryDobNotice from './JanuaryDobNotice'
 import { clubOfTeam } from '../db/clubPlayers'
@@ -516,8 +518,8 @@ const OfficialCard = memo(function OfficialCard({
       {!isCollapsed && (
         <div className="p-4">
           <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(120px,1fr))] stack:grid-cols-1">
-            <Field tone="compact" className={FIELD} label={t('matchSetup.lastName')}><Input aria-label={t('matchSetup.lastName')} value={lastName} onChange={e => setLastName(e.target.value)} /></Field>
-            <Field tone="compact" className={FIELD} label={t('matchSetup.firstName')}><Input aria-label={t('matchSetup.firstName')} value={firstName} onChange={e => setFirstName(e.target.value)} /></Field>
+            <Field tone="compact" className={FIELD} label={t('matchSetup.lastName')}><Input aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX} value={lastName} onChange={e => setLastName(e.target.value)} /></Field>
+            <Field tone="compact" className={FIELD} label={t('matchSetup.firstName')}><Input aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX} value={firstName} onChange={e => setFirstName(e.target.value)} /></Field>
             <Field tone="compact" className={FIELD} label={t('matchSetup.country')}><Input aria-label={t('matchSetup.country')} value={country} onChange={e => setCountry(e.target.value)} /></Field>
             <div className="min-w-0">
               <Field tone="compact" className={FIELD} required={dobMissing || undefined} label={dobMissing ? `${idLabel || t('matchSetup.dateOfBirth')} *` : (idLabel || t('matchSetup.dateOfBirth'))} hint={idMode === 'licence' && !dobMissing ? t('idMode.hint.licence', 'or date of birth (dd.mm.yyyy)') : undefined}>
@@ -755,6 +757,13 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
 
   // Check if match info can be confirmed (all required fields filled)
   const requireEmail = import.meta.env.VITE_REQUIRE_EMAIL === 'true'
+  // Game # is digits only; a typed "-5e3" is named, never saved
+  const gameNError = gameN?.trim() && !/^\d+$/.test(gameN.trim()) ? t('matchSetup.validation.gameNumberDigits') : ''
+  // Warnings only: a date far from today or a night time is asked about, never refused
+  const dateWarning = date && !dateError && (Number(date.slice(0, 4)) < 2000 || Number(date.slice(0, 4)) > new Date().getFullYear() + 2)
+    ? t('matchSetup.validation.dateFar') : ''
+  const timeWarning = time && !timeError && (Number(time.slice(0, 2)) < 6 || Number(time.slice(0, 2)) >= 23)
+    ? t('matchSetup.validation.nightTime') : ''
   const canConfirmMatchInfo = Boolean(
     home?.trim() &&
     away?.trim() &&
@@ -762,6 +771,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     !dateError &&        // Date must be valid
     time?.trim() &&      // Time must be filled
     !timeError &&        // Time must be valid
+    !gameNError &&       // Game # is digits only
     gameN?.trim() &&     // Game # must be filled
     league?.trim() &&    // League must be filled
     city?.trim() &&      // City must be filled
@@ -797,10 +807,11 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     if (!home?.trim()) missing.push(t('matchSetup.homeTeamName') || 'Home team')
     if (!away?.trim()) missing.push(t('matchSetup.awayTeamName') || 'Away team')
     if (!date?.trim()) missing.push(t('matchSetup.date') || 'Date')
-    else if (dateError) missing.push(`${t('matchSetup.date')} (${t('common.invalid') || 'invalid'})`)
+    else if (dateError) missing.push(`${t('matchSetup.date')}: ${dateError}`)
     if (!time?.trim()) missing.push(t('matchSetup.time') || 'Time')
-    else if (timeError) missing.push(`${t('matchSetup.time')} (${t('common.invalid') || 'invalid'})`)
+    else if (timeError) missing.push(`${t('matchSetup.time')}: ${timeError}`)
     if (!gameN?.trim()) missing.push(t('matchSetup.gameNumber') || 'Game #')
+    else if (gameNError) missing.push(`${t('matchSetup.gameNumber')}: ${gameNError}`)
     if (!league?.trim()) missing.push(t('matchSetup.league') || 'League')
     if (!city?.trim()) missing.push(t('matchSetup.city') || 'City')
     if (!hall?.trim()) missing.push(t('matchSetup.hall') || 'Hall')
@@ -2524,20 +2535,20 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     }
     // Validate format YYYY-MM-DD
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      setDateError(t('matchSetup.validation.invalidFormat'))
+      setDateError(t('matchSetup.validation.invalidDate'))
       return
     }
     const [year, month, day] = value.split('-').map(Number)
     if (year < 1900 || year > 2100) {
-      setDateError(t('matchSetup.validation.invalidYear', { year }))
+      setDateError(t('matchSetup.validation.invalidDate'))
       return
     }
     if (month < 1 || month > 12) {
-      setDateError(t('matchSetup.validation.invalidMonth', { month }))
+      setDateError(t('matchSetup.validation.invalidDate'))
       return
     }
     if (day < 1 || day > 31) {
-      setDateError(t('matchSetup.validation.invalidDay', { day }))
+      setDateError(t('matchSetup.validation.invalidDate'))
       return
     }
     // Check if date is valid (e.g., Feb 30 is invalid)
@@ -2558,16 +2569,16 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     }
     // Validate format HH:MM
     if (!/^\d{2}:\d{2}$/.test(value)) {
-      setTimeError(t('matchSetup.validation.invalidFormat'))
+      setTimeError(t('matchSetup.validation.timeFormat'))
       return
     }
     const [hours, minutes] = value.split(':').map(Number)
     if (hours < 0 || hours > 23) {
-      setTimeError(t('matchSetup.validation.invalidHour', { hour: hours }))
+      setTimeError(t('matchSetup.validation.timeFormat'))
       return
     }
     if (minutes < 0 || minutes > 59) {
-      setTimeError(t('matchSetup.validation.invalidMinutes', { minutes }))
+      setTimeError(t('matchSetup.validation.timeFormat'))
       return
     }
     setTimeError('')
@@ -4617,7 +4628,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               <span className={OFFICIAL_TITLE}>{t('matchSetup.dateTime')}</span>
             </div>
             <div className="flex flex-col gap-3 p-4">
-              <Field tone="compact" className={FIELD} label={t('matchSetup.date')} error={dateError || undefined}>
+              <Field tone="compact" className={FIELD} label={t('matchSetup.date')} error={dateError || undefined} hint={dateWarning || undefined}>
                 <DateField
                   aria-label={t('matchSetup.date')}
                   value={date}
@@ -4625,7 +4636,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   invalid={!!dateError}
                 />
               </Field>
-              <Field tone="compact" className={FIELD} label={t('matchSetup.time')} error={timeError || undefined}>
+              <Field tone="compact" className={FIELD} label={t('matchSetup.time')} error={timeError || undefined} hint={timeWarning || undefined}>
                 <TimeField
                   aria-label={t('matchSetup.time')}
                   value={time}
@@ -4644,7 +4655,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             <div className="flex flex-col gap-3 p-4">
               <Field tone="compact" className={FIELD} label={t('matchSetup.city')}>
                 <Input
-                  aria-label={t('matchSetup.city')}
+                  aria-label={t('matchSetup.city')} maxLength={PLACE_MAX}
                   value={city}
                   onChange={e => setCity(e.target.value)}
                   list="cities-zurich"
@@ -4654,7 +4665,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               <datalist id="cities-zurich">
                 {citiesZurich.map(c => <option key={c} value={c} />)}
               </datalist>
-              <Field tone="compact" className={FIELD} label={t('matchSetup.hall')}><Input aria-label={t('matchSetup.hall')} value={hall} onChange={e => setHall(e.target.value)} /></Field>
+              <Field tone="compact" className={FIELD} label={t('matchSetup.hall')}><Input aria-label={t('matchSetup.hall')} maxLength={PLACE_MAX} value={hall} onChange={e => setHall(e.target.value)} /></Field>
             </div>
           </div>
 
@@ -4737,8 +4748,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             </div>
             <div className="flex flex-col gap-3 p-4">
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 stack:grid-cols-1">
-                <Field tone="compact" className={FIELD} label={t('matchSetup.gameNumber')}><Input aria-label={t('matchSetup.gameNumber')} className="tabular-nums" type="number" inputMode="numeric" value={gameN} onChange={e => setGameN(e.target.value)} /></Field>
-                <Field tone="compact" className={FIELD} label={t('matchSetup.league')}><Input aria-label={t('matchSetup.league')} value={league} onChange={e => setLeague(e.target.value)} /></Field>
+                <Field tone="compact" className={FIELD} label={t('matchSetup.gameNumber')} error={gameNError || undefined}><Input aria-label={t('matchSetup.gameNumber')} className="tabular-nums" type="text" inputMode="numeric" value={gameN} onChange={e => setGameN(e.target.value)} /></Field>
+                <Field tone="compact" className={FIELD} label={t('matchSetup.league')}><Input aria-label={t('matchSetup.league')} maxLength={PLACE_MAX} value={league} onChange={e => setLeague(e.target.value)} /></Field>
               </div>
               <Field tone="compact" className={FIELD} label={t('matchSetup.matchFormat')}>
                 <Select aria-label={t('matchSetup.matchFormat')} block value={bestOf ?? ''} onChange={e => setBestOf(knownMatchFormat(e.target.value))}>
@@ -4923,7 +4934,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   <Field tone="form" className={cn(FIELD, 'flex-1 stack:basis-auto')} label={t('matchSetup.teamName')}>
                     <Input
                       size="lg"
-                      aria-label={`${t('common.homeTeam')} ${t('matchSetup.teamName')}`}
+                      aria-label={`${t('common.homeTeam')} ${t('matchSetup.teamName')}`} maxLength={TEAM_NAME_MAX}
                       type="text"
                       value={home}
                       onChange={e => setHome(e.target.value)}
@@ -5003,7 +5014,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   <Field tone="form" className={cn(FIELD, 'flex-1 stack:basis-auto')} label={t('matchSetup.teamName')}>
                     <Input
                       size="lg"
-                      aria-label={`${t('common.awayTeam')} ${t('matchSetup.teamName')}`}
+                      aria-label={`${t('common.awayTeam')} ${t('matchSetup.teamName')}`} maxLength={TEAM_NAME_MAX}
                       type="text"
                       value={away}
                       onChange={e => setAway(e.target.value)}
@@ -5201,9 +5212,15 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           >
             {matchInfoConfirmed ? t('matchSetup.save') : t('matchSetup.createMatch')}
             </Button>
-          {!canCreateMatch && (
-            <WarningIndicator id="confirmMatchInfo" missingItems={[...getMissingFieldsList(), ...(scorerDobMissing ? [t('matchSetup.scorerDobForCoinToss')] : [])]} position="above" />
-          )}
+          {!canCreateMatch && (() => {
+            const createMissing = [...getMissingFieldsList(), ...(scorerDobMissing ? [t('matchSetup.scorerDobForCoinToss')] : [])]
+            return (
+              <>
+                <WarningIndicator id="confirmMatchInfo" missingItems={createMissing} position="above" />
+                <MissingNote id="confirm-match-info-missing" items={createMissing} className="basis-full text-right" />
+              </>
+            )
+          })()}
         </div>
 
         {/* Color Picker Modal for Match Info view */}
@@ -5262,7 +5279,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             <Button variant="ghost" size="xl" className="bg-white" data-testid="roster-back-home" onClick={() => { restoreHomeTeam(); restoreSideSignatures('home'); setCurrentView('main') }}>← {t('common.back')}</Button>
           </div>
           {/* a long team name wraps, never widens the page */}
-          <h2 className="m-0 min-w-0 text-center text-base font-semibold text-stone-700 [overflow-wrap:anywhere]">{home || t('matchSetup.homeTeam')}</h2>
+          <h2 title={home || undefined} className="m-0 min-w-0 line-clamp-2 text-center text-base font-semibold text-stone-700 [overflow-wrap:anywhere]">{home || t('matchSetup.homeTeam')}</h2>
           <div />
         </div>
         {renderRosterHeader('home')}
@@ -5333,9 +5350,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 <StackLabel head>{t('matchSetup.playerNumber', 'Player number')}</StackLabel>
                 <input aria-label={t('matchSetup.playerNumber', 'Player number')} className="cell-head" placeholder={t('matchSetup.numberPlaceholder')} type="text" inputMode="numeric" value={homeNum} aria-invalid={!!shirtNumberProblem(homeNum) || undefined} onChange={e => setHomeNum(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
-                <input aria-label={t('matchSetup.lastName')} className="cell-last" placeholder={t('matchSetup.lastName')} value={homeLast} onChange={e => setHomeLast(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
+                <input aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX} className="cell-last" placeholder={t('matchSetup.lastName')} value={homeLast} onChange={e => setHomeLast(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{t('matchSetup.firstName')}</StackLabel>
-                <input aria-label={t('matchSetup.firstName')} className="cell-first" placeholder={t('matchSetup.firstName')} value={homeFirst} onChange={e => setHomeFirst(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
+                <input aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX} className="cell-first" placeholder={t('matchSetup.firstName')} value={homeFirst} onChange={e => setHomeFirst(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{idLabel}</StackLabel>
                 <IdField idMode={idMode} rawValue={homeDob} onRawChange={v => setHomeDob(v)} size="bare" wrapperClassName={DOB_CELL} aria-label={idLabel} placeholder={idPlaceholder} value={homeDob ? formatDateToISO(homeDob) : ''} onChange={v => setHomeDob(v ? formatDateToDDMMYYYY(v) : '')} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{t('matchSetup.roleLibero')} · {t('matchSetup.captain')}</StackLabel>
@@ -5481,7 +5498,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 />
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
                 <input
-                  aria-label={t('matchSetup.lastName')}
+                  aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX}
                   className={cn('cell-last', markClass(mk('lastName')))}
                   {...markAttrs(mk('lastName'))}
                   placeholder={t('matchSetup.placeholders.lastName')}
@@ -5495,7 +5512,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 />
                 <StackLabel>{t('matchSetup.firstName')}</StackLabel>
                 <input
-                  aria-label={t('matchSetup.firstName')}
+                  aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX}
                   className={cn('cell-first', markClass(mk('firstName')))}
                   {...markAttrs(mk('firstName'))}
                   placeholder={t('matchSetup.placeholders.firstName')}
@@ -5644,9 +5661,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 </select>
                 </BenchRoleCell>
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
-                <input aria-label={t('matchSetup.lastName')} className={cn('cell-last', markClass(bm('lastName')))} {...markAttrs(bm('lastName'))} placeholder={t('matchSetup.lastName')} value={m.lastName} onChange={e => setBenchHome(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], lastName: e.target.value }; return a })} />
+                <input aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX} className={cn('cell-last', markClass(bm('lastName')))} {...markAttrs(bm('lastName'))} placeholder={t('matchSetup.lastName')} value={m.lastName} onChange={e => setBenchHome(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], lastName: e.target.value }; return a })} />
                 <StackLabel>{t('matchSetup.firstName')}</StackLabel>
-                <input aria-label={t('matchSetup.firstName')} className={cn('cell-first', markClass(bm('firstName')))} {...markAttrs(bm('firstName'))} placeholder={t('matchSetup.firstName')} value={m.firstName} onChange={e => setBenchHome(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], firstName: e.target.value }; return a })} />
+                <input aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX} className={cn('cell-first', markClass(bm('firstName')))} {...markAttrs(bm('firstName'))} placeholder={t('matchSetup.firstName')} value={m.firstName} onChange={e => setBenchHome(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], firstName: e.target.value }; return a })} />
                 <StackLabel>{idLabel}</StackLabel>
                 <IdField idMode={idMode} rawValue={m.dob} onRawChange={v => setBenchHome(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], dob: v }; return a })} size="bare" wrapperClassName={DOB_CELL} className={markClass(bm('dob'))} {...markAttrs(bm('dob'))} aria-label={idLabel} placeholder={idPlaceholder} value={m.dob ? formatDateToISO(m.dob) : ''} onChange={v => setBenchHome(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], dob: v ? formatDateToDDMMYYYY(v) : '' }; return a })} />
                 {/* A player who is also this official (a playing coach,
@@ -6181,7 +6198,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             <Button variant="ghost" size="xl" className="bg-white" data-testid="roster-back-away" onClick={() => { restoreAwayTeam(); restoreSideSignatures('away'); setCurrentView('main') }}>← {t('common.back')}</Button>
           </div>
           {/* a long team name wraps, never widens the page */}
-          <h2 className="m-0 min-w-0 text-center text-base font-semibold text-stone-700 [overflow-wrap:anywhere]">{away || t('matchSetup.awayTeam')}</h2>
+          <h2 title={away || undefined} className="m-0 min-w-0 line-clamp-2 text-center text-base font-semibold text-stone-700 [overflow-wrap:anywhere]">{away || t('matchSetup.awayTeam')}</h2>
           <div />
         </div>
         {renderRosterHeader('away')}
@@ -6262,9 +6279,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
                 />
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
-                <input aria-label={t('matchSetup.lastName')} className="cell-last" placeholder={t('matchSetup.lastName')} value={awayLast} onChange={e => setAwayLast(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
+                <input aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX} className="cell-last" placeholder={t('matchSetup.lastName')} value={awayLast} onChange={e => setAwayLast(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{t('matchSetup.firstName')}</StackLabel>
-                <input aria-label={t('matchSetup.firstName')} className="cell-first" placeholder={t('matchSetup.firstName')} value={awayFirst} onChange={e => setAwayFirst(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
+                <input aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX} className="cell-first" placeholder={t('matchSetup.firstName')} value={awayFirst} onChange={e => setAwayFirst(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{idLabel}</StackLabel>
                 <IdField idMode={idMode} rawValue={awayDob} onRawChange={v => setAwayDob(v)} size="bare" wrapperClassName={DOB_CELL} aria-label={idLabel} placeholder={idPlaceholder} value={awayDob ? formatDateToISO(awayDob) : ''} onChange={v => setAwayDob(v ? formatDateToDDMMYYYY(v) : '')} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{t('matchSetup.roleLibero')} · {t('matchSetup.captain')}</StackLabel>
@@ -6407,7 +6424,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 />
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
                 <input
-                  aria-label={t('matchSetup.lastName')}
+                  aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX}
                   className={cn('cell-last', markClass(mk('lastName')))}
                   {...markAttrs(mk('lastName'))}
                   placeholder={t('matchSetup.placeholders.lastName')}
@@ -6421,7 +6438,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 />
                 <StackLabel>{t('matchSetup.firstName')}</StackLabel>
                 <input
-                  aria-label={t('matchSetup.firstName')}
+                  aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX}
                   className={cn('cell-first', markClass(mk('firstName')))}
                   {...markAttrs(mk('firstName'))}
                   placeholder={t('matchSetup.placeholders.firstName')}
@@ -6568,9 +6585,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 </select>
                 </BenchRoleCell>
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
-                <input aria-label={t('matchSetup.lastName')} className={cn('cell-last', markClass(bm('lastName')))} {...markAttrs(bm('lastName'))} placeholder={t('matchSetup.lastName')} value={m.lastName} onChange={e => setBenchAway(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], lastName: e.target.value }; return a })} />
+                <input aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX} className={cn('cell-last', markClass(bm('lastName')))} {...markAttrs(bm('lastName'))} placeholder={t('matchSetup.lastName')} value={m.lastName} onChange={e => setBenchAway(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], lastName: e.target.value }; return a })} />
                 <StackLabel>{t('matchSetup.firstName')}</StackLabel>
-                <input aria-label={t('matchSetup.firstName')} className={cn('cell-first', markClass(bm('firstName')))} {...markAttrs(bm('firstName'))} placeholder={t('matchSetup.firstName')} value={m.firstName} onChange={e => setBenchAway(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], firstName: e.target.value }; return a })} />
+                <input aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX} className={cn('cell-first', markClass(bm('firstName')))} {...markAttrs(bm('firstName'))} placeholder={t('matchSetup.firstName')} value={m.firstName} onChange={e => setBenchAway(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], firstName: e.target.value }; return a })} />
                 <StackLabel>{idLabel}</StackLabel>
                 <IdField idMode={idMode} rawValue={m.dob} onRawChange={v => setBenchAway(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], dob: v }; return a })} size="bare" wrapperClassName={DOB_CELL} className={markClass(bm('dob'))} {...markAttrs(bm('dob'))} aria-label={idLabel} placeholder={idPlaceholder} value={m.dob ? formatDateToISO(m.dob) : ''} onChange={v => setBenchAway(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], dob: v ? formatDateToDDMMYYYY(v) : '' }; return a })} />
                 {/* A player who is also this official (a playing coach,
@@ -8060,7 +8077,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               }
             }}>{t('matchSetup.coinToss')}</Button>
           {!canProceedToCoinToss && (
-            <WarningIndicator id="proceedCoinToss" missingItems={getCoinTossMissingItems()} />
+            <>
+              <WarningIndicator id="proceedCoinToss" missingItems={getCoinTossMissingItems()} />
+              <MissingNote id="proceed-coin-toss-missing" items={getCoinTossMissingItems()} className="basis-full text-right" />
+            </>
           )}
           </div>
         )}

@@ -15713,6 +15713,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 color: 'var(--text)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
+                minWidth: 0,
                 whiteSpace: 'nowrap'
               }}>
                 {leftTeam.name || (leftIsHome ? t('common.homeTeam') : t('common.awayTeam'))}
@@ -15910,6 +15911,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 color: 'var(--text)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
+                minWidth: 0,
                 whiteSpace: 'nowrap'
               }}>
                 {rightTeam.name || (leftIsHome ? t('common.awayTeam') : t('common.homeTeam'))}

@@ -147,6 +147,25 @@ describe('MatchSetup smoke render', () => {
   // while the match stored it as typed ("zürich" shown "Zürich"), and Title
   // Case placeholders ("Enter City"). Values are shown as typed (parity with
   // OpenBeach 872eb48).
+  // A5-F9: a game number is digits only ('-5e3' was saved); the refusal is
+  // named under the field and under the disabled Create button, in words
+  it('a game number with letters or signs is named under the field, and Create match says what is missing', async () => {
+    store.tables.matches = new Map([[1, { id: 1, status: 'setup', seed_key: 'match_1_gamen', ...PINS }]])
+    render(<Setup matchId={1} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'matchSetup.createMatch' }))
+    const gameN = await screen.findByLabelText('matchSetup.gameNumber')
+    fireEvent.change(gameN, { target: { value: '-5e3' } })
+    expect(gameN.value).toBe('-5e3')
+    expect((await screen.findAllByText('matchSetup.validation.gameNumberDigits')).length).toBeGreaterThan(0)
+    const note = await screen.findByTestId('confirm-match-info-missing')
+    expect(note.textContent).toContain('warnings.stillMissing')
+    expect(screen.getByRole('button', { name: 'matchSetup.createMatch' }).hasAttribute('disabled')).toBe(true)
+    // a team name longer than the limit is not typed through (A5-F8)
+    const home = await screen.findByLabelText('common.homeTeam matchSetup.teamName')
+    expect(home.maxLength).toBe(40)
+    expect(await screen.findByLabelText('matchSetup.hall')).toHaveProperty('maxLength', 60)
+  })
+
   it('city, hall and league are shown as typed (no CSS capitalize)', async () => {
     store.tables.matches = new Map([[1, { id: 1, status: 'setup', seed_key: 'match_1_new', ...PINS }]])
     render(<Setup matchId={1} />)
@@ -186,7 +205,7 @@ describe('MatchSetup smoke render', () => {
     const game = { gameN: '930001', date: '2026-10-29', time: '18:00', home: 'VBC Musterdorf H1', away: 'VBC Other H1', league: '2L', hall: 'Halle Musterdorf', city: 'Zürich', bestOf: 5 }
     render(<Setup matchId={1} initialOfficialGame={game} onInitialOfficialGameUsed={used} />)
     // the info page opens first (its Back snapshot), then the game fills it
-    await waitFor(() => expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue(930001))
+    await waitFor(() => expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue('930001'))
     expect(screen.getByLabelText('matchSetup.hall')).toHaveValue('Halle Musterdorf')
     await waitFor(() => expect(used).toHaveBeenCalledTimes(1))
   })

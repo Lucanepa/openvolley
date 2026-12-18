@@ -43,6 +43,7 @@ import { useFormStack } from '../hooks/useFormStack'
 import { usePhoneWidth } from '../hooks/usePhoneWidth'
 import { focusLeaves, steadyOrder } from '../utils/rosterOrder'
 import { isShirtNumber, typedShirtNumber, shirtNumberProblem } from '../domain/roster'
+import MissingNote from './MissingNote'
 import { liberoChoices, liberoValueOf, newPlayerLibero, withLoneLiberoAsL1 } from '../domain/liberoChoices'
 import { isWalkthroughMatch } from './walkthrough/walkthroughStore'
 import { askConfirm } from '../utils/askConfirm.js'
@@ -1283,6 +1284,15 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
     return true
   }
 
+  // The reasons confirmCoinToss would refuse, in the scorer's language (the same checks)
+  function coinTossBlockers() {
+    const teamWord = { home: t('common.homeTeam'), away: t('common.awayTeam') }
+    const issues = match?.test
+      ? rosterNumberIssues({ homeRoster, awayRoster })
+      : coinTossConfirmIssues({ match, home, away, homeRoster, awayRoster, benchHome, benchAway })
+    return issues.map(({ key, params }) => t(key, params?.team ? { ...params, team: teamWord[params.team] } : params))
+  }
+
   async function confirmCoinToss() {
     console.log('[CoinToss] confirmCoinToss called, match:', { id: matchId, test: match?.test })
 
@@ -1426,7 +1436,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
           <div key={side} data-testid={`coin-toss-check-${side}`} className="min-w-0 rounded-xl border border-stone-200 p-2.5">
             <div className="text-xs text-stone-500">{t(`coinToss.check.${side}`)}</div>
             <div className="font-semibold text-stone-900">{t(`coinToss.${letter}`)}</div>
-            <div className="mt-1.5 rounded-lg px-2 py-1.5 font-semibold break-words" style={teamBoxStyle(info.color)}>{info.name}</div>
+            <div className="mt-1.5 line-clamp-2 rounded-lg px-2 py-1.5 font-semibold break-words" title={info.name} style={teamBoxStyle(info.color)}>{info.name}</div>
           </div>
         ))}
       </div>
@@ -1804,6 +1814,8 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
           </Button>
         )}
       </div>
+      {/* what the confirm still refuses, in words under it (all at once) */}
+      <MissingNote id="confirm-coin-toss-missing" className="text-center" items={isCoinTossConfirmed ? [] : coinTossBlockers()} />
       </div>
 
       {/* Roster Modal */}
