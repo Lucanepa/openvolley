@@ -178,8 +178,7 @@ Inoltre carica:
 - **copie di sicurezza** di una partita (complete, con liste squadra e
   firme). Solo il tuo account può leggerle. Vengono cancellate dopo
   30 giorni;
-- **registri dell'app** (messaggi tecnici dell'app; possono contenere nomi e
-  numeri di partita). Solo il tuo account può leggerli. Vengono cancellati
+- **registri dell'app** (messaggi tecnici dell'app; possono contenere nomi, numeri di partita e un indirizzo che hai digitato, per esempio un indirizzo e-mail per le notifiche). Solo il tuo account può leggerli. Vengono cancellati
   dopo 30 giorni, e con il tuo account;
 - i **referti** come file (PDF e dati), vedi sezione 7.
 
@@ -331,6 +330,10 @@ fino alla 3.1.4 salvavano i file in «Documenti»; le versioni più recenti li
 spostano nella cartella dell'app al primo avvio. Se hai attivato il backup Google
 del dispositivo, Android può salvare anche i dati dell'app (con le liste
 squadra) nel tuo account Google; valgono le condizioni di Google.
+
+**File di backup sigillati.** Un file di backup sigillato (cifrato) è protetto solo dal PIN della partita, un numero di 6 cifre. Questo impedisce la lettura occasionale. Ma chi ha il file e abbastanza tempo di calcolo può provare tutti i PIN. Il file mostra inoltre in chiaro il numero della partita, i nomi delle squadre, la data e i risultati dei set (la copia cloud di una partita senza account non li mostra). Tratta i file di backup come il file PIN.
+
+**File info partita (file PIN).** Il segnapunti può scaricare un file info partita. Viene salvato sul dispositivo (per esempio in Download) e contiene il PIN della partita. Chi ha il file ha il controllo completo della partita. Tienilo privato e cancellalo dopo la partita.
 
 Su un dispositivo condiviso, esci dall'account dopo la partita. L'uscita
 cancella dall'app il token di accesso, il tuo profilo e le tue società, le
@@ -769,9 +772,7 @@ suo link di condivisione o codice torneo (sezione 7).
 Il tablet dell'arbitro riceve entrambe le liste squadra con nomi e numeri, il
 punteggio e le osservazioni; un tablet della panchina la lista della propria
 squadra e solo i numeri di maglia dell'altra. Nessuno riceve date di nascita,
-firme o dati sugli ufficiali di gara. Una partita senza account si trova con il suo numero e il PIN: non è più nell'elenco da cui i tablet scelgono una partita (l'elenco dello schermo live su livescore.openvolley.app, da attivare, resta invariato). Il tablet dell'arbitro
-salva il PIN e il numero della partita nel browser; cancella i dati del
-browser se il tablet è usato da più persone.
+firme o dati sugli ufficiali di gara. Una partita senza account si trova con il suo numero e il PIN: non è più nell'elenco da cui i tablet scelgono una partita (l'elenco dello schermo live su livescore.openvolley.app, da attivare, resta invariato). I tablet dell'arbitro e della panchina tengono il PIN e il numero della partita nel browser solo per la scheda o la sessione aperta: spariscono quando chiudi la scheda o l'app. Cancella comunque i dati del browser se il tablet è usato da più persone.
 
 **Tramite il server (relay cloud):** i dati in diretta passano dal mio server.
 Li tiene solo nella memoria di lavoro e li elimina 24 ore dopo l'ultima
@@ -782,7 +783,7 @@ nella rete locale della palestra, anche tramite un hotspot Wi-Fi proprio del
 portatile. I dati restano allora nella rete locale e solo nella memoria di
 lavoro. Nome e password dell'hotspot sono generati a caso sul tuo dispositivo
 a ogni avvio. Solo la sincronizzazione con il server lascia la rete locale, e
-solo se il segnapunti ha effettuato l'accesso.
+solo se il segnapunti ha effettuato l'accesso. Nella rete locale i dati non sono cifrati: chiunque sia nello stesso Wi-Fi potrebbe leggerli, PIN compresi. Usa l'hotspot del portatile (con password) o un Wi-Fi fidato, mai uno aperto o condiviso.
 
 **Tabellone LED (LedBox):** un tabellone in palestra può riprendere il
 punteggio. Riceve solo nomi delle squadre, punteggio e risultati dei set,

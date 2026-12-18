@@ -165,8 +165,7 @@ It also uploads:
 - **Backup copies** of a match (complete, with rosters and signatures). Only
   your account can read them. They are deleted after
   30 days.
-- **App logs** (technical messages from the app; they can contain names and
-  game numbers). Only your account can read them. They are deleted after
+- **App logs** (technical messages from the app; they can contain names, game numbers and an address you typed, for example an e-mail address for notifications). Only your account can read them. They are deleted after
   30 days, and with your account.
 - **Scoresheets** as files (PDF and data), see section 7.
 
@@ -305,6 +304,10 @@ Versions up to 3.1.4 kept their files in "Documents"; newer versions move them
 into the app folder at the first start. If you have turned on Google device
 backup, Android may also back up the app data (with rosters) to your Google
 account; Google's terms apply to that.
+
+**Sealed backup files.** A sealed (encrypted) backup file is protected by the game PIN only, a 6-digit number. This stops casual reading. Someone who has the file and enough computing time can try all PINs. The file also shows in clear the game number, team names, date and set scores (the cloud copy of a match without an account does not show these). Treat backup files like the PIN file.
+
+**Match info file (PIN file).** The scorer can download a match info file. It is saved on the device (for example in Downloads) and contains the game PIN. Whoever has the file has full control of the match. Keep it private and delete it after the match.
 
 On a shared device, sign out after the match. Signing out deletes from the
 app your sign-in token, your profile and clubs, today's games and the cached
@@ -736,9 +739,7 @@ opt-in live screen list on livescore.openvolley.app is unchanged). The referee
 tablet receives both rosters with names and numbers, the score and the
 remarks; a bench tablet its own team's roster and the other team's shirt
 numbers only. None of them receives dates of birth, signatures or details of
-officials. The referee tablet stores the PIN and the
-match number in the browser; clear the browser data if several people use
-the tablet.
+officials. The referee tablet and the bench tablet keep the PIN and the match number in the browser only for the open tab or session: they are gone when you close the tab or the app. Clear the browser data anyway if several people use the tablet.
 
 **Through the server (cloud relay):** the live data passes through my server.
 It holds it in memory only and discards it 24 hours after the last activity.
@@ -750,8 +751,7 @@ key, never the key itself; that announcement is held in memory only.
 hall's local network, also through the laptop's own Wi-Fi hotspot. The data
 then stays in the local network and in memory only. The hotspot's name and
 password are generated randomly on your device at every start. Only the sync
-with the server leaves the local network, and only when the scorer is signed
-in.
+with the server leaves the local network, and only when the scorer is signed in. In the local network the data is not encrypted: anyone on the same Wi-Fi could read it, PINs included. Use the laptop's own hotspot (with a password) or a trusted Wi-Fi, never an open or shared one.
 
 **LED board (LedBox):** a scoreboard in the hall can show the score. It
 receives only team names, the score and set results, no player data.

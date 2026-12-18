@@ -192,7 +192,7 @@ sur le réseau local.
   et signatures). Seul ton compte peut les lire. Elles
   sont effacées après 30 jours ;
 - des **journaux de l'application** (messages techniques ; ils peuvent
-  contenir des noms et des numéros de match). Seul ton compte peut les
+  contenir des noms, des numéros de match et une adresse que tu as saisie, par exemple une adresse e-mail pour les notifications). Seul ton compte peut les
   lire. Ils sont effacés après 30 jours, et avec ton compte ;
 - les **feuilles de match** comme fichiers (PDF et données), voir section 7.
 
@@ -358,6 +358,10 @@ premier démarrage. Si tu as activé la sauvegarde Google de
 l'appareil, Android peut aussi sauvegarder les données de l'application (avec
 les listes d'équipe) dans ton compte Google ; les conditions de Google
 s'appliquent.
+
+**Fichiers de sauvegarde scellés.** Un fichier de sauvegarde scellé (chiffré) n'est protégé que par le NIP du match, un nombre à 6 chiffres. Cela empêche une lecture occasionnelle. Mais qui possède le fichier et assez de temps de calcul peut essayer tous les NIP. Le fichier montre aussi en clair le numéro du match, les noms des équipes, la date et les scores des sets (la copie cloud d'un match sans compte ne les montre pas). Traite les fichiers de sauvegarde comme le fichier NIP.
+
+**Fichier d'infos du match (fichier NIP).** Le marqueur peut télécharger un fichier d'infos du match. Il est enregistré sur l'appareil (par exemple dans Téléchargements) et contient le NIP du match. Qui a le fichier a le contrôle total du match. Garde-le privé et supprime-le après le match.
 
 Sur un appareil partagé, déconnecte-toi après le match. La déconnexion
 efface de l'application ton jeton de connexion, ton profil et tes clubs,
@@ -820,10 +824,7 @@ et son NIP : il n'est plus dans la liste où les tablettes choisissent un match 
 tablette d'arbitre reçoit les deux listes d'équipe avec noms et numéros, le
 score et les remarques ; une tablette de banc la liste de sa propre équipe et
 seulement les numéros de maillot de l'autre équipe. Aucune ne reçoit de dates
-de naissance, de signatures ni de données sur les officiels. La
-tablette d'arbitre enregistre le NIP et le numéro du match dans le
-navigateur ; efface les données du navigateur si plusieurs personnes
-utilisent la tablette.
+de naissance, de signatures ni de données sur les officiels. Les tablettes d'arbitre et de banc gardent le NIP et le numéro du match dans le navigateur seulement pour l'onglet ou la session ouverts : ils disparaissent quand tu fermes l'onglet ou l'application. Efface quand même les données du navigateur si plusieurs personnes utilisent la tablette.
 
 **Via le serveur (relais cloud) :** les données en direct passent par mon
 serveur. Il ne les garde qu'en mémoire vive et les supprime 24 heures après la
@@ -837,8 +838,7 @@ directement sur le réseau local de la salle, aussi via le propre point d'accès
 Wi-Fi de l'ordinateur portable. Les données restent alors dans le réseau
 local et uniquement en mémoire vive. Le nom et le mot de passe du point
 d'accès sont générés au hasard sur ton appareil à chaque démarrage. Seule
-la synchronisation avec le serveur quitte le réseau local, et seulement si le
-marqueur est connecté.
+la synchronisation avec le serveur quitte le réseau local, et seulement si le marqueur est connecté. Dans le réseau local, les données ne sont pas chiffrées : toute personne sur le même Wi-Fi pourrait les lire, NIP compris. Utilise le point d'accès de l'ordinateur portable (avec mot de passe) ou un Wi-Fi de confiance, jamais un Wi-Fi ouvert ou partagé.
 
 **Panneau LED (LedBox) :** un tableau d'affichage dans la salle peut reprendre
 le score. Il ne reçoit que les noms des équipes, le score et les résultats

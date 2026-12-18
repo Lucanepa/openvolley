@@ -184,8 +184,7 @@ Die Desktop-App verwendet dafür ihr eigenes Relay im lokalen Netz.
 - **Sicherungskopien** eines Spiels (vollständig, mit Kaderlisten und
   Unterschriften). Nur dein Konto kann sie lesen. Sie werden
   nach 30 Tagen gelöscht.
-- **App-Protokolle** (technische Meldungen der App; sie können Namen und
-  Spielnummern enthalten). Nur dein Konto kann sie lesen. Sie werden nach
+- **App-Protokolle** (technische Meldungen der App; sie können Namen, Spielnummern und eine von dir eingetippte Adresse enthalten, zum Beispiel eine E-Mail-Adresse für Benachrichtigungen). Nur dein Konto kann sie lesen. Sie werden nach
   30 Tagen gelöscht, und mit deinem Konto.
 - **Spielberichte** als Datei (PDF und Daten), siehe Abschnitt 7.
 
@@ -342,6 +341,10 @@ Versionen verschieben sie beim ersten Start in den App-Ordner. Wenn du die
 Gerätesicherung von Google aktiviert hast, kann Android auch die App-Daten
 (mit Kaderlisten) in dein Google-Konto sichern; dafür gelten die Bedingungen
 von Google.
+
+**Versiegelte Sicherungsdateien.** Eine versiegelte (verschlüsselte) Sicherungsdatei ist nur mit dem PIN des Spiels geschützt, einer sechsstelligen Zahl. Das hält gelegentliches Mitlesen ab. Wer die Datei hat und genug Rechenzeit, kann aber alle PINs ausprobieren. Die Datei zeigt ausserdem im Klartext die Spielnummer, die Teamnamen, das Datum und die Satzergebnisse (die Cloud-Kopie eines Spiels ohne Konto zeigt diese nicht). Behandle Sicherungsdateien wie die PIN-Datei.
+
+**Spielinfo-Datei (PIN-Datei).** Die Schreiberin oder der Schreiber kann eine Spielinfo-Datei herunterladen. Sie wird auf dem Gerät gespeichert (zum Beispiel in «Downloads») und enthält den PIN des Spiels. Wer die Datei hat, hat die volle Kontrolle über das Spiel. Halte sie privat und lösche sie nach dem Spiel.
 
 Auf einem gemeinsam genutzten Gerät solltest du dich nach dem Spiel abmelden.
 Beim Abmelden löscht die App dein Anmelde-Token, dein Profil und deine Vereine,
@@ -809,10 +812,7 @@ Spiel ohne Konto findest du über Spielnummer und PIN: Es steht nicht mehr in de
 Das Schiedsrichter-Tablet erhält beide Kaderlisten mit Namen und Nummern, den
 Spielstand und die Bemerkungen, ein Bank-Tablet die Kaderliste des eigenen
 Teams und nur die Rückennummern des anderen Teams. Keines erhält
-Geburtsdaten, Unterschriften oder Angaben zu Offiziellen. Das
-Schiedsrichter-Tablet speichert den PIN und die Spielnummer im Browser;
-lösche die Browserdaten, wenn das Tablet von mehreren Personen benutzt
-wird.
+Geburtsdaten, Unterschriften oder Angaben zu Offiziellen. Das Schiedsrichter- und das Bank-Tablet behalten den PIN und die Spielnummer im Browser nur für den offenen Tab oder die offene Sitzung: Sie sind weg, wenn du den Tab oder die App schliesst. Lösche die Browserdaten trotzdem, wenn das Tablet von mehreren Personen benutzt wird.
 
 **Über den Server (Cloud-Relay):** Die Live-Daten laufen über meinen Server.
 Er hält sie nur im Arbeitsspeicher und verwirft sie 24 Stunden nach der
@@ -826,7 +826,7 @@ Netz der Halle bedienen, auch über einen eigenen WLAN-Hotspot des Laptops.
 Die Daten bleiben dann im lokalen Netz und nur im Arbeitsspeicher. Name und
 Passwort des Hotspots werden bei jedem Start zufällig auf deinem Gerät erzeugt.
 Nur die Synchronisierung mit dem Server verlässt das lokale Netz, und nur,
-wenn die Schreiberin oder der Schreiber angemeldet ist.
+wenn die Schreiberin oder der Schreiber angemeldet ist. Im lokalen Netz sind die Daten nicht verschlüsselt: Wer im selben WLAN ist, könnte sie lesen, auch die PINs. Nimm den eigenen Hotspot des Laptops (mit Passwort) oder ein vertrauenswürdiges WLAN, nie ein offenes oder gemeinsam genutztes.
 
 **LED-Anzeige (LedBox):** Eine Anzeigetafel in der Halle kann den Spielstand
 übernehmen. Sie erhält nur Teamnamen, Spielstand und Satzresultate, keine
