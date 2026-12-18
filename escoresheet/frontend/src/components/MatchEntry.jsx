@@ -38,6 +38,7 @@ const SURFACE = {
 }
 import { setsToWin, displaySetNumber, resolveBestOf } from '../utils/matchFormat'
 import { getSideAForSet, getFirstServeForSet } from '../domain/rules'
+import { liveRowTeamA } from '../domain/coinToss'
 import { countRegularSubstitutions, countAllSubstitutions } from '../domain/substitutions'
 import { sanctionTarget, compareBySeq } from '../domain/describe'
 import { TEAM_COLOUR_MARK, matchDiscPaint, teamLiberoColour, markColourOn, teamBoxStyle, effectiveTeamColour } from '../utils/teamColours'
@@ -245,10 +246,18 @@ export default function MatchEntry({ matchId, team, onBack, embedded = false }) 
   const teamSide = useMemo(() => {
     if (!data?.match) return 'left'
     const teamAKey = data.match.coinTossTeamA || 'home'
+    // The scorer's live state of the set under way first: the change of courts
+    // at 8 writes the match row only, so the relay's bundle can keep the old
+    // set5CourtSwitched (the referee reads side_a the same way)
+    const live = data.liveState
+    if (data.set && live?.side_a && Number(live.current_set) === data.set.index) {
+      const liveTeamA = liveRowTeamA(live, data.homeTeam?.name, data.awayTeam?.name) || teamAKey
+      return (live.side_a === 'left') === (team === liveTeamA) ? 'left' : 'right'
+    }
     const sideA = getSideAForSet(data.set?.index ?? benchSetIndex(data.allSets, data.liveState), data.match)
     const isTeamA = team === teamAKey
     return isTeamA ? sideA : (sideA === 'left' ? 'right' : 'left')
-  }, [data?.set, data?.allSets, data?.liveState, data?.match, team])
+  }, [data?.set, data?.allSets, data?.liveState, data?.match, data?.homeTeam, data?.awayTeam, team])
 
   // Get team info
   const teamInfo = useMemo(() => {
