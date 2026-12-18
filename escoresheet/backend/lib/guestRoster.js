@@ -40,9 +40,10 @@ export const ROSTER_TTL_MS = 6 * 60 * 60 * 1000
 // a room nobody uploaded to yet (the scorer's next Match setup registers again)
 export const EMPTY_ROOM_TTL_MS = 2 * 60 * 60 * 1000
 export const GUEST_ROOMS_MAX = 500
-// rooms per registering address bucket (IPv6 /64, IPv4 address) and per wide network (IPv6 /48, IPv4 /24)
-export const GUEST_ROOMS_PER_ADDRESS = 8
-export const GUEST_ROOMS_PER_NET = 24
+// rooms per registering address bucket (IPv6 /64, IPv4 address: a hall behind one NAT
+// with a busy day of guest matches) and per wide network (IPv6 /48, IPv4 /24)
+export const GUEST_ROOMS_PER_ADDRESS = 24
+export const GUEST_ROOMS_PER_NET = 48
 const SEED_KEY_RE = /^[A-Za-z0-9_-]{4,128}$/
 const KEY_RE = /^[A-Za-z0-9_-]{22,64}$/
 const PIN_RE = /^\d{6}$/

@@ -51,7 +51,7 @@ import { buildConnectionPins } from '../utils/connectionPins'
 import { coloursTooClose, DEFAULT_AWAY_COLOUR, DEFAULT_HOME_COLOUR, isCustomColour, isDefaultTeamColour, readableTextOn, teamBoxStyle } from '../utils/teamColours'
 import { deriveTeamShortLabel } from '../domain/teamIdentity'
 import { missingConnectionPins, connectionPinsSyncJob, fetchPendingRoster, clearPendingRosterJob, isKnownDob, cleanLicence, scorerIdentified } from '../utils/remoteRoster'
-import { registerGuestRosterPins, takeGuestRoster, clearGuestRoster } from '../utils/guestRoster'
+import { ensureGuestRosterPins, takeGuestRoster, clearGuestRoster } from '../utils/guestRoster'
 import { ClipboardIcon } from './icons'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import { Button, Checkbox, DateField, Field, Input, Select, TimeField, SegmentedControl, SectionHeader, KeyValue, CountBadge, Switch, ScreenLoading, IconButton, InfoDot, cn, FOCUS_RING, confirmDialog, toast } from '../ui'
@@ -1293,18 +1293,11 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   const [guestRosterRefusal, setGuestRosterRefusal] = useState(null)
   useEffect(() => {
     if (!guestRosterKeys || !match?.homeTeamUploadPin || !match?.awayTeamUploadPin) return undefined
-    let cancelled = false
-    let timer = null
-    const attempt = async (n) => {
-      const r = await registerGuestRosterPins(guestRosterKeys.seedKey, guestRosterKeys.scorerKey, { upload_home: match.homeTeamUploadPin, upload_away: match.awayTeamUploadPin, gamePin: match.gamePin, gameNumber: match.gameN ?? match.game_n ?? match.gameNumber })
-      if (cancelled) return
-      if (r.ok) { setGuestRosterRefusal(null); return }
-      const notYet = r.error?.reason === 'no-relay-room' || r.status === 0
-      setGuestRosterRefusal(notYet ? { kind: 'not-on-server' } : { kind: 'refused', reason: r.error?.reason || r.error?.code || `HTTP ${r.status}` })
-      if (notYet && n < 12) timer = setTimeout(() => attempt(n + 1), 5000)
-    }
-    attempt(1)
-    return () => { cancelled = true; if (timer) clearTimeout(timer) }
+    // tried again in the background while the match is not on the relay yet,
+    // also after this screen closed (utils/guestRoster ensureGuestRosterPins)
+    return ensureGuestRosterPins(guestRosterKeys.seedKey, guestRosterKeys.scorerKey,
+      { upload_home: match.homeTeamUploadPin, upload_away: match.awayTeamUploadPin, gamePin: match.gamePin, gameNumber: match.gameN ?? match.game_n ?? match.gameNumber },
+      setGuestRosterRefusal)
   }, [guestRosterKeys?.seedKey, guestRosterKeys?.scorerKey, match?.homeTeamUploadPin, match?.awayTeamUploadPin, match?.gamePin, match?.gameN, match?.game_n]) // eslint-disable-line react-hooks/exhaustive-deps
   const officialGameImport = !!match && !isLocalOnly(match) && !!(match.game_n || match.gameNumber || gameN)
   const importModeOf = (side) => {
