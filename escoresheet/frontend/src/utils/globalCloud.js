@@ -1,6 +1,7 @@
 import { getCloudApiUrl } from './backendConfig'
 import { db } from '../db/db'
 import { usesKeyStore } from '../domain/matchKind'
+import { GUEST_MOVED } from './guestHandover'
 import { isRetryableRefusal, keepGlobalPending, retryAfterOf } from './globalPending'
 
 /**
@@ -139,6 +140,10 @@ export async function upgradeGlobalMatches(database) {
 export async function uploadGlobalBackup(backupData, matchId = null) {
   const m = backupData?.match
   if (!usesKeyStore(m) || !isGlobalKey(m.globalKey)) return null
+  // a copy another device scores now (utils/guestHandover) never replaces
+  // that device's newer backup with its older one
+  const row = matchId != null ? await db.matches.get(matchId).catch(() => null) : null
+  if ((row || m)?.cloudBlock?.code === GUEST_MOVED) return null
   let text
   try {
     text = await globalBackupText(matchId, backupData)

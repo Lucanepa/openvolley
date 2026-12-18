@@ -9295,7 +9295,8 @@ function handleSyncMatchData(clientInfo, message, opts = {}) {
   // Venue relay: a claim another device took over, refused before any PIN
   // is compared (isMovedVenueClaim)
   const venueDevice = DB_MODE ? null : venueDeviceClaim(message.device)
-  if (venueDevice && isMovedVenueClaim(matchId, venueDevice)) {
+  // (a guest or Global match's handover takes it back: its claim, setGuestClaim)
+  if (venueDevice && !(guestHandover && relayRoomIsLocal(match)) && isMovedVenueClaim(matchId, venueDevice)) {
     clientInfo.ownedMatches.delete(matchId)
     updateScorerPresence(matchId)
     clientInfo.ws.send(JSON.stringify({ type: 'error', code: 'scorer-moved', message: CLAIM_ERRORS['scorer-moved'], matchId }))

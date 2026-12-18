@@ -60,8 +60,49 @@ export async function lockForClaim(message, ownDeviceId) {
   return locked
 }
 
-/** Take the copy back here: the lock goes, and the next sync hands the match over (handoverPending). */
-export const takeBackGuestScoring = (matchId) => db.matches.update(matchId, { cloudBlock: null, handoverPending: true })
+/**
+ * The other device's newest copy (the key store's backup, opened with this
+ * copy's PINs) replaces this one when it holds more events: a take-back
+ * continues from the other device's score, not from this copy's older one.
+ * @returns {Promise<boolean>} whether this copy was replaced
+ */
+export async function pullNewerGuestCopy(match, { loadBackup = null } = {}) {
+  if (!usesKeyStore(match) || !match.globalKey || match.id == null) return false
+  const [{ loadGlobal }, { parseBackupText, matchBackupFromFile, restoreMatchInPlace }, { openWithKnownPins }] = await Promise.all([
+    import('./globalCloud'), import('./backupManager'), import('./backupFile')
+  ])
+  const text = await (loadBackup || ((k) => loadGlobal(k, 'backup')))(match.globalKey)
+  if (!text) return false
+  const data = await openWithKnownPins(matchBackupFromFile(parseBackupText(text)), [match.gamePin, match.refereePin])
+  if (!Array.isArray(data?.events) || (data.match?.seed_key || data.match?.seedKey) !== (match.seed_key || match.seedKey)) return false
+  const here = await db.events.where('matchId').equals(match.id).count()
+  if (data.events.length <= here) return false
+  await restoreMatchInPlace(match.id, data, { replaceNewer: true, checkServer: async () => false })
+  return true
+}
+
+// The device that scores the match now: its backup goes up after every action
+// for a while, so a take-back (or the next handover) starts from its newest score
+// (marked as a key-store match first: a restored one is not yet, and its
+// backups waited for that answer; utils/logger triggerContinuousBackup)
+const backupEveryAction = (matchId) => Promise.all([import('./globalCloud'), import('./logger')])
+  .then(([{ markGlobalMatch }, { backupEveryActionFor }]) => { markGlobalMatch(matchId); backupEveryActionFor(matchId) })
+  .catch(() => {})
+
+/**
+ * Take the copy back here: the other device's newer copy first
+ * (pullNewerGuestCopy; best effort, offline keeps this one), then the lock
+ * goes and the next sync hands the match over (handoverPending).
+ */
+export async function takeBackGuestScoring(matchId) {
+  const match = await db.matches.get(matchId)
+  try { await pullNewerGuestCopy(match) } catch (err) { console.warn('[guestHandover] newest copy not loaded:', err?.message) }
+  backupEveryAction(matchId)
+  return db.matches.update(matchId, { cloudBlock: null, handoverPending: true })
+}
 
 /** A restored key-store match is scored here from now on: the next sync claims it. */
-export const markHandoverPending = (matchId) => db.matches.update(matchId, { handoverPending: true })
+export async function markHandoverPending(matchId) {
+  backupEveryAction(matchId)
+  return db.matches.update(matchId, { handoverPending: true })
+}
