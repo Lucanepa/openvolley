@@ -63,11 +63,11 @@ export const HOWTO = [
     shots: ['delay-1', 'delay-2'],
     en: {
       title: 'Delay warning and delay penalty',
-      do: ['Tap "Delay warning" under the team\'s TO and SUB boxes and confirm with "Yes".', 'After a delay warning the same button reads "Delay penalty": the next delay is a penalty, a point for the other team.']
+      do: ['Tap "Delay warning" under the team\'s TO and SUB boxes and confirm with "Record it (only if the referee says so)".', 'After a delay warning the same button reads "Delay penalty": the next delay is a penalty, a point for the other team.']
     },
     de: {
       title: 'Verwarnung wegen Verzögerung und Bestrafung wegen Verzögerung',
-      do: ['Tippe unter den TO- und SUB-Feldern des Teams auf «Delay warning» und bestätige mit «Yes».', 'Nach einer Verwarnung wegen Verzögerung heisst der gleiche Knopf «Delay penalty»: die nächste Verzögerung ist eine Bestrafung, ein Punkt für das andere Team.']
+      do: ['Tippe unter den TO- und SUB-Feldern des Teams auf «Delay warning» und bestätige mit «Record it (only if the referee says so)».', 'Nach einer Verwarnung wegen Verzögerung heisst der gleiche Knopf «Delay penalty»: die nächste Verzögerung ist eine Bestrafung, ein Punkt für das andere Team.']
     }
   },
   {
