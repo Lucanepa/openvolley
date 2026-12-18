@@ -68,6 +68,7 @@ const setOf = (e) => e?.setIndex ?? 1
 const isTeam = (t) => t === 'home' || t === 'away'
 const has = (n) => n !== undefined && n !== null && n !== '' && n !== '?'
 const same = (a, b) => has(a) && has(b) && String(a) === String(b)
+const LIBERO_REPLACEMENTS = ['libero_entry', 'libero_exit', 'libero_exchange']
 
 /** Whose points are cancelled: one team, or both (officials' mistake). */
 export const CANCEL_CHOICES = Object.freeze(['home', 'away', 'both'])
@@ -257,7 +258,14 @@ export function planRectification(events, opts = {}, ctx = {}) {
   const first = buildRectification(events, opts, ctx, null)
   if (first.error) return first
   // Line-ups changed by hand: one line-up row per team, then planned again
-  const wanted = opts.edits?.lineups || {}
+  const wanted = { ...(opts.edits?.lineups || {}) }
+  // A libero never serves (no libero-serve rule): the team that serves next
+  // with its libero at I gets the player he replaced back there
+  const serving = first.preview.serve
+  const atI = first.preview.lineupState[serving]
+  if (isTeam(serving) && !wanted[serving] && atI?.liberoSubstitution?.position === 'I' && has(atI.liberoSubstitution.playerNumber)) {
+    wanted[serving] = { ...atI.lineup, I: atI.liberoSubstitution.playerNumber }
+  }
   const rows = {}
   for (const team of ['home', 'away']) {
     const lineup = wanted[team]
@@ -323,6 +331,12 @@ function buildRectification(events, { setIndex, moment = null, cancel = null, pe
     // the rallies since that score go
     const goes = inSet.filter(e => valid(e) && (e.seq || 0) > boundary)
     for (const p of goes) for (const id of pointGroupIds(all, p)) removedIds.add(id)
+    // the libero replacements made in those rallies go with them: the teams
+    // stand as at that score (a libero who came in for the server after a lost
+    // rally would serve otherwise). Not a record of the sheet, unlike the
+    // time-outs, substitutions and sanctions that stay
+    const replacements = inSet.filter(e => (e.seq || 0) > boundary && (e.seq || 0) === baseOf(e) && LIBERO_REPLACEMENTS.includes(e.type))
+    for (const r of replacements) for (const id of entryGroupIds(all, r)) removedIds.add(id)
     if (inSet.some(e => (e.seq || 0) > boundary && ['timeout', 'substitution', 'sanction'].includes(e.type) && !removedIds.has(e.id))) {
       plan.notes.push(note('timeline', {}, t))
     }
@@ -760,7 +774,9 @@ export function planRectificationReversal(events, id, ctx = {}) {
   }
   plan.remove = [...remove]
   // rotation and substitution line-up rows are rebuilt (finalizePlan)
-  const back = (p.removedRows || []).filter(row => ['point', 'rally_start', 'substitution'].includes(row.type))
+  // (a libero replacement of its own, not a rotation's automatic exit N.x)
+  const back = (p.removedRows || []).filter(row => ['point', 'rally_start', 'substitution'].includes(row.type) ||
+    (LIBERO_REPLACEMENTS.includes(row.type) && (row.seq || 0) === baseOf(row)))
   const placed = placeRestoredRows(events, remove, back, p.removedAfter || null)
   for (const row of back) {
     // eslint-disable-next-line no-unused-vars

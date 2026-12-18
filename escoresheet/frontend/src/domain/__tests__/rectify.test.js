@@ -131,6 +131,39 @@ describe('rectify: both, officials\' mistake (CB 2.3, 2.4)', () => {
     expect(planRectificationReversal(later, head.id, ctxFor()).error).toBe('rectify.error.notLast')
   })
 
+  // Final human test 18.12.2026: set 3 at 14:10, back to 14:7 (A serving #9);
+  // after 14:8 the libero had replaced #9 at I. The libero must not come back
+  // as A's server: at 14:7 he was not on court
+  it('a libero replacement made in the rallies taken out goes with them: the server of that moment serves', () => {
+    // away serves first in set 2: H H H (home serves, #2 at I), A (home receives), libero #8 in for I, A A
+    const { events } = liveMatch('HHHAAA', [{ at: 4, type: 'libero_entry', payload: { team: 'home', position: 'I', liberoIn: 8 } }])
+    const serverThen = lineupNow(events.filter(e => (e.seq || 0) <= at(events, 3, 0).boundarySeq), 2, 'home').lineup.I
+    expect(lineupNow(events, 2, 'home').lineup.I).toBe('8')
+    const p = plan(events, { moment: at(events, 3, 0), cancel: 'both', penaltyTo: null })
+    expect(p.preview.serve).toBe('home')
+    expect(String(p.preview.serverNumber)).toBe(String(serverThen))
+    expect(p.preview.lineupState.home.liberoSubstitution).toBeNull()
+    const after = withIds(applyPlanToEvents(events, p))
+    expect(String(lineupNow(after, 2, 'home').lineup.I)).toBe(String(serverThen))
+    expect(unchangedByRebuild(after)).toBe(true)
+    // taken back: the libero is on court again
+    const back = planRectificationReversal(after, after.find(e => e.type === 'rectification').id, ctxFor())
+    expect(back.error).toBeUndefined()
+    expect(String(lineupNow(applyPlanToEvents(after, back), 2, 'home').lineup.I)).toBe('8')
+  })
+
+  it('a serve given by hand to a team with its libero at I: the player he replaced is proposed as server', () => {
+    const { events } = liveMatch('HHHA', [{ at: 4, type: 'libero_entry', payload: { team: 'home', position: 'I', liberoIn: 8 } }])
+    const replaced = events.find(e => e.type === 'libero_entry').payload.playerOut
+    const p = plan(events, { moment: at(events, 3, 1), cancel: 'away', penaltyTo: null, edits: { serve: 'home' } })
+    expect(p.error).toBeUndefined()
+    expect(p.preview.serve).toBe('home')
+    expect(String(p.preview.serverNumber)).toBe(String(replaced))
+    const after = withIds(applyPlanToEvents(events, p))
+    expect(String(lineupNow(after, 2, 'home').lineup.I)).toBe(String(replaced))
+    expect(unchangedByRebuild(after)).toBe(true)
+  })
+
   it('one going back at a time: the scores before it are not offered', () => {
     const { events } = build()
     const after = withIds(applyPlanToEvents(events, plan(events, { moment: at(events, 2, 2), cancel: 'both', penaltyTo: null })))
