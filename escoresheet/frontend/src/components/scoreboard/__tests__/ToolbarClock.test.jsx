@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, act } from '@testing-library/react'
-import ToolbarClock, { formatToolbarClock, msToNextMinute, toolbarClockParts } from '../ToolbarClock'
+import ToolbarClock, { clockLocale, formatToolbarClock, msToNextMinute, toolbarClockParts } from '../ToolbarClock'
 import i18nApp from '../../../i18n'
 import { openAppWindow, currentInAppView } from '../../../utils/openAppWindow'
 import { LOOK_KEYS, resetLookForTests, setLook } from '../../../utils/lookSettings'
@@ -8,8 +8,8 @@ import { LOOK_KEYS, resetLookForTests, setLook } from '../../../utils/lookSettin
 // The text the scoring screen's clock had (Scoreboard formatTimestamp until
 // 22.11.2026): the leaf must write exactly the same
 const formatTimestamp = (date) => {
-  const day = date.toLocaleDateString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' })
-  const time = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+  const day = date.toLocaleDateString(clockLocale(), { year: 'numeric', month: '2-digit', day: '2-digit' })
+  const time = date.toLocaleTimeString(clockLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
   return `${day} ${time}`
 }
 
@@ -29,8 +29,8 @@ afterEach(() => {
 
 // The clock's text without seconds: the day as before, the time HH:MM
 const minutesText = (date) => {
-  const day = date.toLocaleDateString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' })
-  const time = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false })
+  const day = date.toLocaleDateString(clockLocale(), { year: 'numeric', month: '2-digit', day: '2-digit' })
+  const time = date.toLocaleTimeString(clockLocale(), { hour: '2-digit', minute: '2-digit', hour12: false })
   return `${day} ${time}`
 }
 

@@ -5,6 +5,7 @@ import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { render, waitFor, cleanup, fireEvent } from '@testing-library/react'
 import '../../i18n'
+import { clockLocale } from '../scoreboard/ToolbarClock'
 import { AlertProvider } from '../../contexts/AlertContext'
 import { ScaleProvider } from '../../contexts/ScaleContext'
 import { LoggingProvider } from '../../contexts/LoggingContext'
@@ -48,7 +49,7 @@ describe('Scoreboard: the toolbar clock', () => {
     const text = document.querySelector('.toolbar-clock').textContent
     expect(text).not.toContain(',')
     const now = new Date()
-    const day = now.toLocaleDateString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' })
+    const day = now.toLocaleDateString(clockLocale(), { year: 'numeric', month: '2-digit', day: '2-digit' })
     expect(text.startsWith(`${day} `)).toBe(true)
     expect(text.slice(day.length + 1)).toMatch(/^\d{2}:\d{2}:\d{2}$/)
     cleanup()
