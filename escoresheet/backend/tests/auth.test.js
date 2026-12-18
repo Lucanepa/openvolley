@@ -879,10 +879,10 @@ describe('auth against Postgres', { skip: PG_TEST_URL ? false : 'PG_TEST_URL not
     it('limits sign-ups per /24 or /48, and keeps half the hour for networks that signed up none', async () => {
       const up = (auth, ip) => auth.handleAuthRequest('sign-up', { email: `net-${Math.random().toString(36).slice(2)}@example.ch`, password: 'pw12345678' }, { ip })
       const perNet = makeAuth({ limits: { signUpIp: false, signUpEmail: false } })
-      for (let i = 1; i <= 15; i++) assert.equal((await up(perNet, `10.77.1.${i}`)).status, 200)
+      for (let i = 1; i <= 30; i++) assert.equal((await up(perNet, `10.77.1.${i}`)).status, 200)
       assert.equal((await up(perNet, '10.77.1.200')).status, 429, 'the /24 is used up')
       assert.equal((await up(perNet, '2001:db8:77:1::1')).status, 200)
-      for (let i = 2; i <= 15; i++) assert.equal((await up(perNet, `2001:db8:77:${i}::1`)).status, 200, 'other /64s of the /48')
+      for (let i = 2; i <= 30; i++) assert.equal((await up(perNet, `2001:db8:77:${i.toString(16)}::1`)).status, 200, 'other /64s of the /48')
       assert.equal((await up(perNet, '2001:db8:77:99::1')).status, 429, 'the /48 is used up')
       assert.equal((await up(perNet, '10.77.2.1')).status, 200, 'another /24 goes on')
 

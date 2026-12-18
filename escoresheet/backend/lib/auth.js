@@ -308,12 +308,13 @@ const DEFAULTS = Object.freeze({
     // morning's sign-ups.
     signUpEmail: { max: 3, windowMs: 60 * 60 * 1000 },
     signUpGlobal: { max: 300, windowMs: 60 * 60 * 1000 },
-    // Per wide network (ipNetKey: an IPv6 /48, an IPv4 /24), created accounts
-    // only, and past half of signUpGlobal one per network and hour: the rest
+    // Per wide network (ipNetKey: an IPv6 /48, an IPv4 /24; 30, as a mobile
+    // carrier's shared /24 holds many people), created accounts only, and
+    // past half of signUpGlobal one per network and hour: the rest
     // of the hour's budget stays for networks that created none (chaos test
     // 2026-12-18 F6: 62 IPv4 addresses, or one IPv6 /58, used up the whole
     // budget and nobody could sign up for an hour)
-    signUpNet: { max: 15, windowMs: 60 * 60 * 1000 },
+    signUpNet: { max: 30, windowMs: 60 * 60 * 1000 },
     sessionIp: { max: 300, windowMs: 60 * 1000 },
     // Reset links: per client and per delivered inbox (inboxKey: plus-tags
     // removed, Gmail dots ignored), whether or not the account exists (so
