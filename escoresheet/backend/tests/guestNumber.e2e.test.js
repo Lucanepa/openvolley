@@ -130,6 +130,11 @@ describe('guest matches by number and PIN (cloud, OV_PIN_ONLY_LOOKUP=beach)', { 
     // the referee's tablet that holds its token (a reload) goes on
     const kept = await dbPin(hall, { pin: '565656', type: 'referee', matchExternalId: ext, token })
     assert.equal(kept.status, 200)
+    // S1-1: the scorer changes the referee PIN; the old token no longer lets guesses past the budget
+    await sql.query('UPDATE matches SET connection_pins = $2 WHERE external_id = $1', [ext, { referee: '898989', bench_home: '676767', bench_away: '787878' }])
+    let guess
+    for (let i = 0; i < 42; i++) guess = await dbPin({ 'cf-connecting-ip': `203.0.114.${i + 1}` }, { pin: String(200000 + i), type: 'referee', matchExternalId: ext, token })
+    assert.equal(guess.status, 429)
   })
 
   it('a range locked guessing a guest match by number is refused by its key too, with the real wait (A5-F4)', async () => {
@@ -146,6 +151,12 @@ describe('guest matches by number and PIN (cloud, OV_PIN_ONLY_LOOKUP=beach)', { 
     // the referee tablet of the locked network that holds its token goes on
     const kept = await relayPin({ 'cf-connecting-ip': '100.99.1.201' }, { pin: PINS.refereePin, type: 'referee', matchId: room, token: elsewhere.json.token })
     assert.equal(kept.status, 200)
+    // S1-1: after a PIN change the old token is no pass for guesses (each counts as anyone's)
+    scorer.send(guest(room, '990666', { match: { refereePin: '424242' } }))
+    await settle(scorer)
+    let guess
+    for (let i = 0; i < 42; i++) guess = await relayPin({ 'cf-connecting-ip': `100.97.1.${i + 1}` }, { pin: String(600000 + i), type: 'referee', matchId: room, token: elsewhere.json.token })
+    assert.equal(guess.status, 429)
   })
 
   it('the coach uploads a guest roster by match number + upload PIN', async () => {

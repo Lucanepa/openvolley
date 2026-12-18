@@ -347,6 +347,15 @@ export function createMatchTokens ({ secret = null, ttlMs = MATCH_TOKEN_TTL_MS, 
     return role.dbPins.some((k) => pinText(storedPins[k]) !== '' && safeEqual(storedFingerprint(storedPins[k]), payload.s))
   }
 
+  /**
+   * Did the token prove exactly `pin` (its PIN fingerprint)? A token lets its
+   * tablet past a locked range only to re-check the PIN it proved: after the
+   * scorer changed the PIN, every other PIN sent with it is a guess (S1-1).
+   */
+  function provesPin (payload, pin) {
+    return !!payload && typeof payload.f === 'string' && pinText(pin) !== '' && safeEqual(fingerprint(pin), payload.f)
+  }
+
   /** The payload of a valid, unexpired token, else null. Never throws. */
   function verify (token) {
     if (typeof token !== 'string') return null
@@ -368,7 +377,7 @@ export function createMatchTokens ({ secret = null, ttlMs = MATCH_TOKEN_TTL_MS, 
     return !!p && matchKey != null && p.m === String(matchKey)
   }
 
-  return { issue, verify, grants, stillGrants, stillGrantsRow, ttlMs }
+  return { issue, verify, grants, stillGrants, stillGrantsRow, provesPin, ttlMs }
 }
 
 /**
