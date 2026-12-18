@@ -132,6 +132,22 @@ describe('guest matches by number and PIN (cloud, OV_PIN_ONLY_LOOKUP=beach)', { 
     assert.equal(kept.status, 200)
   })
 
+  it('a range locked guessing a guest match by number is refused by its key too, with the real wait (A5-F4)', async () => {
+    const room = `test-match-default-${hex()}`
+    const scorer = await open('192.0.2.45')
+    scorer.send(guest(room, '990666'))
+    await settle(scorer)
+    for (let i = 0; i < 41; i++) await relayPin({ 'cf-connecting-ip': `100.99.1.${i + 1}` }, { pin: String(500000 + i), type: 'referee', gameNumber: '990666' })
+    const byKey = await relayPin({ 'cf-connecting-ip': '100.99.1.200' }, { pin: PINS.refereePin, type: 'referee', matchId: room })
+    assert.equal(byKey.status, 429)
+    assert.ok(Number(byKey.headers.get('retry-after')) > 60)
+    const elsewhere = await relayPin({ 'cf-connecting-ip': '100.98.1.1' }, { pin: PINS.refereePin, type: 'referee', matchId: room })
+    assert.equal(elsewhere.status, 200, 'another network goes on')
+    // the referee tablet of the locked network that holds its token goes on
+    const kept = await relayPin({ 'cf-connecting-ip': '100.99.1.201' }, { pin: PINS.refereePin, type: 'referee', matchId: room, token: elsewhere.json.token })
+    assert.equal(kept.status, 200)
+  })
+
   it('the coach uploads a guest roster by match number + upload PIN', async () => {
     const room = `test-match-default-${hex()}`
     const scorer = await open('192.0.2.50')

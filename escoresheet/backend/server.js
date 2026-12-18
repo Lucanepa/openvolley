@@ -4261,6 +4261,8 @@ function handleHttpRequest(req, res) {
         // the PIN is right but the scorer has not let this tablet in yet, or the match is over (A2-F5)
         let notEnabled = false
         let ended = false
+        // the scope whose lock passed over the named match (its key's or its number's)
+        let lockedBy = null
         for (const [matchId, matchData] of candidates) {
           try {
             const match = matchData.match || matchData
@@ -4271,7 +4273,10 @@ function handleHttpRequest(req, res) {
             // A match whose PIN type is locked for the caller's range proves
             // nothing, whichever way it is named (its key or its number: one
             // lock for both, A5-F4); a tablet with its token goes on
-            if (!sessionFor(matchId) && (pinFailureLimiter.locked(matchId, pinType, ipKey) || (number && pinFailureLimiter.locked(numberGroup(sport, number), pinType, ipKey)))) continue
+            if (!sessionFor(matchId) && (pinFailureLimiter.locked(matchId, pinType, ipKey) || (number && pinFailureLimiter.locked(numberGroup(sport, number), pinType, ipKey)))) {
+              lockedBy = number ? pinScope.match(numberGroup(sport, number), pinType) : pinScope.match(matchId, pinType)
+              continue
+            }
 
             let matchPin = null
             if (type === 'referee') {
@@ -4326,6 +4331,12 @@ function handleHttpRequest(req, res) {
             // Capability for this match's full bundle (relay, GET /api/match/:id)
             token: isTokenRole(type) ? matchTokens.issue({ matchKey: String(matchFound.id), role: type, pin: pinStr }) : null
           }))
+        } else if (matchKey && lockedBy) {
+          // the match named is locked for this range under its number (or key):
+          // the same refusal and the real wait, not "wrong PIN" (A5-F4)
+          if (!trusted) pinFailureLimiter.refund(ipKey, scope)
+          const wait = pinFailureLimiter.retryAfterSec(ipKey, lockedBy)
+          sendJson(res, 429, { success: false, code: 'too-many-attempts', retryAfter: wait, error: 'Too many failed attempts. Please wait before trying again.' }, { 'Retry-After': String(wait) })
         } else if ((matchKey || gameKey) && (notEnabled || ended)) {
           // The PIN is right (refunded): the tablet is told why it waits,
           // and retries by itself while the scorer has not let it in (A2-F5)
