@@ -51,6 +51,7 @@ import { privacyCoverFill } from '../utils/liteGraphics'
 import { themeMenuItems } from './themeMenuItems'
 import { discCapPx } from './referee/discSizing.js'
 import { isWideLayout, screenFit, mustTurnUpright, SIDE_PANEL_CSS, REFEREE_LAYOUT, PORTRAIT_COURT } from './referee/refereeLayout.js'
+import { setsWonToShow } from './referee/setsWon.js'
 import { useUprightOnlyDevice } from './referee/upright.js'
 import TurnUprightNotice from './referee/TurnUprightNotice.jsx'
 import { getSideAForSet, servingTeamFromLog } from '../domain/rules'
@@ -1959,12 +1960,13 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
   // Every set row finished (the next set's not in the bundle yet): the rows,
   // which hold the set just ended; a live state can be from before its end
   const setsWonFromRows = isBetweenSets && !data?.currentSet
-  const liveStateSetsWonHome = setsWonFromRows ? setsWon.home : liveTeamAKey === 'home'
-    ? (data?.liveState?.sets_won_a ?? setsWon.home)
-    : (data?.liveState?.sets_won_b ?? setsWon.home)
-  const liveStateSetsWonAway = setsWonFromRows ? setsWon.away : liveTeamAKey === 'home'
-    ? (data?.liveState?.sets_won_b ?? setsWon.away)
-    : (data?.liveState?.sets_won_a ?? setsWon.away)
+  // A live state that missed a set's end shows fewer sets: the rows then win (setsWonToShow)
+  const liveSetsWon = data?.liveState ? (liveTeamAKey === 'home'
+    ? { home: data.liveState.sets_won_a ?? null, away: data.liveState.sets_won_b ?? null }
+    : { home: data.liveState.sets_won_b ?? null, away: data.liveState.sets_won_a ?? null }) : null
+  const shownSetsWon = setsWonFromRows ? setsWon : setsWonToShow(setsWon, liveSetsWon)
+  const liveStateSetsWonHome = shownSetsWon.home
+  const liveStateSetsWonAway = shownSetsWon.away
   const leftSetsWon = leftTeam === 'home' ? liveStateSetsWonHome : liveStateSetsWonAway
   const rightSetsWon = rightTeam === 'home' ? liveStateSetsWonHome : liveStateSetsWonAway
 
