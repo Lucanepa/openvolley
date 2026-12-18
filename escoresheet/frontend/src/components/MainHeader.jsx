@@ -245,9 +245,11 @@ export default function MainHeader({
   }, [isCompactBar, effectivelyCollapsed, viewportSize.width, scaleFactor])
 
   // The phone scoring layout fills the screen: the header starts folded
-  // away (its thin bar opens it again)
+  // away (its thin bar opens it again). Leaving it, the header is open again:
+  // a fold is kept only within the layout it was made in (retest R1
+  // 18.12.2026: back at 1280x800 the header stayed a 16 px strip)
   useEffect(() => {
-    if (startCollapsed) setIsCollapsed(true)
+    setIsCollapsed(!!startCollapsed)
   }, [startCollapsed])
 
   // Handle touch events for swipe to show/hide header (compact mode only for touch)
