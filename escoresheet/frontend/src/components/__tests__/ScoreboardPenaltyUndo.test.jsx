@@ -166,7 +166,7 @@ describe('Scoreboard: Undo after a penalty', () => {
     await waitFor(() => expect(button('Delay penalty')).toBeTruthy(), { timeout: 5000 })
 
     fireEvent.click(button('Delay penalty'))
-    await confirmIn(/Record a delay penalty/, 'Yes')
+    await confirmIn(/Record a delay penalty/, 'Record it (only if the referee says so)')
     await waitFor(async () => expect(await score(matchId)).toBe('3:1'), { timeout: 5000 })
     expect(await sanctions()).toEqual(['away:delay_warning', 'away:delay_penalty'])
     const starts = await rallyStarts()

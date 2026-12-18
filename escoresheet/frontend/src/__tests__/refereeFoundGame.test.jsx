@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 
-// 2026-11 audit (fe-secondary-apps-1): with no game picked (the list did not
-// load, no link) a typed referee PIN was checked against every match, and the
-// page opened whichever match answered, possibly another hall's. The referee
-// now sees the game the PIN found and opens it only once they say it is theirs.
+// The referee names the match by its NUMBER, then its PIN (owner 18.12.2026,
+// D1/D2: a lookup that names no match is off; a guest match is in no list).
+// 2026-11 audit (fe-secondary-apps-1) still holds: a PIN is never checked
+// against every match, so another hall's match never opens.
 
 const SEED = 'match_1791223004296_f0und1'
 
@@ -33,52 +33,71 @@ vi.mock('../utils/backendConfig', async (importOriginal) => ({ ...(await importO
 
 import RefereeApp from '../RefereeApp'
 
-describe('referee PIN with no game picked', () => {
+describe('referee entry: match number, then PIN', () => {
   beforeEach(() => {
     cleanup()
     localStorage.clear(); sessionStorage.clear()
     for (const fn of Object.values(sync)) fn.mockReset()
-    // neither list answers: the PIN form shows without a game
+    // neither list answers: the number + PIN form shows
     sync.listAvailableMatchesSupabase.mockResolvedValue({ success: false, matches: [] })
     sync.listAvailableMatches.mockResolvedValue({ success: false, matches: [] })
     sync.getRelayServerStatus.mockResolvedValue({ running: true })
-    sync.validatePinSupabase.mockResolvedValue({ success: false, error: 'Failed to fetch', unreachable: true })
+    sync.validatePinSupabase.mockResolvedValue({ success: false, error: 'Invalid PIN code', status: 404 })
     sync.validatePin.mockResolvedValue({ success: true, match: { id: SEED, gameNumber: 801, homeTeam: 'Home VC', awayTeam: 'Away VC', refereeConnectionEnabled: true, status: 'live' } })
   })
   afterEach(() => {
     cleanup()
+    vi.useRealTimers()
     localStorage.clear(); sessionStorage.clear()
   })
 
-  const typePin = async () => {
-    const pin = await screen.findByLabelText('refereeDashboard.connectionPin')
-    fireEvent.change(pin, { target: { value: '786270' } })
+  const type = async (number, pin) => {
+    const n = await screen.findByLabelText('refereeDashboard.step1Number')
+    fireEvent.change(n, { target: { value: number } })
+    fireEvent.change(screen.getByLabelText('refereeDashboard.connectionPin'), { target: { value: pin } })
     fireEvent.click(screen.getByRole('button', { name: 'refereeDashboard.enter' }))
   }
 
-  it('shows the game the PIN found and opens it once the referee confirms', async () => {
+  it('no number: asked for it, no PIN checked', async () => {
     render(<RefereeApp />)
-    await typePin()
-    const found = await screen.findByTestId('referee-found-game')
-    expect(found.textContent).toContain('Home VC')
-    expect(found.textContent).toContain('Away VC')
-    expect(screen.queryByTestId('dashboard')).toBeNull()
-    expect(sessionStorage.getItem('refereeMatchId')).toBeNull()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Open this game' }))
-    expect((await screen.findByTestId('dashboard')).textContent).toBe(SEED)
-    expect(sessionStorage.getItem('refereeMatchId')).toBe(SEED)
-    expect(sessionStorage.getItem('refereePin')).toBe('786270')
+    await type('', '786270')
+    expect(await screen.findByText('refereeDashboard.errors.enterNumber')).toBeTruthy()
+    expect(sync.validatePinSupabase).not.toHaveBeenCalled()
+    expect(sync.validatePin).not.toHaveBeenCalled()
   })
 
-  it('"Not my game" opens nothing and clears the PIN', async () => {
+  it('number + PIN opens the match; both checks are told the number', async () => {
     render(<RefereeApp />)
-    await typePin()
-    await screen.findByTestId('referee-found-game')
-    fireEvent.click(screen.getByRole('button', { name: 'Not my game' }))
-    expect(screen.queryByTestId('referee-found-game')).toBeNull()
+    await type('801', '786270')
+    expect((await screen.findByTestId('dashboard')).textContent).toBe(SEED)
+    expect(sync.validatePinSupabase).toHaveBeenCalledWith('786270', 'referee', { gameNumber: '801' })
+    expect(sync.validatePin).toHaveBeenCalledWith('786270', 'referee', { gameNumber: '801' })
+    expect(sessionStorage.getItem('refereeMatchId')).toBe(SEED)
+  })
+
+  it('a wrong PIN says where the referee PIN is; the same words for any wrong PIN', async () => {
+    sync.validatePin.mockRejectedValue(Object.assign(new Error('No match'), { status: 404 }))
+    render(<RefereeApp />)
+    await type('801', '111111')
+    expect(await screen.findByText('refereeDashboard.errors.wrongPinHint')).toBeTruthy()
     expect(screen.queryByTestId('dashboard')).toBeNull()
-    expect(screen.getByLabelText('refereeDashboard.connectionPin').value).toBe('')
-    expect(sessionStorage.getItem('refereeMatchId')).toBeNull()
+  })
+
+  it('the right PIN before the scorer lets the tablet in: told so, and it tries again by itself (A2-F5)', async () => {
+    sync.validatePin
+      .mockRejectedValueOnce(Object.assign(new Error('not yet'), { status: 403, code: 'not-enabled' }))
+    render(<RefereeApp />)
+    await type('801', '786270')
+    expect(await screen.findByText('refereeDashboard.errors.notEnabledYet')).toBeTruthy()
+    expect(screen.queryByTestId('dashboard')).toBeNull()
+    // the scorer switches it on: the next try (5 s later) opens the match
+    expect((await screen.findByTestId('dashboard', {}, { timeout: 8000 })).textContent).toBe(SEED)
+  }, 15000)
+
+  it('a lock-out tells the real wait', async () => {
+    sync.validatePin.mockRejectedValue(Object.assign(new Error('locked'), { status: 429, retryAfter: 598 }))
+    render(<RefereeApp />)
+    await type('801', '786270')
+    expect(await screen.findByText('refereeDashboard.errors.lockedFor')).toBeTruthy()
   })
 })

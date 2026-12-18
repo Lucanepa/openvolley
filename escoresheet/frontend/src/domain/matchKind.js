@@ -30,3 +30,13 @@ export const isGuestMatch = (match) => !!match && match.guest === true && match.
  * modes, no Swiss checks) still asks `match.global` alone.
  */
 export const usesKeyStore = (match) => !!match && (match.global === true || match.guest === true)
+
+/**
+ * Delete match asks the server to delete it too (a match/delete sync job):
+ * only a match the cloud database has (never a local-only one: its job waits
+ * for a sign-in forever and asks for one, final human test 18.12.2026),
+ * with its key, not finished, and not a copy whose server match is another's
+ * (closed there, scored on another device, the other local copy's).
+ */
+export const deletesOnServer = (match, { keptElsewhere = false } = {}) =>
+  !!match && !isLocalOnly(match) && !!match.seed_key && match.status !== 'final' && !keptElsewhere

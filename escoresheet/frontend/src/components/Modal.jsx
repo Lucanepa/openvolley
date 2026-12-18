@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
 import { IconButton } from '../ui/IconButton.jsx'
@@ -20,8 +21,34 @@ import { DialogHelpButton } from './help/HelpButton.jsx'
 const OVERLAY = 'no-print fixed inset-0 bg-stone-900/50 backdrop-blur-sm'
 const PANEL = 'bg-white rounded-2xl shadow-2xl p-5 max-h-[85vh] overflow-auto text-stone-800'
 
-export default function Modal({ title, open, onClose, children, width = 800, hideCloseButton = false, position = 'center', customStyle = {}, zIndex = 1000, panelStyle = null, helpScreen = null }) {
+// Open modals, oldest first. Escape answers for the topmost one only, and
+// only where that one asks for it (closeOnEscape): a decision dialog on top
+// of an Options dialog is not closed by Escape, and neither is the one below.
+const openLayers = []
+
+export default function Modal({ title, open, onClose, children, width = 800, hideCloseButton = false, position = 'center', customStyle = {}, zIndex = 1000, panelStyle = null, helpScreen = null, closeOnEscape = false }) {
   const { t } = useTranslation()
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  useEffect(() => {
+    if (!open) return undefined
+    const layer = { closeOnEscape }
+    openLayers.push(layer)
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (openLayers[openLayers.length - 1] !== layer || !layer.closeOnEscape) return
+      e.preventDefault()
+      e.stopPropagation()
+      closeRef.current?.()
+    }
+    // capture on window: the scorer's own Escape keys do not act as well
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      const i = openLayers.indexOf(layer)
+      if (i >= 0) openLayers.splice(i, 1)
+    }
+  }, [open, closeOnEscape])
 
   if (!open) return null
 

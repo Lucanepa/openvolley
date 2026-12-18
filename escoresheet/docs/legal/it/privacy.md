@@ -1,6 +1,6 @@
 # Informativa sulla protezione dei dati
 
-**OpenVolley e OpenBeach** · Versione 1.36 · Aggiornata al 17 dicembre 2026
+**OpenVolley e OpenBeach** · Versione 1.37 · Aggiornata al 18 dicembre 2026
 
 Questa informativa esiste in tedesco, inglese, francese e italiano. Fa fede
 la versione inglese.
@@ -35,6 +35,7 @@ la versione inglese.
   sotto il suo codice di backup, e niente liste del club o elenco degli arbitri.
   Le squadre salvate di un ospite restano sul dispositivo e possono esservi
   usate.
+- Ritrovare una partita senza account: su un nuovo dispositivo il suo backup si ritrova con numero della partita e PIN della partita, come sul referto. Il server conserva per questo una voce di ricerca, cancellata con il backup (sezione 7).
 - Schermo live (facoltativo, in OpenVolley e OpenBeach): se i dispositivi
   segnapunti di un evento lo attivano, anche il punteggio di ognuna delle loro
   partite (nomi delle squadre, punti e set, nessun giocatore) va al server; è
@@ -161,8 +162,8 @@ segnapunti le ha digitate), set, eventi della partita, elenchi di ufficiali di
 gara, impostazioni e i registri dell'app (vedi sotto). Le
 partite restano salvate finché non le cancelli o non cancelli i dati dell'app.
 Senza accesso, dal dispositivo escono solo la trasmissione in diretta e la rosa
-di una partita senza account (qui e nella sezione 10), l'accesso con il telefono
-e il passaggio a un altro dispositivo (sezione 7), oltre alle segnalazioni di
+di una partita senza account (qui e nella sezione 10), l'accesso con il telefono, il passaggio a un altro dispositivo e la ricerca di una
+partita per numero e PIN (sezione 7), oltre alle segnalazioni di
 errore (vedi sotto).
 
 **Trasmissione in diretta, anche senza accesso.** Appena una partita è
@@ -177,8 +178,7 @@ Inoltre carica:
 - **copie di sicurezza** di una partita (complete, con liste squadra e
   firme). Solo il tuo account può leggerle. Vengono cancellate dopo
   30 giorni;
-- **registri dell'app** (messaggi tecnici dell'app; possono contenere nomi e
-  numeri di partita). Solo il tuo account può leggerli. Vengono cancellati
+- **registri dell'app** (messaggi tecnici dell'app; possono contenere nomi, numeri di partita e un indirizzo che hai digitato, per esempio un indirizzo e-mail per le notifiche). Solo il tuo account può leggerli. Vengono cancellati
   dopo 30 giorni, e con il tuo account;
 - i **referti** come file (PDF e dati), vedi sezione 7.
 
@@ -330,6 +330,10 @@ fino alla 3.1.4 salvavano i file in «Documenti»; le versioni più recenti li
 spostano nella cartella dell'app al primo avvio. Se hai attivato il backup Google
 del dispositivo, Android può salvare anche i dati dell'app (con le liste
 squadra) nel tuo account Google; valgono le condizioni di Google.
+
+**File di backup sigillati.** Un file di backup sigillato (cifrato) è protetto solo dal PIN della partita, un numero di 6 cifre. Questo impedisce la lettura occasionale. Ma chi ha il file e abbastanza tempo di calcolo può provare tutti i PIN. Il file mostra inoltre in chiaro il numero della partita, i nomi delle squadre, la data e i risultati dei set (la copia cloud di una partita senza account non li mostra). Tratta i file di backup come il file PIN.
+
+**File info partita (file PIN).** Il segnapunti può scaricare un file info partita. Viene salvato sul dispositivo (per esempio in Download) e contiene il PIN della partita. Chi ha il file ha il controllo completo della partita. Tienilo privato e cancellalo dopo la partita.
 
 Su un dispositivo condiviso, esci dall'account dopo la partita. L'uscita
 cancella dall'app il token di accesso, il tuo profilo e le tue società, le
@@ -626,6 +630,10 @@ degli arbitri non sono disponibili, anche se qualcuno accede più tardi sul
 dispositivo. Le sue sintesi in diretta possono comparire su
 livescore.openvolley.app sotto l'interruttore dello schermo live (sotto).
 
+**Ritrovare il backup con numero della partita e PIN:** una partita senza account si può ritrovare su un nuovo dispositivo anche senza il suo codice di backup. Per questo il server conserva una voce di ricerca per partita: il numero della partita, un hash lento del numero e del PIN della partita (verificato con un segreto del server) e la chiave del backup, avvolta sul dispositivo con una chiave derivata dal PIN della partita. Nient'altro: nessun nome di squadra, giocatore, punteggio o indirizzo IP. Un nuovo dispositivo invia numero e PIN della partita; il server verifica il PIN e consegna la chiave avvolta, che il dispositivo apre con il PIN della partita; con il PIN della partita apre poi il backup. Il codice di backup continua a funzionare. I PIN errati sono limitati per rete: dopo 20 PIN errati dallo stesso indirizzo (un indirizzo IPv4 o un /64 IPv6), o 40 dallo stesso /24 IPv4 o /48 IPv6, entro 10 minuti, le richieste per quel numero da quella rete sono rifiutate per 10 minuti. Con il PIN o l'indirizzo non viene registrato nulla. La voce di ricerca resta finché il backup (cancellato 180 giorni dopo l'ultima modifica; ogni nuovo backup la rinnova). Cancellare nell'app una partita senza account ora cancella subito anche il suo backup nel cloud e la sua voce di ricerca.
+
+**Il rischio di questa ricerca, detto chiaramente:** chi ottiene una copia del disco del server potrebbe provare offline tutti i 900.000 PIN possibili di una partita. Con la derivazione della chiave usata servono circa un giorno di calcolo per partita (circa 14-28 ore di CPU; circa un'ora su una macchina grande). Poi può leggere il backup di quella partita: nomi, numeri di maglia, formazioni ed eventi. Il solo codice di backup (128 bit casuali) non si può indovinare. È il prezzo per poter ripristinare una partita con ciò che è stampato sul referto.
+
 **Salva nel cloud (strumento Global, facoltativo):** nella preparazione della
 partita il segnapunti può attivare «Salva nel cloud» per una partita Global;
 di default è disattivato. Allora la partita, oltre al backup e al PDF di cui
@@ -764,9 +772,7 @@ suo link di condivisione o codice torneo (sezione 7).
 Il tablet dell'arbitro riceve entrambe le liste squadra con nomi e numeri, il
 punteggio e le osservazioni; un tablet della panchina la lista della propria
 squadra e solo i numeri di maglia dell'altra. Nessuno riceve date di nascita,
-firme o dati sugli ufficiali di gara. Il tablet dell'arbitro
-salva il PIN e il numero della partita nel browser; cancella i dati del
-browser se il tablet è usato da più persone.
+firme o dati sugli ufficiali di gara. Una partita senza account si trova con il suo numero e il PIN: non è più nell'elenco da cui i tablet scelgono una partita (l'elenco dello schermo live su livescore.openvolley.app, da attivare, resta invariato). I tablet dell'arbitro e della panchina tengono il PIN e il numero della partita nel browser solo per la scheda o la sessione aperta: spariscono quando chiudi la scheda o l'app. Cancella comunque i dati del browser se il tablet è usato da più persone.
 
 **Tramite il server (relay cloud):** i dati in diretta passano dal mio server.
 Li tiene solo nella memoria di lavoro e li elimina 24 ore dopo l'ultima
@@ -777,7 +783,7 @@ nella rete locale della palestra, anche tramite un hotspot Wi-Fi proprio del
 portatile. I dati restano allora nella rete locale e solo nella memoria di
 lavoro. Nome e password dell'hotspot sono generati a caso sul tuo dispositivo
 a ogni avvio. Solo la sincronizzazione con il server lascia la rete locale, e
-solo se il segnapunti ha effettuato l'accesso.
+solo se il segnapunti ha effettuato l'accesso. Nella rete locale i dati non sono cifrati: chiunque sia nello stesso Wi-Fi potrebbe leggerli, PIN compresi. Usa l'hotspot del portatile (con password) o un Wi-Fi fidato, mai uno aperto o condiviso.
 
 **Tabellone LED (LedBox):** un tabellone in palestra può riprendere il
 punteggio. Riceve solo nomi delle squadre, punteggio e risultati dei set,
@@ -844,7 +850,7 @@ refertazione la copia viene cancellata appena il server sa che è stato
 accettato, all'uscita e al più tardi 36 ore dopo la partita.
 
 **Rosa di una partita senza account:** in una partita avviata senza account, il
-allenatore di una squadra può caricare la rosa con il PIN di caricamento della
+allenatore di una squadra può caricare la rosa con il numero della partita e il PIN di caricamento della
 squadra. Arriva al mio server e resta solo nella memoria di lavoro, con le date
 di nascita e i numeri di licenza dei giocatori se la rosa li contiene, per al
 massimo 6 ore: finché il segnapunti non la accetta o la rifiuta, o finché la
@@ -1128,6 +1134,7 @@ ricevi una copia di queste garanzie.
 | Invio del referto finale (momento, numero di destinatari, senza indirizzi) | Con la partita |
 | Referto di una partita di prova per e-mail | Non conservato sul server |
 | Strumento Global: backup e referto PDF di una partita (sotto il codice di backup) | 180 giorni dopo l'ultima modifica |
+| Voce di ricerca di una partita senza account (numero della partita, verifica del PIN, chiave di backup avvolta con il PIN della partita) | 180 giorni dopo l'ultima modifica; cancellata subito con la partita nell'app |
 | Strumento Global, «Salva nel cloud»: copia leggibile di una partita, link di condivisione, codice torneo (come hash) | 180 giorni dopo l'ultimo salvataggio, o all'eliminazione dal cloud |
 | Schermo live: riepilogo del punteggio di una partita il cui dispositivo segnapunti lo ha attivato (nomi delle squadre, punti, set; nessun giocatore) | Solo nella memoria del server; rimosso 45 minuti dopo la fine della partita, dopo 3 ore senza aggiornamenti o al riavvio del server |
 | Copie di sicurezza caricate | 30 giorni |

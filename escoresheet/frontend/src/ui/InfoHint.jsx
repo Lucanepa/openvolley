@@ -33,7 +33,7 @@ export function InfoHint({
         {...triggerProps}
         aria-label={label}
         title={label}
-        className="relative box-border inline-flex items-center justify-center w-4 h-4 p-0 border-0 bg-transparent rounded-full text-stone-400 hover:text-sky-700 hover:bg-sky-50 focus:outline-none focus:ring-2 focus:ring-sky-500/50 transition-colors before:absolute before:-inset-3 before:content-['']"
+        className="relative box-border inline-flex items-center justify-center w-4 h-4 p-0 border-0 bg-transparent rounded-full text-stone-400 hover:text-sky-700 hover:bg-sky-50 focus:outline-none focus:ring-2 focus:ring-sky-500/50 transition-colors before:absolute before:-inset-3.5 before:content-['']"
       >
         <Info size={13} />
       </button>

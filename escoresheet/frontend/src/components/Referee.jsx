@@ -51,6 +51,7 @@ import { privacyCoverFill } from '../utils/liteGraphics'
 import { themeMenuItems } from './themeMenuItems'
 import { discCapPx } from './referee/discSizing.js'
 import { isWideLayout, screenFit, mustTurnUpright, SIDE_PANEL_CSS, REFEREE_LAYOUT, PORTRAIT_COURT } from './referee/refereeLayout.js'
+import { setsWonToShow } from './referee/setsWon.js'
 import { useUprightOnlyDevice } from './referee/upright.js'
 import TurnUprightNotice from './referee/TurnUprightNotice.jsx'
 import { getSideAForSet, servingTeamFromLog } from '../domain/rules'
@@ -857,8 +858,9 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
   // Handle match deletion - navigate back to home
   const handleMatchDeleted = useCallback(() => {
     console.log('[Referee] Match deleted, navigating to home')
+    sheetBundleRef.current = { bundle: null, at: null }
     if (onExit) {
-      onExit()
+      onExit('match_deleted')
     }
   }, [onExit])
 
@@ -1910,6 +1912,28 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
   const intervalClearsLineups = isInSetInterval && (data?.currentSet?.finished === true || lineup.isBetweenSets === true)
   const leftLineup = (isMatchEnded || intervalClearsLineups) ? null : (leftTeam === 'home' ? lineup.home : lineup.away)
   const rightLineup = (isMatchEnded || intervalClearsLineups) ? null : (rightTeam === 'home' ? lineup.home : lineup.away)
+  // T-2: a half without a line-up says so (a bare court read as a fault):
+  // one text across the court when neither team has one, else on that half
+  const leftLineupWaiting = !isMatchEnded && !leftLineup
+  const rightLineupWaiting = !isMatchEnded && !rightLineup
+  const lineupNote = (text, style) => (
+    <div style={{
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 'clamp(4px, 2vw, 12px)',
+      textAlign: 'center',
+      fontSize: 'clamp(12px, 3vw, 18px)',
+      fontWeight: 600,
+      color: 'var(--muted)',
+      zIndex: 3,
+      pointerEvents: 'none',
+      ...style
+    }}>{text}</div>
+  )
   const leftStats = (isInSetInterval || isMatchEnded)
     ? { timeouts: 0, substitutions: 0, regularSubstitutions: 0 }
     : (leftTeam === 'home' ? stats.home : stats.away)
@@ -1936,12 +1960,13 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
   // Every set row finished (the next set's not in the bundle yet): the rows,
   // which hold the set just ended; a live state can be from before its end
   const setsWonFromRows = isBetweenSets && !data?.currentSet
-  const liveStateSetsWonHome = setsWonFromRows ? setsWon.home : liveTeamAKey === 'home'
-    ? (data?.liveState?.sets_won_a ?? setsWon.home)
-    : (data?.liveState?.sets_won_b ?? setsWon.home)
-  const liveStateSetsWonAway = setsWonFromRows ? setsWon.away : liveTeamAKey === 'home'
-    ? (data?.liveState?.sets_won_b ?? setsWon.away)
-    : (data?.liveState?.sets_won_a ?? setsWon.away)
+  // A live state that missed a set's end shows fewer sets: the rows then win (setsWonToShow)
+  const liveSetsWon = data?.liveState ? (liveTeamAKey === 'home'
+    ? { home: data.liveState.sets_won_a ?? null, away: data.liveState.sets_won_b ?? null }
+    : { home: data.liveState.sets_won_b ?? null, away: data.liveState.sets_won_a ?? null }) : null
+  const shownSetsWon = setsWonFromRows ? setsWon : setsWonToShow(setsWon, liveSetsWon)
+  const liveStateSetsWonHome = shownSetsWon.home
+  const liveStateSetsWonAway = shownSetsWon.away
   const leftSetsWon = leftTeam === 'home' ? liveStateSetsWonHome : liveStateSetsWonAway
   const rightSetsWon = rightTeam === 'home' ? liveStateSetsWonHome : liveStateSetsWonAway
 
@@ -2824,6 +2849,10 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
                 boxShadow: '0 0 10px rgba(241, 245, 249, 0.15)',
                 zIndex: 2
               }} />
+
+              {leftLineupWaiting && rightLineupWaiting && lineupNote(t('refereeDashboard.waitingLineups', 'Waiting for the line-ups'), { left: 0, right: 0 })}
+              {leftLineupWaiting && !rightLineupWaiting && lineupNote(t('refereeDashboard.waitingLineup', 'Waiting for the line-up'), { left: 0, width: '50%' })}
+              {rightLineupWaiting && !leftLineupWaiting && lineupNote(t('refereeDashboard.waitingLineup', 'Waiting for the line-up'), { left: '50%', right: 0 })}
 
               {/* Attack lines */}
               <div style={{

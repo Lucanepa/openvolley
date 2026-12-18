@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { exportMatchData } from '../utils/backupManager'
-import { backupEveryActionFor, uploadBackupToCloud } from '../utils/logger'
+import { uploadBackupToCloud } from '../utils/logger'
 import Modal from './Modal'
 import { Button } from '../ui'
 
@@ -10,15 +10,14 @@ import { Button } from '../ui'
  * the other device restores the match with (Home, Restore match), and the
  * steps. This device keeps scoring until that device has the match; then this
  * copy locks (utils/guestHandover) and the take-back there is the way back.
- * Shown: the backup goes up now and after every action for a while
- * (utils/logger backupEveryActionFor), so that device restores the newest score.
+ * Shown: the backup goes up now and after every action (a few seconds after
+ * each, utils/logger), so that device restores the newest score.
  * @param {{ code: string, matchId?: number|null, onClose: () => void }} props
  */
 export default function GuestHandoverModal({ code, matchId = null, onClose }) {
   const { t } = useTranslation()
   useEffect(() => {
     if (matchId == null) return
-    backupEveryActionFor(matchId)
     exportMatchData(matchId).then((data) => uploadBackupToCloud(matchId, data)).catch(() => {})
   }, [matchId])
   return (

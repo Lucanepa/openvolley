@@ -5,6 +5,7 @@ import {
   scoreAtEvent,
   teamSanctionSummary,
   playerPlayStatus,
+  ableSubstitutes,
   gameCaptainOnCourt,
   compareEvents
 } from '../rosterLive'
@@ -155,5 +156,26 @@ describe('gameCaptainOnCourt', () => {
   it('is none when no one is designated or the designee left the court', () => {
     expect(gameCaptainOnCourt(players, lineup, null)).toBe(null)
     expect(gameCaptainOnCourt(players, lineup, 9)).toBe(null)
+  })
+})
+
+// Final human test 18.12.2026: B #12 injured, #6 in for him (legal); #6 injured
+// later offered only #12, the injured player, and no exceptional substitution
+describe('ableSubstitutes', () => {
+  const sub = (payload, setIndex, seq) => ({ id: `u${setIndex}-${seq}`, type: 'substitution', setIndex, seq, payload: { team: 'away', ...payload } })
+  const events = [point('away', 4, 1), sub({ playerOut: 12, playerIn: 6, isInjury: true }, 4, 2), point('home', 4, 3)]
+
+  it('leaves out the partner who went out injured in this set: none left, the exceptional substitution follows', () => {
+    expect(ableSubstitutes(events, 'away', [{ number: 12 }], 4)).toEqual([])
+  })
+  it('keeps him once he came back in, and in a later set', () => {
+    const back = [...events, sub({ playerOut: 6, playerIn: 12 }, 4, 4)]
+    expect(ableSubstitutes(back, 'away', [{ number: 12 }], 4)).toEqual([{ number: 12 }])
+    expect(ableSubstitutes(events, 'away', [{ number: 12 }], 5)).toEqual([{ number: 12 }])
+  })
+  it('leaves out a player injured on the bench this set and one sent off; keeps the others', () => {
+    const more = [...events, { id: 'b', type: 'bench_injury', setIndex: 4, seq: 5, payload: { team: 'away', playerNumber: 2 } },
+      sanction({ team: 'away', type: 'disqualification', playerType: 'player', playerNumber: 9 }, 4, 6)]
+    expect(ableSubstitutes(more, 'away', [{ number: 2 }, { number: 9 }, { number: 14 }], 4)).toEqual([{ number: 14 }])
   })
 })

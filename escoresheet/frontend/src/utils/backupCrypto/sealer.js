@@ -138,13 +138,19 @@ export function createBackupSealer({ derive = derivePinKey, params, recoveryKey 
      * @param {object} data the backup with the match's PINs (exportMatchData)
      * @param {string} plainText the backup file's JSON (without the PINs)
      * @param {string} lastUpdated ISO time of the file
+     * @param {{ hideReadable?: boolean }} [options] hideReadable: a header with
+     *   the time only (the cloud copy of a match without an account: its code
+     *   alone shows no teams or scores before the PIN, chaos test A2-F9)
      * @returns {Promise<{ text: string, encrypted: boolean }>}
      */
-    async seal(scope, data, plainText, lastUpdated) {
+    async seal(scope, data, plainText, lastUpdated, { hideReadable = false } = {}) {
       const pins = backupPins(data?.match)
       if (!pins.length) return { text: plainText, encrypted: false } // PLAIN: no PIN to open it with
       const ring = await keyring(scope, pins)
-      return { text: await sealText(plainText, readableHeader(data, lastUpdated), ring), encrypted: true }
+      const readable = hideReadable
+        ? { gameN: null, homeTeam: null, awayTeam: null, scheduledAt: null, sets: [], lastUpdated: lastUpdated ?? null }
+        : readableHeader(data, lastUpdated)
+      return { text: await sealText(plainText, readable, ring), encrypted: true }
     }
   }
 }

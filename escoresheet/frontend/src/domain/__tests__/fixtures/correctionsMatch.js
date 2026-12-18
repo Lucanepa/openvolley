@@ -11,7 +11,7 @@
  * })
  * `at` = number of points already played when the extra event is logged.
  * Libero replacements are written as the scoreboard writes them:
- *   { at, type: 'libero_entry', payload: { team, playerOut, liberoIn } } and
+ *   { at, type: 'libero_entry', payload: { team, playerOut | position, liberoIn } } and
  *   { at, type: 'libero_exit', payload: { team } } with their line-up
  *   sub-rows; a rotation that takes the libero to the front row writes the
  *   automatic libero_exit (N.1) before the rotation line-up (N.2).
@@ -74,10 +74,12 @@ export function buildMatch({ sets = [], match = MATCH, start = Date.parse('2026-
           if (ls[team]) lp.liberoSubstitution = { ...ls[team] }
           add(setIndex, 'lineup', lp, row.seq + 0.1)
         } else if (x.type === 'libero_entry') {
-          const pos = Object.keys(lineups[team]).find(k => String(lineups[team][k]) === String(x.payload.playerOut))
+          // by number (playerOut) or by position (whoever stands there now)
+          const pos = x.payload.position || Object.keys(lineups[team]).find(k => String(lineups[team][k]) === String(x.payload.playerOut))
+          const playerOut = x.payload.playerOut ?? lineups[team][pos]
           lineups[team][pos] = String(x.payload.liberoIn)
-          row.payload = { liberoType: 'libero1', ...x.payload, position: pos }
-          ls[team] = { position: pos, liberoNumber: x.payload.liberoIn, playerNumber: x.payload.playerOut, liberoType: row.payload.liberoType }
+          row.payload = { liberoType: 'libero1', ...x.payload, playerOut, position: pos }
+          ls[team] = { position: pos, liberoNumber: x.payload.liberoIn, playerNumber: playerOut, liberoType: row.payload.liberoType }
           add(setIndex, 'lineup', { team, lineup: { ...lineups[team] }, liberoSubstitution: { ...ls[team] } }, row.seq + 0.1)
         } else if (x.type === 'libero_exit') {
           const cur = ls[team]

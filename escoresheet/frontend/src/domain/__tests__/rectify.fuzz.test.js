@@ -2,13 +2,15 @@
 // "find a situation where we need to go back to a certain score (e.g. from
 // 14:10 to 14:7) and that everything then gets recalculated".
 //
-// Random set 2 being played (time-outs, substitutions, libero replacements),
+// Random set 2 being played (time-outs, substitutions, libero replacements of
+// both teams, one of them for the player at I after a lost rally),
 // a random score to go back to and a random answer, checked on every seed:
 //  A. the score: the team at fault keeps the points it had at that score, the
 //     opponent keeps all of its points and gains point and service (R15.9.2,
 //     7.7.2, CB 4.13, Swiss exam Q225/Q98/Q107); both: the score of that moment;
 //  B. who serves next is the team that got the point (or the server of that
-//     moment for both) on the screen's rule (servingTeamFromLog);
+//     moment for both) on the screen's rule (servingTeamFromLog), never with a
+//     libero at I;
 //  C. the rebuild is a fixed point (recomputeMatch on the result changes nothing)
 //     and no new "check these entries" issue appears;
 //  D. Undo's planner takes all of it back: the original log again.
@@ -46,8 +48,13 @@ function randomSet(rnd) {
   }
   const extras = []
   if (rnd() < 0.6) extras.push({ at: 1 + Math.floor(rnd() * (pts.length - 1)), type: 'timeout', payload: { team: rnd() < 0.5 ? 'home' : 'away' } })
+  // home libero #8 in for whoever stands at I after a rally home lost (final
+  // human test 18.12.2026: going back across it proposed the libero as server)
+  const lost = [...pts].map((c, i) => (c === 'A' ? i + 1 : 0)).filter(Boolean)
+  const homeLibero = lost.length && rnd() < 0.5
+  if (homeLibero) extras.push({ at: lost[Math.floor(rnd() * lost.length)], type: 'libero_entry', payload: { team: 'home', position: 'I', liberoIn: 8 } })
   // home #7 in for #3 (III, front row at the start: no libero conflict)
-  if (rnd() < 0.6) extras.push({ at: Math.floor(rnd() * pts.length), type: 'substitution', payload: { team: 'home', playerOut: 3, playerIn: 7 } })
+  else if (rnd() < 0.6) extras.push({ at: Math.floor(rnd() * pts.length), type: 'substitution', payload: { team: 'home', playerOut: 3, playerIn: 7 } })
   if (rnd() < 0.5) extras.push({ at: 0, type: 'substitution', payload: { team: 'away', playerOut: 13, playerIn: 17 } })
   // away libero #18 in for #15 (V) before the first serve; the rotation takes him out at IV
   if (rnd() < 0.5) extras.push({ at: 0, type: 'libero_entry', payload: { team: 'away', playerOut: 15, liberoIn: 18 } })
@@ -86,6 +93,9 @@ describe('rectify fuzz: going back, then everything recalculated', () => {
       const server = servingTeamFromLog(after, 2, LIVE)
       if (penaltyTo) expect(server).toBe(penaltyTo)
       else expect(server).toBe(servingTeamFromLog(events.filter(e => (e.seq || 0) <= moment.boundarySeq || e.setIndex !== 2), 2, LIVE))
+      // nobody serves with a libero at I (no libero-serve rule)
+      expect(['8', '18']).not.toContain(String(lineupNow(after, 2, server)?.lineup?.I))
+      expect(['8', '18']).not.toContain(String(p.preview.serverNumber))
       // C
       const again = recomputeMatch(after, ctx)
       expect(again.add.length + again.update.length + again.remove.length).toBe(0)

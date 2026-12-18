@@ -27,7 +27,7 @@
  */
 
 import { fail, invalid, isUuid, notFound, ok, unavailable } from './accounts.js'
-import { normalizeRoles } from './access.js'
+import { ADMIN_ROLES, normalizeRoles } from './access.js'
 import { connectClient } from './pgClient.js'
 
 const MISSING = new Set(['42P01', '42703'])
@@ -93,6 +93,13 @@ export function createRegionAdmins ({ pool, audit, access = null, logger = conso
     return rows.length > 0
   }
 
+  // an admin or a super admin: a regional admin changes neither its links, roles nor manager status
+  async function isAdminAccount (userId) {
+    if (!isUuid(userId)) return false
+    const rows = await ask('SELECT roles FROM public.profiles WHERE user_id = $1', [userId])
+    return rows.some((r) => normalizeRoles(r.roles).some((x) => ADMIN_ROLES.includes(x)))
+  }
+
   /** PUT /api/admin/accounts/:id/regions { regions } (admins): the account's whole list. */
   async function setRegions ({ actorId, userId, body } = {}) {
     if (!isUuid(userId)) return notFound()
@@ -145,5 +152,5 @@ export function createRegionAdmins ({ pool, audit, access = null, logger = conso
     }
   }
 
-  return { regionsOf, setRegions, clubInRegions, accountInRegions, matchInRegions }
+  return { regionsOf, setRegions, clubInRegions, accountInRegions, matchInRegions, isAdminAccount }
 }

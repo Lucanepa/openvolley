@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { cn } from '../ui'
 import { summarizeBackup } from '../utils/backupPreview'
+import { sanctionLabel } from '../domain/describe'
 
 // Body of the Restore preview dialog (App.jsx keeps the dialog and its
 // footer): what the chosen backup holds, home on the left, away on the right.
@@ -167,7 +168,7 @@ export default function RestorePreview({ data, source, backupName }) {
                       : 'border-stone-200 bg-white text-stone-700'
                 )}
               >
-                {name(e.payload?.team === 'away' ? 'away' : 'home')}{e.payload?.playerNumber ? ` #${e.payload.playerNumber}` : ''} – {e.payload?.type || 'sanction'}
+                {name(e.payload?.team === 'away' ? 'away' : 'home')}{e.payload?.playerNumber ? ` #${e.payload.playerNumber}` : ''} – {sanctionLabel(e.payload?.type, t)}
               </span>
             ))}
           </div>

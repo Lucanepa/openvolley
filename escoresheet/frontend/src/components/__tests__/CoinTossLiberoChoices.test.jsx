@@ -116,7 +116,7 @@ describe('coin toss roster dialog: libero choices', () => {
     await openRoster()
     const rowOf = (select) => select.closest('tr')
     fireEvent.click(within(rowOf(liberos()[5])).getByRole('button', { name: 'Delete player' }))
-    const confirm = await waitFor(() => screen.getAllByRole('dialog').find(d => /Are you sure you want to delete/.test(d.textContent)))
+    const confirm = await waitFor(() => screen.getAllByRole('dialog').find(d => /Delete .* from team/.test(d.textContent)))
     fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(liberos()).toHaveLength(6))
     expect(liberos().map(s => s.value)).toEqual(['', '', '', '', '', 'libero1'])

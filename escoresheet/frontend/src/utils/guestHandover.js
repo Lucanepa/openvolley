@@ -54,11 +54,50 @@ export async function lockForClaim(message, ownDeviceId) {
       continue
     }
     const at = Number.isFinite(message.at) ? new Date(message.at).toISOString() : null
-    await db.matches.update(m.id, { cloudBlock: { code: GUEST_MOVED, guest: true, scorer: { platform: null, at } }, handoverPending: false })
+    // unsent: how many of this copy's actions the other device never got (the
+    // relay counts them, A2-F2): for the take-back dialog
+    const unsent = Number.isInteger(message.unsent) && message.unsent >= 0 ? message.unsent : null
+    await db.matches.update(m.id, { cloudBlock: { code: GUEST_MOVED, guest: true, scorer: { platform: null, at }, ...(unsent !== null ? { unsent } : {}) }, handoverPending: false })
     locked.push(m.id)
   }
   return locked
 }
+
+/** The key store's newest backup of a guest or Global match, opened with this copy's PINs; null when there is none or it is another match's. */
+async function loadKeyStoreCopy(match, loadBackup = null) {
+  if (!usesKeyStore(match) || !match.globalKey || match.id == null) return null
+  const [{ loadGlobal }, { parseBackupText, matchBackupFromFile }, { openWithKnownPins }] = await Promise.all([
+    import('./globalCloud'), import('./backupManager'), import('./backupFile')
+  ])
+  const text = await (loadBackup || ((k) => loadGlobal(k, 'backup')))(match.globalKey)
+  if (!text) return null
+  const data = await openWithKnownPins(matchBackupFromFile(parseBackupText(text)), [match.gamePin, match.refereePin])
+  if (!Array.isArray(data?.events) || (data.match?.seed_key || data.match?.seedKey) !== (match.seed_key || match.seedKey)) return null
+  return data
+}
+
+/**
+ * The take-back's compare step for a guest or Global copy (ScorerMovedModal):
+ * the score the key store holds now, and the actions this copy holds that it
+ * does not: its events after the newest one in the key store copy. Offline
+ * or without a copy, null (the take-back needs a connection anyway).
+ * @returns {Promise<{ score: object, unsent: { count: number, last: object[] } } | null>}
+ */
+export async function previewGuestCopy(match, { loadBackup = null } = {}) {
+  const data = await loadKeyStoreCopy(match, loadBackup)
+  if (!data) return null
+  const { setScore } = await import('./deviceMatches')
+  const { resolveBestOf } = await import('./matchFormat')
+  const copyLast = Math.max(0, ...data.events.map((e) => Number(e.ts) || 0))
+  const mine = (await db.events.where('matchId').equals(match.id).toArray())
+    .filter((e) => (Number(e.ts) || 0) > copyLast && !LIGHT_EVENTS.includes(e.type))
+  const last = mine.slice().sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0)).slice(0, 3)
+    .map((e) => ({ type: e.type ?? null, set: e.setIndex ?? null, scoreA: e.stateSnapshot?.pointsA ?? null, scoreB: e.stateSnapshot?.pointsB ?? null }))
+  return { score: setScore(data.sets || [], resolveBestOf(data.match)), unsent: { count: mine.length, last } }
+}
+
+// Events a copy does not hold as actions (utils/deviceSelfCheck, Scoreboard lightweightEvents)
+const LIGHT_EVENTS = ['rally_start', 'replay']
 
 /**
  * The other device's newest copy (the key store's backup, opened with this
@@ -67,38 +106,51 @@ export async function lockForClaim(message, ownDeviceId) {
  * @returns {Promise<boolean>} whether this copy was replaced
  */
 export async function pullNewerGuestCopy(match, { loadBackup = null } = {}) {
-  if (!usesKeyStore(match) || !match.globalKey || match.id == null) return false
-  const [{ loadGlobal }, { parseBackupText, matchBackupFromFile, restoreMatchInPlace }, { openWithKnownPins }] = await Promise.all([
-    import('./globalCloud'), import('./backupManager'), import('./backupFile')
-  ])
-  const text = await (loadBackup || ((k) => loadGlobal(k, 'backup')))(match.globalKey)
-  if (!text) return false
-  const data = await openWithKnownPins(matchBackupFromFile(parseBackupText(text)), [match.gamePin, match.refereePin])
-  if (!Array.isArray(data?.events) || (data.match?.seed_key || data.match?.seedKey) !== (match.seed_key || match.seedKey)) return false
+  const data = await loadKeyStoreCopy(match, loadBackup)
+  if (!data) return false
   const here = await db.events.where('matchId').equals(match.id).count()
   if (data.events.length <= here) return false
+  const { restoreMatchInPlace } = await import('./backupManager')
   await restoreMatchInPlace(match.id, data, { replaceNewer: true, checkServer: async () => false })
   return true
 }
 
-// The device that scores the match now: its backup goes up after every action
-// for a while, so a take-back (or the next handover) starts from its newest score
-// (marked as a key-store match first: a restored one is not yet, and its
-// backups waited for that answer; utils/logger triggerContinuousBackup)
-const backupEveryAction = (matchId) => Promise.all([import('./globalCloud'), import('./logger')])
-  .then(([{ markGlobalMatch }, { backupEveryActionFor }]) => { markGlobalMatch(matchId); backupEveryActionFor(matchId) })
+// The device that scores the match now: marked as a key-store match, so its
+// backups (debounced, utils/logger triggerContinuousBackup) do not wait for the
+// answer a restored match does not have yet
+const backupEveryAction = (matchId) => import('./globalCloud')
+  .then(({ markGlobalMatch }) => markGlobalMatch(matchId))
   .catch(() => {})
 
 /**
  * Take the copy back here: the other device's newer copy first
  * (pullNewerGuestCopy; best effort, offline keeps this one), then the lock
  * goes and the next sync hands the match over (handoverPending).
+ * keepLocal ("Keep this device's score"): this copy's score goes to the key
+ * store first, in place of the other device's, and the lock goes only when
+ * that is stored. Throws when it is not (the lock stays).
  */
-export async function takeBackGuestScoring(matchId) {
+export async function takeBackGuestScoring(matchId, { keepLocal = false } = {}) {
   const match = await db.matches.get(matchId)
+  if (keepLocal) return keepLocalGuestScoring(match)
   try { await pullNewerGuestCopy(match) } catch (err) { console.warn('[guestHandover] newest copy not loaded:', err?.message) }
   backupEveryAction(matchId)
   return db.matches.update(matchId, { cloudBlock: null, handoverPending: true })
+}
+
+async function keepLocalGuestScoring(match) {
+  // the store refuses a locked copy's backup (uploadGlobalBackup): the lock is lifted for the upload only
+  const block = match.cloudBlock ?? null
+  const { exportMatchData } = await import('./backupManager')
+  const { uploadBackupToCloud } = await import('./logger')
+  await db.matches.update(match.id, { cloudBlock: null })
+  let stored = null
+  try { stored = await uploadBackupToCloud(match.id, await exportMatchData(match.id)) } catch { stored = null }
+  if (!stored) {
+    await db.matches.update(match.id, { cloudBlock: block })
+    throw new Error('guest keep-local: backup not stored')
+  }
+  return db.matches.update(match.id, { handoverPending: true })
 }
 
 /** A restored key-store match is scored here from now on: the next sync claims it. */

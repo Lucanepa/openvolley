@@ -29,3 +29,17 @@ describe('matchInfoText (guest download = the send-info mail text)', () => {
     expect(matchInfoText({ date: '03.01.2027' })).toContain('Date: 03.01.2027')
   })
 })
+
+describe('matchInfoText in the UI language (final human test 18.12.2026)', () => {
+  it('writes its words with the t it is given', async () => {
+    const de = (await import('../i18n/locales/de.json')).default
+    const t = (key, d) => key.split('.').reduce((o, k) => o?.[k], de) ?? d
+    const txt = matchInfoText({ gameN: 418411, home: 'A', away: 'B', date: '2027-01-07', time: '20:00', pin: '123456' }, t)
+    expect(txt).toContain('Spielinformationen\n==================')
+    expect(txt).toContain('Spielnummer: 418411')
+    expect(txt).toContain('Heim: A')
+    expect(txt).toContain('Datum: 07.01.2027')
+    expect(txt).toContain('Spiel-PIN: 123456')
+    expect(txt).not.toMatch(/Match|Game|Venue/)
+  })
+})

@@ -23,7 +23,8 @@ import { CalendarX2, ChevronRight, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from './ui/Button.jsx'
 import { IconButton } from './ui/IconButton.jsx'
 import TestMatchesSwitch from './components/TestMatchesSwitch.jsx'
-import { FormError } from './ui/Field.jsx'
+import { Field, FormError } from './ui/Field.jsx'
+import { waitLabel } from './utils/waitLabel'
 import { EmptyState } from './ui/EmptyState.jsx'
 import { RowList } from './ui/Row.jsx'
 import { ListLoading, SkeletonRows } from './ui/Skeleton.jsx'
@@ -36,8 +37,10 @@ const CONNECTION_MODES = {
   WEBSOCKET: 'websocket'
 }
 
-// The connected bench survives a reload (like the referee's refereeMatchId /
-// refereePin): { matchId, team, pin, gameNumber, homeTeamName, awayTeamName }.
+// The connected bench survives a reload of this tab (like the referee's
+// refereeMatchId / refereePin): { matchId, team, pin, gameNumber, homeTeamName,
+// awayTeamName }. In sessionStorage, so the PIN goes with the tab on a shared
+// tablet (S3 L1); older versions kept it in localStorage: moved over once.
 // Re-validated against the server on load.
 const BENCH_SESSION_KEY = 'bench_session'
 // A stored session no server could check yet is checked again this often
@@ -61,7 +64,12 @@ export function keepRefusedBenchSession({ sawNoAnswer, firstRefusalAt, now = Dat
 
 export function readBenchSession() {
   try {
-    const raw = localStorage.getItem(BENCH_SESSION_KEY)
+    const legacy = localStorage.getItem(BENCH_SESSION_KEY)
+    if (legacy !== null) {
+      if (sessionStorage.getItem(BENCH_SESSION_KEY) === null) sessionStorage.setItem(BENCH_SESSION_KEY, legacy)
+      localStorage.removeItem(BENCH_SESSION_KEY)
+    }
+    const raw = sessionStorage.getItem(BENCH_SESSION_KEY)
     const s = raw ? JSON.parse(raw) : null
     if (!s || !s.matchId || (s.team !== 'home' && s.team !== 'away') || !/^\d{6}$/.test(String(s.pin || ''))) return null
     return s
@@ -72,8 +80,8 @@ export function readBenchSession() {
 
 function writeBenchSession(session) {
   try {
-    if (session) localStorage.setItem(BENCH_SESSION_KEY, JSON.stringify(session))
-    else localStorage.removeItem(BENCH_SESSION_KEY)
+    if (session) sessionStorage.setItem(BENCH_SESSION_KEY, JSON.stringify(session))
+    else sessionStorage.removeItem(BENCH_SESSION_KEY)
   } catch { /* storage unavailable: the bench just asks again after a reload */ }
 }
 
@@ -106,6 +114,9 @@ const isRefusal = (status) => status >= 400 && status < 500 && status !== 429
 export async function validateBenchPin(pin, team, { connectionMode = CONNECTION_MODES.AUTO, preferLan = false, matchExternalId, gameNumber = null } = {}) {
   const pinType = team === 'home' ? 'homeTeam' : 'awayTeam'
   let rateLimited = false
+  let retryAfter = null
+  // the right PIN before the scorer let this bench in / a closed match (A2-F5)
+  let closedCode = null
   let ambiguous = false
   let cloudRefused = false
   let cloudFailed = false
@@ -117,7 +128,8 @@ export async function validateBenchPin(pin, team, { connectionMode = CONNECTION_
     const r = matchExternalId
       ? await validatePinSupabase(pin, type, { matchExternalId })
       : (gameNumber != null && gameNumber !== '' ? await validatePinSupabase(pin, type, { gameNumber: String(gameNumber) }) : await validatePinSupabase(pin, type))
-    if (r?.rateLimited) rateLimited = true
+    if (r?.rateLimited) { rateLimited = true; retryAfter = Math.max(retryAfter || 0, r.retryAfter || 0) || retryAfter }
+    if (r?.code === 'not-enabled' || r?.code === 'match-ended') closedCode = r.code
     if (isRefusal(r?.status) || (r?.status >= 200 && r?.status < 300 && !r.success)) cloudRefused = true
     if (r?.status >= 500) cloudFailed = true
     if (!r.success || !r.match) return r
@@ -139,8 +151,9 @@ export async function validateBenchPin(pin, team, { connectionMode = CONNECTION_
     if (!r?.success) lanRefused = true
     return r
   }, (err) => {
-    if (err?.status === 429) rateLimited = true
-    if (err?.status === 409) ambiguous = true
+    if (err?.status === 429) { rateLimited = true; retryAfter = Math.max(retryAfter || 0, err.retryAfter || 0) || retryAfter }
+    if (err?.code === 'not-enabled' || err?.code === 'match-ended') closedCode = err.code
+    if (err?.status === 409 && err?.code !== 'match-required') ambiguous = true
     if (isRefusal(err?.status)) lanRefused = true
     return { success: false, error: err.message }
   })
@@ -156,7 +169,8 @@ export async function validateBenchPin(pin, team, { connectionMode = CONNECTION_
     if (!ok(result)) result = await checkLan()
   }
   if (ok(result)) return result
-  if (rateLimited) return { ...result, success: false, rateLimited: true }
+  if (rateLimited) return { ...result, success: false, rateLimited: true, retryAfter }
+  if (closedCode) return { ...result, success: false, closed: closedCode }
   if (ambiguous) return { ...result, success: false, ambiguous: true }
   const refused = cloudRefused || (lanRefused && !cloudFailed)
   return refused ? result : { ...result, success: false, noAnswer: true }
@@ -198,8 +212,11 @@ export default function BenchApp() {
   const wakeLockRef = useRef(null)
   const noSleepVideoRef = useRef(null)
   const [wakeLockActive, setWakeLockActive] = useState(false)
-  const [testModeClicks, setTestModeClicks] = useState(0)
-  const testModeTimeoutRef = useRef(null)
+  // D1/D2: the match by its NUMBER (a guest match is in no list), then team and PIN
+  const [typedNumber, setTypedNumber] = useState('')
+  const enabledRetryRef = useRef(null)
+  const pinFormRef = useRef(null)
+  useEffect(() => () => clearTimeout(enabledRetryRef.current), [])
   const [connectionStatuses, setConnectionStatuses] = useState({
     server: 'disconnected',
     websocket: 'disconnected',
@@ -752,8 +769,15 @@ export default function BenchApp() {
         })
         setView('match') // Go directly to match view (like RefereeApp)
       } else if (result?.rateLimited) {
-        // Refused without comparing: the PIN may well be right
-        setError(t('benchDashboard.tooManyAttempts', 'Too many wrong PINs from this network. Wait a few minutes, then try again.'))
+        // Refused without comparing: the PIN may well be right. The real wait (A5-F4)
+        setError(t('benchDashboard.lockedFor', { time: waitLabel(result.retryAfter || 600) }))
+      } else if (result?.closed === 'not-enabled') {
+        // the right PIN, the scorer has not let this bench in yet: tried again by itself (A2-F5)
+        setError(t('benchDashboard.notEnabledYet'))
+        clearTimeout(enabledRetryRef.current)
+        enabledRetryRef.current = setTimeout(() => pinFormRef.current?.requestSubmit?.(), 5000)
+      } else if (result?.closed === 'match-ended') {
+        setError(t('benchDashboard.matchEnded'))
       } else if (result?.ambiguous) {
         // The relay holds more than one match with this PIN: the PIN stays typed
         setError(t('benchDashboard.pickGame', 'More than one match has this PIN. Pick your game in the list, then enter the PIN again.'))
@@ -762,7 +786,8 @@ export default function BenchApp() {
         // not a wrong PIN, so it stays typed for another try
         setError(t('benchDashboard.serverUnreachable', 'No connection to the server – check the Wi-Fi and try again.'))
       } else {
-        setError(t('benchDashboard.invalidPin', 'Invalid PIN. Please try again.'))
+        // where the right PIN is, whatever was typed (no hint that tells a game PIN apart)
+        setError(t('benchDashboard.wrongPinHint'))
         setPinInput('')
       }
     } catch (err) {
@@ -774,37 +799,6 @@ export default function BenchApp() {
     }
   }
 
-  // Hidden test mode - 6 clicks on "No active game found"
-  const handleTestModeClick = useCallback(() => {
-    if (testModeTimeoutRef.current) {
-      clearTimeout(testModeTimeoutRef.current)
-    }
-
-    setTestModeClicks(prev => {
-      const newCount = prev + 1
-      if (newCount >= 6) {
-        // Create mock test match data
-        const testMatch = {
-          id: -1,
-          gameNumber: 999,
-          homeTeamName: 'Test Home',
-          awayTeamName: 'Test Away',
-          status: 'live'
-        }
-        setSelectedMatch(testMatch)
-        setMatchId(-1)
-        setMatch(testMatch)
-        setSelectedTeam('home')
-        return 0
-      }
-      return newCount
-    })
-
-    // Reset clicks after 2 seconds of no clicking
-    testModeTimeoutRef.current = setTimeout(() => {
-      setTestModeClicks(0)
-    }, 2000)
-  }, [])
 
   // Handle connection mode change
   const handleConnectionModeChange = useCallback((mode) => {
@@ -950,10 +944,11 @@ export default function BenchApp() {
             title={teamName}
             subtitle={t('benchDashboard.enterPin')}
           >
-            <form onSubmit={handlePinSubmit} className="flex flex-col gap-4">
+            <form ref={pinFormRef} onSubmit={handlePinSubmit} className="flex flex-col gap-4">
               <PinInput
                 value={pinInput}
-                onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))}
+                data-testid="bench-pin"
+                onChange={(e) => { clearTimeout(enabledRetryRef.current); setPinInput(e.target.value.replace(/\D/g, '')) }}
                 placeholder="000000"
                 aria-label={t('benchDashboard.enterPin')}
                 maxLength={6}
@@ -1088,7 +1083,7 @@ export default function BenchApp() {
               : <ListLoading first className="py-8" label={t('benchDashboard.loadingGames')} />}
           </div>
         ) : availableMatches.length === 0 ? (
-          <div onClick={handleTestModeClick} className="cursor-default select-none">
+          <div>
             <EmptyState
               icon={CalendarX2}
               className="py-6"
@@ -1133,6 +1128,34 @@ export default function BenchApp() {
             </RowList>
           </div>
         )}
+
+        {/* Or by the match NUMBER the scorer gives (a guest match is in no list, D2) */}
+        <form
+          className="mt-5 flex flex-col gap-3 text-left"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const number = typedNumber.trim()
+            if (!number) { setError(t('benchDashboard.enterNumber')); return }
+            setError('')
+            const listed = availableMatches.filter((m) => String(m.gameNumber) === number)
+            handleMatchSelect(listed.length === 1 ? listed[0] : { id: null, gameNumber: number })
+          }}
+        >
+          <Field label={t('benchDashboard.step1Number')} hint={t('benchDashboard.step1NumberHint')}>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={typedNumber}
+              onChange={(e) => { setError(''); setTypedNumber(e.target.value.replace(/[^0-9A-Za-z._-]/g, '').slice(0, 20)) }}
+              placeholder="990777"
+              aria-label={t('benchDashboard.step1Number')}
+              data-testid="bench-match-number"
+              className="w-full h-14 px-3 rounded-xl border border-stone-300 bg-white text-center font-mono text-2xl font-bold tabular-nums text-stone-900 placeholder:text-stone-300 focus:outline-none focus:ring-2 focus:ring-red-700/20 focus:border-red-700/40"
+            />
+          </Field>
+          <Button type="submit" size="xl" block data-testid="bench-number-continue">{t('benchDashboard.continue')}</Button>
+        </form>
 
         <FormError size="md" className="mt-4">{error}</FormError>
         </EntryCard>

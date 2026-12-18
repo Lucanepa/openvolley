@@ -235,7 +235,7 @@ describe('the info page keeps its edits in a draft until Save', () => {
     render(<Setup matchId={1} />)
     const hall = await screen.findByLabelText('matchSetup.hall')
     await waitFor(() => expect(hall).toHaveValue('Halle Neu'))
-    expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue(991599)
+    expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue('991599')
     fireEvent.click(screen.getByRole('button', { name: 'matchSetup.save' }))
     await waitFor(() => expect(store.tables.matches.get(1).hall).toBe('Halle Neu'))
     const insert = queued().find((j) => j.resource === 'match' && j.action === 'insert')
@@ -354,7 +354,7 @@ describe('Load match from schedule with rosters entered', () => {
     expect(ui.confirm.mock.calls[0][0].title).toBe('matchSetup.scheduleTeamsTitle')
     await sleep(50)
     expect(screen.getByLabelText('matchSetup.hall')).toHaveValue('Halle A')
-    expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue(991501)
+    expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue('991501')
   })
 })
 

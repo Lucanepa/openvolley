@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { COURT_CELLS, clockTime, PHONE_COURT_MIN_PX, PHONE_SQUARE_MIN_PX, PHONE_SQUARE_RESERVE_PX, POSITIONS, PHONE_COUNTER_HEIGHT_PX, PHONE_RECENT_HEIGHT_PX, PHONE_RECENT_MAX_LINES, detectDisplayMode, dialogsCentred, OFFICIAL_NAMES_MIN_WIDTH, officialsAsRoles, recentLinesFor, isPhoneScreen, officialRoleShort, phoneHeldSideways, phoneLayoutActive, phoneLayoutKept, recentActions, tintOf } from '../phoneLayout'
+import { COURT_CELLS, clockTime, PHONE_COURT_MIN_PX, PHONE_SQUARE_MIN_PX, PHONE_SQUARE_RESERVE_PX, POSITIONS, PHONE_COUNTER_HEIGHT_PX, PHONE_RECENT_HEIGHT_PX, PHONE_RECENT_MAX_LINES, detectDisplayMode, dialogsCentred, OFFICIAL_NAMES_MIN_WIDTH, officialsAsRoles, recentLinesFor, isPhoneScreen, officialRoleShort, phoneHeldSideways, phoneLayoutActive, phoneLayoutKept, recentActions, tintOf, isPhoneDevice, scorerScreenLayout } from '../phoneLayout'
 
 describe('detectDisplayMode (the automatic display mode)', () => {
   it.each([[390, 844], [360, 740], [412, 915], [599, 1000]])('a %ix%i portrait phone gets the phone layout', (w, h) => {
@@ -263,5 +263,70 @@ describe('officialsAsRoles (bench officials as C, AC1... or with names)', () => 
   it('names from the desktop width on', () => {
     expect(OFFICIAL_NAMES_MIN_WIDTH).toBe(1440)
     expect(officialsAsRoles({ displayMode: 'desktop', width: undefined })).toBe(true)
+  })
+})
+
+describe('scorerScreenLayout (the one orientation rule, A5-F10)', () => {
+  const tablet = { phone: false }
+  const phone = { phone: true }
+  const v = (w, h) => ({ width: w, height: h })
+
+  it('a tablet at 100 % and at 150 % / 200 % zoom: landscape is normal, portrait is the phone layout only when narrow', () => {
+    // 1280x800 tablet: landscape at 100 %, 150 % (853x533) and 200 % (640x400)
+    expect(scorerScreenLayout({ viewport: v(1280, 800), ...tablet })).toBe('normal')
+    expect(scorerScreenLayout({ viewport: v(853, 533), ...tablet })).toBe('normal')
+    expect(scorerScreenLayout({ viewport: v(640, 400), ...tablet })).toBe('normal')
+    // 800x1280 tablet upright: asked to turn sideways at 100 %, phone layout when zoomed in (533 / 400 wide)
+    expect(scorerScreenLayout({ viewport: v(800, 1280), ...tablet })).toBe('rotate')
+    expect(scorerScreenLayout({ viewport: v(533, 853), ...tablet })).toBe('phone')
+    expect(scorerScreenLayout({ viewport: v(400, 640), ...tablet })).toBe('phone')
+  })
+
+  it('a phone: upright is the phone layout, sideways keeps it under the notice', () => {
+    expect(scorerScreenLayout({ viewport: v(390, 844), ...phone })).toBe('phone')
+    expect(scorerScreenLayout({ viewport: v(360, 640), ...phone })).toBe('phone')
+    expect(scorerScreenLayout({ viewport: v(844, 390), ...phone })).toBe('phone-sideways')
+    expect(scorerScreenLayout({ viewport: v(640, 360), ...phone })).toBe('phone-sideways')
+  })
+
+  it('a computer held upright (wide enough) is asked to turn, never the phone layout', () => {
+    expect(scorerScreenLayout({ viewport: v(900, 1400), ...tablet })).toBe('rotate')
+  })
+
+  it('a forced display mode keeps its layout: Phone always, desktop and tablet never the phone layout', () => {
+    expect(scorerScreenLayout({ displayMode: 'phone', viewport: v(844, 390), ...tablet })).toBe('phone')
+    expect(scorerScreenLayout({ displayMode: 'phone', viewport: v(1280, 800), ...tablet })).toBe('phone')
+    expect(scorerScreenLayout({ displayMode: 'tablet', viewport: v(533, 853), ...tablet })).toBe('rotate')
+    expect(scorerScreenLayout({ displayMode: 'desktop', viewport: v(1280, 800), ...phone })).toBe('normal')
+  })
+
+  it('is decided by the device, not the zoomed screen: a tablet at 150 % is no phone', () => {
+    // the browser says mobile false (userAgentData) even though a zoomed screen reads 533 px
+    expect(isPhoneDevice({ width: 533, height: 853 }, false)).toBe(false)
+    expect(isPhoneDevice({ width: 390, height: 844 }, true)).toBe(true)
+    // without userAgentData: the screen's short side, as before
+    expect(isPhoneDevice({ width: 390, height: 844 }, undefined)).toBe(true)
+    expect(isPhoneDevice({ width: 1280, height: 800 }, undefined)).toBe(false)
+    const landscapeTabletAt150 = scorerScreenLayout({ viewport: v(853, 533), phone: isPhoneDevice({ width: 853, height: 533 }, false) })
+    expect(landscapeTabletAt150).toBe('normal')
+  })
+
+  it('phoneLayoutKept and phoneHeldSideways follow the same rule', () => {
+    expect(phoneLayoutKept('auto', v(853, 533), { width: 853, height: 533 }, false)).toBe(false)
+    expect(phoneHeldSideways('auto', v(853, 533), { width: 853, height: 533 }, false)).toBe(false)
+    expect(phoneHeldSideways('auto', v(844, 390), { width: 390, height: 844 }, true)).toBe(true)
+    expect(phoneLayoutKept('auto', v(533, 853), { width: 853, height: 533 }, false)).toBe(true)
+  })
+})
+
+// Owner 18.12.2026: a computer screen held upright is asked to turn the
+// screen or widen the window, not to turn "the tablet"
+describe('isTouchDevice', () => {
+  it('a coarse pointer or touch points: a tablet / phone; else a computer', async () => {
+    const { isTouchDevice } = await import('../phoneLayout')
+    expect(isTouchDevice({ matchMedia: () => ({ matches: true }), navigator: { maxTouchPoints: 0 } })).toBe(true)
+    expect(isTouchDevice({ matchMedia: () => ({ matches: false }), navigator: { maxTouchPoints: 5 } })).toBe(true)
+    expect(isTouchDevice({ matchMedia: () => ({ matches: false }), navigator: { maxTouchPoints: 0 } })).toBe(false)
+    expect(isTouchDevice(undefined)).toBe(false)
   })
 })

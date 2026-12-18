@@ -472,3 +472,17 @@ describe('restoredSetWrites', () => {
     })
   })
 })
+
+// Final tests 18.12.2026: "Start 21:00 · End 14:37 · Duration empty" was
+// approvable. A set that starts after it ends is named and blocks the approval
+describe('resultIssues: set times', () => {
+  it('names a set that starts after it ends', async () => {
+    const { resultIssues } = await import('../matchEnd')
+    const set = (index, startTime, endTime) => ({ index, finished: true, homePoints: 25, awayPoints: 20, startTime, endTime })
+    const sets = [set(1, '2026-12-18T20:00:00.000Z', '2026-12-18T13:37:00.000Z'), set(2, '2026-12-18T13:40:00.000Z', '2026-12-18T14:00:00.000Z'), set(3, '2026-12-18T14:03:00.000Z', '2026-12-18T14:30:00.000Z')]
+    const issues = resultIssues({ sets, events: [], match: { status: 'ended', bestOf: 5, coinTossTeamA: 'home' } })
+    expect(issues).toEqual([{ key: 'setStartAfterEnd', params: { set: 1, start: '21:00', end: '14:37' } }])
+    sets[0].startTime = '2026-12-18T13:10:00.000Z'
+    expect(resultIssues({ sets, events: [], match: { status: 'ended', bestOf: 5 } })).toEqual([])
+  })
+})

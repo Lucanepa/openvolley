@@ -178,6 +178,23 @@ describe('ServerConnectionScreen', () => {
 
   // fe-connect-devices-1: a role link's ?server= is used only after a
   // question that names the host, and only by this page in this tab
+  it('?server= inside a frame: no Connect button to click through, only "open in its own tab" (S3 L8)', async () => {
+    setAppEntry('livescore')
+    window.history.replaceState({}, '', `/?server=${encodeURIComponent('http://192.168.1.66:8080')}`)
+    global.fetch = vi.fn().mockResolvedValue({ ok: true })
+    const top = Object.getOwnPropertyDescriptor(window, 'top')
+    Object.defineProperty(window, 'top', { configurable: true, get: () => ({}) })
+    try {
+      render(<ServerConnectionScreen onConnected={mockOnConnected} />)
+      const card = await screen.findByTestId('link-server-confirm')
+      expect(within(card).queryByRole('button', { name: 'Connect to this server' })).toBeNull()
+      expect(within(card).getByTestId('link-server-open-tab').getAttribute('target')).toBe('_blank')
+      expect(global.fetch).not.toHaveBeenCalled()
+    } finally {
+      if (top) Object.defineProperty(window, 'top', top)
+    }
+  })
+
   it('?server= naming another server: asks first, naming the host, and fetches nothing before', async () => {
     setAppEntry('referee')
     window.history.replaceState({}, '', `/referee?server=${encodeURIComponent('http://192.168.1.66:8080')}&match=m1`)
@@ -186,6 +203,7 @@ describe('ServerConnectionScreen', () => {
 
     const card = await screen.findByTestId('link-server-confirm')
     expect(within(card).getByTestId('link-server-host').textContent).toBe('192.168.1.66:8080')
+    expect(within(card).getByTestId('link-server-compare')).toBeTruthy()
     expect(global.fetch).not.toHaveBeenCalled()
     expect(mockOnConnected).not.toHaveBeenCalled()
     expect(getBackendOverride()).toBeNull()

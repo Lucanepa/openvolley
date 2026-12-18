@@ -27,6 +27,7 @@ import { useToolMode } from '../../utils/toolMode'
 import { downloadGlobalTemplate } from '../../utils/globalTemplates'
 import GlobalLivePanel from './GlobalLivePanel'
 import { useSponsorsOption } from '../../hooks/useSponsorsOption'
+import { timeLabel } from '../../ui/format'
 
 // Kit field recipes for the small inline number/select controls (h-9, svrz md).
 const SMALL_FIELD = 'h-9 rounded-lg border border-stone-300 bg-white px-2 text-center text-sm tabular-nums text-stone-800 focus:outline-none focus:ring-2 focus:ring-red-500'
@@ -130,7 +131,7 @@ function NativeBackupRow({ backup, backupMatchId, onRestoreFromFile, t }) {
 
       {backup.lastBackup && (
         <div className="text-[11px] tabular-nums text-stone-500">
-          {t('options.lastBackup')}: {backup.lastBackup.toLocaleTimeString()}
+          {t('options.lastBackup')}: {timeLabel(backup.lastBackup)}
         </div>
       )}
 
@@ -1043,7 +1044,7 @@ export default function HomeOptionsModal({
 
               {backup.lastBackup && (
                 <div className="text-[11px] tabular-nums text-stone-500">
-                  {t('options.lastBackup')}: {backup.lastBackup.toLocaleTimeString()}
+                  {t('options.lastBackup')}: {timeLabel(backup.lastBackup)}
                 </div>
               )}
 

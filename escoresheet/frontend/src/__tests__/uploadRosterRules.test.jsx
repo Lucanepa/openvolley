@@ -41,10 +41,10 @@ afterEach(() => {
 })
 
 async function openImportedRoster() {
+  // a game of the relay list (the hidden six-tap test match is gone, 18.12)
+  sync.listAvailableMatches.mockResolvedValue({ success: true, matches: [{ id: 'm-990123', gameNumber: '990123', homeTeam: 'OV Testteam A', awayTeam: 'OV Testteam B', status: 'scheduled' }] })
   render(<UploadRosterApp />)
-  // the app's test match (six taps on "no active games")
-  const empty = await screen.findByText('uploadRoster.noActiveGames')
-  for (let i = 0; i < 6; i++) fireEvent.click(empty)
+  fireEvent.click(await screen.findByText('OV Testteam A'))
   fireEvent.change(await screen.findByLabelText('uploadRoster.uploadPin'), { target: { value: '123456' } })
   const file = new File(['%PDF-1.4'], 'roster.pdf', { type: 'application/pdf' })
   fireEvent.change(await screen.findByLabelText('uploadRoster.selectPdfFile'), { target: { files: [file] } })

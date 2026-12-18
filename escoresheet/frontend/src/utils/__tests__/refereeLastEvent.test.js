@@ -173,6 +173,18 @@ describe('nextLastEvent: the footer follows the current log', () => {
   })
 })
 
+// Final human test 18.12.2026: after a Go back the referee footer showed
+// "Libero in A" (the libero entry left last in the log)
+describe('a Go back names itself on the footer', () => {
+  it('the rectification head is the last action, its line-up rows are not', () => {
+    const entry = { type: 'libero_entry', seq: 40, ts: new Date(T0).toISOString(), setIndex: 3, payload: { team: 'home' } }
+    const head = { type: 'rectification', seq: 41, ts: new Date(T1).toISOString(), setIndex: 3, payload: { team: null, cancel: 'both' } }
+    const row = { type: 'lineup', seq: 41.1, ts: new Date(T1).toISOString(), setIndex: 3, payload: { team: 'home' } }
+    expect(lastEventFromEvents([entry, head, row]).type).toBe('rectification')
+    expect(liveStateLastAction([entry, head, row]).type).toBe('rectification')
+  })
+})
+
 describe('liveStateLastAction / liveStateRewrite', () => {
   it('names the last displayable action with the footer fields only', () => {
     const sub = { type: 'substitution', seq: 7, ts: new Date(T1).toISOString(), setIndex: 2, payload: { team: 'home', playerOut: 4, playerIn: 9, position: 'III', note: 'x' } }
@@ -229,6 +241,11 @@ describe('refereeEventLabel (the Last action line)', () => {
     const { refereeEventLabel } = await load()
     const second = { ...ctx, leftLabel: 'A', rightLabel: 'B', leftPoints: 16, rightPoints: 20 }
     expect(refereeEventLabel({ type: 'point', team: 'away' }, second)).toBe('Point B Volley Away (A 16 : 20 B)')
+  })
+
+  it('names a Go back with the score', async () => {
+    const { refereeEventLabel } = await load()
+    expect(refereeEventLabel({ type: 'rectification', team: null }, ctx)).toBe('refereeDashboard.events.rectification (B 20 : 16 A)')
   })
 
   it('never prints a bare "(20-16)"', async () => {

@@ -110,7 +110,7 @@ const languages = [
   { code: 'en', Flag: FlagGB, label: 'EN' },
   { code: 'it', Flag: FlagIT, label: 'IT' },
   { code: 'de', Flag: FlagDE, label: 'DE' },
-  { code: 'de-CH', Flag: FlagCH, label: 'DE' },
+  { code: 'de-CH', Flag: FlagCH, label: 'DE-CH' },
   { code: 'fr', Flag: FlagFR, label: 'FR' }
 ]
 
@@ -713,7 +713,8 @@ export default function MainHeader({
               onClick={() => setOfflineMode(!offlineMode)}
               data-connection-down={connectionDown ? '' : undefined}
               title={offlineMode ? t('header.switchToOnline') : connectionDown ? t('header.onlineButNoConnection') : t('header.switchToOffline')}
-              className={cn(HEADER_SWITCH, isCompactBar && 'pl-1.5')}
+              // room to its right before the connection chip: a mis-tap there went offline (A5-F17)
+              className={cn(HEADER_SWITCH, isCompactBar ? 'pl-1.5' : 'mr-2')}
             >
               <span className={isCompactBar ? 'sr-only' : undefined}>{offlineMode ? t('header.offline') : t('header.online')}</span>
               {/* Toggle Switch: emerald when online (no brand red on the scoreboard, R4).

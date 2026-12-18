@@ -49,6 +49,7 @@ describe('bench opened through its match link', () => {
   beforeEach(() => {
     cleanup()
     localStorage.clear()
+    sessionStorage.clear()
     for (const fn of Object.values(sync)) fn.mockReset()
     sync.listAvailableMatchesForBenchSupabase.mockResolvedValue({ success: true, matches: [] })
     sync.listAvailableMatches.mockResolvedValue({ success: true, matches: [] })
@@ -84,7 +85,7 @@ describe('bench opened through its match link', () => {
     expect(sync.validatePinSupabase).not.toHaveBeenCalled()
     expect(sync.validatePin).not.toHaveBeenCalled()
     expect(sync.getMatchData).not.toHaveBeenCalled()
-    expect(JSON.parse(localStorage.getItem('bench_session'))).toMatchObject({ matchId: SEED, team: 'home', pin: PIN })
+    expect(JSON.parse(sessionStorage.getItem('bench_session'))).toMatchObject({ matchId: SEED, team: 'home', pin: PIN })
     expect(localStorage.getItem('openvolley_backend_override')).toBeNull()
   })
 
@@ -107,7 +108,7 @@ describe('bench opened through its match link', () => {
     sync.validatePin.mockRejectedValue(Object.assign(new Error('No match found with this PIN.'), { status: 404 }))
     render(<BenchApp />)
     await waitFor(() => expect(sync.getMatchData).toHaveBeenCalledWith(SEED))
-    expect(localStorage.getItem('bench_session')).toBeNull()
+    expect(sessionStorage.getItem('bench_session')).toBeNull()
     expect(screen.queryByText('bench match view')).toBeNull()
   })
 
@@ -121,7 +122,7 @@ describe('bench opened through its match link', () => {
     render(<BenchApp />)
     await waitFor(() => expect(sync.validatePin).toHaveBeenCalled())
     await new Promise(r => setTimeout(r, 100))
-    expect(JSON.parse(localStorage.getItem('bench_session'))).toMatchObject({ matchId: SEED, team: 'home', pin: PIN })
+    expect(JSON.parse(sessionStorage.getItem('bench_session'))).toMatchObject({ matchId: SEED, team: 'home', pin: PIN })
     expect(screen.queryByText('bench match view')).toBeNull()
     // not the link's PIN step
     expect(sync.getMatchData).not.toHaveBeenCalled()
@@ -129,7 +130,7 @@ describe('bench opened through its match link', () => {
     // the server is back: the bench joins without anyone touching it
     sync.validatePinSupabase.mockResolvedValue({ success: true, match: { id: SEED, gameNumber: 12, homeTeamConnectionEnabled: true, status: 'live' } })
     await screen.findByText('bench match view', {}, { timeout: 10000 })
-    expect(JSON.parse(localStorage.getItem('bench_session'))).toMatchObject({ matchId: SEED, team: 'home', pin: PIN })
+    expect(JSON.parse(sessionStorage.getItem('bench_session'))).toMatchObject({ matchId: SEED, team: 'home', pin: PIN })
   }, 20000)
 
   // 2026-10-27 re-verification: a test match is only on the relay, and a
@@ -148,14 +149,14 @@ describe('bench opened through its match link', () => {
     sync.validatePin.mockRejectedValue(Object.assign(new Error('No match found with this PIN.'), { status: 404 }))
     await waitFor(() => expect(sync.validatePin).toHaveBeenCalledTimes(2), { timeout: 8000 })
     await new Promise(r => setTimeout(r, 100))
-    expect(JSON.parse(localStorage.getItem('bench_session'))).toMatchObject({ matchId: SEED, team: 'home', pin: PIN })
+    expect(JSON.parse(sessionStorage.getItem('bench_session'))).toMatchObject({ matchId: SEED, team: 'home', pin: PIN })
     expect(sync.getMatchData).not.toHaveBeenCalled()
     expect(screen.getByText('The server is back. The bench rejoins its match as soon as the scoresheet has reconnected.')).toBeTruthy()
 
     // the scorer published it again: the bench joins
     sync.validatePin.mockResolvedValue({ success: true, match: { id: SEED, gameNumber: 12, homeTeamConnectionEnabled: true, status: 'live' } })
     await screen.findByText('bench match view', {}, { timeout: 8000 })
-    expect(JSON.parse(localStorage.getItem('bench_session'))).toMatchObject({ matchId: SEED, team: 'home', pin: PIN })
+    expect(JSON.parse(sessionStorage.getItem('bench_session'))).toMatchObject({ matchId: SEED, team: 'home', pin: PIN })
   }, 25000)
 
   // Full-match test 2026-11-21 follow-up: a typed PIN no server could check
@@ -171,14 +172,56 @@ describe('bench opened through its match link', () => {
     fireEvent.click(screen.getByText('benchDashboard.connect'))
     await screen.findByText('No connection to the server – check the Wi-Fi and try again.')
     expect(screen.queryByText(/Failed to fetch/)).toBeNull()
-    expect(screen.queryByText('Invalid PIN. Please try again.')).toBeNull()
+    expect(screen.queryByText('benchDashboard.wrongPinHint')).toBeNull()
     expect(input.value).toBe(PIN)
 
     sync.validatePinSupabase.mockResolvedValue({ success: false, error: 'Invalid PIN code', status: 404 })
     sync.validatePin.mockRejectedValue(Object.assign(new Error('No match found with this PIN.'), { status: 404 }))
     fireEvent.click(screen.getByText('benchDashboard.connect'))
-    await screen.findByText('Invalid PIN. Please try again.')
+    await screen.findByText('benchDashboard.wrongPinHint')
     expect(screen.queryByText(/No match found/)).toBeNull()
     expect(input.value).toBe('')
+  })
+})
+
+// Owner 18.12.2026 (D1/D2): a guest match is in no list; the bench types the
+// match NUMBER, picks its team, then its PIN
+describe('bench entry by match number', () => {
+  beforeEach(() => {
+    cleanup()
+    localStorage.clear(); sessionStorage.clear()
+    for (const fn of Object.values(sync)) fn.mockReset()
+    sync.listAvailableMatchesForBenchSupabase.mockResolvedValue({ success: true, matches: [] })
+    sync.listAvailableMatches.mockResolvedValue({ success: true, matches: [] })
+    sync.getRelayServerStatus.mockResolvedValue({ running: true })
+    sync.getWebSocketStatus.mockReturnValue('disconnected')
+    sync.getMatchData.mockResolvedValue({ success: false })
+    sync.validatePinSupabase.mockResolvedValue({ success: false, error: 'Invalid PIN code', status: 404 })
+    sync.validatePin.mockResolvedValue({ success: true, match: { id: SEED, gameNumber: '990777', homeTeamConnectionEnabled: true, status: 'live' } })
+    window.history.replaceState({}, '', '/bench/')
+  })
+  afterEach(() => { cleanup(); window.history.replaceState({}, '', '/') })
+
+  it('number, team, PIN: both checks are told the number and the bench joins', async () => {
+    render(<BenchApp />)
+    fireEvent.change(await screen.findByLabelText('benchDashboard.step1Number'), { target: { value: '990777' } })
+    fireEvent.click(screen.getByTestId('bench-number-continue'))
+    fireEvent.click(await screen.findByRole('button', { name: 'common.homeTeam' }))
+    fireEvent.change(await screen.findByTestId('bench-pin'), { target: { value: PIN } })
+    fireEvent.click(screen.getByRole('button', { name: 'benchDashboard.connect' }))
+    await screen.findByText('bench match view')
+    expect(sync.validatePinSupabase).toHaveBeenCalledWith(PIN, 'bench_home', { gameNumber: '990777' })
+    expect(sync.validatePin).toHaveBeenCalledWith(PIN, 'homeTeam', { gameNumber: '990777' })
+  })
+
+  it('a lock-out tells the real wait', async () => {
+    sync.validatePin.mockRejectedValue(Object.assign(new Error('locked'), { status: 429, retryAfter: 598 }))
+    render(<BenchApp />)
+    fireEvent.change(await screen.findByLabelText('benchDashboard.step1Number'), { target: { value: '990777' } })
+    fireEvent.click(screen.getByTestId('bench-number-continue'))
+    fireEvent.click(await screen.findByRole('button', { name: 'common.homeTeam' }))
+    fireEvent.change(await screen.findByTestId('bench-pin'), { target: { value: PIN } })
+    fireEvent.click(screen.getByRole('button', { name: 'benchDashboard.connect' }))
+    expect(await screen.findByText('benchDashboard.lockedFor')).toBeTruthy()
   })
 })

@@ -74,7 +74,7 @@
 import { jobMatchKey } from './syncIds'
 import { matchGameNumber } from './deviceMatches'
 import { isKnownClosedOnServer, isStaleClosedCopy, serverRowClosed } from './matchReopen'
-import { isScorerMoved, SCORER_MOVED_BY, SERVER_CLOSED_BY } from './matchHandover'
+import { isScorerMoved, SCORER_MOVED_BY, SERVER_CLOSED_BY, SET_ASIDE_BY, UNSENT_JOB, unsentActionsOf } from './matchHandover'
 import { wipeMatchEvents } from '../db/eventHistory'
 import { apiFrom } from '../lib/apiClient'
 import { isLocalOnly } from '../domain/matchKind'
@@ -91,10 +91,10 @@ export const HIDDEN_AT_KEY = 'ov.hiddenAt'
 const MAX_SCORER_CHECKS = 8
 
 // Jobs not sent yet (or in flight): a copy is never removed while one exists
-const UNSENT = ['queued', 'sending', 'error', 'failed']
+const UNSENT = UNSENT_JOB
 // Writes set aside because the server closed the match or another device
-// scores it: never sent unless the match is reopened, lost with the copy
-const SET_ASIDE_BY = [SERVER_CLOSED_BY, SCORER_MOVED_BY]
+// scores it (SET_ASIDE_BY, utils/matchHandover): never sent unless the match is
+// reopened, lost with the copy
 // How far a copy got; a copy that got further holds something
 const STATUS_RANK = { live: 1, ended: 2, approved: 3, final: 4 }
 // The screens a reload goes back to (App's currentPage)
@@ -165,7 +165,8 @@ export function unsentOfMatch(jobs, seedKey) {
   if (!seedKey) return { changes: 0, events: 0 }
   const lost = (jobs || []).filter(j => jobMatchKey(j) === seedKey &&
     (UNSENT.includes(j.status) || SET_ASIDE_BY.includes(j.superseded_by)))
-  return { changes: lost.length, events: lost.filter(j => j.resource === 'event' && j.action !== 'delete').length }
+  // events: actions, not jobs (an event's correction is a second job)
+  return { changes: lost.length, events: unsentActionsOf(jobs, seedKey).count }
 }
 
 /** Ids of the open local matches that are one of two or more copies of an official match. */

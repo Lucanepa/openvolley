@@ -5,6 +5,7 @@
  * Safari/Firefox: Falls back to periodic auto-downloads
  */
 
+import { LOCAL_ONLY_EVENT_TYPES } from '../domain/eventRevisions'
 import { db } from '../db/db'
 import { wipeMatchEvents, withoutEventHistory } from '../db/eventHistory'
 import { apiFrom, apiStorage, apiMatchRestoreByPin } from '../lib/apiClient'
@@ -277,7 +278,8 @@ export async function writeMatchBackup(matchId, directoryHandle) {
   try {
     const fileHandle = await directoryHandle.getFileHandle(filename, { create: true })
     const writable = await fileHandle.createWritable()
-    await writable.write(await backupFileText(matchId, data))
+    // a folder outside the app: no readable header before the PIN (audit M1)
+    await writable.write(await backupFileText(matchId, data, new Date(), { hideReadable: true }))
     await writable.close()
     return { success: true, filename }
   } catch (error) {
@@ -298,7 +300,8 @@ export async function downloadMatchBackup(matchId) {
   const data = await exportMatchData(matchId)
   const filename = generateBackupFilename(data)
 
-  const blob = new Blob([await backupFileText(matchId, data)], { type: 'application/json' })
+  // a download: no readable header before the PIN (audit M1)
+  const blob = new Blob([await backupFileText(matchId, data, new Date(), { hideReadable: true })], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
 
   const a = document.createElement('a')
@@ -979,7 +982,7 @@ export async function restoreMatchFromJson(jsonData, { checkServer = serverClose
         payload: e.payload,
         ts: e.ts,
         seq: e.seq
-      }))
+      })).filter((e) => !LOCAL_ONLY_EVENT_TYPES.includes(e.type)) // rally starts / replays stay local (A2-F6)
 
       // Build live state payload from latest set data
       const latestSet = sets?.length > 0
@@ -1233,7 +1236,7 @@ export async function restoreMatchInPlace(matchId, jsonData, { checkServer = ser
         payload: e.payload,
         ts: e.ts,
         seq: e.seq
-      }))
+      })).filter((e) => !LOCAL_ONLY_EVENT_TYPES.includes(e.type)) // rally starts / replays stay local (A2-F6)
 
       // Build live state payload from latest set data
       const latestSet = sets?.length > 0

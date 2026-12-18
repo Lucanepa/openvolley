@@ -68,6 +68,17 @@ describe('bench tablet: its team\'s side of the court is the scorer\'s', () => {
     bundle = benchBundle(5, { set5LeftTeam: 'A', set5CourtSwitched: true })
     expect(await benchSide('home')).toBe('right')
   })
+
+  // The court switch writes set5CourtSwitched to the scorer's match row only
+  // (no event): the relay's bundle keeps the old flag, so the bench read the
+  // old side (r2 T-1). The switch's live state carries the new side_a.
+  it('set 5: the live state side_a after the change of courts wins over a stale bundle', async () => {
+    bundle = benchBundle(5, { set5LeftTeam: 'A' })
+    bundle.liveState = { current_set: 5, side_a: 'right', team_a_name: 'Home', team_b_name: 'Away' }
+    expect(await benchSide('home')).toBe('right')
+    cleanup()
+    expect(await benchSide('away')).toBe('left')
+  })
 })
 
 // The officials row showed the role's first letter: both assistant coaches

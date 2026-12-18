@@ -35,6 +35,7 @@ import { setsToWin, getNextSetIndex, isMatchFinished, displaySetNumber } from '.
 import { substitutionBarsForMatch } from './substitutions'
 import { sanctionedPlayerNumber } from './sanctions'
 import { pointsToWinFor, DEFAULT_SET_TARGETS, setTargetsOf, scoreFromPointEvents } from './rules'
+import { remarkClock } from './remarks'
 
 /** Match statuses that mean "no more rallies will be played". */
 export const MATCH_OVER_STATUSES = Object.freeze(['ended', 'approved', 'final'])
@@ -164,6 +165,13 @@ export function resultIssues({ sets = [], events = [], match = {} } = {}) {
   const issues = []
   const won = { home: 0, away: 0 }
   for (const s of finished) {
+    // a set that starts after it ends (final tests 18.12.2026: "Start 21:00 ·
+    // End 14:37" was approvable): named, corrected in Corrections › Set times
+    const startAt = Date.parse(s.startTime || '')
+    const endAt = Date.parse(s.endTime || '')
+    if (Number.isFinite(startAt) && Number.isFinite(endAt) && startAt > endAt) {
+      issues.push({ key: 'setStartAfterEnd', params: { set: displaySetNumber(s.index, bestOf), start: remarkClock(new Date(startAt)), end: remarkClock(new Date(endAt)) } })
+    }
     const pts = { home: s.homePoints || 0, away: s.awayPoints || 0 }
     const leader = pts.home > pts.away ? 'home' : pts.away > pts.home ? 'away' : null
     if (s.forfeitCreated || forfeitSets.has(s.index)) {

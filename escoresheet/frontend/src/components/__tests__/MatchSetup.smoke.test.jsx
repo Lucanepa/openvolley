@@ -19,6 +19,12 @@ vi.mock('react-i18next', () => ({
     i18n: { language: 'en', changeLanguage: () => Promise.resolve() }
   })
 }))
+// confirmDialog resolves with what the test answers (UiHost is not mounted here)
+const confirmAnswer = vi.hoisted(() => ({ ok: true, calls: [] }))
+vi.mock('../../ui/uiStore.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  confirmDialog: vi.fn(async (opts) => { confirmAnswer.calls.push(opts); return confirmAnswer.ok })
+}))
 vi.mock('../../contexts/AlertContext', () => ({ useAlert: () => ({ showAlert: vi.fn(), showConfirm: vi.fn() }) }))
 const auth = vi.hoisted(() => ({ user: null, access: undefined }))
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: auth.user, profile: null, getCachedProfile: () => null, access: auth.access }) }))
@@ -141,6 +147,25 @@ describe('MatchSetup smoke render', () => {
   // while the match stored it as typed ("zürich" shown "Zürich"), and Title
   // Case placeholders ("Enter City"). Values are shown as typed (parity with
   // OpenBeach 872eb48).
+  // A5-F9: a game number is digits only ('-5e3' was saved); the refusal is
+  // named under the field and under the disabled Create button, in words
+  it('a game number with letters or signs is named under the field, and Create match says what is missing', async () => {
+    store.tables.matches = new Map([[1, { id: 1, status: 'setup', seed_key: 'match_1_gamen', ...PINS }]])
+    render(<Setup matchId={1} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'matchSetup.createMatch' }))
+    const gameN = await screen.findByLabelText('matchSetup.gameNumber')
+    fireEvent.change(gameN, { target: { value: '-5e3' } })
+    expect(gameN.value).toBe('-5e3')
+    expect((await screen.findAllByText('matchSetup.validation.gameNumberDigits')).length).toBeGreaterThan(0)
+    const note = await screen.findByTestId('confirm-match-info-missing')
+    expect(note.textContent).toContain('warnings.stillMissing')
+    expect(screen.getByRole('button', { name: 'matchSetup.createMatch' }).hasAttribute('disabled')).toBe(true)
+    // a team name longer than the limit is not typed through (A5-F8)
+    const home = await screen.findByLabelText('common.homeTeam matchSetup.teamName')
+    expect(home.maxLength).toBe(40)
+    expect(await screen.findByLabelText('matchSetup.hall')).toHaveProperty('maxLength', 60)
+  })
+
   it('city, hall and league are shown as typed (no CSS capitalize)', async () => {
     store.tables.matches = new Map([[1, { id: 1, status: 'setup', seed_key: 'match_1_new', ...PINS }]])
     render(<Setup matchId={1} />)
@@ -180,7 +205,7 @@ describe('MatchSetup smoke render', () => {
     const game = { gameN: '930001', date: '2026-10-29', time: '18:00', home: 'VBC Musterdorf H1', away: 'VBC Other H1', league: '2L', hall: 'Halle Musterdorf', city: 'Zürich', bestOf: 5 }
     render(<Setup matchId={1} initialOfficialGame={game} onInitialOfficialGameUsed={used} />)
     // the info page opens first (its Back snapshot), then the game fills it
-    await waitFor(() => expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue(930001))
+    await waitFor(() => expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue('930001'))
     expect(screen.getByLabelText('matchSetup.hall')).toHaveValue('Halle Musterdorf')
     await waitFor(() => expect(used).toHaveBeenCalledTimes(1))
   })
@@ -428,7 +453,7 @@ describe('MatchSetup smoke render', () => {
   // Stress test 2026-10-25: '1.5' typed with a tablet keypad's '.' (meant as
   // 15) passed the editor and its Confirm; the cloud then refused every rally
   // that player served (events.serve_player is an integer column)
-  it('a shirt number keeps only its digits, and Confirm refuses one that is not a whole number', async () => {
+  it('a shirt number is kept as typed, named in words when refused, and Confirm refuses it', async () => {
     store.tables.matches = new Map([[1, {
       id: 1, status: 'setup', seed_key: 'match_1_decimal', matchInfoConfirmedAt: '2026-10-06T10:00:00Z',
       homeTeamId: 11, awayTeamId: 12, game_n: 991407, ...PINS
@@ -449,19 +474,71 @@ describe('MatchSetup smoke render', () => {
     })
     const numbers = () => [...grid.querySelectorAll('input[aria-label="Player number"]')]
 
-    // typed through a touch keyboard or pasted (no keypress): the digits only
+    // typed through a touch keyboard or pasted: kept as typed, and the row says why
     fireEvent.change(numbers()[0], { target: { value: '1.5' } })
-    expect(numbers()[0].value).toBe('15')
+    expect(numbers()[0].value).toBe('1.5')
+    expect((await screen.findAllByText('matchSetup.validation.numberNotWhole')).length).toBeGreaterThan(0)
+    fireEvent.change(numbers()[0], { target: { value: '0' } })
+    expect(numbers()[0].value).toBe('0')
+    expect((await screen.findAllByText('matchSetup.validation.numberRange')).length).toBeGreaterThan(0)
+    // a number another player of the roster has: named as a duplicate
+    fireEvent.change(numbers()[0], { target: { value: '8' } })
+    expect(numbers()[0].value).toBe('8')
+    expect((await screen.findAllByText('matchSetup.validation.numberDuplicate')).length).toBeGreaterThan(0)
+    fireEvent.change(numbers()[0], { target: { value: '2.3' } })
     const addRow = document.querySelector('.roster-grid.roster-add') || document
     const addNumber = addRow.querySelector('input[aria-label="Player number"]')
     if (addNumber && !numbers().includes(addNumber)) {
       fireEvent.change(addNumber, { target: { value: '2.3' } })
-      expect(addNumber.value).toBe('23')
+      expect(addNumber.value).toBe('2.3')
     }
+    // Bravo's stored 7.5 is still refused on Confirm
+    fireEvent.change(numbers()[0], { target: { value: '3' } })
 
     fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }))
     expect(await screen.findByText(/matchSetup.validation.fixIssues/)).toBeTruthy()
     expect(store.tables.players.get(201).number).toBe(2)
+  })
+
+  // Kader löschen wiped the roster at once, and Bestätigen saved the empty
+  // roster without a word (A5-F6): the delete asks first, the save warns
+  it('Kader löschen asks first, and Confirm warns before saving an empty roster', async () => {
+    store.tables.matches = new Map([[1, {
+      id: 1, status: 'setup', seed_key: 'match_1_clear', matchInfoConfirmedAt: '2026-10-06T10:00:00Z',
+      homeTeamId: 11, awayTeamId: 12, game_n: 991408, ...PINS
+    }]])
+    store.tables.teams = new Map([[11, { id: 11, name: 'Home V' }], [12, { id: 12, name: 'Away V' }]])
+    store.tables.players = new Map([
+      [201, { id: 201, teamId: 11, number: 1, lastName: 'Alpha', firstName: 'A' }],
+      [202, { id: 202, teamId: 11, number: 2, lastName: 'Bravo', firstName: 'B' }],
+      [203, { id: 203, teamId: 11, number: 3, lastName: 'Charlie', firstName: 'C' }]
+    ])
+    render(<Setup matchId={1} />)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'matchSetup.editRoster' }))[0])
+    const grid = await waitFor(() => {
+      const g = document.querySelector('.roster-grid:not(.roster-add)')
+      expect(g.querySelectorAll('input.cell-last')).toHaveLength(3)
+      return g
+    })
+    // declined: the players stay
+    confirmAnswer.ok = false
+    confirmAnswer.calls = []
+    fireEvent.click(document.querySelector('[data-testid="delete-roster-home"]'))
+    await waitFor(() => expect(confirmAnswer.calls).toHaveLength(1))
+    expect(confirmAnswer.calls[0].tone).toBe('danger')
+    expect(confirmAnswer.calls[0].title).toBe('roster.confirmDeleteRoster')
+    expect(grid.querySelectorAll('input.cell-last')).toHaveLength(3)
+    // accepted: the roster is cleared, and Confirm warns that it is empty
+    confirmAnswer.ok = true
+    fireEvent.click(document.querySelector('[data-testid="delete-roster-home"]'))
+    await waitFor(() => expect(document.querySelectorAll('.roster-grid:not(.roster-add) input.cell-last')).toHaveLength(0))
+    confirmAnswer.ok = false
+    confirmAnswer.calls = []
+    fireEvent.click(screen.getByTestId('roster-confirm-home'))
+    await waitFor(() => expect(confirmAnswer.calls).toHaveLength(1))
+    expect(confirmAnswer.calls[0].title).toBe('roster.emptyRosterTitle')
+    // declined: nothing is saved, the player rows are still gone only on screen
+    expect(store.tables.players.get(201)).toBeTruthy()
   })
 
   // Edit roster > Choose players > Use 3 of 5, then Back: the card showed 5

@@ -68,6 +68,7 @@ const setOf = (e) => e?.setIndex ?? 1
 const isTeam = (t) => t === 'home' || t === 'away'
 const has = (n) => n !== undefined && n !== null && n !== '' && n !== '?'
 const same = (a, b) => has(a) && has(b) && String(a) === String(b)
+const LIBERO_REPLACEMENTS = ['libero_entry', 'libero_exit', 'libero_exchange']
 
 /** Whose points are cancelled: one team, or both (officials' mistake). */
 export const CANCEL_CHOICES = Object.freeze(['home', 'away', 'both'])
@@ -99,6 +100,10 @@ const NOTE_DEFAULTS = {
 // The remark (owner 2026-11-09: "SUPER IMPORTANT TO WRITE AN AUTO REMARK ON
 // THIS (Set XX Points XX:YY illegal YY for TEAM A/B etc. New score for Set XX
 // XX:YY etc"): always written, scores with the concerned team first
+// The remark lines are written in English, like every automatic remark of
+// the match (domain/remarks: found again whatever the app language); the
+// panel and the notes around them follow the app language
+const REMARK_T = null
 const REMARK_DEFAULTS = {
   line: 'Set {{set}}, points {{before}}: {{what}} ({{details}}). New score for set {{set}}: {{after}}.',
   since: 'since {{from}}, {{n}} points of team {{team}} cancelled',
@@ -257,7 +262,14 @@ export function planRectification(events, opts = {}, ctx = {}) {
   const first = buildRectification(events, opts, ctx, null)
   if (first.error) return first
   // Line-ups changed by hand: one line-up row per team, then planned again
-  const wanted = opts.edits?.lineups || {}
+  const wanted = { ...(opts.edits?.lineups || {}) }
+  // A libero never serves (no libero-serve rule): the team that serves next
+  // with its libero at I gets the player he replaced back there
+  const serving = first.preview.serve
+  const atI = first.preview.lineupState[serving]
+  if (isTeam(serving) && !wanted[serving] && atI?.liberoSubstitution?.position === 'I' && has(atI.liberoSubstitution.playerNumber)) {
+    wanted[serving] = { ...atI.lineup, I: atI.liberoSubstitution.playerNumber }
+  }
   const rows = {}
   for (const team of ['home', 'away']) {
     const lineup = wanted[team]
@@ -323,6 +335,12 @@ function buildRectification(events, { setIndex, moment = null, cancel = null, pe
     // the rallies since that score go
     const goes = inSet.filter(e => valid(e) && (e.seq || 0) > boundary)
     for (const p of goes) for (const id of pointGroupIds(all, p)) removedIds.add(id)
+    // the libero replacements made in those rallies go with them: the teams
+    // stand as at that score (a libero who came in for the server after a lost
+    // rally would serve otherwise). Not a record of the sheet, unlike the
+    // time-outs, substitutions and sanctions that stay
+    const replacements = inSet.filter(e => (e.seq || 0) > boundary && (e.seq || 0) === baseOf(e) && LIBERO_REPLACEMENTS.includes(e.type))
+    for (const r of replacements) for (const id of entryGroupIds(all, r)) removedIds.add(id)
     if (inSet.some(e => (e.seq || 0) > boundary && ['timeout', 'substitution', 'sanction'].includes(e.type) && !removedIds.has(e.id))) {
       plan.notes.push(note('timeline', {}, t))
     }
@@ -467,21 +485,21 @@ function buildRectification(events, { setIndex, moment = null, cancel = null, pe
   const n = cancelled.length
   const details = [
     cancel === 'both'
-      ? tr(t, 'rectify.remark.both', REMARK_DEFAULTS.both, { from })
+      ? tr(REMARK_T, 'rectify.remark.both', REMARK_DEFAULTS.both, { from })
       : n > 1
-        ? tr(t, 'rectify.remark.since', REMARK_DEFAULTS.since, { from, n, team: L(cancel) })
-        : tr(t, n === 1 ? 'rectify.remark.sinceOne' : 'rectify.remark.sinceNone', n === 1 ? REMARK_DEFAULTS.sinceOne : REMARK_DEFAULTS.sinceNone, { from, team: L(cancel) }),
-    ...takenBack.map(x => tr(t, 'rectify.remark.subTakenBack', REMARK_DEFAULTS.subTakenBack, { in: x.payload?.playerIn ?? '?', out: x.payload?.playerOut ?? '?', team: L(x.payload?.team) })),
+        ? tr(REMARK_T, 'rectify.remark.since', REMARK_DEFAULTS.since, { from, n, team: L(cancel) })
+        : tr(REMARK_T, n === 1 ? 'rectify.remark.sinceOne' : 'rectify.remark.sinceNone', n === 1 ? REMARK_DEFAULTS.sinceOne : REMARK_DEFAULTS.sinceNone, { from, team: L(cancel) }),
+    ...takenBack.map(x => tr(REMARK_T, 'rectify.remark.subTakenBack', REMARK_DEFAULTS.subTakenBack, { in: x.payload?.playerIn ?? '?', out: x.payload?.playerOut ?? '?', team: L(x.payload?.team) })),
     penalty
-      ? tr(t, 'rectify.remark.penalty', REMARK_DEFAULTS.penalty, { team: L(penalty) })
-      : (cancel === 'both' ? tr(t, 'rectify.remark.noPoint', REMARK_DEFAULTS.noPoint) : ''),
-    !finishedSet && serve !== derivedServe ? tr(t, 'rectify.remark.serve', REMARK_DEFAULTS.serve, { team: L(serve) }) : '',
-    ...['home', 'away'].filter(k => finishedSet && awarded[k]).map(k => tr(t, 'rectify.remark.awarded', REMARK_DEFAULTS.awarded, { n: awarded[k], team: L(k) }))
+      ? tr(REMARK_T, 'rectify.remark.penalty', REMARK_DEFAULTS.penalty, { team: L(penalty) })
+      : (cancel === 'both' ? tr(REMARK_T, 'rectify.remark.noPoint', REMARK_DEFAULTS.noPoint) : ''),
+    !finishedSet && serve !== derivedServe ? tr(REMARK_T, 'rectify.remark.serve', REMARK_DEFAULTS.serve, { team: L(serve) }) : '',
+    ...['home', 'away'].filter(k => finishedSet && awarded[k]).map(k => tr(REMARK_T, 'rectify.remark.awarded', REMARK_DEFAULTS.awarded, { n: awarded[k], team: L(k) }))
   ].filter(Boolean)
-  const remarkDefault = tr(t, 'rectify.remark.line', REMARK_DEFAULTS.line, {
+  const remarkDefault = tr(REMARK_T, 'rectify.remark.line', REMARK_DEFAULTS.line, {
     set,
     before: plainScore(scoreBefore, concerned),
-    what: tr(t, `rectify.remarkWhat.${whatKey}`, REMARK_WHAT_DEFAULTS[whatKey], { team: faultTeam ? L(faultTeam) : '' }),
+    what: tr(REMARK_T, `rectify.remarkWhat.${whatKey}`, REMARK_WHAT_DEFAULTS[whatKey], { team: faultTeam ? L(faultTeam) : '' }),
     details: details.join(', '),
     after: plainScore(scoreAfter, concerned)
   })
@@ -618,7 +636,7 @@ export function planLoseSet(events, sets, { setIndex, team, moment = null } = {}
       else p.update.push({ id: end.id, changes: { payload } })
     }
     const sets = dropped.map(i => displaySetNumber(i, ctx.match)).join(', ')
-    const remark = tr(ctx.t, dropped.length > 1 ? 'rectify.remark.notCountedMany' : 'rectify.remark.notCounted',
+    const remark = tr(REMARK_T, dropped.length > 1 ? 'rectify.remark.notCountedMany' : 'rectify.remark.notCounted',
       dropped.length > 1 ? 'Sets {{sets}} not counted: the match was decided {{result}} after the correction of set {{set}}.' : 'Set {{sets}} not counted: the match was decided {{result}} after the correction of set {{set}}.',
       { sets, result: sc(wonAfter), set })
     p.remarkAdd.push(remark)
@@ -760,7 +778,9 @@ export function planRectificationReversal(events, id, ctx = {}) {
   }
   plan.remove = [...remove]
   // rotation and substitution line-up rows are rebuilt (finalizePlan)
-  const back = (p.removedRows || []).filter(row => ['point', 'rally_start', 'substitution'].includes(row.type))
+  // (a libero replacement of its own, not a rotation's automatic exit N.x)
+  const back = (p.removedRows || []).filter(row => ['point', 'rally_start', 'substitution'].includes(row.type) ||
+    (LIBERO_REPLACEMENTS.includes(row.type) && (row.seq || 0) === baseOf(row)))
   const placed = placeRestoredRows(events, remove, back, p.removedAfter || null)
   for (const row of back) {
     // eslint-disable-next-line no-unused-vars

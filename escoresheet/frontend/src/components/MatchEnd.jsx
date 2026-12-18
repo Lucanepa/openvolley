@@ -386,6 +386,23 @@ const matchEndKey = (matchId) => `matchEnd:${matchId}`
  */
 export const preloadMatchEnd = (matchId) => preload(matchEndKey(matchId), () => readMatchEnd(matchId))
 
+/**
+ * After a signature, the slot that signs next scrolls into view (final human
+ * test 18.12.2026: the officials' slots appeared below the fold once both
+ * captains had signed). Not on opening the page: only when the step moves on.
+ */
+function ScrollToNextSignature({ step }) {
+  const prev = useRef(step)
+  useEffect(() => {
+    if (prev.current === step) return
+    prev.current = step
+    if (step === 'complete' || step === 'captains') return
+    const el = typeof document !== 'undefined' ? document.querySelector(`[data-testid="signature-slot-${step}"]`) : null
+    el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  }, [step])
+  return null
+}
+
 export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualAdjustments }) {
   const cLogger = useComponentLogging('MatchEnd')
   const { vmin } = useScaledLayout()
@@ -784,7 +801,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
   // a Global match (test: true, global: true) makes a real scoresheet too:
   // its result is checked like an official one's, against its own set targets
   const resultBlocked = (!match.test || match.global === true) && resultProblems.length > 0
-  const sheetWarnings = consistencyWarnings({ sets, events, teamAKey, homePlayers, awayPlayers, bestOf: match?.bestOf })
+  const warningTranslate = (key, fallback, params) => t(key, { defaultValue: fallback, ...params })
+  const sheetWarnings = consistencyWarnings({ sets, events, teamAKey, homePlayers, awayPlayers, bestOf: match?.bestOf, translate: warningTranslate })
   // Approved here without the official PDF on its way to the server
   // ("Approve without PDF", or the queue refused the file): made again from
   // the approved view, and Close match warns while it is missing
@@ -821,6 +839,16 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
   }
   const currentStep = getCurrentStep()
   const allSignaturesDone = currentStep === 'complete'
+  // What the approval still waits for, named beside the disabled button
+  // (final human test 18.12.2026: disabled with no hint)
+  const missingSignatures = [
+    !captainASigned && 'captainA',
+    !captainBSigned && 'captainB',
+    !asstScorerSigned && 'asstScorer',
+    !scorerSigned && 'scorer',
+    !ref2Signed && 'ref2',
+    !ref1Signed && 'ref1'
+  ].filter(Boolean)
 
   // The match field of a slot (A / B follow the coin toss)
   const signatureFieldOf = (role) => ({
@@ -1139,7 +1167,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
     try {
       const exportData = await exportMatchData(matchId)
       const { backupFileText } = await import('../utils/backupFile')
-      const text = await backupFileText(matchId, exportData, new Date(exportData.lastUpdated), { pinSource: match })
+      // a file that leaves the app: no readable header (teams, scores) before the PIN (audit M1)
+      const text = await backupFileText(matchId, exportData, new Date(exportData.lastUpdated), { pinSource: match, hideReadable: true })
       const matchDate = match?.scheduledAt
         ? new Date(match.scheduledAt).toLocaleDateString('en-GB').replace(/\//g, '-')
         : new Date().toLocaleDateString('en-GB').replace(/\//g, '-')
@@ -1336,7 +1365,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
 
       // The sheet's consistency checks (the scoresheet window lists them, the
       // PDF does not): the approval goes ahead only once the scorer saw them
-      const warnings = consistencyWarnings({ sets: currentSets, events: currentEvents, teamAKey, homePlayers, awayPlayers, bestOf: match?.bestOf })
+      const warnings = consistencyWarnings({ sets: currentSets, events: currentEvents, teamAKey, homePlayers, awayPlayers, bestOf: match?.bestOf, translate: warningTranslate })
       if (warnings.length > 0) {
         const go = await askConfirm({
           title: t('matchEnd.sheetWarnings.confirmTitle'),
@@ -1374,15 +1403,16 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
       // Like every backup file (06ee9d6fc): sealed for the game PIN, the
       // referee PIN and the league's recovery key, so the ZIP left in
       // Downloads holds no plain rosters or dates of birth; Restore match opens
-      // it with either PIN. A match without PINs (test) stays plain; a seal
-      // that fails never blocks the approval.
-      let dataStr
+      // it with either PIN, its readable header hidden (audit M1). A match
+      // without PINs (test) stays plain. A seal that fails never blocks the
+      // approval, but never writes the data in the clear either (audit L4):
+      // the ZIP goes without it, with the PDF, and the scorer is told
+      let dataStr = null
       try {
         const { backupFileText } = await import('../utils/backupFile')
-        dataStr = await backupFileText(matchId, exportData, new Date(exportData.lastUpdated), { pinSource: approvedMatch })
+        dataStr = await backupFileText(matchId, exportData, new Date(exportData.lastUpdated), { pinSource: approvedMatch, hideReadable: true })
       } catch (err) {
-        console.warn('[MatchEnd] ZIP match data not sealed:', err?.message)
-        dataStr = JSON.stringify(exportData, null, 2)
+        console.warn('[MatchEnd] ZIP match data not sealed, left out:', err?.message)
       }
       const matchDate = match.scheduledAt
         // the LOCAL match day (the UTC day is the day before for a match after midnight)
@@ -1408,7 +1438,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
 
       // Create ZIP with both files (PDF is optional)
       const zip = new JSZip()
-      zip.file(jsonFilename, dataStr)
+      if (dataStr !== null) zip.file(jsonFilename, dataStr)
+      else showAlert(t('matchEnd.zipDataNotSealed'), 'warning')
       if (pdfResult) {
         zip.file(pdfResult.filename, pdfResult.blob)
       }
@@ -2110,6 +2141,9 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
         </div>
       )}
 
+      {/* the next open signature comes into view when one is signed */}
+      {!isApproved && <ScrollToNextSignature step={currentStep} />}
+
       {/* Other Signatures - At the bottom */}
       {!isApproved && captainsDone && match?.easy !== true && (
         <div className="card" style={{ marginBottom: '16px' }}>
@@ -2230,6 +2264,14 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
             >
               {isSaving ? t('matchEnd.downloading', 'Downloading...') : t('matchEnd.approveParams', 'Confirm and approve')}
             </Button>
+            {(!match.test || match.global === true) && !allSignaturesDone && (
+              <p className="m-0 self-center text-sm font-medium text-stone-600" data-testid="matchend-missing-signatures" style={{ flexBasis: '100%', order: 9 }}>
+                {t('matchEnd.missingSignatures.text', {
+                  list: missingSignatures.map(k => t(`matchEnd.missingSignatures.${k}`)).join(', '),
+                  defaultValue: 'Still to sign: {{list}}'
+                })}
+              </p>
+            )}
             <Button
               variant="danger-soft"
               size="xl"
@@ -2321,7 +2363,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
                 {!downloadProgress.pdfOnly && (
                   <div className="text-sm" style={{ display: 'flex', alignItems: 'center', gap: '12px', justifyContent: 'center' }}>
                     <span className={downloadProgress.json ? 'text-emerald-600' : 'text-stone-400'} style={{ fontSize: '20px' }}>{downloadProgress.json ? '✓' : '⏳'}</span>
-                    <span className={downloadProgress.json ? 'font-medium text-emerald-700' : 'text-stone-500'}>Match Data (JSON)</span>
+                    <span className={downloadProgress.json ? 'font-medium text-emerald-700' : 'text-stone-500'}>{t('matchEnd.matchDataJson')}</span>
                   </div>
                 )}
                 <div className="text-sm" style={{ display: 'flex', alignItems: 'center', gap: '12px', justifyContent: 'center' }}>

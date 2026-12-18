@@ -30,6 +30,7 @@ import { useSyncQueue, isAuthBlocked, checkScorerMoved } from '../hooks/useSyncQ
 import { isScorerMoved, SCORER_MOVED, relaySyncDevice } from '../utils/matchHandover'
 import { checkUploadedRoster } from '../domain/uploadedRoster'
 import { idModeOf, isDateValue } from '../domain/idMode'
+import { ableSubstitutes } from '../domain/rosterLive'
 import { liveTeamIdentity } from '../domain/teamIdentity'
 import { useSequentialSync, setEndBackupPlan, setEndStillUndelivered, SET_END_DOWNLOAD_GRACE_MS } from '../hooks/useSequentialSync'
 import SyncProgressModal from './SyncProgressModal'
@@ -44,6 +45,7 @@ import { FitText } from '../../scoresheet_pdf/components/FitText'
 import { LOG_REWRITE_EVENTS, liveStateLastAction } from '../utils/refereeLastEvent.js'
 import ballFallback from '../ball_fallback.png'
 import { isLocalOnly, usesKeyStore } from '../domain/matchKind'
+import { useScorerSyncNotice } from '../hooks/useScorerSyncNotice'
 
 // Primary ball image (with a bundled copy as fallback)
 // The bundled, content-hashed ball (brand/ball.svg): an unhashed /ball.png could
@@ -70,7 +72,7 @@ import { queueEventSync, queueSetScoreSync, queueSetReopenSync, queueSetDeletes,
 import { uploadBackupToCloud, uploadLogsToCloud, triggerContinuousBackup } from '../utils/logger'
 import { sendsCloudBackup } from '../utils/globalCloud'
 import { splitLocalDateTime, parseLocalDateTimeToISO, roundToMinute } from '../utils/timeUtils'
-import { defaultSetStartTime, actualStartRemark, startsFromSchedule, startScheduleOf, typedStartNear } from '../utils/setStartTime'
+import { defaultSetStartTime, actualStartRemark, startsFromSchedule, startScheduleOf } from '../utils/setStartTime'
 import { breakSecondsAfter, hasLongIntervalAfterSet2, isLongInterval, retimedBreakLength } from '../domain/setInterval'
 import { isWalkthroughMatch } from './walkthrough/walkthroughStore'
 import { isMatchFinished as isMatchFinishedUtil, getNextSetIndex } from '../utils/matchFormat'
@@ -94,7 +96,7 @@ import { countdownAnchor, secondsLeft } from '../utils/countdownClock'
 import { rotateLineup as rotateLineupPure, pointSubEventsForTeam } from '../domain/rotation'
 import { playerReplacedByLibero, playersForLiberoRedesignation, liberoPlayState, liberoToReplaceByRedesignation, liberoUnableReason, LIBERO_RECOVERED } from '../domain/liberos'
 import { planSubstitutionDeletion, countRegularSubstitutions, countAllSubstitutions, MAX_SUBSTITUTIONS_PER_SET, substitutionBarsForMatch } from '../domain/substitutions'
-import { decisionChangeUndoRecord, planDecisionChangeReversal, planPointRemoval, syncJobsForEvents, scoreAfterUndo } from '../domain/corrections'
+import { decisionChangeUndoRecord, planDecisionChangeReversal, planPointRemoval, syncJobsForEvents, scoreAfterUndo, restampedRunningScores } from '../domain/corrections'
 import { validateReopenedRoster, referencedPlayerNumbers, isShirtNumber } from '../domain/roster'
 import { liberosInRecord } from '../domain/liberoChoices'
 import { planRenumberPlayers, errorText as correctionErrorText } from '../domain/manualCorrections'
@@ -119,6 +121,7 @@ import { liveStateNeedsFreshSnapshot, correctionAfter } from '../utils/livescore
 import { displaySetNumber, setsWonWithFinishedSet, finishedSetMissingFromSnapshot } from '../utils/matchFormat'
 import { livePublicFields, liveSetCounters } from '../domain/livePublicFields'
 import { TimeInput24 } from './TimeInput24'
+import SetStartTimeModal from './scoreboard/SetStartTimeModal'
 import { uploadScoresheetAsync } from '../utils/scoresheetUploader'
 import { lockLandscape, unlockOrientation } from '../utils/nativeOrientation'
 import { isNativeApp } from '../utils/backendConfig'
@@ -127,7 +130,7 @@ import { useLook } from '../utils/lookSettings'
 import PhoneScoreboard from './scoreboard/PhoneScoreboard.jsx'
 import SubstitutionDialog from './scoreboard/SubstitutionPicker.jsx'
 import SubstitutionList from './scoreboard/SubstitutionList.jsx'
-import { PHONE_RECENT_MAX_LINES, detectDisplayMode, dialogsCentred, isPhoneScreen, officialsAsRoles, phoneHeldSideways, recentActions } from './scoreboard/phoneLayout'
+import { PHONE_RECENT_MAX_LINES, detectDisplayMode, dialogsCentred, isPhoneDevice, isPhoneScreen, isTouchDevice, officialsAsRoles, recentActions, scorerScreenLayout } from './scoreboard/phoneLayout'
 import { setSummaryFit } from './scoreboard/setSummaryFit'
 import { BENCH_FIT_BOX, BENCH_FIT_GRID, watchBenchFit } from './scoreboard/benchFit'
 import { dragPointer } from './scoreboard/dragPointer'
@@ -997,7 +1000,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   }
   const [viewportWidth, setViewportWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1366)
   const [viewportHeight, setViewportHeight] = useState(() => typeof window !== 'undefined' ? window.innerHeight : 768)
-  const isLandscape = viewportWidth >= viewportHeight
   // These responsive modes are no longer automatic — always use full desktop layout.
   // Compact/tablet view is available via the display mode option.
   const isCompactMode = false
@@ -1408,7 +1410,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   // upright it gets the phone layout (PhoneScoreboard); turned sideways it
   // keeps it, under a notice to hold it upright. Tablets and computers are
   // locked as before.
-  const keepOrientationFree = displayMode === 'phone' || (displayMode === 'auto' && isPhoneScreen())
+  const keepOrientationFree = displayMode === 'phone' || (displayMode === 'auto' && isPhoneDevice(undefined, navigator.userAgentData?.mobile))
 
   // Auto-lock orientation to landscape for scoreboard on mount. The Android
   // app rotates freely everywhere else, so it locks natively here and unlocks
@@ -1454,8 +1456,21 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   // A phone in the automatic mode keeps it when turned sideways (the screen
   // stays mounted, dialogs and countdowns included), under a notice to hold
   // it upright, rather than falling back to the landscape layout.
-  const isPhoneSideways = phoneHeldSideways(displayMode, { width: viewportWidth, height: viewportHeight })
-  const isPhoneView = activeDisplayMode === 'phone' || isPhoneSideways
+  // One rule for the viewport (phoneLayout.js scorerScreenLayout): the phone
+  // layout, a phone turned sideways (kept, under a notice), a tablet or computer
+  // held upright (asked to turn sideways), or the landscape layout.
+  // the rotate hint names a tablet on a touch device, the screen on a computer
+  const touchDevice = useMemo(() => isTouchDevice(), [])
+  const scorerLayout = scorerScreenLayout({
+    displayMode,
+    viewport: { width: viewportWidth, height: viewportHeight },
+    phone: isPhoneDevice(undefined, navigator.userAgentData?.mobile)
+  })
+  const isPhoneSideways = scorerLayout === 'phone-sideways'
+  const isPhoneView = scorerLayout === 'phone' || isPhoneSideways
+  // Leaving the phone layout brings the header back open (A5-F11: it stayed
+  // folded behind a 16 px chevron after a turn of the device).
+  useEffect(() => { if (!isPhoneView) setHeaderCollapsed(false) }, [isPhoneView])
   // Phones and small tablets get the court-anchored dialogs and menus centred
   // (styles.css .centre-dialogs; the libero dialogs below): anchored next to
   // the court side, they ran off the screen there. A large screen keeps them
@@ -1504,6 +1519,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   // paint shows the match, not 'Loading...' first
   const preloaded = usePreloaded(matchId != null ? scoreboardKey(matchId) : null)
   const [data, liveCommits] = useActionLiveQuery(() => readScoreboard(matchId), [matchId], preloaded)
+  // Signed out with actions not sent: said at once (hooks/useScorerSyncNotice). Guest, Global and test matches have no account
+  const signInNotice = useScorerSyncNotice(data?.match && !usesKeyStore(data.match) && !isLocalOnly(data.match) ? data.match.seed_key || null : null)
   // Points a set is played to (25 / 15; a Global match may set shorter ones). A
   // ref, so a callback made before the match loaded still reads the current one.
   const setTargetsRef = useRef(setTargetsOf(null))
@@ -2027,7 +2044,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           // eslint-disable-next-line no-unused-vars
           const { id, ...row } = taken
           await db.events.add({ ...row, seq: await h.getNextSeq() })
-          deferEffect(() => h.syncToReferee?.())
+          deferEffect({ run: () => h.syncToReferee?.() })
         }
       }
     }, opts)
@@ -3044,6 +3061,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             // lost it (ScorerMovedModal). Never a dialog.
             console.warn('[LiveState] Refused: another device holds this match')
             setLiveStateDirty(matchId, true)
+            // said on screen, not only in the console (the referee, bench and livescore see nothing)
+            setRelayRejection({ code: 'scorer-moved', message: '', at: Date.now() })
             if (match?.seed_key) checkScorerMoved(match.seed_key)
           } else if (liveStateResult.error && isLiveStateRefusal(liveStateResult.error)) {
             // Never a dialog per rally: the cloud-block notice explains it
@@ -4225,7 +4244,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       return
     }
     console.log(`[CaptainOnCourt] Asking for a game captain for ${teamKey} - playersOnCourt:`, playersOnCourt, `captain #${captainNumberStr}`, `last #${rememberedCourtCaptain ?? '-'}`)
-    setCaptainOnCourtModal({ team: teamKey })
+    // The six this check used travel with the dialog (A1-F3: the six just saved
+    // may not be in `data` yet; the dialog shows nothing until it has choices)
+    setCaptainOnCourtModal({ team: teamKey, onCourt: playersOnCourt.filter(n => n != null && n !== '').map(String) })
   }, [localManageCaptainOnCourt, data, matchId, getTeamLineupState, syncLiveStateToSupabase, syncToReferee])
 
   // The kept game captain designated without asking: the same
@@ -5104,7 +5125,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     // already uses, and renumbering onto a number the record uses. A player in
     // the record may move to an unused number: that team's events are rewritten
     // below (domain/roster, tested). The editor stays open on an error.
-    const { valid, errors, renumbers } = validateReopenedRoster(editedPlayers, snapshotPlayers, referencedPlayerNumbers(data?.events, teamKey))
+    const { valid, errors, renumbers } = validateReopenedRoster(editedPlayers, snapshotPlayers, referencedPlayerNumbers(data?.events, teamKey), t)
     if (!valid) {
       deferUi(() => showAlert(errors.join('\n'), 'error'))
       return
@@ -5647,7 +5668,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     // once the action has committed
     if (sendsCloudBackup(match)) {
       const gameNum = data?.match?.gameNumber || data?.match?.game_n || null
-      deferEffect({ once: 'backup', run: () => triggerContinuousBackup(matchId, () => exportMatchData(matchId), gameNum) })
+      deferEffect({ once: 'backup', run: () => triggerContinuousBackup(matchId, () => exportMatchData(matchId), gameNum, { noAccount: usesKeyStore(match) }) })
     }
 
     // Return the sequence number so it can be used for related events
@@ -7571,7 +7592,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             // file (utils/backupFile): the Downloads folder may be a shared
             // laptop's, so no PINs inside and the rest encrypted.
             const { backupFileText } = await import('../utils/backupFile')
-            const fileText = await backupFileText(matchId, await exportMatchData(matchId))
+            // a file that leaves the app: no readable header before the PIN (audit M1)
+            const fileText = await backupFileText(matchId, await exportMatchData(matchId), new Date(), { hideReadable: true })
             const blob = new Blob([fileText], { type: 'application/json' })
             const url = URL.createObjectURL(blob)
             const link = document.createElement('a')
@@ -8351,11 +8373,21 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         await discardEvents(allEventsForDecision.filter(e => deleteIdSet.has(e.id)))
         if (plan.restoreEvents.length > 0) await db.events.bulkPut(plan.restoreEvents)
         await db.events.update(plan.pointEventId, { payload: plan.pointPayload })
+        // The running scores of the points after it follow the undo (A1-F5)
+        for (const fix of restampedRunningScores(await db.events.where('matchId').equals(matchId).toArray(), plan.setIndex)) {
+          await db.events.update(fix.id, { payload: fix.payload })
+        }
         // The set score follows the point events again (and is synced)
         await resyncSetScoreFromEvents(plan.setIndex)
         // The set-5 change of courts follows the score it leaves; a decision
         // change logged without the flag (before 2026-10) keeps the courts
         await settleCourtSwitchAfterUndo(plan.setIndex, { switchedBefore: lastEvent.payload?.set5CourtSwitchedBefore })
+        // The set back at its score (25:20 undone from 24:21): its set end is
+        // asked again, as after the point (A1-F1: no dialog, Start rally dead)
+        const setAfterUndo = await db.sets.where({ matchId }).and(s => s.index === plan.setIndex).first()
+        if (setAfterUndo && !setAfterUndo.finished) {
+          await afterPointScored({ set: setAfterUndo, homePoints: setAfterUndo.homePoints || 0, awayPoints: setAfterUndo.awayPoints || 0 })
+        }
         return
       }
 
@@ -8602,7 +8634,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       syncLiveStateToSupabase('undo', null, undoLiveData)
       notifyScoresheetUpdate('undo')
     }
-  }, [data?.set, data?.match, data?.homeTeam, data?.awayTeam, data?.homePlayers, data?.awayPlayers, t, matchId, restoreStateFromSnapshot, discardEvents, applyForfeitReversal, resyncSetScoreFromEvents, settleCourtSwitchAfterUndo, set5IntervalAfterUndo, showAlert, syncToReferee, sendActionToReferee, syncLiveStateToSupabase, notifyScoresheetUpdate, deferUi, deferEffect, timeoutModal])
+  }, [data?.set, data?.match, data?.homeTeam, data?.awayTeam, data?.homePlayers, data?.awayPlayers, t, matchId, restoreStateFromSnapshot, discardEvents, applyForfeitReversal, afterPointScored, resyncSetScoreFromEvents, settleCourtSwitchAfterUndo, set5IntervalAfterUndo, showAlert, syncToReferee, sendActionToReferee, syncLiveStateToSupabase, notifyScoresheetUpdate, deferUi, deferEffect, timeoutModal])
 
   // The set-end or change-of-courts dialog a decision change or an undo was
   // asked from (which closed for it), asked again when the set's score still
@@ -8884,6 +8916,11 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             swappedFrom: oldTeam // Track that this was swapped
           }
         })
+        // The running score the swapped point and the points after it carry
+        // follows the swap (A1-F5: recomputeMatch would otherwise rewrite them)
+        for (const fix of restampedRunningScores(await db.events.where('matchId').equals(matchId).toArray(), data.set.index)) {
+          await db.events.update(fix.id, { payload: fix.payload })
+        }
 
         // Log a decision_change event for the record (its undo record is
         // added below, once the swap's sub-event changes are known)
@@ -9115,11 +9152,16 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       // request warning first (domain/interruptionRequests.js)
       const issues = timeoutRequestIssues(data.events, data.set.index, teamKey, { intervalRunning: isBetweenSets && betweenSetsCountdown !== null })
         .filter(i => !acknowledged.includes(i.reason))
-      // Both time-outs used: no third one can be asked for at all (owner
-      // 15.11.2026), from any entry. An improper request is recorded with the
-      // team's own "Improper request" button.
-      if (issues.some(i => i.reason === 'third_timeout')) return
+      // Both time-outs used: a notice only, nothing recorded and no sanction
+      // offered (owner D3, 18.12.2026). An improper request or a delay is
+      // recorded only from the team's own "Improper request" / "Delay" buttons,
+      // when the referee says so
       if (issues.length > 0) {
+        if (issues[0].reason === 'third_timeout') {
+          // a toast, not a dialog: nothing to answer (owner D3)
+          toast.info(t('scoreboard.requestWarning.bothTimeoutsUsed'))
+          return
+        }
         if (rallyStatus === 'idle') openRequestWarning('timeout', { team: teamKey }, issues, acknowledged)
         return
       }
@@ -10001,6 +10043,14 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     return allowed(available).sort((a, b) => (a.number || 0) - (b.number || 0))
   }, [data, leftIsHome, leftTeamBench, rightTeamBench, getSubstitutionHistory, data?.events, canPlayerReEnter, canPlayerBeSubstituted])
 
+  // The legal substitutes for a player who must leave (injury, expulsion,
+  // disqualification) who can play: his partner injured himself (final human
+  // test 18.12.2026: #12 injured, #6 in, #6 injured offered only #12) leaves
+  // none, and the exceptional substitution is offered (FIVB 15.7, 15.8)
+  const getAbleLegalSubstitutes = useCallback((teamKey, playerOutNumber) => (
+    data?.set ? ableSubstitutes(data.events, teamKey, getAvailableSubstitutes(teamKey, playerOutNumber, false), data.set.index) : []
+  ), [data?.set, data?.events, getAvailableSubstitutes])
+
   // Get available players for exceptional substitution
   // Excludes: liberos, expelled/disqualified players, and the player being replaced
   // Easy match (domain/easyMatch.js): may a number that is no player yet come
@@ -10122,7 +10172,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       return true
     })
 
-    return available.sort((a, b) => (a.number || 0) - (b.number || 0))
+    // nor a player injured this set who has not played since (he cannot play)
+    return ableSubstitutes(data.events, teamKey, available, data.set?.index).sort((a, b) => (a.number || 0) - (b.number || 0))
   }, [data, leftIsHome, leftTeamBench, rightTeamBench, canPlayerReEnter])
 
   // Check if a bench player can come back (was substituted out, has point change, hasn't come back yet)
@@ -11940,7 +11991,11 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     const r = plan.rectification || {}
     await runAction('rectify', async () => {
       deferUi(() => setShowRectify(false))
+      // The courts changed at 8 stay until the change back is asked and
+      // confirmed, as Undo asks (A1-F7): the plan would clear the flag silently
+      const switchedBefore = !!(await db.matches.get(matchId))?.set5CourtSwitched
       await applyCorrectionPlan(plan, { matchId, db, mode: 'live' })
+      if (switchedBefore) await db.matches.update(matchId, { set5CourtSwitched: true })
       const set = await db.sets.where({ matchId }).and(s => s.index === (r.setIndex ?? data.set.index)).first()
       if (set && !set.finished) {
         await afterPointScored({ set, homePoints: set.homePoints || 0, awayPoints: set.awayPoints || 0, teamKey: r.penaltyTo || null })
@@ -12518,7 +12573,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     if (!data?.set) return
 
     // First, check if a legal substitution is possible (not exceptional)
-    const legalSubstitutes = getAvailableSubstitutes(team, playerNumber, false)
+    const legalSubstitutes = getAbleLegalSubstitutes(team, playerNumber)
     if (legalSubstitutes.length > 0 || easyNewSubstituteOpen(team, playerNumber)) {
       // Legal substitution is possible - show substitution dropdown
       const pos = getCommonModalPosition(element, x, y, side)
@@ -12548,7 +12603,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         requestAutomaticForfait(team, 'injury', playerNumber, position)
       }
     }
-  }, [data?.set, getAvailableSubstitutes, getAvailableExceptionalSubstitutes, requestAutomaticForfait, getCommonModalPosition, easyNewSubstituteOpen])
+  }, [data?.set, getAbleLegalSubstitutes, getAvailableExceptionalSubstitutes, requestAutomaticForfait, getCommonModalPosition, easyNewSubstituteOpen])
 
   // Open injury - same logic as expulsion/disqualification
   const openInjuryFromMenu = useCallback(async () => {
@@ -12584,7 +12639,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     const { team, position, playerNumber } = injuryDropdown
 
     // First, check if a legal substitution is possible (not exceptional)
-    const legalSubstitutes = getAvailableSubstitutes(team, playerNumber, false)
+    const legalSubstitutes = getAbleLegalSubstitutes(team, playerNumber)
     if (legalSubstitutes.length > 0 || easyNewSubstituteOpen(team, playerNumber)) {
       // Legal substitution is possible - show substitution dropdown
       setInjuryDropdown(null)
@@ -12617,7 +12672,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         requestAutomaticForfait(team, 'injury', playerNumber, position)
       }
     }
-  }, [injuryDropdown, data?.set, getAvailableSubstitutes, getAvailableExceptionalSubstitutes, requestAutomaticForfait, easyNewSubstituteOpen])
+  }, [injuryDropdown, data?.set, getAbleLegalSubstitutes, getAvailableExceptionalSubstitutes, requestAutomaticForfait, easyNewSubstituteOpen])
 
   // Cancel injury dropdown
   const cancelInjury = useCallback(() => {
@@ -12967,7 +13022,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       const isSanctionedCourtCaptain = String(currentCourtCaptain) === String(playerNumber)
 
       // First, check if a legal substitution is possible (not exceptional)
-      const legalSubstitutes = getAvailableSubstitutes(team, playerNumber, false)
+      const legalSubstitutes = getAbleLegalSubstitutes(team, playerNumber)
       // Easy match: a new number may come in as well, so never auto-select
       const easyNewLegal = easyNewSubstituteOpen(team, playerNumber)
       if (legalSubstitutes.length === 1 && !easyNewLegal) {
@@ -13075,7 +13130,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         })
 
         // Get legal substitutes for this player (based on their original position before libero replaced them)
-        const legalSubs = getAvailableSubstitutes(team, replacedNumber, false)
+        const legalSubs = getAbleLegalSubstitutes(team, replacedNumber)
 
         if (legalSubs.length === 1) {
           // Auto-confirm with the single legal substitute
@@ -13218,7 +13273,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         }
       }
     }
-  })), [runAction, deferUi, runPlayerSanctionConfirm, sanctionConfirmModal, data?.set, data?.events, data?.homePlayers, data?.awayPlayers, logEvent, logManualChange, getAvailableSubstitutes, getAvailableExceptionalSubstitutes, mapTeamKeyToSide, handlePoint, leftIsHome, getPlayerSanctionLevel, teamHasFormalWarning, checkLiberoRedesignation, requestAutomaticForfait, getLiberoOnCourt, teamAKey, easyNewSubstituteOpen, linksOfTeam, sanctionMemberOf])
+  })), [runAction, deferUi, runPlayerSanctionConfirm, sanctionConfirmModal, data?.set, data?.events, data?.homePlayers, data?.awayPlayers, logEvent, logManualChange, getAvailableSubstitutes, getAbleLegalSubstitutes, getAvailableExceptionalSubstitutes, mapTeamKeyToSide, handlePoint, leftIsHome, getPlayerSanctionLevel, teamHasFormalWarning, checkLiberoRedesignation, requestAutomaticForfait, getLiberoOnCourt, teamAKey, easyNewSubstituteOpen, linksOfTeam, sanctionMemberOf])
 
   // Handle sanction substitution when bench player (libero replacement) is expelled/disqualified
   // Per FIVB Casebook: libero stays on court, the expelled bench player is replaced by a substitute
@@ -14584,6 +14639,20 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     return () => window.removeEventListener('keyup', handleKeyUp)
   }, [keybindingsEnabled, continuousPlay, keyBindings])
 
+  // Escape on the request warning and the team sanction confirm is Cancel:
+  // nothing is recorded (owner D3, 18.12.2026). Shortcuts on or off
+  useEffect(() => {
+    if (!requestWarning && !sanctionConfirm) return undefined
+    const onEscape = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      if (requestWarning) chooseRequestWarning('cancel')
+      else setSanctionConfirm(null)
+    }
+    document.addEventListener('keydown', onEscape)
+    return () => document.removeEventListener('keydown', onEscape)
+  }, [requestWarning, sanctionConfirm, chooseRequestWarning])
+
   // Escape closes the anchored popovers (the court and bench player menus,
   // the libero menus, the sanction menu, the substitution / libero / injury
   // lists) as a tap outside does, the keyboard shortcuts on or off (off by
@@ -14707,6 +14776,16 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   const handleCancelCaptainOnCourt = useCallback(() => {
     setCaptainOnCourtModal(null)
   }, [])
+  // The six the Game captain dialog offers: the court in `data` when it holds
+  // all the players the check saw, else those players (by number)
+  const captainDialogLineup = (team) => {
+    const fromData = getTeamLineupState(team).currentLineup || {}
+    const onCourt = captainOnCourtModal?.onCourt
+    if (!onCourt?.length) return fromData
+    const shown = Object.values(fromData).map(String)
+    if (onCourt.every(n => shown.includes(String(n)))) return fromData
+    return Object.fromEntries(onCourt.slice(0, 6).map((n, i) => [['I', 'II', 'III', 'IV', 'V', 'VI'][i], n]))
+  }
 
   const runCourtSwitchConfirm = useConfirmAction(onConfirmFailed)
   const confirmCourtSwitch = useCallback(() => runCourtSwitchConfirm(() => runAction('courtSwitch', async () => {
@@ -15472,10 +15551,24 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         top={isPhoneView ? 52 : 112}
         {...benchActions}
       />
+      {signInNotice && (
+        <div role="alert" className="no-print rounded-xl border border-red-200 bg-red-50 text-red-800 font-medium leading-snug shadow-lg" data-testid="scorer-signed-out" style={{
+          position: 'fixed',
+          top: 8,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 9999,
+          maxWidth: 'min(560px, calc(100vw - 32px))',
+          padding: '8px 14px',
+          fontSize: 13
+        }}>
+          {t('scoreboard.relayRejected.signedOut', { count: signInNotice.count })}
+        </div>
+      )}
       {relayRejection && (
         <div role="alert" className="no-print rounded-xl border border-red-200 bg-red-50 text-red-800 font-medium leading-snug shadow-lg" style={{
           position: 'fixed',
-          top: 8,
+          top: signInNotice ? 64 : 8,
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 9999,
@@ -15496,7 +15589,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       )}
       {/* Portrait mode warning overlay for devices that don't support orientation lock (iOS).
           Not over the phone layout, which is made for portrait. */}
-      {!isLandscape && !isPhoneView && (
+      {scorerLayout === 'rotate' && (
         <div style={{
           position: 'fixed',
           top: 0,
@@ -15533,7 +15626,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             color: '#ffffff',
             marginBottom: '16px'
           }}>
-            {t('scoreboard.rotateDeviceTitle')}
+            {t(touchDevice ? 'scoreboard.rotateDeviceTitle' : 'scoreboard.rotateScreenTitle')}
           </h2>
           <p style={{
             fontSize: '16px',
@@ -15542,7 +15635,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             lineHeight: 1.5,
             marginBottom: '24px'
           }}>
-            {t('scoreboard.rotateDeviceMessage')}
+            {t(touchDevice ? 'scoreboard.rotateDeviceMessage' : 'scoreboard.rotateScreenMessage')}
           </p>
           <div className="rounded-lg border border-sky-200 bg-sky-50" style={{
             padding: '12px 16px',
@@ -15654,6 +15747,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 color: 'var(--text)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
+                minWidth: 0,
                 whiteSpace: 'nowrap'
               }}>
                 {leftTeam.name || (leftIsHome ? t('common.homeTeam') : t('common.awayTeam'))}
@@ -15851,6 +15945,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 color: 'var(--text)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
+                minWidth: 0,
                 whiteSpace: 'nowrap'
               }}>
                 {rightTeam.name || (leftIsHome ? t('common.awayTeam') : t('common.homeTeam'))}
@@ -16147,9 +16242,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               <div
                 data-help-id="scoreboard-timeout-left"
                 onClick={() => {
-                  // Clicking calls a time-out; with both used it does nothing
-                  // (owner 15.11.2026: no third time-out can be asked for)
-                  const canCallTimeout = rallyStatus !== 'in_play' && !timeoutBlocked('left') && getTimeoutsUsed('left') < 2
+                  // Clicking calls a time-out; with both used it only shows the notice
+                  const canCallTimeout = rallyStatus !== 'in_play' && !timeoutBlocked('left')
                   if (canCallTimeout) {
                     handleTimeout('left')
                   }
@@ -16170,7 +16264,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     : (rallyStatus === 'in_play' || timeoutBlocked('left')
                       ? '1px solid var(--border)'
                       : '1px solid rgba(34, 197, 94, 0.4)'),
-                  cursor: rallyStatus === 'in_play' || timeoutBlocked('left') || getTimeoutsUsed('left') >= 2 ? 'not-allowed' : 'pointer',
+                  cursor: rallyStatus === 'in_play' || timeoutBlocked('left') ? 'not-allowed' : 'pointer',
                   position: 'relative'
                 }}
               >
@@ -17444,7 +17538,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                           }}
                         >
                           <span>{t('scoreboard.lineup', 'Line-up')}</span>
-                          <span style={{ fontSize: 'clamp(12px, 2.5vw, 18px)', fontWeight: 600, textAlign: 'center', overflowWrap: 'anywhere', padding: '0 8px' }}>{teamALabel} - {courtLeftName}</span>
+                          <span style={{ fontSize: 'clamp(12px, 2.5vw, 18px)', fontWeight: 600, textAlign: 'center', overflowWrap: 'anywhere', padding: '0 8px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', maxWidth: '100%' }}>{teamALabel} - {courtLeftName}</span>
                         </button>
                       )}
                       {!rightTeamLineupSet && (
@@ -17478,7 +17572,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                           }}
                         >
                           <span>{t('scoreboard.lineup', 'Line-up')}</span>
-                          <span style={{ fontSize: 'clamp(12px, 2.5vw, 18px)', fontWeight: 600, textAlign: 'center', overflowWrap: 'anywhere', padding: '0 8px' }}>{teamBLabel} - {courtRightName}</span>
+                          <span style={{ fontSize: 'clamp(12px, 2.5vw, 18px)', fontWeight: 600, textAlign: 'center', overflowWrap: 'anywhere', padding: '0 8px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', maxWidth: '100%' }}>{teamBLabel} - {courtRightName}</span>
                         </button>
                       )}
                     </>
@@ -19653,9 +19747,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               <div
                 data-help-id="scoreboard-timeout-right"
                 onClick={() => {
-                  // Clicking calls a time-out; with both used it does nothing
-                  // (owner 15.11.2026: no third time-out can be asked for)
-                  const canCallTimeout = rallyStatus !== 'in_play' && !timeoutBlocked('right') && getTimeoutsUsed('right') < 2
+                  // Clicking calls a time-out; with both used it only shows the notice
+                  const canCallTimeout = rallyStatus !== 'in_play' && !timeoutBlocked('right')
                   if (canCallTimeout) {
                     handleTimeout('right')
                   }
@@ -19676,7 +19769,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     : (rallyStatus === 'in_play' || timeoutBlocked('right')
                       ? '1px solid var(--border)'
                       : '1px solid rgba(34, 197, 94, 0.4)'),
-                  cursor: rallyStatus === 'in_play' || timeoutBlocked('right') || getTimeoutsUsed('right') >= 2 ? 'not-allowed' : 'pointer',
+                  cursor: rallyStatus === 'in_play' || timeoutBlocked('right') ? 'not-allowed' : 'pointer',
                   position: 'relative'
                 }}
               >
@@ -20847,6 +20940,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           open={true}
           onClose={() => setShowPinsModal(false)}
           width={500}
+          closeOnEscape
         >
           <div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -20865,7 +20959,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   width: '100%'
                 }}>
                   <div className={cn(SB_BLOCK, 'flex min-w-0 flex-1 flex-col items-start justify-between gap-1 p-4')}>
-                    <div className={SB_LABEL}>Referee PIN</div>
+                    <div className={SB_LABEL}>{t('scoreboard.menu.refereePin')}</div>
                     <div className="font-mono text-xl font-semibold tracking-[0.3em] tabular-nums text-stone-900 break-all">
                       {String(data.match.refereePin).padStart(6, '0')}
                     </div>
@@ -20881,7 +20975,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   width: '100%'
                 }}>
                   <div className={cn(SB_BLOCK, 'flex min-w-0 flex-1 flex-col items-start justify-between gap-1 p-4')}>
-                    <div className={SB_LABEL}>Game PIN</div>
+                    <div className={SB_LABEL}>{t('matchSetup.gamePin')}</div>
                     <div className="font-mono text-xl font-semibold tracking-[0.3em] tabular-nums text-stone-900 break-all">
                       {String(data.match.gamePin).padStart(6, '0')}
                     </div>
@@ -20936,7 +21030,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         return (
           <GameCaptainDialog
             mode={needed ? 'choose' : 'settings'}
-            lineup={getTeamLineupState(team).currentLineup || {}}
+            lineup={captainDialogLineup(team)}
             remembered={data?.match?.[team === 'home' ? 'homeRememberedCourtCaptain' : 'awayRememberedCourtCaptain'] ?? null}
             keep={keepsGameCaptain(data?.match, team)}
             acting={status.captainOnCourt ? null : (status.courtCaptainOnCourt ? status.courtCaptainNumber : null)}
@@ -21264,9 +21358,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 className="w-full min-h-[300px] px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-900/40 resize-y"
               />
               <div className="mt-3 text-xs text-stone-500 space-y-0.5">
-                <div>• Existing remarks are shown above</div>
-                <div>• Add new remarks on a new line</div>
-                <div>• Changes are saved automatically when you click outside the text area</div>
+                <div>• {t('scoreboard.remarks.hintExisting')}</div>
+                <div>• {t('scoreboard.remarks.hintNewLine')}</div>
+                <div>• {t('scoreboard.remarks.hintSaved')}</div>
               </div>
             </section>
           </div>
@@ -21768,7 +21862,13 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                             title={refused.why}
                             data-refused-sub={refused.number}
                             className="border-stone-200 bg-stone-50 text-stone-400 hover:bg-stone-50"
-                            onClick={() => showAlert(refused.why, 'warning')}
+                            onClick={() => {
+                              // the menu closes with the warning (final human test 18.12.2026)
+                              setPlayerActionMenu(null)
+                              setCourtSubExpanded(false)
+                              setCourtSanctionExpanded(false)
+                              showAlert(refused.why, 'warning')
+                            }}
                           >
                             {refused.number}
                           </SbMenuItem>
@@ -23164,6 +23264,17 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 {sanctionConfirmModal.sanctionType === 'expulsion' && t('scoreboard.sanctions.expulsion')}
                 {sanctionConfirmModal.sanctionType === 'disqualification' && t('scoreboard.sanctions.disqualification')}
               </p>
+              {/* a penalty gives the point, as the delay penalty's dialog says
+                  (final human test 18.12.2026) */}
+              {sanctionConfirmModal.sanctionType === 'penalty' && (() => {
+                const oppKey = sanctionConfirmModal.team === 'home' ? 'away' : 'home'
+                const oppName = (oppKey === 'home' ? data?.homeTeam?.name : data?.awayTeam?.name) || (oppKey === 'home' ? t('common.homeTeam') : t('common.awayTeam'))
+                return (
+                  <p data-testid="player-penalty-point" style={{ marginBottom: '16px', fontSize: '13px', color: 'var(--muted)', fontStyle: 'italic' }}>
+                    {t('scoreboard.teamSanctionConfirm.pointToOpponent', { opponent: `${oppKey === teamAKey ? 'A' : 'B'} (${oppName})` })}
+                  </p>
+                )
+              })()}
               <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
                 <SbButton variant="positive"
                   onClick={confirmPlayerSanction}
@@ -23912,7 +24023,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                       }}
                     >
                       <div>
-                        <div style={{ fontWeight: 700 }}>Declared unable</div>
+                        <div style={{ fontWeight: 700 }}>{t('scoreboard.playerMenu.declaredUnable')}</div>
                         <div style={{ fontSize: '12px', opacity: 0.8, marginTop: '4px' }}>
                           {t('scoreboard.dialogs.declaresUnable', 'Declares libero unable to continue')}
                         </div>
@@ -24270,16 +24381,18 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     {t('scoreboard.teamSanctionConfirm.pointToOpponent', { opponent })}
                   </p>
                 )}
-                <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', marginTop: '8px' }}>
-                  <SbButton variant="positive"
-                    onClick={confirmSanction}
-                  >
-                    {t('common.yes')}
-                  </SbButton>
-                  <SbButton variant="secondary"
+                {/* Nothing is recorded unless the scorer taps the explicit
+                    record button (owner D3, 18.12.2026): No is the focused default */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
+                  <SbButton variant="dark" autoFocus data-testid="team-sanction-cancel"
                     onClick={() => setSanctionConfirm(null)}
                   >
                     {t('common.no')}
+                  </SbButton>
+                  <SbButton variant="secondary" data-testid="team-sanction-record"
+                    onClick={confirmSanction}
+                  >
+                    {t('scoreboard.teamSanctionConfirm.recordIfReferee')}
                   </SbButton>
                 </div>
               </div>
@@ -25157,7 +25270,7 @@ function ToolbarChevron({ collapsed, onToggle }) {
       title={label}
       aria-label={label}
       aria-expanded={!collapsed}
-      className={`relative inline-flex items-center justify-center rounded-md border-0 bg-transparent text-stone-400 hover:bg-stone-200/70 hover:text-stone-600 transition-colors cursor-pointer before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] ${FOCUS_RING}`}
+      className={`relative inline-flex items-center justify-center rounded-md border-0 bg-transparent text-stone-400 hover:bg-stone-200/70 hover:text-stone-600 transition-colors cursor-pointer before:absolute before:-inset-x-4 before:-inset-y-3.5 before:content-[''] ${FOCUS_RING}`}
       style={collapsed
         ? { boxSizing: 'border-box', height: '16px', padding: '0 4px', fontSize: '10px', fontWeight: 700, lineHeight: 1 }
         : { boxSizing: 'border-box', height: '2.5cqw', padding: '0 0.5cqw', fontSize: 'calc(0.85cqw * var(--cqf, 1))', fontWeight: 700, lineHeight: 1 }}
@@ -25923,9 +26036,9 @@ function LineupModal({ team, teamData, players, matchId, setIndex, mode = 'initi
                 {t('scoreboard.lineupModal.availablePlayers', 'Available players:')}
               </div>
               <div className="lineup-pool__chips">
-                {candidates.map(p => (
+                {candidates.map((p, pIdx) => (
                   <div
-                    key={p.number}
+                    key={`${p.number}-${pIdx}`}
                     role="button"
                     tabIndex={0}
                     draggable
@@ -26015,100 +26128,6 @@ function LineupModal({ team, teamData, players, matchId, setIndex, mode = 'initi
           </SbButton>
           <SbButton variant="secondary" onClick={onClose}>
             {t('scoreboard.lineupModal.close', 'Close')}
-          </SbButton>
-        </div>
-      </div>
-    </Modal>
-  )
-}
-
-function SetStartTimeModal({ setIndex, defaultTime, fromSchedule = false, onConfirm, onCancel }) {
-  const { t } = useTranslation()
-  const [time, setTime] = useState(() => {
-    // Extract local time from UTC ISO string
-    const { time: localTime } = splitLocalDateTime(defaultTime)
-    return localTime
-  })
-  const [reason, setReason] = useState('')
-  // Set 1 proposed from the schedule: another time goes to the remarks, with
-  // the reason (owner 2026-11-17: a change must be explained)
-  const scheduledClock = fromSchedule ? splitLocalDateTime(defaultTime).time : null
-  const changedFromSchedule = fromSchedule && !!time && time !== scheduledClock
-  const reasonMissing = changedFromSchedule && !reason.trim()
-
-  const handleConfirm = () => {
-    if (reasonMissing) return
-    // The entered time on the day nearest to the proposed time (a 00:12
-    // typed under a proposed 23:30 of the day before is today)
-    const { date } = splitLocalDateTime(defaultTime)
-    const isoString = typedStartNear(defaultTime, time) ?? parseLocalDateTimeToISO(date, time)
-    onConfirm(isoString, changedFromSchedule ? reason.trim() : '')
-  }
-
-  return (
-    <Modal
-      title={t('scoreboard.dialogs.setStartTime', { defaultValue: 'Set {{set}} start time', set: setIndex })}
-      open={true}
-      onClose={onCancel}
-      width={400}
-      hideCloseButton={true}
-    >
-      <div style={{ padding: '4px 0', textAlign: 'center' }}>
-        <p className="text-sm text-stone-600" style={{ marginBottom: '16px' }}>
-          {t('scoreboard.confirmStartTimeForSet', { set: t('common.setIndex', { index: setIndex }) })}
-        </p>
-        <div
-          style={{
-            fontSize: '18px',
-            fontWeight: 600,
-            textAlign: 'center',
-            color: 'var(--text)',
-            marginBottom: '24px',
-          }}
-        >
-          <TimeInput24 value={time} onChange={setTime} style={{ fontSize: '18px', fontWeight: 600 }} />
-        </div>
-        {fromSchedule && (
-          <p className="text-sm text-stone-600" style={{ marginTop: '-12px', marginBottom: changedFromSchedule ? '12px' : '20px' }} aria-live="polite">
-            {changedFromSchedule
-              ? t('scoreboard.actualStartRemarkHint', { label: t('scoreboard.actualStartTime'), time, scheduled: scheduledClock })
-              : t('scoreboard.scheduledStartHint')}
-          </p>
-        )}
-        {changedFromSchedule && (
-          <div style={{ textAlign: 'left', marginBottom: '20px' }}>
-            <label htmlFor="set-start-reason" className="text-sm font-medium" style={{ display: 'block', marginBottom: '6px' }}>
-              {t('scoreboard.actualStartReasonLabel')}
-            </label>
-            <input
-              id="set-start-reason"
-              type="text"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleConfirm() }}
-              placeholder={t('scoreboard.actualStartReasonPlaceholder')}
-              maxLength={200}
-              aria-required="true"
-              aria-invalid={reasonMissing}
-              autoComplete="off"
-              style={{ width: '100%', minHeight: '44px', padding: '8px 10px', borderRadius: '8px', border: `1px solid ${reasonMissing ? 'var(--ov-danger-text)' : 'var(--border)'}`, background: 'var(--ov-card)', color: 'var(--text)', fontSize: '16px' }}
-            />
-            {reasonMissing && (
-              <p className="text-xs text-stone-500" style={{ marginTop: '4px' }}>{t('scoreboard.actualStartReasonRequired')}</p>
-            )}
-          </div>
-        )}
-        {!fromSchedule && setIndex === 1 && (
-          <p className="text-sm text-stone-600" style={{ marginTop: '-12px', marginBottom: '20px' }}>
-            {t('scoreboard.noScheduledStartHint')}
-          </p>
-        )}
-        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-          <SbButton variant="positive" onClick={handleConfirm} disabled={reasonMissing}>
-            {t('common.confirm')}
-          </SbButton>
-          <SbButton onClick={onCancel}>
-            {t('common.cancel')}
           </SbButton>
         </div>
       </div>

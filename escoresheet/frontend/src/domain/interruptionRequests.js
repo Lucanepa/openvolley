@@ -31,7 +31,7 @@
 
 import { MAX_SUBSTITUTIONS_PER_SET, countRegularSubstitutions, classifySubstitutionRequest, substitutionBarsForMatch } from './substitutions'
 import { TIMEOUTS_PER_SET } from './timeouts'
-import { resolveSanction, teamSanctionCounts, sanctionedPlayerNumber } from './sanctions'
+import { sanctionedPlayerNumber } from './sanctions'
 import { playerReplacedByLibero } from './liberos'
 import { isBookkeepingEvent } from './rally'
 import { serveBeforePoint } from './rules'
@@ -170,7 +170,6 @@ export function entryWithoutCompletedRally(events, setIndex, team, playerNumber)
  * What a warning offers (the dialog's buttons, in order):
  *  improper   record an improper request (FIVB 15.11.2/15.11.3 ladder)
  *  delay      the game was delayed: a delay sanction (16.1, 16.2 ladder)
- *  timeoutStarted the 3rd time-out was already granted: a delay sanction (CB 4.29, Q40)
  *  illegal    an illegal substitution was requested: reject + delay sanction (16.1.3)
  *  continue   go on with the request; nothing is recorded
  *  cancel     nothing happens
@@ -183,7 +182,9 @@ export const REQUEST_ISSUES = {
   replay_pending: { kind: 'block', rule: '15', options: [] },
   after_delay_warning: { kind: 'notice', rule: '15.2.4', options: ['cancel', 'continue'] },
   substitution_limit: { kind: 'warn', rule: '15.11.1.4', options: ['improper', 'delay', 'cancel'] },
-  third_timeout: { kind: 'warn', rule: '15.11.1.4', options: ['improper', 'timeoutStarted', 'cancel'] },
+  // a notice only, never a sanction offer (owner D3, 18.12.2026): the time-out
+  // screens show it and nothing is recorded
+  third_timeout: { kind: 'notice', rule: '15.11.1.4', options: [] },
   second_substitution_request: { kind: 'warn', rule: '15.2.3', options: ['improper', 'delay', 'cancel', 'continue'] },
   no_rally_since_entry: { kind: 'warn', rule: '15.2.3', options: ['improper', 'delay', 'cancel', 'continue'] },
   illegal_substitution: { kind: 'warn', rule: '16.1.3', options: ['illegal', 'cancel'] }
@@ -257,8 +258,9 @@ export function substitutionRequestIssues(events, setIndex, team, request = {}, 
  *  - set interval: not an interruption, it would count in the next set (R15, 18.1);
  *  - replay pending: no time-out (Q194, Q178);
  *  - after a delay warning in this interruption: reject, nothing recorded (15.2.4);
- *  - a 3rd time-out: an improper request (15.11.1.4), or a delay when it was
- *    already granted (CB 4.29, Q40).
+ *  - a 3rd time-out: refused with a notice, nothing recorded (15.11.1.4; the
+ *    owner's decision D3: an improper request or a delay is never recorded
+ *    automatically, only when the referee says so).
  * A time-out at 0:0 before the first service is allowed (owner 2026-11-09);
  * a second time-out in the same interruption is legal (15.2.1, Q161).
  * @param {{intervalRunning?:boolean, perSet?:number}} [opts]
@@ -430,28 +432,6 @@ export function classifyLiveSubstitution(events, setIndex, team, request = {}, {
   const verdict = classifySubstitutionRequest(events, team, setIndex, request, { maxPerSet })
   if (verdict !== 'regular' || !isForcedSubstitution(request) || !hasPair(request)) return verdict
   return substitutionIllegalReason(events, setIndex, team, { playerOut: request.playerOut, playerIn: request.playerIn }, { players }) ? 'exceptional' : 'regular'
-}
-
-// ───────────── a late request stopped the rally (row 10) ─────────────
-
-/**
- * A request made during the rally or at or after the whistle to serve
- * (R15.11.1.1) that made the referees stop the rally: the game was delayed,
- * so it is a delay sanction, not an improper request (Q182, Q224, Q159; the
- * first late request that stopped nothing is an improper request recorded
- * after the rally, CB 4.20, Q191). What the scorer's "Replay rally" records
- * for it, through the delay ladder (16.2):
- *  - delay warning: the rally is replayed (a `replay`), and while it waits
- *    no regular request is allowed (row 7, isReplayPending);
- *  - delay penalty: no replay; the penalty gives the point and the service
- *    to the opponent (16.2.3), and that point is the completed rally.
- * @param {Array} events all match events
- * @param {'home'|'away'} team the team that made the late request
- * @returns {{ sanction: 'delay_warning'|'delay_penalty', replay: boolean }}
- */
-export function lateRequestOutcome(events, team) {
-  const sanction = resolveSanction('delay_warning', teamSanctionCounts(events, team))
-  return { sanction, replay: sanction !== 'delay_penalty' }
 }
 
 // ───────────── decision change after a substitution, time-out or libero replacement (row 19) ─────────────

@@ -63,7 +63,7 @@ export const RELAY_BUNDLE_COVERS_MS = 10000
  * @param {function} options.onData - Callback when data is received
  * @param {function} options.onAction - Callback when action is received (timeout, substitution, etc.):
  *   (action, actionData, { sentAt }) - sentAt: the scorer's clock when it sent it
- * @param {function} options.onDeleted - Callback when match is deleted from server
+ * @param {function} options.onDeleted - Callback when match is deleted from server or the relay (match-deleted)
  * @param {function} [options.onAccessLost] - Callback when the relay refuses the PIN this tablet proved
  * @param {boolean} options.enabled - Whether to enable the connection
  */
@@ -427,6 +427,10 @@ export function useRealtimeConnection({
           }
         } else if (data && data._accessDenied) {
           if (onAccessLostRef.current) onAccessLostRef.current(data._accessDenied)
+        } else if (data && data._deleted) {
+          // the scorer deleted the match (relay match-deleted): the tablet
+          // leaves it, not showing its last state until a reload
+          if (onDeletedRef.current) onDeletedRef.current()
         } else if (data && data.match) {
           lastPushAtRef.current = Date.now()
           if (data.events !== lastBundleEventsRef.current) {

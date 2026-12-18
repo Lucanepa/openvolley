@@ -46,8 +46,8 @@
     "retry": "Riprova",
     "retryAll": "Riprova tutto",
     "screenTooSmall": "Schermo troppo piccolo",
-    "screenTooSmallMessage": "Questa app richiede uno schermo largo almeno 357px. Usa un dispositivo con uno schermo più ampio o ruotalo in orizzontale.",
-    "screenTooShortMessage": "Il campo non entra in questo schermo. Ruota il dispositivo, esci dallo schermo diviso o usa uno schermo più grande.",
+    "screenTooSmallMessage": "Questo schermo è troppo stretto (almeno 357 px). Gira il dispositivo in orizzontale o usa uno schermo più grande. Non succede niente quando lo giri? Disattiva il blocco di rotazione nelle impostazioni rapide.",
+    "screenTooShortMessage": "Il campo non entra in questo schermo. Gira il tablet in orizzontale, esci dallo schermo diviso o usa uno schermo più grande. Non succede niente quando lo giri? Disattiva il blocco di rotazione nelle impostazioni rapide.",
     "screenTooSmallUpright": "Il campo non entra in questo schermo in verticale. Esci dallo schermo diviso o usa uno schermo più grande.",
     "tryFullscreen": "Prova a schermo intero",
     "fullscreenHint": "Lo schermo intero può fornire più spazio nascondendo l'interfaccia utente del browser.",
@@ -78,7 +78,7 @@
   },
   "pinNotice": {
     "saveFailed": "Il file non è stato salvato. Annota invece il PIN.",
-    "downloadHint": "Un file di testo su questo dispositivo con PIN, numero di partita, squadre e data.",
+    "downloadHint": "Un file di testo su questo dispositivo con il PIN della partita, numero di partita, squadre e data. Conservalo come il PIN stesso: chi lo ha può aprire e modificare la partita.",
     "downloadInfo": "Scarica PIN e info partita",
     "saveHeading": "Salva",
     "title": "Annota il PIN partita",
@@ -144,7 +144,7 @@
       "offlineNotChecked": "Modalità offline: non verificato"
     },
     "runningChecks": "Verifica delle connessioni...",
-    "checksIssues": "Alcune verifiche hanno segnalato problemi",
+    "checksIssues": "Gli altri tablet non riescono a connettersi al momento. Puoi continuare a segnare normalmente.",
     "checksWarnings": "Verifiche completate con avvisi",
     "checksOk": "Tutte le verifiche superate",
     "checksOffline": "Modalità offline: il cloud non è stato verificato",
@@ -212,6 +212,14 @@
     "dateOfBirth": "Data di nascita",
     "enterNames": "Inserisci cognome e nome",
     "deleteRoster": "Elimina rosa",
+    "confirmDeleteRoster": "Eliminare tutti i {{count}} giocatori di {{team}}?",
+    "confirmDeleteRosterMessage": "La rosa resta vuota finché non aggiungi o carichi dei giocatori. Viene salvata solo con «Conferma».",
+    "confirmDeleteRosterLabel": "Elimina",
+    "emptyRosterTitle": "Salvare la rosa senza giocatori?",
+    "emptyRosterMessage": "{{team}} non avrà giocatori. Senza giocatori non c’è sorteggio.",
+    "thinRosterTitle": "Salvare con solo {{count}} giocatori numerati?",
+    "thinRosterMessage": "Il sorteggio richiede almeno 6 giocatori numerati, senza i libero. Puoi aggiungerne più tardi.",
+    "saveAnyway": "Salva comunque",
     "signaturesCleared": "La rosa è stata modificata dopo la firma: le firme sono state rimosse, l'allenatore e il capitano la firmano di nuovo.",
     "januaryDob_one": "Data di nascita al 1° gennaio: {{list}}. Spesso è un segnaposto o un errore d'importazione. Controllala.",
     "januaryDob_other": "Date di nascita al 1° gennaio: {{list}}. Spesso sono un segnaposto o un errore d'importazione. Controllale.",
@@ -269,12 +277,18 @@
     "title": "Firma",
     "clear": "Cancella",
     "save": "Salva",
+    "saveNeedsInk": "Prima firma nel riquadro: un tocco o un punto non contano.",
     "cancel": "Annulla",
     "close": "Chiudere",
-    "resign": "Firma di nuovo"
+    "resign": "Firma di nuovo",
+    "homeCoach": "Firma allenatore (casa)",
+    "homeCaptain": "Firma capitano (casa)",
+    "awayCoach": "Firma allenatore (ospite)",
+    "awayCaptain": "Firma capitano (ospite)"
   },
   "modal": {
     "deletePlayer": "Elimina giocatore",
+    "deletePlayerQuestion": "Eliminare {{name}} dalla squadra {{team}}?",
     "deletePlayerConfirm": "Sei sicuro di voler eliminare questo giocatore?",
     "birthdateWarning": "Le seguenti date sembrano sospette (1 gennaio). Verifica che siano corrette:",
     "continueAnyway": "Continua comunque",
@@ -290,7 +304,14 @@
     "lossChanges_other": "{{count}} modifiche non inviate",
     "lossEvents_one": "{{count}} evento non presente sul server",
     "lossEvents_other": "{{count}} eventi non presenti sul server",
-    "lossEnd": "Eliminandola vanno persi per sempre."
+    "lossEnd": "Eliminandola vanno persi per sempre.",
+    "title": "Elimina partita",
+    "question": "Eliminare tutti i dati di questa partita?",
+    "cloudBody": "Elimina tutti i set, le azioni, i giocatori e i dati delle squadre di questa partita su questo dispositivo e nel database cloud.",
+    "pinLabel": "Inserisci il PIN della partita per confermare:",
+    "pin": "PIN della partita",
+    "pinRequired": "Inserisci il PIN della partita per confermare.",
+    "pinWrong": "PIN errato. Inserisci il PIN di questa partita."
   },
   "refereeSelector": {
     "title": "Database arbitri",
@@ -301,6 +322,10 @@
     "typeToSearch": "Digita un nome per trovare altri arbitri."
   },
   "matchSetup": {
+    "numberInUseTitle": "La partita {{game}} esiste già",
+    "numberInUseBody": "Un altro dispositivo ha una partita con il numero {{game}}. Continuarla su questo dispositivo? Ti serve il suo PIN della partita.",
+    "numberInUseContinue": "Continuala qui (PIN della partita)",
+    "numberInUseNew": "Nuova partita con questo numero",
     "guestFinalSheetHint": "Alla fine della partita scarichi il foglio di gara (PDF) e i dati della partita su questo dispositivo.",
     "downloadFailed": "Il file non è stato salvato: {{error}}",
     "downloadMatchInfoHint": "Salva numero di partita, squadre e data in un file di testo su questo dispositivo. Con un account può essere inviato per e-mail.",
@@ -439,7 +464,8 @@
     "homeTeamName": "Nome squadra casa",
     "awayTeamName": "Nome squadra ospite",
     "gamePin": "PIN partita",
-    "gamePinDescription": "PIN auto-generato per aprire questa partita in una nuova sessione",
+    "gamePinDescription": "PIN generato automaticamente per eliminare o ripristinare questa partita. Conservalo per poter ripristinare la partita se serve.",
+    "savePin": "Salva PIN",
     "notificationEmail": "Invia PIN via email",
     "notificationEmailPlaceholder": "Inserire l'indirizzo e-mail",
     "send": "Invia",
@@ -505,7 +531,7 @@
       "invalidYear": "Anno non valido: {{year}}",
       "invalidMonth": "Mese non valido: {{month}}",
       "invalidDay": "Giorno non valido: {{day}}",
-      "invalidDate": "Data non valida",
+      "invalidDate": "Questa data non esiste.",
       "invalidHour": "Ora non valida: {{hour}}",
       "invalidMinutes": "Minuti non validi: {{minutes}}",
       "minPlayers": "Necessita di almeno 6 giocatori con numeri (esclusi i liberi). Attualmente: {{count}}",
@@ -513,6 +539,13 @@
       "noCoach": "Nessun allenatore immesso",
       "duplicateNumbers": "Numeri maglia duplicati: {{numbers}}",
       "invalidNumbers": "Numeri maglia non validi (deve essere tra 1 e 99): {{numbers}}",
+      "timeFormat": "Scrivi l’ora così: 19:30.",
+      "gameNumberDigits": "Il numero di partita contiene solo cifre, per esempio 991406.",
+      "dateFar": "Questa data è molto lontana nel passato o nel futuro. Controlla.",
+      "nightTime": "Quest’ora è in piena notte. Controlla.",
+      "numberNotWhole": "«{{value}}» non è un numero di maglia. Solo numeri interi da 1 a 99.",
+      "numberRange": "I numeri di maglia vanno da 1 a 99. «{{value}}» non esiste.",
+      "numberDuplicate": "Il numero {{value}} è già usato da un altro giocatore della rosa. Ogni numero una sola volta.",
       "missingNumbers": "Questi giocatori non hanno un numero di maglia: {{names}}. Assegna un numero a ciascuno o rimuovi il giocatore.",
       "playersWithoutNumbers": "{{count}} giocatore(i) senza numero",
       "fixIssues": "Correggere i seguenti problemi:\n\n• {{issues}}",
@@ -931,7 +964,10 @@
     },
     "remarks": {
       "title": "Registrazione note",
-      "placeholder": "Registra note della partita…"
+      "placeholder": "Registra note della partita…",
+      "hintExisting": "Le osservazioni esistenti sono mostrate sopra",
+      "hintNewLine": "Aggiungi le nuove osservazioni su una nuova riga",
+      "hintSaved": "Le modifiche vengono salvate quando tocchi fuori dal campo di testo"
     },
     "reopenRoster": {
       "menuHome": "Modifica rosa squadra casa",
@@ -955,7 +991,14 @@
       "players": "Giocatori",
       "benchOfficials": "Ufficiali di panchina",
       "liberoUnable": "Inabile",
-      "liberoSlotsKept": "I liberi tengono L1 e L2: il registro della partita li cita già."
+      "liberoSlotsKept": "I liberi tengono L1 e L2: il registro della partita li cita già.",
+      "numberRangeOf": "I numeri vanno da 1 a 99 («{{value}}» per {{name}}).",
+      "numberRange": "I numeri vanno da 1 a 99 («{{value}}»).",
+      "numberTwice": "Il numero #{{n}} è usato {{count}} volte.",
+      "liberos": "Al massimo 2 liberi ({{count}} indicati).",
+      "captains": "Un solo capitano di squadra ({{count}} indicati).",
+      "inRecord": "#{{n}} compare nel referto della partita e non può essere rimosso. Correggi o elimina prima le sue voci nelle correzioni.",
+      "renumberTaken": "#{{n}} non può diventare #{{to}}: #{{to}} compare già nel referto della partita. Correggi invece le voci nelle correzioni."
     },
     "help": {
       "recordingPoints": "Registrazione punti",
@@ -1019,8 +1062,10 @@
     "duplicateTabMessage": "Il foglio segnapunti è già aperto in un'altra scheda o finestra del browser. Per evitare conflitti di dati, tienilo in una sola scheda: chiudi questa, oppure premi «Continua in questa scheda» per riprenderlo qui (l'altra scheda smette allora di tenerlo).",
     "closeThisTab": "Chiudi questa scheda",
     "scoreInThisTab": "Continua in questa scheda",
-    "rotateDeviceTitle": "Ruota il dispositivo",
-    "rotateDeviceMessage": "Il tabellone funziona meglio in modalità orizzontale. Ruota il dispositivo in orizzontale per continuare.",
+    "rotateDeviceTitle": "Gira il tablet in orizzontale",
+    "rotateDeviceMessage": "Non succede niente? Disattiva il blocco di rotazione nelle impostazioni rapide.",
+    "rotateScreenTitle": "Serve più larghezza",
+    "rotateScreenMessage": "Gira lo schermo in orizzontale o allarga la finestra.",
     "rotateDeviceTip": "Suggerimento: Per le funzioni di backup automatico, usa Chrome o Edge su un computer desktop/portatile.",
     "enterFullscreen": "Schermo intero",
     "injuredOnBench": "Infortunato in panchina",
@@ -1043,6 +1088,11 @@
     "scheduledStartHint": "Orario previsto. Se la partita è iniziata a un altro orario, inserisci quell'orario e di' perché.",
     "actualStartRemarkHint": "{{label}}: {{time}} invece delle {{scheduled}} previste. Viene aggiunta alle note con il tuo motivo.",
     "actualStartReasonLabel": "Perché la partita è iniziata a un altro orario?",
+    "startChoiceScheduled": "Previsto {{time}}",
+    "startChoiceNow": "Adesso {{time}}",
+    "startChoiceHintLater": "La partita è prevista alle {{scheduled}}, ora sono le {{now}}. Quando è iniziato il set 1?",
+    "startChoiceHint": "La partita era prevista alle {{scheduled}}, ora sono le {{now}}. Quando è iniziato il set 1?",
+    "startInFuture": "Le {{time}} non sono ancora passate (sono le {{now}}): un set non può iniziare più tardi di adesso. Scegli l'ora del fischio del primo servizio.",
     "actualStartReasonPlaceholder": "Ad es. bus della squadra in ritardo, palestra non libera",
     "actualStartReasonRequired": "Inserisci il motivo per confermare.",
     "noScheduledStartHint": "Questa partita non ha un orario previsto, quindi viene proposta l'ora attuale.",
@@ -1065,6 +1115,8 @@
       "rateLimited": "Collegamento arbitro/panchina: il server ha rifiutato questa eScoresheet per un minuto (troppi tentativi falliti).",
       "roomLimit": "Collegamento arbitro/panchina: il server al momento non ha posto per questa partita. Arbitro, panchina e livescore non ricevono gli aggiornamenti di questo dispositivo.",
       "scorerMoved": "Collegamento arbitro/panchina: questa partita è ora gestita su un altro dispositivo. Arbitro, panchina e livescore seguono l'altro dispositivo, non più questo.",
+      "signedOut_one": "Su questo dispositivo non sei connesso: 1 azione non viene inviata agli altri dispositivi. Accedi di nuovo per inviarla.",
+      "signedOut_other": "Su questo dispositivo non sei connesso: {{count}} azioni non vengono inviate agli altri dispositivi. Accedi di nuovo per inviarle.",
       "tooMany": "Collegamento arbitro/panchina: questo dispositivo gestisce già troppe partite sul server."
     },
     "toolbar": {
@@ -1099,6 +1151,7 @@
         "replaced_by_libero": "Il libero è al suo posto"
       },
       "since": "Da allora: {{what}}.",
+      "bothTimeoutsUsed": "Entrambi i time-out sono già stati usati in questo set",
       "between": {
         "timeout": "un timeout della squadra {{team}}",
         "substitution": "una sostituzione della squadra {{team}}",
@@ -1106,10 +1159,10 @@
         "replay": "uno scambio ripetuto"
       },
       "options": {
-        "improper": "Registrare come richiesta impropria",
-        "delay": "Il gioco è stato ritardato: sanzione per ritardo",
-        "timeoutStarted": "Il timeout è già iniziato: sanzione per ritardo",
-        "illegal": "Sostituzione irregolare richiesta: respingere + sanzione per ritardo",
+        "improper": "Registra come richiesta impropria (solo se l'arbitro lo dice)",
+        "delay": "Registra un avvertimento per ritardo (solo se l'arbitro lo dice)",
+        "delayPenalty": "Registra una sanzione per ritardo (solo se l'arbitro lo dice)",
+        "illegal": "Registra la sostituzione irregolare come ritardo (solo se l'arbitro lo dice)",
         "continue": "Continuare comunque"
       },
       "records": {
@@ -1181,6 +1234,7 @@
     },
     "teamSanctionConfirm": {
       "thirdTimeout": "{{team}} ha usato entrambi i timeout di questo set. Una terza richiesta è una richiesta impropria.",
+      "recordIfReferee": "Registra (solo se l'arbitro lo dice)",
       "applyImproperRequest": "Registrare una richiesta impropria per {{team}}?",
       "applyDelayWarning": "Registrare un avvertimento per ritardo per {{team}}?",
       "applyDelayPenalty": "Registrare una penalità per ritardo per {{team}}?",
@@ -1235,8 +1289,8 @@
       "onCourt": "in campo",
       "injured": "infortunato",
       "redesignate": "Ridesigna libero",
-      "sidewaysTitle": "Tieni il telefono in verticale",
-      "sidewaysBody": "La schermata di punteggio sul telefono è pensata per il formato verticale. Ruota di nuovo il telefono: la partita, i dialoghi e i conti alla rovescia restano.",
+      "sidewaysTitle": "Tieni il dispositivo in verticale o riduci la visualizzazione.",
+      "sidewaysBody": "La schermata di punteggio sul telefono è pensata per il formato verticale. Ruota di nuovo il dispositivo: la partita, i dialoghi e i conti alla rovescia restano.",
       "sanctionOnePlayer": "Oppure un giocatore",
       "lineupOptional": "{{team}} · facoltativa"
     },
@@ -1512,7 +1566,7 @@
     "backToScorer": "Torna al segnapunti",
     "scorer": "Segnapunti"
   },
-  "restoreGlobal": {"title": "Ripristina dal backup online", "desc": "Inserisci il codice di backup della partita (Preparazione partita, Backup). L'app chiede poi il suo PIN arbitro.", "titleCode": "Ripristina con il codice di backup", "descGuest": "Una partita senza account (Nuova partita senza accesso): inserisci il suo codice di backup (Preparazione partita, Backup). L'app chiede poi il suo PIN arbitro.", "code": "Codice di backup", "notFound": "Nessun backup trovato per questo codice.", "notGlobal": "Questo codice non contiene né una partita Global né una partita senza account.", "button": "Cerca backup"},
+  "restoreGlobal": {"byNumberNotFound": "Nessun risultato con questo numero e PIN. Controlla entrambi o ripristina con il codice di backup qui sotto.", "byNumberLocked": "Troppi PIN errati da questa rete. Riprova tra {{time}}.", "title": "Ripristina dal backup online", "desc": "Inserisci il codice di backup della partita (Preparazione partita, Backup). L'app chiede poi il suo PIN arbitro.", "titleCode": "Ripristina con il codice di backup", "descGuest": "Una partita senza account (Nuova partita senza accesso): inserisci il suo codice di backup (Preparazione partita, Backup). L'app chiede poi il suo PIN arbitro.", "code": "Codice di backup", "notFound": "Nessun backup trovato per questo codice.", "notGlobal": "Questo codice non contiene né una partita Global né una partita senza account.", "button": "Cerca backup"},
   "toolChooser": {"title": "Come usi OpenVolley?", "swissBody": "Partite di lega svizzere: calendario ufficiale, Einsatzliste e rose, senza account. Con l'accesso hai anche le partite del tuo club, le rose del club e il cloud.", "globalBody": "Qualsiasi torneo o amichevole: senza accesso, rose e partite da Excel. Squadre e giocatori restano su questo dispositivo.", "later": "Puoi cambiarlo più tardi in Opzioni, finché non c’è una partita su questo dispositivo."},
   "idMode": {"title": "Accanto a ogni nome", "dob": "Usa le date di nascita", "number": "Usa un numero di identificazione", "text": "Usa del testo", "label": {"dob": "Data di nascita", "number": "Numero di identificazione", "text": "Info", "licence": "Licenza"}, "hint": {"licence": "o data di nascita (gg.mm.aaaa)"}, "placeholder": {"licence": "Licenza/DDN"}, "info": {"label": "Cosa va nella colonna licenza", "licence": "Il numero di licenza Swiss Volley identifica la persona sul referto. Le date di nascita non si usano più (protezione dei dati). Per chi non ha una licenza, scrivi la data di nascita con i punti (gg.mm.aaaa)."}},
   "globalImport": {"templateGames": "Modello partite (Excel)", "templateRosters": "Modello rose (Excel)", "gamesTitle": "Importa partite", "rostersTitle": "Importa rose", "gamesHint": "Un file Excel o CSV con una riga per partita: partita, data, ora, palestra, città, lega, casa, ospite, best of, arbitri. Nulla viene salvato: il file è letto su questo dispositivo.", "rostersHint": "Un file Excel o CSV con una riga per persona: squadra, numero, nome, cognome, ruolo (giocatore, libero, capitano, allenatore...), data di nascita. Nulla viene salvato: il file è letto su questo dispositivo.", "choose": "Scegli file", "template": "Modello", "errFile": "Impossibile leggere il file.", "errEmpty": "Il file è vuoto.", "errColumns": "Colonne non trovate. Usa il modello.", "noTeamName": "(senza nome squadra)", "counts": "{{players}} giocatori, {{staff}} staff", "warnings": "{{count}} righe non pulite: {{list}}", "applied": "{{count}} giocatori aggiunti", "gamesButton": "Importa partite (Excel)", "rostersButton": "Importa rose (Excel)"},
@@ -2004,6 +2058,7 @@
     "diagnosticsMode": "Modalità diagnostica",
     "diagnosticsModeInfo": "Per diagnosticare un problema di visualizzazione: registra le dimensioni della finestra e del layout, i dialoghi, i ricaricamenti e i tempi. Disattivata per impostazione predefinita. PIN, password e testo digitato non vengono mai registrati. App desktop: file diagnostici nella cartella dei registri; altrove conservati su questo dispositivo fino all’esportazione.",
     "diagnosticsOnByLink": "Attivata dal link (?diag=1) per questa scheda.",
+    "diagnosticsAskedByLink": "Un link del supporto chiede la modalità diagnostica. Attivala solo se il supporto te lo ha chiesto.",
     "diagnosticsOnByEnv": "Attivata da OPENVOLLEY_DIAGNOSTICS=1 per questo avvio.",
     "exportDiagnostics": "Esporta la diagnostica (.jsonl)",
     "diagnosticsEmpty": "Ancora nulla di registrato.",
@@ -2066,6 +2121,15 @@
     "referee2": "2° arbitro",
     "referee1": "1° arbitro",
     "allSignaturesCollected": "Tutte le firme raccolte",
+    "missingSignatures": {
+      "text": "Firme mancanti: {{list}}",
+      "captainA": "capitano A",
+      "captainB": "capitano B",
+      "asstScorer": "segnapunti assistente",
+      "scorer": "segnapunti",
+      "ref2": "2° arbitro",
+      "ref1": "1° arbitro"
+    },
     "scoresheet": "eScoresheet",
     "preview": "Anteprima",
     "print": "Stampa",
@@ -2089,6 +2153,8 @@
     "cancel": "Annulla",
     "preparingExport": "Preparazione esportazione...",
     "generatingPdf": "Generazione eScoresheet (PDF)",
+    "zipDataNotSealed": "I dati della partita non hanno potuto essere cifrati e non sono nello ZIP; il PDF c'è. La partita resta su questo dispositivo.",
+    "matchDataJson": "Dati della partita (JSON)",
     "creatingZip": "Creazione ZIP e caricamento cloud...",
     "waitCheck": "Attendere prego...",
     "waiting": "In attesa...",
@@ -2147,7 +2213,14 @@
     "sheetWarnings": {
       "title": "Controlla la partita prima di approvarla:",
       "confirmTitle": "Approvare nonostante questi avvisi?",
-      "confirm": "Approva comunque"
+      "confirm": "Approva comunque",
+      "bo3Set": "Set {{n}} registrato in una partita al meglio dei 3 set.",
+      "pointsMismatch": "Set {{n}}: i punti registrati ({{home}}:{{away}}, casa:ospiti) non corrispondono al risultato del set ({{homeScore}}:{{awayScore}}).",
+      "team": "Squadra {{letter}}",
+      "subsOver": "Set {{n}}, {{team}}: {{subs}} sostituzioni regolari (massimo 6).",
+      "timeoutsOver": "Set {{n}}, {{team}}: {{tos}} time-out (massimo 2).",
+      "lineupNotOnRosterOne": "Set {{n}}, {{team}}: giocatore titolare {{numbers}} non presente nella rosa.",
+      "lineupNotOnRosterMany": "Set {{n}}, {{team}}: giocatori titolari {{numbers}} non presenti nella rosa."
     },
     "resultIssues": {
       "title": "Questo risultato non può essere approvato:",
@@ -2439,6 +2512,9 @@
     "failedToSaveRoster": "Salvataggio della lista fallito"
   },
   "uploadRoster": {
+    "matchNumber": "Numero della partita",
+    "matchNumberHint": "Il numero nella preparazione della partita del segnapunti. Poi scegli la tua squadra e inserisci il suo PIN di caricamento.",
+    "matchNumberInvalid": "Inserisci il numero della partita (cifre o lettere, senza spazi).",
     "matchCode": "Codice della partita (partita senza account)",
     "matchCodeInvalid": "Questo non è un codice partita. Copialo dal segnapunti (Modifica rosa › Remoto).",
     "matchCodeGo": "Apri",
@@ -2488,11 +2564,19 @@
     "back": "Passa alle partite reali"
   },
   "benchDashboard": {
+    "step1Number": "Numero della partita",
+    "step1NumberHint": "Il numero della partita sullo schermo del segnapunti o sul referto.",
+    "continue": "Continua",
+    "enterNumber": "Inserisci prima il numero della partita.",
+    "lockedFor": "Troppi PIN errati da questa rete. Riprova tra {{time}}. Chiedi al segnapunti il PIN della tua squadra.",
+    "notEnabledYet": "Il PIN è giusto, ma il segnapunti non ha ancora attivato il tuo tablet. Questo tablet riprova da solo.",
+    "matchEnded": "Questa partita è finita.",
+    "wrongPinHint": "Numero della partita o PIN errato. Il segnapunti trova il PIN della tua squadra in Menu › Collega tablet.",
     "scorerAway": "Il dispositivo del segnapunti non è collegato: il punteggio potrebbe non essere aggiornato e le richieste aspettano. Avvisa il segnapunti.",
     "title": "Dashboard squadra",
     "selectGame": "Seleziona partita",
     "loadingGames": "Caricamento partite...",
-    "noActiveGames": "Nessuna partita attiva trovata",
+    "noActiveGames": "Nessuna partita attiva trovata. Chiedi al segnapunti di attivare il tuo tablet (Menu › Collega tablet) o scansiona il codice sul suo schermo.",
     "game": "Partita",
     "vs": "vs",
     "selectTeam": "Seleziona la tua squadra",
@@ -2521,6 +2605,10 @@
     "connectionDisabled": "Il segnapunti ha disattivato la connessione di questa panchina. Chiedigli di attivarla, poi ricollegati."
   },
   "refereeDashboard": {
+    "step1Number": "1. Numero della partita",
+    "step1NumberHint": "Il numero della partita sullo schermo del segnapunti o sul referto.",
+    "step2Pin": "2. PIN dell'arbitro",
+    "noActiveGameHint": "La tua partita non è in nessun elenco? Inserisci il numero, poi il PIN dell'arbitro. Il segnapunti li trova in Menu › Collega tablet › Arbitro, lì attiva il tuo tablet e può mostrare un codice da scansionare.",
     "scorerAway": "Il dispositivo del segnapunti non è collegato: il punteggio potrebbe non essere aggiornato. Controlla che sia acceso e online.",
     "recorded": {
       "title": "Registrato dal segnapunti",
@@ -2558,12 +2646,17 @@
     "testMode": "MODALITÀ TEST",
     "refresh": "Aggiorna",
     "errors": {
+      "enterNumber": "Inserisci prima il numero della partita.",
+      "lockedFor": "Troppi PIN errati da questa rete. Riprova tra {{time}}. Chiedi al segnapunti il PIN dell'arbitro.",
+      "notEnabledYet": "Il PIN è giusto, ma il segnapunti non ha ancora attivato il tuo tablet. Questo tablet riprova da solo.",
+      "wrongPinHint": "Numero della partita o PIN errato. Il segnapunti trova il PIN dell'arbitro in Menu › Collega tablet › Arbitro.",
       "enterPin": "Inserisci un codice PIN a 6 cifre",
       "invalidPin": "Codice PIN non valido. Verifica e riprova.",
       "connectionLost": "Connessione persa. Riconnettiti.",
       "matchEnded": "La partita è terminata.",
       "connectionDisabled": "La connessione è stata disabilitata.",
       "accessLost": "Il segnapunti ha cambiato il PIN o disattivato questa connessione. Inserisci il nuovo PIN.",
+      "matchDeleted": "Il segnapunti ha eliminato questa partita.",
       "serverUnreachable": "Nessuna connessione al server. Controlla il Wi-Fi e riprova.",
       "reconnecting": "Nessuna connessione al server. La dashboard arbitro si ricollega alla sua partita appena torna disponibile.",
       "waitingForScoresheet": "Il server è di nuovo disponibile. La dashboard arbitro si ricollega alla sua partita appena il foglio segnapunti si è ricollegato.",
@@ -2584,6 +2677,8 @@
     "matchHasEnded": "La partita è terminata",
     "lineupSet": "Formazione inserita",
     "showLineup": "Mostra formazione",
+    "waitingLineups": "In attesa delle formazioni",
+    "waitingLineup": "In attesa della formazione",
     "loadGames": "Carica partite",
     "title1R": "1° arbitro",
     "title2R": "2° arbitro",
@@ -2600,6 +2695,7 @@
       "timeout": "Timeout",
       "substitution": "Sost",
       "liberoIn": "Libero entra",
+      "rectification": "Gioco riportato indietro",
       "liberoOut": "Libero esce",
       "liberoExchange": "Scambio libero",
       "liberoRedesignation": "Ridesignazione libero",
@@ -2700,7 +2796,9 @@
     "notAllowed": "Questo indirizzo non può essere usato. Inserisci l'indirizzo IP del server nella rete della palestra (ad esempio 192.168.1.42:5173), un nome che termina con .local oppure un indirizzo https:// su openvolley.app.",
     "notKept": "Questo browser non ha potuto conservare l'indirizzo del server. Consenti a questo sito di salvare dati, poi riprova.",
     "linkServerTitle": "Questo link si collega a un altro server",
+    "linkServerCompare": "Il portatile del tuo segnapunti mostra questo indirizzo in Collega tablet. Non è lo stesso indirizzo? Non collegarti.",
     "linkServerHint": "Continua solo se il segnapunti ti ha dato questo link. Questa pagina usa poi quel server finché la scheda resta aperta.",
+    "linkServerOpenTab": "Apri questa pagina in una scheda a parte per collegarti",
     "linkServerConnect": "Connetti a questo server",
     "linkServerDecline": "Scelgo io il server",
     "scanWithPhone": "Scansiona con il telefono o il tablet per connetterti direttamente",
@@ -2753,7 +2851,7 @@
     "selectGame": "Seleziona una partita per vedere il punteggio live",
     "game": "Partita {{number}}",
     "vs": "vs",
-    "noActiveGame": "Nessuna partita attiva trovata",
+    "noActiveGame": "Nessuna partita ancora. Apri il link o scansiona il codice al tavolo dello scoring per seguire una partita.",
     "matchFinished": "Partita terminata",
     "matchEnded": "La partita è terminata",
     "backToGames": "Torna alle partite",
@@ -3014,6 +3112,7 @@
     "experimental": "Sperimentale",
     "gameNumber": "Numero partita",
     "hallIntro": "I tablet si collegano allo stesso Wi-Fi di questo computer.",
+    "hallTrust": "Usa l'hotspot di questo computer o un Wi-Fi di cui ti fidi: su un Wi-Fi aperto o condiviso altri potrebbero leggere i PIN.",
     "hotspotChecking": "Controllo del Wi-Fi di questo computer…",
     "hotspotClients": "{{count}} di {{max}} dispositivi collegati",
     "hotspotDesktopOnly": "L’app desktop OpenVolley (Windows, Linux) può creare un proprio Wi-Fi per i tablet, senza router e senza internet.",
@@ -3934,6 +4033,7 @@
   "warnings": {
     "clickForDetails": "Clicca per vedere cosa manca",
     "missingRequired": "Campi obbligatori mancanti:",
+    "stillMissing": "Ancora mancante: {{list}}",
     "maxBenchOfficials": "Massimo 5 ufficiali di panchina raggiunto",
     "confirmMatchInfoFirst": "Confermare prima le info partita",
     "matchInfoNotConfirmed": "Info partita non confermate",
@@ -6714,7 +6814,8 @@
       "setScoreInvalid": "Il set {{set}} è finito {{score}}: non è un punteggio finale possibile.",
       "setWinnerChanged": "Il set {{set}} ora è vinto da {{team}} ({{score}}).",
       "matchNotDecided": "La partita è finita ma nessuna squadra ha vinto {{n}} set ({{result}}).",
-      "setsAfterMatchWon": "Il set {{set}} è giocato dopo che la partita era già vinta ({{result}})."
+      "setsAfterMatchWon": "Il set {{set}} è giocato dopo che la partita era già vinta ({{result}}).",
+      "setStartAfterEnd": "Il set {{set}} inizia alle {{start}} ma finisce alle {{end}}: correggi gli orari del set (Correzioni › Orari del set)."
     }
   },
   "correctionBoard": {
@@ -6987,6 +7088,9 @@
     "step3": "Fino ad allora segni qui. Appena l’altro dispositivo ha la partita, questo si ferma e mostra che la partita si svolge là."
   },
   "scorerMoved": {
+    "otherDeviceUnsent_one": "L'altro dispositivo aveva {{count}} azione che questo dispositivo non ha mai ricevuto.",
+    "otherDeviceUnsent_other": "L'altro dispositivo aveva {{count}} azioni che questo dispositivo non ha mai ricevuto.",
+    "deletedElsewhere": "Questa partita è stata eliminata sull'altro dispositivo.",
     "title": "Tenuta su un altro dispositivo",
     "body": "Questa partita ora è tenuta su un altro dispositivo ({{platform}}, {{time}}). Questo dispositivo non la tiene più.",
     "bodyUnknown": "Questa partita ora è tenuta su un altro dispositivo. Questo dispositivo non la tiene più.",
@@ -7015,7 +7119,11 @@
     "serverScore": "Ora sul server",
     "compareHint": "Confrontalo con il tabellone di questo dispositivo. Riprendendola, questo punteggio viene caricato qui e l'altro dispositivo si ferma.",
     "confirmTakeBack": "Sì, riprendi la partita qui",
-    "unsentHere": "Questo dispositivo ha {{count}} punto/i che il server non ha mai ricevuto. Riprendere carica il punteggio del server e vanno persi. «Mantieni il punteggio di questo dispositivo» invia invece al server il punteggio di questo dispositivo.",
+    "unsentTitle_one": "Questo dispositivo ha registrato {{count}} azione che l'altro dispositivo non ha:",
+    "unsentTitle_other": "Questo dispositivo ha registrato {{count}} azioni che l'altro dispositivo non ha:",
+    "unsentPoint": "Punto nel set {{set}}, punteggio {{score}}",
+    "unsentOther": "Altra azione nel set {{set}}",
+    "unsentTell": "Avvisa chi segna. Riprendere carica il punteggio dell'altro dispositivo, e queste azioni vanno perse.",
     "keepLocal": "Mantieni il punteggio di questo dispositivo"
   },
   "preMatchSignatures": {
@@ -7552,5 +7660,23 @@
     "applied": {"summary_one": "Dalla foto: {{count}} giocatore", "summary_other": "Dalla foto: {{count}} giocatori", "undo": "Annulla importazione", "undone": "La rosa è tornata com'era prima della foto."},
     "lang": {"label": "Lingua della lista", "other": "Altra", "hint": "Scegli prima la lingua della lista: così la lettura ne conosce le parole ed è più veloce."}
   },
-  "offlinePrep": {"button": "Prepara per offline", "title": "Prepara per offline", "intro": "Salva l'app e i suoi strumenti su questo dispositivo, così una nuova partita inizia e si segna senza internet. Anche le partite di oggi, le rose, le squadre salvate e le guide vengono aggiornate.", "needsConnection": "Offline: prepara finché hai internet.", "offlineWithCopy": "Nessuna connessione: ecco cosa è stato preparato alle {{time}}.", "lineReady": "Pronto per offline · preparato alle {{time}}", "lineMissing_one": "Preparato alle {{time}} · manca {{count}} elemento", "lineMissing_other": "Preparato alle {{time}} · mancano {{count}} elementi", "running": "Preparazione…", "cancelled": "Interrotto. Ciò che è già stato caricato resta su questo dispositivo.", "again": "Prepara di nuovo", "done": "Fatto", "ready": "Pronto per offline", "notReady_one": "Manca ancora {{count}} elemento", "notReady_other": "Mancano ancora {{count}} elementi", "preparedAt": "preparato alle {{time}}", "rostersHint": "Una squadra può ancora inviare la sua rosa finché sei online: poi prepara di nuovo. Senza rosa, usa PDF o foto nella configurazione partita, o inseriscila tu.", "againHint": "Prepara di nuovo finché hai internet: sotto ogni voce c'è ciò che le serve.", "fromCopy": "Dalla copia preparata alle {{time}}", "summary": {"games_one": "{{count}} partita", "games_other": "{{count}} partite", "rosters_one": "{{count}} rosa", "rosters_other": "{{count}} rose", "savedTeams_one": "{{count}} squadra salvata", "savedTeams_other": "{{count}} squadre salvate", "photo": "lettura della foto pronta", "guides_one": "{{count}} guida", "guides_other": "{{count}} guide", "videos_one": "{{count}} video", "videos_other": "{{count}} video"}, "item": {"games": "Partite di oggi", "rosters": "Rose delle partite di oggi", "savedTeams": "Squadre salvate", "clubLists": "Elenchi di licenze della società", "app": "L'app su questo dispositivo", "photo": "Lettura della foto", "scoresheet": "Referto in PDF", "pdfImport": "Importazione PDF", "helpFiles": "Guide", "helpFilesVideos": "Guide e video di aiuto"}, "state": {"ok": "fatto", "na": "fatto", "missing": "manca qualcosa", "failed": "non fatto", "cancelled": "interrotto", "running": "in corso", "waiting": "in attesa", "updated": "aggiornato", "notUpdated": "non aggiornato"}, "detail": {"running": "Caricamento…", "files": "{{done}} di {{total}} file", "cancelled": "Interrotto", "native": "Parte dell'app", "local": "Fornito dal server della palestra", "notForAccount": "Non per questo account", "offline": "Non caricato: nessuna connessione al server", "forbidden": "Non caricato: questo account non può leggerli", "failed": "Non caricato: il server non ha risposto", "gamesFromCopy_one": "Non caricato: resta la lista di prima ({{count}} partita)", "gamesFromCopy_other": "Non caricato: resta la lista di prima ({{count}} partite)", "noGames": "Oggi nessuna partita in casa della tua società", "noRosters": "Nessuna partita da preparare oggi", "rosters": "{{have}} di {{expected}} su questo dispositivo", "people_one": "{{count}} persona negli elenchi", "people_other": "{{count}} persone negli elenchi", "appSaved": "Salvata su questo dispositivo: si apre anche senza internet", "appNotReady": "Non ancora salvata: lascia la pagina aperta un momento, poi prepara di nuovo", "noWorker": "Questo browser non può conservarla: installa l'app, o usa Chrome, Edge, Firefox o Safari", "photoReady": "Pronta: i file sono su questo dispositivo", "photoFailed": "Non caricata: prepara di nuovo", "scoresheetReady": "Pronto: il PDF di fine partita si fa su questo dispositivo", "pdfReady": "Pronta: rose da un PDF senza internet", "toolFailed": "Non ancora salvato: prepara di nuovo", "helpNone": "Ancora nessuna su questo dispositivo", "noStore": "Questo dispositivo non può conservarle", "quota": "Spazio insufficiente su questo dispositivo", "quotaVideos": "Spazio insufficiente per i video", "partial_one": "{{count}} file non caricato: prepara di nuovo", "partial_other": "{{count}} file non caricati: prepara di nuovo"}, "missing": {"home": "Rosa di casa della partita {{game}} ({{team}}): non ancora inviata", "away": "Rosa ospite della partita {{game}} ({{team}}): non ancora inviata"}, "readyDetail": "Una nuova partita inizia e si segna senza internet", "alsoPrepared": "Preparato anche: {{list}}", "alsoPreparing": "Aggiorna anche le partite di oggi, le rose, le squadre salvate, gli elenchi di licenze e le guide…", "alsoNotUpdated": "Partite di oggi, rose e squadre salvate: non aggiornate", "size": {"kb": "{{size}} KB", "mb": "{{size}} MB"}, "videos": {"label": "Salva anche i video di aiuto", "hint": "Circa {{size}} in più su questo dispositivo. Poi si guardano nell'aiuto anche senza internet.", "hintOn_one": "Su questo dispositivo: {{count}} video, {{size}} con le guide. Disattivare elimina i video.", "hintOn_other": "Su questo dispositivo: {{count}} video, {{size}} con le guide. Disattivare elimina i video."}, "guides": {"title": "Guide", "onDevice_one": "{{count}} su questo dispositivo ({{size}}): si apre senza internet", "onDevice_other": "{{count}} su questo dispositivo ({{size}}): si aprono senza internet", "onSite": "Su openvolley.app", "howTo": "«Prepara per offline» nella home le salva su questo dispositivo finché hai internet.", "allOnSite": "Tutte le guide su openvolley.app", "pdf": "PDF", "video": "Video", "fromDevice": "da questo dispositivo", "pages_one": "{{count}} pagina", "pages_other": "{{count}} pagine", "page": "Pagina {{page}} di {{count}}", "opening": "Apertura della guida…", "zoom": "Zoom", "zoomIn": "Ingrandisci", "zoomOut": "Riduci", "gone": "Questo file non è più su questo dispositivo. Prepara di nuovo per offline finché hai internet.", "notShown": "Questa guida non può essere mostrata su questo dispositivo."}}
+  "offlinePrep": {"button": "Prepara per offline", "title": "Prepara per offline", "intro": "Salva l'app e i suoi strumenti su questo dispositivo, così una nuova partita inizia e si segna senza internet. Anche le partite di oggi, le rose, le squadre salvate e le guide vengono aggiornate.", "needsConnection": "Offline: prepara finché hai internet.", "offlineWithCopy": "Nessuna connessione: ecco cosa è stato preparato alle {{time}}.", "lineReady": "Pronto per offline · preparato alle {{time}}", "lineMissing_one": "Preparato alle {{time}} · manca {{count}} elemento", "lineMissing_other": "Preparato alle {{time}} · mancano {{count}} elementi", "running": "Preparazione…", "cancelled": "Interrotto. Ciò che è già stato caricato resta su questo dispositivo.", "again": "Prepara di nuovo", "done": "Fatto", "ready": "Pronto per offline", "notReady_one": "Manca ancora {{count}} elemento", "notReady_other": "Mancano ancora {{count}} elementi", "preparedAt": "preparato alle {{time}}", "rostersHint": "Una squadra può ancora inviare la sua rosa finché sei online: poi prepara di nuovo. Senza rosa, usa PDF o foto nella configurazione partita, o inseriscila tu.", "againHint": "Prepara di nuovo finché hai internet: sotto ogni voce c'è ciò che le serve.", "fromCopy": "Dalla copia preparata alle {{time}}", "summary": {"games_one": "{{count}} partita", "games_other": "{{count}} partite", "rosters_one": "{{count}} rosa", "rosters_other": "{{count}} rose", "savedTeams_one": "{{count}} squadra salvata", "savedTeams_other": "{{count}} squadre salvate", "photo": "lettura della foto pronta", "guides_one": "{{count}} guida", "guides_other": "{{count}} guide", "videos_one": "{{count}} video", "videos_other": "{{count}} video"}, "item": {"games": "Partite di oggi", "rosters": "Rose delle partite di oggi", "savedTeams": "Squadre salvate", "clubLists": "Elenchi di licenze della società", "app": "L'app su questo dispositivo", "photo": "Lettura della foto", "scoresheet": "Referto in PDF", "pdfImport": "Importazione PDF", "helpFiles": "Guide", "helpFilesVideos": "Guide e video di aiuto"}, "state": {"ok": "fatto", "na": "fatto", "missing": "manca qualcosa", "failed": "non fatto", "cancelled": "interrotto", "running": "in corso", "waiting": "in attesa", "updated": "aggiornato", "notUpdated": "non aggiornato"}, "detail": {"running": "Caricamento…", "files": "{{done}} di {{total}} file", "cancelled": "Interrotto", "native": "Parte dell'app", "local": "Fornito dal server della palestra", "notForAccount": "Non per questo account", "offline": "Non caricato: nessuna connessione al server", "forbidden": "Non caricato: questo account non può leggerli", "failed": "Non caricato: il server non ha risposto", "gamesFromCopy_one": "Non caricato: resta la lista di prima ({{count}} partita)", "gamesFromCopy_other": "Non caricato: resta la lista di prima ({{count}} partite)", "noGames": "Oggi nessuna partita in casa della tua società", "noRosters": "Nessuna partita da preparare oggi", "rosters": "{{have}} di {{expected}} su questo dispositivo", "people_one": "{{count}} persona negli elenchi", "people_other": "{{count}} persone negli elenchi", "appSaved": "Salvata su questo dispositivo: si apre anche senza internet", "appNotReady": "Non ancora salvata: lascia la pagina aperta un momento, poi prepara di nuovo", "noWorker": "Questo browser non può conservarla: installa l'app, o usa Chrome, Edge, Firefox o Safari", "photoReady": "Pronta: i file sono su questo dispositivo", "photoFailed": "Non caricata: prepara di nuovo", "scoresheetReady": "Pronto: il PDF di fine partita si fa su questo dispositivo", "pdfReady": "Pronta: rose da un PDF senza internet", "toolFailed": "Non ancora salvato: prepara di nuovo", "helpNone": "Ancora nessuna su questo dispositivo", "noStore": "Questo dispositivo non può conservarle", "quota": "Spazio insufficiente su questo dispositivo", "quotaVideos": "Spazio insufficiente per i video", "partial_one": "{{count}} file non caricato: prepara di nuovo", "partial_other": "{{count}} file non caricati: prepara di nuovo"}, "missing": {"home": "Rosa di casa della partita {{game}} ({{team}}): non ancora inviata", "away": "Rosa ospite della partita {{game}} ({{team}}): non ancora inviata"}, "readyDetail": "Una nuova partita inizia e si segna senza internet", "alsoPrepared": "Preparato anche: {{list}}", "alsoPreparing": "Aggiorna anche le partite di oggi, le rose, le squadre salvate, gli elenchi di licenze e le guide…", "alsoNotUpdated": "Partite di oggi, rose e squadre salvate: non aggiornate", "size": {"kb": "{{size}} KB", "mb": "{{size}} MB"}, "videos": {"label": "Salva anche i video di aiuto", "hint": "Circa {{size}} in più su questo dispositivo. Poi si guardano nell'aiuto anche senza internet.", "hintOn_one": "Su questo dispositivo: {{count}} video, {{size}} con le guide. Disattivare elimina i video.", "hintOn_other": "Su questo dispositivo: {{count}} video, {{size}} con le guide. Disattivare elimina i video."}, "guides": {"title": "Guide", "onDevice_one": "{{count}} su questo dispositivo ({{size}}): si apre senza internet", "onDevice_other": "{{count}} su questo dispositivo ({{size}}): si aprono senza internet", "onSite": "Su openvolley.app", "howTo": "«Prepara per offline» nella home le salva su questo dispositivo finché hai internet.", "allOnSite": "Tutte le guide su openvolley.app", "pdf": "PDF", "video": "Video", "fromDevice": "da questo dispositivo", "pages_one": "{{count}} pagina", "pages_other": "{{count}} pagine", "page": "Pagina {{page}} di {{count}}", "opening": "Apertura della guida…", "zoom": "Zoom", "zoomIn": "Ingrandisci", "zoomOut": "Riduci", "gone": "Questo file non è più su questo dispositivo. Prepara di nuovo per offline finché hai internet.", "notShown": "Questa guida non può essere mostrata su questo dispositivo."}},
+  "matchInfoFile": {
+    "title": "Informazioni sulla partita",
+    "gameNumber": "Numero della partita",
+    "teams": "Squadre",
+    "home": "Casa",
+    "away": "Ospite",
+    "details": "Dettagli della partita",
+    "date": "Data",
+    "time": "Ora",
+    "venue": "Palestra",
+    "city": "Città",
+    "league": "Lega",
+    "generated": "Creato con eScoresheet",
+    "gamePin": "PIN della partita",
+    "pinWarning": "Questo file contiene il PIN della partita. Conservalo come il PIN stesso.",
+    "notAvailable": "–",
+    "toBeDecided": "da definire"
+  }
 }

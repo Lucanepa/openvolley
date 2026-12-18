@@ -5,7 +5,7 @@ import { savedTeamsApi, errorKeyOf, fetchPublicClubs } from '../../lib/accountAp
 import { apiFrom } from '../../lib/apiClient'
 import { selectAll } from '../../lib/selectAll'
 import { STAFF_ROLES, validateSavedRoster, MAX_PLAYERS, MAX_STAFF, sameTypedName, savedNumberFinder, sportOf } from '../../domain/savedTeams'
-import { shirtNumberDigits } from '../../domain/roster'
+import { shirtNumberProblem } from '../../domain/roster'
 import { addClubPlayersToSquad, clubFillOf, clubPersonOf, clubPersonToPlayer, clubPlayersForGender, handTypedForClub, linkRowToClubPerson, mergeImportedRoster, officialOfRole, officialRolesOf, parsedPdfToRoster, playerFinder, setSquadOfficial, wrongGenderIndexes } from '../../domain/teamRosters'
 import ClubPlayerPickerModal from '../ClubPlayerPickerModal'
 import ClubShield from './ClubShield'
@@ -133,7 +133,7 @@ export function draftToRosterBody(players, staff) {
     players: players.map(p => {
       const n = clean(p.number)
       const row = {
-        number: n === '' ? null : Number(n),
+        number: n === '' ? null : (shirtNumberProblem(n) ? n : Number(n)),
         first_name: clean(p.first_name),
         last_name: clean(p.last_name),
         license_number: clean(p.license_number) || null,
@@ -734,7 +734,7 @@ export default function TeamEditor({ team, competition, online, onBack, onChange
                       </label>
                       <label className="block">
                         <span className={CELL_LABEL}>{t('savedTeams.number')}</span>
-                        <Input type="number" inputMode="numeric" numeric min={0} max={99} value={p.number} onChange={e => updatePlayer(p.key, { number: shirtNumberDigits(e.target.value) })} aria-label={t('savedTeams.number')} className="tabular-nums" />
+                        <Input type="text" inputMode="numeric" numeric value={p.number} aria-invalid={!!shirtNumberProblem(p.number) || undefined} onChange={e => updatePlayer(p.key, { number: e.target.value })} aria-label={t('savedTeams.number')} className="tabular-nums" />
                       </label>
                       <label className="block">
                         <span className={CELL_LABEL}>{t('savedTeams.firstName')}</span>

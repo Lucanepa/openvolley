@@ -1,14 +1,15 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, act } from '@testing-library/react'
-import ToolbarClock, { formatToolbarClock, msToNextMinute } from '../ToolbarClock'
+import ToolbarClock, { clockLocale, formatToolbarClock, msToNextMinute, toolbarClockParts } from '../ToolbarClock'
+import i18nApp from '../../../i18n'
 import { openAppWindow, currentInAppView } from '../../../utils/openAppWindow'
 import { LOOK_KEYS, resetLookForTests, setLook } from '../../../utils/lookSettings'
 
 // The text the scoring screen's clock had (Scoreboard formatTimestamp until
 // 22.11.2026): the leaf must write exactly the same
 const formatTimestamp = (date) => {
-  const day = date.toLocaleDateString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' })
-  const time = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+  const day = date.toLocaleDateString(clockLocale(), { year: 'numeric', month: '2-digit', day: '2-digit' })
+  const time = date.toLocaleTimeString(clockLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
   return `${day} ${time}`
 }
 
@@ -28,8 +29,8 @@ afterEach(() => {
 
 // The clock's text without seconds: the day as before, the time HH:MM
 const minutesText = (date) => {
-  const day = date.toLocaleDateString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' })
-  const time = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false })
+  const day = date.toLocaleDateString(clockLocale(), { year: 'numeric', month: '2-digit', day: '2-digit' })
+  const time = date.toLocaleTimeString(clockLocale(), { hour: '2-digit', minute: '2-digit', hour12: false })
   return `${day} ${time}`
 }
 
@@ -417,6 +418,17 @@ describe('ToolbarClock box', () => {
       if (had) Object.defineProperty(document, 'fonts', had)
       else delete document.fonts
       restore()
+    }
+  })
+})
+
+describe('the clock date follows the app language, not the browser (18.12.2026)', () => {
+  it.each([['de', '18.12.2026'], ['de-CH', '18.12.2026'], ['fr', '18.12.2026'], ['it', '18.12.2026'], ['en', '18/12/2026']])('%s writes %s', async (lng, day) => {
+    await i18nApp.changeLanguage(lng)
+    try {
+      expect(toolbarClockParts(new Date(2026, 11, 18, 9, 51, 10)).day).toBe(day)
+    } finally {
+      await i18nApp.changeLanguage('de-CH')
     }
   })
 })

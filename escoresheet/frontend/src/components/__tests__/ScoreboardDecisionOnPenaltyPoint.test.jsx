@@ -134,9 +134,9 @@ async function awayDelay(label) {
   await waitFor(() => expect(buttons(label).length).toBeGreaterThan(0))
   const list = buttons(label)
   fireEvent.click(list.length > 1 ? list[1] : list[0])
-  await waitFor(() => expect(button('Yes')).toBeTruthy())
+  await waitFor(() => expect(document.querySelector('[data-testid="team-sanction-record"]')).toBeTruthy())
   await settle()
-  fireEvent.click(button('Yes'))
+  fireEvent.click(document.querySelector('[data-testid="team-sanction-record"]'))
   await waitFor(async () => expect((await ofType('sanction')).length).toBe(before + 1))
   await settle()
 }

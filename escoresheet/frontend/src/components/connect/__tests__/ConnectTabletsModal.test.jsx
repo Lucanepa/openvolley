@@ -509,6 +509,8 @@ describe('ConnectTabletsModal', () => {
     renderModal({ match: MATCH, fetchImpl: okFetch(status), win })
     await waitFor(() => expect(qrUrl()).toBe(`http://192.168.137.1:5173/referee?match=${SEED}`))
     expect(screen.getByTestId('hall-address')).toHaveTextContent('This computer: 192.168.137.1 (This computer’s hotspot)')
+    // audit M2: the hall link is plain http; the panel says which Wi-Fi to use
+    expect(screen.getByTestId('hall-trust')).toHaveTextContent(/own hotspot or a Wi-Fi you trust: on an open or shared Wi-Fi others could read the PINs/)
 
     // with the uplink too: both, the hotspot pickable
     cleanup()

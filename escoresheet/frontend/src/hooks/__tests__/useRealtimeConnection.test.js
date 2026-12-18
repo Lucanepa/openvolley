@@ -178,6 +178,18 @@ describe('useRealtimeConnection AUTO mode', () => {
     expect(h.state.lookups).toBe(5)
   })
 
+  // Final human test 18.12.2026: referee and bench tablets kept "match ended
+  // 3:2" after the scorer deleted the match, until reloaded
+  it('leaves the match when the relay says the scorer deleted it', async () => {
+    const onDeleted = vi.fn()
+    const onData = vi.fn()
+    renderHook(() => useRealtimeConnection({ matchId: SEED, onData, onDeleted }))
+    await act(flush)
+    act(() => h.state.relayCallback({ _deleted: true, matchId: SEED }))
+    expect(onDeleted).toHaveBeenCalledTimes(1)
+    expect(onData).not.toHaveBeenCalled()
+  })
+
   it('the referee can opt out (it runs its own live_state channel)', async () => {
     renderHook(() => useRealtimeConnection({ matchId: SEED, onData: vi.fn(), watchDbChanges: false }))
     await act(flush)

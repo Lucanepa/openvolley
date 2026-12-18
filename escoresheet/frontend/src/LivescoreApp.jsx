@@ -588,7 +588,7 @@ export default function LivescoreApp() {
           </Card>
         ) : shownGames.length === 0 ? (
           <Card className="mx-auto max-w-md">
-            <EmptyState icon={Radio}>{t('livescore.noActiveGame', 'No live games')}</EmptyState>
+            <EmptyState icon={Radio}>{t('livescore.noActiveGame', "No match yet. Open the link or scan the code on the scorer's screen to follow a match.")}</EmptyState>
           </Card>
         ) : (
           <Card pad="list" className="mx-auto max-w-3xl">
