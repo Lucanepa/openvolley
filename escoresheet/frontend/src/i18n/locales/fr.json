@@ -2782,7 +2782,7 @@
     "selectGame": "Sélectionne un match pour voir le score en direct",
     "game": "Match {{number}}",
     "vs": "vs",
-    "noActiveGame": "Aucun match actif trouvé",
+    "noActiveGame": "Pas encore de match. Ouvre le lien ou scanne le code à la table de marque pour suivre un match.",
     "matchFinished": "Match terminé",
     "matchEnded": "Le match est terminé",
     "backToGames": "Retour aux matchs",

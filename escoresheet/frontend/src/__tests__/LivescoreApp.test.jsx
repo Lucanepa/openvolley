@@ -148,7 +148,7 @@ describe('LivescoreApp', () => {
     render(<LivescoreApp />)
     await flush()
     expect(screen.queryByText('Home a')).toBeNull()
-    expect(screen.getByText('No live games')).toBeInTheDocument()
+    expect(screen.getByText("No match yet. Open the link or scan the code on the scorer's screen to follow a match.")).toBeInTheDocument()
 
     act(() => rt.handler({ eventType: 'UPDATE', new: { match_id: 'a', points_a: 1, last_event_type: 'point' }, old: {} }))
     expect(screen.getByText('Home a')).toBeInTheDocument()
@@ -192,7 +192,7 @@ describe('LivescoreApp', () => {
     act(() => rt.handler({ eventType: 'UPDATE', new: { match_id: 'a', last_event_type: 'undo' }, old: {} }))
     act(() => rt.handler({ eventType: 'UPDATE', new: { match_id: 'a', last_event_type: 'sanction' }, old: {} }))
     expect(screen.queryByText('Home a')).toBeNull()
-    expect(screen.getByText('No live games')).toBeInTheDocument()
+    expect(screen.getByText("No match yet. Open the link or scan the code on the scorer's screen to follow a match.")).toBeInTheDocument()
   })
 
   it('FINAL set scores arrive with the realtime matches UPDATE, before any refetch', async () => {

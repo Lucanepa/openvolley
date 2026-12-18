@@ -2789,7 +2789,7 @@
     "selectGame": "Select a game to view live scores",
     "game": "Game {{number}}",
     "vs": "vs",
-    "noActiveGame": "No active games found",
+    "noActiveGame": "No match yet. Open the link or scan the code on the scorer's screen to follow a match.",
     "matchFinished": "Match finished",
     "matchEnded": "The match has ended",
     "backToGames": "Back to games",

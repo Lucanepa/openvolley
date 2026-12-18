@@ -2498,7 +2498,7 @@
     "selectGame": "Wähle ein Spiel aus, um das Live-Ergebnis anzuzeigen",
     "game": "Spiel {{number}}",
     "vs": "vs",
-    "noActiveGame": "Kein aktives Spiel gefunden",
+    "noActiveGame": "Noch kein Spiel. Öffne den Link oder scanne den Code am Schreibertisch, um ein Spiel zu verfolgen.",
     "matchFinished": "Spiel beendet",
     "matchEnded": "Das Spiel ist beendet",
     "backToGames": "Zurück zu den Spielen",

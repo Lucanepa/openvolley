@@ -2788,7 +2788,7 @@
     "selectGame": "Seleziona una partita per vedere il punteggio live",
     "game": "Partita {{number}}",
     "vs": "vs",
-    "noActiveGame": "Nessuna partita attiva trovata",
+    "noActiveGame": "Nessuna partita ancora. Apri il link o scansiona il codice al tavolo dello scoring per seguire una partita.",
     "matchFinished": "Partita terminata",
     "matchEnded": "La partita è terminata",
     "backToGames": "Torna alle partite",
