@@ -215,7 +215,9 @@ describe('regional admins end to end', { skip: SKIP }, () => {
     assert.equal(ownPick.status, 200, ownPick.text)
     expectCode(await call(users.ra, 'PUT', `/api/admin/clubs/${clubs.solothurn}/managers`, { user_ids: [users.member.id] }), 403, 'OV_FORBIDDEN')
     expectCode(await call(users.ra, 'POST', `/api/admin/clubs/${clubs.solothurn}/manager-invites`, { email: users.zh.email }), 403, 'OV_NOT_YOUR_REGION')
-    expectCode(await call(users.ra, 'POST', `/api/admin/clubs/${clubs.solothurn}/manager-invites`, { email: 'nobody-yet@example.ch' }), 403, 'OV_NOT_YOUR_REGION')
+    // a new person (no account yet): the link makes them a member of this club of the region
+    const fresh = await call(users.ra, 'POST', `/api/admin/clubs/${clubs.solothurn}/manager-invites`, { email: 'nobody-yet@example.ch' })
+    assert.ok(fresh.status < 300, `invite of a new person: ${fresh.status}`)
     expectCode(await call(users.ra, 'POST', `/api/admin/clubs/${clubs.solothurn}/manager-invites`, { email: users.admin.email }), 403, 'OV_FORBIDDEN')
     const invite = await call(users.ra, 'POST', `/api/admin/clubs/${clubs.solothurn}/manager-invites`, { email: users.asker.email })
     assert.equal(invite.status, 201, invite.text)

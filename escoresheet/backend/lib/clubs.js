@@ -914,17 +914,19 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
     try {
       ({ rows: [club] } = await pool.query('SELECT id, name FROM public.clubs WHERE id = $1', [id]))
       if (!club) return notFound()
-      // db/067: a regional admin makes a manager of its regions' accounts only, and no admin
+      // db/067: a regional admin invites a new person (no account yet: the link
+      // makes them a member of this club of its region), or an account of its
+      // regions; never an admin, never an account of another region
       if (regions) {
         const { rows: [who] } = await pool.query(
-          `SELECT u.id, p.roles FROM auth.users u LEFT JOIN public.profiles p ON p.user_id = u.id
-            WHERE lower(u.email) = $1 AND EXISTS (
+          `SELECT u.id, p.roles, EXISTS (
               SELECT 1 FROM public.account_clubs ac JOIN public.clubs c ON c.id = ac.club_id WHERE ac.user_id = u.id AND c.region = ANY($2::text[])
               UNION ALL
-              SELECT 1 FROM public.account_requests ar JOIN public.clubs c ON c.id = ar.club_id WHERE ar.user_id = u.id AND c.region = ANY($2::text[]))
-            LIMIT 1`, [email, regions])
-        if (!who) return fail(403, 'OV_NOT_YOUR_REGION', 'This is not of your region')
-        if (normalizeRoles(who.roles).some((x) => ADMIN_ROLES.includes(x))) return fail(403, 'OV_FORBIDDEN', 'A regional admin does not make an admin a club manager')
+              SELECT 1 FROM public.account_requests ar JOIN public.clubs c ON c.id = ar.club_id WHERE ar.user_id = u.id AND c.region = ANY($2::text[])) AS of_region
+            FROM auth.users u LEFT JOIN public.profiles p ON p.user_id = u.id
+            WHERE lower(u.email) = $1 LIMIT 1`, [email, regions])
+        if (who && normalizeRoles(who.roles).some((x) => ADMIN_ROLES.includes(x))) return fail(403, 'OV_FORBIDDEN', 'A regional admin does not make an admin a club manager')
+        if (who && !who.of_region) return fail(403, 'OV_NOT_YOUR_REGION', 'This is not of your region')
       }
       ;({ rows: [inviter] } = await pool.query(
         `SELECT ${nameSql('p')} AS name FROM auth.users u LEFT JOIN public.profiles p ON p.user_id = u.id WHERE u.id = $1`, [actorId]))
