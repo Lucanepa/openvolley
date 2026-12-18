@@ -30,6 +30,7 @@ import { useSyncQueue, isAuthBlocked, checkScorerMoved } from '../hooks/useSyncQ
 import { isScorerMoved, SCORER_MOVED, relaySyncDevice } from '../utils/matchHandover'
 import { checkUploadedRoster } from '../domain/uploadedRoster'
 import { idModeOf, isDateValue } from '../domain/idMode'
+import { ableSubstitutes } from '../domain/rosterLive'
 import { liveTeamIdentity } from '../domain/teamIdentity'
 import { useSequentialSync, setEndBackupPlan, setEndStillUndelivered, SET_END_DOWNLOAD_GRACE_MS } from '../hooks/useSequentialSync'
 import SyncProgressModal from './SyncProgressModal'
@@ -10001,6 +10002,14 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     return allowed(available).sort((a, b) => (a.number || 0) - (b.number || 0))
   }, [data, leftIsHome, leftTeamBench, rightTeamBench, getSubstitutionHistory, data?.events, canPlayerReEnter, canPlayerBeSubstituted])
 
+  // The legal substitutes for a player who must leave (injury, expulsion,
+  // disqualification) who can play: his partner injured himself (final human
+  // test 18.12.2026: #12 injured, #6 in, #6 injured offered only #12) leaves
+  // none, and the exceptional substitution is offered (FIVB 15.7, 15.8)
+  const getAbleLegalSubstitutes = useCallback((teamKey, playerOutNumber) => (
+    data?.set ? ableSubstitutes(data.events, teamKey, getAvailableSubstitutes(teamKey, playerOutNumber, false), data.set.index) : []
+  ), [data?.set, data?.events, getAvailableSubstitutes])
+
   // Get available players for exceptional substitution
   // Excludes: liberos, expelled/disqualified players, and the player being replaced
   // Easy match (domain/easyMatch.js): may a number that is no player yet come
@@ -10122,7 +10131,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       return true
     })
 
-    return available.sort((a, b) => (a.number || 0) - (b.number || 0))
+    // nor a player injured this set who has not played since (he cannot play)
+    return ableSubstitutes(data.events, teamKey, available, data.set?.index).sort((a, b) => (a.number || 0) - (b.number || 0))
   }, [data, leftIsHome, leftTeamBench, rightTeamBench, canPlayerReEnter])
 
   // Check if a bench player can come back (was substituted out, has point change, hasn't come back yet)
@@ -12518,7 +12528,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     if (!data?.set) return
 
     // First, check if a legal substitution is possible (not exceptional)
-    const legalSubstitutes = getAvailableSubstitutes(team, playerNumber, false)
+    const legalSubstitutes = getAbleLegalSubstitutes(team, playerNumber)
     if (legalSubstitutes.length > 0 || easyNewSubstituteOpen(team, playerNumber)) {
       // Legal substitution is possible - show substitution dropdown
       const pos = getCommonModalPosition(element, x, y, side)
@@ -12548,7 +12558,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         requestAutomaticForfait(team, 'injury', playerNumber, position)
       }
     }
-  }, [data?.set, getAvailableSubstitutes, getAvailableExceptionalSubstitutes, requestAutomaticForfait, getCommonModalPosition, easyNewSubstituteOpen])
+  }, [data?.set, getAbleLegalSubstitutes, getAvailableExceptionalSubstitutes, requestAutomaticForfait, getCommonModalPosition, easyNewSubstituteOpen])
 
   // Open injury - same logic as expulsion/disqualification
   const openInjuryFromMenu = useCallback(async () => {
@@ -12584,7 +12594,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     const { team, position, playerNumber } = injuryDropdown
 
     // First, check if a legal substitution is possible (not exceptional)
-    const legalSubstitutes = getAvailableSubstitutes(team, playerNumber, false)
+    const legalSubstitutes = getAbleLegalSubstitutes(team, playerNumber)
     if (legalSubstitutes.length > 0 || easyNewSubstituteOpen(team, playerNumber)) {
       // Legal substitution is possible - show substitution dropdown
       setInjuryDropdown(null)
@@ -12617,7 +12627,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         requestAutomaticForfait(team, 'injury', playerNumber, position)
       }
     }
-  }, [injuryDropdown, data?.set, getAvailableSubstitutes, getAvailableExceptionalSubstitutes, requestAutomaticForfait, easyNewSubstituteOpen])
+  }, [injuryDropdown, data?.set, getAbleLegalSubstitutes, getAvailableExceptionalSubstitutes, requestAutomaticForfait, easyNewSubstituteOpen])
 
   // Cancel injury dropdown
   const cancelInjury = useCallback(() => {
@@ -12967,7 +12977,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       const isSanctionedCourtCaptain = String(currentCourtCaptain) === String(playerNumber)
 
       // First, check if a legal substitution is possible (not exceptional)
-      const legalSubstitutes = getAvailableSubstitutes(team, playerNumber, false)
+      const legalSubstitutes = getAbleLegalSubstitutes(team, playerNumber)
       // Easy match: a new number may come in as well, so never auto-select
       const easyNewLegal = easyNewSubstituteOpen(team, playerNumber)
       if (legalSubstitutes.length === 1 && !easyNewLegal) {
@@ -13075,7 +13085,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         })
 
         // Get legal substitutes for this player (based on their original position before libero replaced them)
-        const legalSubs = getAvailableSubstitutes(team, replacedNumber, false)
+        const legalSubs = getAbleLegalSubstitutes(team, replacedNumber)
 
         if (legalSubs.length === 1) {
           // Auto-confirm with the single legal substitute
@@ -13218,7 +13228,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         }
       }
     }
-  })), [runAction, deferUi, runPlayerSanctionConfirm, sanctionConfirmModal, data?.set, data?.events, data?.homePlayers, data?.awayPlayers, logEvent, logManualChange, getAvailableSubstitutes, getAvailableExceptionalSubstitutes, mapTeamKeyToSide, handlePoint, leftIsHome, getPlayerSanctionLevel, teamHasFormalWarning, checkLiberoRedesignation, requestAutomaticForfait, getLiberoOnCourt, teamAKey, easyNewSubstituteOpen, linksOfTeam, sanctionMemberOf])
+  })), [runAction, deferUi, runPlayerSanctionConfirm, sanctionConfirmModal, data?.set, data?.events, data?.homePlayers, data?.awayPlayers, logEvent, logManualChange, getAvailableSubstitutes, getAbleLegalSubstitutes, getAvailableExceptionalSubstitutes, mapTeamKeyToSide, handlePoint, leftIsHome, getPlayerSanctionLevel, teamHasFormalWarning, checkLiberoRedesignation, requestAutomaticForfait, getLiberoOnCourt, teamAKey, easyNewSubstituteOpen, linksOfTeam, sanctionMemberOf])
 
   // Handle sanction substitution when bench player (libero replacement) is expelled/disqualified
   // Per FIVB Casebook: libero stays on court, the expelled bench player is replaced by a substitute

@@ -161,6 +161,29 @@ export function playerPlayStatus(events, teamKey, player, currentSetIndex) {
 }
 
 /**
+ * The legal substitutes who can play: not out (playerPlayStatus) and not
+ * injured. When an injured, expelled or disqualified player must leave and
+ * none is left (the only legal one, his partner, was himself injured), the
+ * team is entitled to an exceptional substitution (FIVB 15.7, 15.8; Swiss
+ * exam Q28, Q83, Q105, Q248).
+ * @param {Array<{number:any}>} substitutes the legal substitutes
+ */
+export function ableSubstitutes(events, teamKey, substitutes, currentSetIndex) {
+  // injured in this set (taken out injured, or injured on the bench) and not back since
+  const inSet = (events || []).filter(e => e.payload?.team === teamKey && (e.setIndex || 1) === currentSetIndex).sort(compareEvents)
+  const injuredNow = (num) => {
+    let injured = false
+    for (const e of inSet) {
+      if (e.type === 'substitution' && str(e.payload?.playerOut) === num && isInjurySub(e)) injured = true
+      else if (e.type === 'bench_injury' && str(e.payload?.playerNumber) === num) injured = true
+      else if (e.type === 'substitution' && str(e.payload?.playerIn) === num) injured = false
+    }
+    return injured
+  }
+  return (substitutes || []).filter(p => !playerPlayStatus(events, teamKey, p, currentSetIndex).out && !injuredNow(str(p?.number)))
+}
+
+/**
  * Number of the game captain (court captain) on court, when the team captain
  * is not on court and one was designated - the rule the court discs use.
  * @returns {string|null}
