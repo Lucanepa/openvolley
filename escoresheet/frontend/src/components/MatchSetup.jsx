@@ -1,4 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, memo } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
+import { cloudTabletBase } from './QRCodeModal'
 import { LicenceInfo } from './rosters/LicenceInfo.jsx'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useTranslation } from 'react-i18next'
@@ -4447,11 +4449,23 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               </div>
               {guestRosterKeys ? (
                 <div className="flex flex-col gap-1">
+                  {/* What the coach types on the roster site: the match number and
+                      the upload PIN (by number since #490), never the internal match key */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-medium text-stone-500">{t('matchSetup.guestMatchCode')}:</span>
-                    <span className="break-all font-mono text-sm font-semibold text-stone-900" data-testid="guest-match-code">{guestRosterKeys.seedKey}</span>
+                    <span className="text-xs font-medium text-stone-500">{t('matchSetup.gameNumber')}:</span>
+                    <span className="font-mono text-sm font-semibold tabular-nums text-stone-900" data-testid="guest-match-number">
+                      {match?.game_n || match?.gameNumber || gameN || 'N/A'}
+                    </span>
                   </div>
-                  <p className="m-0 text-xs text-stone-500">{t('matchSetup.guestMatchCodeHint')}</p>
+                  {cloudTabletBase('roster') && (
+                    <div className="flex items-center gap-3">
+                      <QRCodeSVG value={cloudTabletBase('roster')} size={72} level="M" title={t('matchSetup.rosterSite')} />
+                      <span className="break-all text-xs font-medium text-stone-700" data-testid="roster-site-address">
+                        {cloudTabletBase('roster').replace(/^https:\/\//, '')}
+                      </span>
+                    </div>
+                  )}
+                  <p className="m-0 text-xs text-stone-500">{t('matchSetup.guestRosterHint')}</p>
                   {guestRosterRefusal && (
                     <p className="m-0 text-xs font-medium text-red-700" role="alert" data-testid="guest-roster-refused">
                       {guestRosterRefusal.kind === 'not-on-server'
