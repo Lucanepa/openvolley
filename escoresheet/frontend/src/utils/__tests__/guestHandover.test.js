@@ -1,8 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
 // The matches table: a stand-in with the Dexie calls utils/guestHandover makes
-const h = vi.hoisted(() => ({ table: null }))
-vi.mock('../../db/db', () => ({ db: { get matches() { return h.table } } }))
+const h = vi.hoisted(() => ({ table: null, events: [] }))
+vi.mock('../../db/db', () => ({ db: {
+  get matches() { return h.table },
+  events: { where: () => ({ equals: (id) => ({ toArray: async () => h.events.filter((e) => e.matchId === id) }) }) }
+} }))
 
 import { handoverProof, handoverOf, lockForClaim, takeBackGuestScoring, GUEST_MOVED } from '../guestHandover'
 
@@ -56,6 +59,17 @@ describe('lockForClaim', () => {
     expect(row.cloudBlock.code).toBe(GUEST_MOVED)
     expect(row.cloudBlock.guest).toBe(true)
     expect(row.cloudBlock.scorer.at).toBe(new Date(1734451200000).toISOString())
+  })
+
+  it('keeps how many actions the other device never got, in the dialog\'s shape (R1 18.12: a bare number showed nothing)', async () => {
+    h.events = [1, 2, 3, 4, 5].map((seq) => ({ matchId: 1, seq, type: 'point', setIndex: 1, stateSnapshot: { pointsA: seq, pointsB: 1 } }))
+    const proof = await handoverProof(KEY, ROOM, DEV_B)
+    await lockForClaim({ type: 'scorer-claim', matchId: ROOM, deviceId: DEV_B, proof, at: 1734451200000, unsent: 2 }, DEV_A)
+    expect(h.table.map.get(1).cloudBlock.unsent).toEqual({ count: 2, last: [
+      { type: 'point', set: 1, scoreA: 5, scoreB: 1 },
+      { type: 'point', set: 1, scoreA: 4, scoreB: 1 }
+    ] })
+    h.events = []
   })
 
   it('ignores a wrong proof', async () => {
