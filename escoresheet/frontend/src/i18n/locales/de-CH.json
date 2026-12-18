@@ -6057,6 +6057,7 @@
       "setStart": "Satzbeginn ({{score}})"
     },
     "log": {
+      "setLostReversed": "Entfernt: Satz {{set}} verlore (Fehler spöter feschtgstellt), Satz {{set}} wieder {{score}}",
       "setLost": "Satz {{set}} verlore für Team {{team}}: {{before}} → {{after}}, Spiel {{matchBefore}} → {{matchAfter}}",
       "applied": "Spiil zruggsetzt: Satz {{set}}, {{before}} → {{after}}",
       "reversed": "Zruggno: Spiil im Satz {{set}} zruggsetzt"
@@ -6118,6 +6119,8 @@
       "link": "Spiil abbräche"
     },
     "describe": {
+      "setLostRemoval": "Satz {{set}} verlore für Team {{team}}: Satz {{set}} wieder {{score}}, Spiel {{before}} → {{after}}",
+      "setLost": "Team {{team}} fehlbar, Satz {{set}} {{score}}",
       "cancelledPoint": "Punkt annulliert: {{team}}",
       "title": "Spiil zruggsetzt",
       "back": "Spielstand zrugg uf {{score}}",
@@ -6127,6 +6130,8 @@
     "menu": "Zrugg",
     "title": "Zrugg",
     "error": {
+      "laterSetPlayed": "Satz {{set}} isch nach dere Korrektur gspielt worde. Entfern zerscht Satz {{set}} (Satz wieder öffne) oder bhalt d Korrektur.",
+      "nothingCancelled": "Bi dem Stand het Team {{team}} de Satz scho gwunne gha: Wähl de Stand, wo de Fehler passiert isch.",
       "matchWouldEnd": "Dänn wär s Spiel entschide, während s no lauft. Mach d Änderig am Spieländ.",
       "setNotWon": "Team {{team}} het Satz {{set}} nöd gwunne: Es git nüt z verlüüre.",
       "setNotOver": "Satz {{set}} isch nonig fertig: Bruuch «Zrugg».",
@@ -6698,6 +6703,9 @@
     }
   },
   "correctionBoard": {
+    "loseSetSaved": "Rückgängig mache: i de Korrekture entferne.",
+    "loseSetPick": "Wähl de Stand, wo de Fehler passiert isch (zum Bispiel wo de unerlaubt Spieler ufs Feld cho isch).",
+    "loseSetChoose": "Stand wähle",
     "loseSetGoesOn": "S Spiel isch nümme entschide: Nach em Speichere gahts uf em Spielbildschirm mit em nächschte Satz wiiter; d Freigab und d Unterschrifte nach em Spiel werdet glöscht.",
     "loseSetPreview": "Satz {{set}}: {{before}} → {{after}} · Spiel {{matchBefore}} → {{matchAfter}}",
     "loseSetMoment": "Stand bim Fehler",

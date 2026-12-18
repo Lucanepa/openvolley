@@ -47,6 +47,19 @@ describe('CorrectionsPanel (review mode)', () => {
   // A confirm swallows the clicks of the next moment (useConfirmAction)
   beforeEach(() => { applied.plans = []; resetGhostClickGuard() })
 
+  // browser check 18.12.2026: Corrections from Match End open in the list: "Set lost" is there too
+  it('a finished set: "Set lost" in the list, with its preview, saved as one correction', async () => {
+    setup()
+    fireEvent.click(screen.getAllByTestId('list-lose-set')[0])
+    const moment = screen.getByTestId('board-lose-set-moment')
+    const at18 = [...moment.querySelectorAll('option')].find(o => /A 18:\d+ B/.test(o.textContent))
+    fireEvent.change(moment, { target: { value: at18.value } })
+    expect(screen.getByTestId('board-lose-set-preview').textContent).toMatch(/Set 1: A 25:20 B → A 18:25 B · match 2:0 → 1:1/)
+    fireEvent.click(screen.getByTestId('board-lose-set-apply'))
+    await vi.waitFor(() => expect(applied.plans).toHaveLength(1))
+    expect(applied.plans[0].log.action).toBe('loseSet')
+  })
+
   it('shows an Add button on every list, also when the list is empty', () => {
     setup()
     for (const label of ['Add time-out', 'Add substitution', 'Add sanction', 'Add remark']) {

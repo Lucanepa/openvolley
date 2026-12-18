@@ -6063,6 +6063,7 @@
       "setStart": "Start of the set ({{score}})"
     },
     "log": {
+      "setLostReversed": "Removed: set {{set}} lost (fault found later), set {{set}} back to {{score}}",
       "setLost": "Set {{set}} lost by team {{team}}: {{before}} → {{after}}, match {{matchBefore}} → {{matchAfter}}",
       "applied": "Game taken back: set {{set}}, {{before}} → {{after}}",
       "reversed": "Taken back: game taken back in set {{set}}"
@@ -6124,6 +6125,8 @@
       "link": "Stop the match"
     },
     "describe": {
+      "setLostRemoval": "Set {{set}} lost by team {{team}}: set {{set}} goes back to {{score}}, match {{before}} → {{after}}",
+      "setLost": "team {{team}} at fault, set {{set}} {{score}}",
       "cancelledPoint": "Point cancelled: {{team}}",
       "title": "Game taken back",
       "back": "score back to {{score}}",
@@ -6133,6 +6136,8 @@
     "menu": "Go back",
     "title": "Go back",
     "error": {
+      "laterSetPlayed": "Set {{set}} was played after this correction. Remove set {{set}} first (Reopen set) or keep the correction.",
+      "nothingCancelled": "At this score team {{team}} had already won the set: choose the score where the fault happened.",
       "matchWouldEnd": "This would decide the match while it is still being played. Make the change at the match end.",
       "setNotWon": "Team {{team}} did not win set {{set}}: there is nothing to lose.",
       "setNotOver": "Set {{set}} is not over: use “Go back” instead.",
@@ -6704,6 +6709,9 @@
     }
   },
   "correctionBoard": {
+    "loseSetSaved": "To take it back: remove it in “Corrections”.",
+    "loseSetPick": "Choose the score at which the fault happened (for example when the illegal player came on court).",
+    "loseSetChoose": "Choose the score",
     "loseSetGoesOn": "The match is no longer decided: after saving, it goes on with the next set on the scoring screen; the approval and the signatures after the match are cleared.",
     "loseSetPreview": "Set {{set}}: {{before}} → {{after}} · match {{matchBefore}} → {{matchAfter}}",
     "loseSetMoment": "Score at the fault",

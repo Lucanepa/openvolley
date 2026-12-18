@@ -220,8 +220,13 @@ describe('CorrectionBoard', () => {
       homeTeam={HOME_TEAM} awayTeam={AWAY_TEAM} homePlayers={HOME_PLAYERS} awayPlayers={AWAY_PLAYERS} onClose={() => {}} onShowList={() => {}} />)
     fireEvent.click(screen.getAllByRole('radio').find(r => /1/.test(r.textContent)))
     fireEvent.click(screen.getByTestId('board-lose-set'))
-    // prefilled: the winner (A) at fault, the set start; then the score of the fault
+    // the winner (A) at fault; no substitution in the set: no score chosen, nothing to apply yet
     const moment = screen.getByTestId('board-lose-set-moment')
+    expect(moment.value).toBe('')
+    expect(screen.getByTestId('board-lose-set-apply').disabled).toBe(true)
+    expect(screen.getByTestId('board-lose-set-preview').textContent).toMatch(/Choose the score at which the fault happened/)
+    // the final score is no moment of the fault
+    expect([...moment.querySelectorAll('option')].some(o => /A 25:12 B/.test(o.textContent))).toBe(false)
     const at17 = [...moment.querySelectorAll('option')].find(o => /A 17:\d+ B/.test(o.textContent))
     fireEvent.change(moment, { target: { value: at17.value } })
     expect(screen.getByTestId('board-lose-set-preview').textContent).toMatch(/Set 1: A 25:12 B → A 17:25 B · match 3:1 → 2:2/)

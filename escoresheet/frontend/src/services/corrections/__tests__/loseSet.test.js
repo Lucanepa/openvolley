@@ -10,8 +10,9 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { db } from '../../../db/db'
 import { applyCorrectionPlan } from '../applyCorrectionPlan'
 import { eventHistorySettled } from '../../../db/eventHistory'
-import { planLoseSet, rectifyMoments } from '../../../domain/rectify'
-import { planRemoveEntry, applyPlanToEvents } from '../../../domain/manualCorrections'
+import { planLoseSet, rectifyMoments, setLostHeadOfRemark } from '../../../domain/rectify'
+import { describeEvent } from '../../../domain/describe'
+import { planRemoveEntry, applyPlanToEvents, describeRemoval } from '../../../domain/manualCorrections'
 import { matchIssues } from '../../../domain/recompute'
 import { scoreFromPointEvents } from '../../../domain/rules'
 import { resultIssues, countSetsWon } from '../../../domain/matchEnd'
@@ -159,5 +160,95 @@ describe('planLoseSet: the set scored again', () => {
     expect(planLoseSet(m.events, m.sets, { setIndex: 4, team: 'home', moment: at(4, 'home', 0) }, ctx).error).toBe('rectify.error.setNotOver')
     expect(planLoseSet(m.events, m.sets, { setIndex: 2, team: 'home', moment: at(2, 'home', 10) }, ctx).error).toBe('rectify.error.setNotWon')
     expect(planLoseSet(m.events, m.sets, { setIndex: 1, team: 'home', moment: at(1, 'home', 10) }, ctx).error).toBe('rectify.error.matchWouldEnd')
+  })
+})
+
+describe('planLoseSet: one change, taken back as one (browser check 18.12.2026)', () => {
+  beforeEach(async () => { await db.open() })
+  const ended = { ...MATCH, status: 'ended' }
+  const threeOne = [{ points: pointsFor(25, 12), finished: true }, { points: pointsFor(25, 20), finished: true }, { points: pointsFor(20, 25), finished: true }, { points: pointsFor(25, 23), finished: true }]
+
+  async function lose(matchId, events, sets, match) {
+    const ctx = ctxOf(match, { matchId })
+    const plan = planLoseSet(events, sets, { setIndex: 1, team: 'home', moment: faultAt(events, 1, 'home', 17, ctx) }, ctx)
+    expect(plan.error).toBeUndefined()
+    await applyCorrectionPlan(plan, { matchId, db, mode: 'review' })
+    await settle()
+    return read(matchId)
+  }
+
+  // set 5 played after the match was reopened: away wins it 10:15
+  async function playSet5(matchId) {
+    const events = await db.events.where('matchId').equals(matchId).toArray()
+    let seq = Math.floor(Math.max(...events.map(e => e.seq))) + 1
+    const ts = '2026-10-03T21:00:00.000Z'
+    const add = (type, payload) => db.events.add({ matchId, setIndex: 5, type, payload, seq: seq++, ts })
+    await add('set_start', { setIndex: 5 })
+    await add('lineup', { team: 'home', lineup: { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 }, isInitial: true })
+    await add('lineup', { team: 'away', lineup: { I: 11, II: 12, III: 13, IV: 14, V: 15, VI: 16 }, isInitial: true })
+    let h = 0, a = 0
+    for (const team of [...Array(10).fill('home'), ...Array(15).fill('away')]) {
+      if (team === 'home') h++; else a++
+      await add('point', { team, score: { home: h, away: a } })
+    }
+    await add('set_end', { team: 'away', setIndex: 5, homePoints: 10, awayPoints: 15 })
+    await db.sets.add({ matchId, index: 5, homePoints: 10, awayPoints: 15, finished: true, startTime: ts, endTime: ts })
+    await db.matches.update(matchId, { status: 'ended' })
+    await settle()
+    return read(matchId)
+  }
+
+  it('one name, one line: the log row is "Set lost (fault found later)", its removal one summary', async () => {
+    const { matchId, events, sets } = await seed({ match: ended, sets: threeOne })
+    const after = await lose(matchId, events, sets, ended)
+    const head = after.events.find(e => e.type === 'rectification')
+    const ctx = ctxOf(after.match, { matchId })
+    expect(describeEvent(head, after.events, ctx).title).toBe('Set lost (fault found later)')
+    const back = planRemoveEntry(after.events, head.id, ctx)
+    expect(describeRemoval(after.events, back, ctx)).toEqual(['Set 1 lost by team A: set 1 goes back to A 25:12 B, match 2:2 → 3:1'])
+    // the set times are not touched
+    expect(after.sets.map(s => [s.startTime, s.endTime])).toEqual(sets.sort((x, y) => x.index - y.index).map(s => [s.startTime, s.endTime]))
+  })
+
+  it('removed with no set played since: the score, its remark, its log line go, and the match is over again', async () => {
+    const { matchId, events, sets } = await seed({ match: ended, sets: threeOne })
+    const after = await lose(matchId, events, sets, ended)
+    expect(after.match.status).toBe('live')
+    expect(after.match.manualChanges.some(c => c.action === 'loseSet')).toBe(true)
+    // the remark belongs to it: its Remove takes the whole correction back
+    const remark = after.match.remarks.split('\n').find(l => /set lost by team A/.test(l))
+    const head = setLostHeadOfRemark(after.events, remark)
+    expect(head?.type).toBe('rectification')
+    const ctx = ctxOf(after.match, { matchId })
+    await applyCorrectionPlan(planRemoveEntry(after.events, head.id, ctx), { matchId, db, mode: 'review' })
+    await settle()
+    const back = await read(matchId)
+    expect(score(back.events, 1)).toBe('25:12')
+    expect(back.match.status).toBe('ended')
+    expect(back.match.remarks || '').not.toMatch(/set lost/)
+    expect(back.match.manualChanges.some(c => c.action === 'loseSet')).toBe(false)
+  })
+
+  it('3:1 -> set lost -> 2:2 -> set 5 played (2:3): the sheet says 3-2 for B; removal refused while set 5 is there', async () => {
+    const { matchId, events, sets } = await seed({ match: ended, sets: threeOne })
+    await lose(matchId, events, sets, ended)
+    const after = await playSet5(matchId)
+    const sheet = buildSheetModel(normalizeMatchData({ match: after.match, homeTeam: HOME_TEAM, awayTeam: AWAY_TEAM, homePlayers: [], awayPlayers: [], sets: after.sets, events: after.events }), { lfpShown: false })
+    expect(sheet.result).toBe('3-2')
+    expect(sheet.winner).toBe(AWAY_TEAM.name)
+    expect(sheet.setResults.map(r => [r.teamAPoints, r.teamBPoints])).toEqual([[17, 25], [25, 20], [20, 25], [25, 23], [10, 15]])
+    const head = after.events.find(e => e.type === 'rectification')
+    const refused = planRemoveEntry(after.events, head.id, ctxOf(after.match, { matchId }))
+    expect(refused.error).toBe('rectify.error.laterSetPlayed')
+    expect(refused.text).toBe('Set 5 was played after this correction. Remove set 5 first (Reopen set) or keep the correction.')
+  })
+
+  it('the score of the fault: never the final score (nothing cancelled)', () => {
+    const live = { ...MATCH, status: 'live' }
+    const { events, sets } = buildMatch({ match: live, sets: [{ points: pointsFor(25, 12), finished: true }, { points: 'H', finished: false }] })
+    const ctx = ctxOf(live, { liveSetIndex: 2 })
+    const end = rectifyMoments(events, { setIndex: 1 }, ctx)[0]
+    expect(end.score).toEqual({ home: 25, away: 12 })
+    expect(planLoseSet(events, sets, { setIndex: 1, team: 'home', moment: end }, ctx).error).toBe('rectify.error.nothingCancelled')
   })
 })

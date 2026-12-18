@@ -266,7 +266,10 @@ async function writePlan(plan, { matchId, db, mode = 'live', hooks = {}, now = n
     const entries = logs
       .map(log => logEntryFor({ log }, now, { afterMatch: mode === 'review' && (!REMARK_ACTIONS.has(log.action) || result.signaturesCleared) }))
       .filter(Boolean)
-    if (entries.length) patch.manualChanges = [...(match.manualChanges || []), ...entries]
+    // a removed "set lost" takes its own log line (a technical remark) with it
+    const dropped = new Set(plan.logRemove || [])
+    const kept = (match.manualChanges || []).filter(c => !(dropped.size && c?.action === 'loseSet' && dropped.has(c.text)))
+    if (entries.length || kept.length !== (match.manualChanges || []).length) patch.manualChanges = [...kept, ...entries]
     if (Object.keys(patch).length) await db.matches.update(matchId, patch)
 
     // 5b. the roster (a renumbered player, a libero mark)

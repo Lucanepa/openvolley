@@ -6056,6 +6056,7 @@
       "setStart": "Début du set ({{score}})"
     },
     "log": {
+      "setLostReversed": "Supprimé : set {{set}} perdu (faute constatée plus tard), set {{set}} de nouveau {{score}}",
       "setLost": "Set {{set}} perdu par l'équipe {{team}} : {{before}} → {{after}}, match {{matchBefore}} → {{matchAfter}}",
       "applied": "Jeu ramené en arrière : set {{set}}, {{before}} → {{after}}",
       "reversed": "Repris : jeu ramené en arrière dans le set {{set}}"
@@ -6117,6 +6118,8 @@
       "link": "Arrêter le match"
     },
     "describe": {
+      "setLostRemoval": "Set {{set}} perdu par l'équipe {{team}} : le set {{set}} revient à {{score}}, match {{before}} → {{after}}",
+      "setLost": "équipe {{team}} fautive, set {{set}} {{score}}",
       "cancelledPoint": "Point annulé : {{team}}",
       "title": "Jeu ramené en arrière",
       "back": "score ramené à {{score}}",
@@ -6126,6 +6129,8 @@
     "menu": "Revenir en arrière",
     "title": "Revenir en arrière",
     "error": {
+      "laterSetPlayed": "Le set {{set}} a été joué après cette correction. Supprime d'abord le set {{set}} (Rouvrir le set) ou garde la correction.",
+      "nothingCancelled": "À ce score, l'équipe {{team}} avait déjà gagné le set : choisis le score où la faute a eu lieu.",
       "matchWouldEnd": "Cela déciderait le match alors qu'il est encore en cours. Fais la correction à la fin du match.",
       "setNotWon": "L'équipe {{team}} n'a pas gagné le set {{set}} : il n'y a rien à perdre.",
       "setNotOver": "Le set {{set}} n'est pas terminé : utilise « Revenir en arrière ».",
@@ -6697,6 +6702,9 @@
     }
   },
   "correctionBoard": {
+    "loseSetSaved": "Pour l'annuler : supprime-la dans les corrections.",
+    "loseSetPick": "Choisis le score où la faute a eu lieu (par exemple quand le joueur irrégulier est entré sur le terrain).",
+    "loseSetChoose": "Choisir le score",
     "loseSetGoesOn": "Le match n'est plus décidé : après l'enregistrement, il continue avec le set suivant sur l'écran de marque ; l'approbation et les signatures d'après-match sont effacées.",
     "loseSetPreview": "Set {{set}} : {{before}} → {{after}} · match {{matchBefore}} → {{matchAfter}}",
     "loseSetMoment": "Score au moment de la faute",

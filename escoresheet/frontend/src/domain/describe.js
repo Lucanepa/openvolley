@@ -425,8 +425,12 @@ export function describeEvent(event, events, ctx = {}) {
     }
     case 'rectification': {
       // the game taken back (domain/rectify): its points cancelled, its point
-      title = tr(t, 'rectify.describe.title', 'Game taken back')
-      if (p.cancel === 'both') {
+      title = p.kind === 'set_lost'
+        ? tr(t, 'correctionBoard.loseSet', 'Set lost (fault found later)')
+        : tr(t, 'rectify.describe.title', 'Game taken back')
+      if (p.kind === 'set_lost') {
+        detail = tr(t, 'rectify.describe.setLost', 'team {{team}} at fault, set {{set}} {{score}}', { team: teamLetter(p.team, ctx.match), set: displaySetNumber(setIndex, ctx.match), score: formatScore(p.scoreAfter || {}, null, ctx) })
+      } else if (p.cancel === 'both') {
         detail = tr(t, 'rectify.describe.back', 'score back to {{score}}', { score: formatScore(p.scoreAfter || {}, null, ctx) })
       } else {
         const n = (p.cancelledPointIds || []).length

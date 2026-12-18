@@ -53,7 +53,7 @@ import { validateManualTimeout, validateManualSubstitution, classifySubstitution
 import { resolveSanction, isDelaySanction, awardsPoint, validateMemberSanction, penaltyOfPoint, pointOfPenalty } from './sanctions'
 import { playerOfficialLinks, playsAsOf, rolesOfPlayer } from './playerOfficials'
 import { applyPlanToEvents, finalizePlan, isRotationLiberoExit, isRally } from './recompute'
-import { planRectificationReversal } from './rectify'
+import { planRectificationReversal, setLostRemovalSummary } from './rectify'
 import { referencedPlayerNumbers, renumberPlayerInEvents, isShirtNumber, renumberRemarkText } from './roster'
 import { courtCaptainsRestored } from './gameCaptainKeep'
 
@@ -204,6 +204,7 @@ export function mergePlans(a, b) {
   out.remarkReplace = [...(a.remarkReplace || []), ...(b.remarkReplace || [])]
   if (a.matchPatch || b.matchPatch) out.matchPatch = { ...(a.matchPatch || {}), ...(b.matchPatch || {}) }
   if (a.cloudMatch || b.cloudMatch) out.cloudMatch = { ...(a.cloudMatch || {}), ...(b.cloudMatch || {}) }
+  if (a.logRemove || b.logRemove) out.logRemove = [...(a.logRemove || []), ...(b.logRemove || [])]
   if (a.playerUpdates || b.playerUpdates) out.playerUpdates = [...(a.playerUpdates || []), ...(b.playerUpdates || [])]
   out.notes = [...(a.notes || []), ...(b.notes || [])]
   out.log = b.log || a.log
@@ -1751,6 +1752,9 @@ export const planRemoveGroup = planRemoveEntry
  */
 export function describeRemoval(events, plan, ctx = {}) {
   const removed = new Set(plan?.remove || [])
+  // a set lost (fault found later) is one change: one line, not its rows
+  const setLost = (events || []).find(e => removed.has(e.id) && e.type === 'rectification' && e.payload?.kind === 'set_lost')
+  if (setLost) return [setLostRemovalSummary(events, setLost, ctx)]
   return (events || [])
     .filter(e => removed.has(e.id))
     .sort(compareBySeq)

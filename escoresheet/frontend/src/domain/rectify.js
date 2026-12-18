@@ -86,7 +86,9 @@ const ERROR_DEFAULTS = {
   laterRectification: 'A later going back in this set comes first: take it back first.',
   setNotOver: 'Set {{set}} is not over: use “Go back” instead.',
   setNotWon: 'Team {{team}} did not win set {{set}}: there is nothing to lose.',
-  matchWouldEnd: 'This would decide the match while it is still being played. Make the change at the match end.'
+  matchWouldEnd: 'This would decide the match while it is still being played. Make the change at the match end.',
+  nothingCancelled: 'At this score team {{team}} had already won the set: choose the score where the fault happened.',
+  laterSetPlayed: 'Set {{set}} was played after this correction. Remove set {{set}} first (Reopen set) or keep the correction.'
 }
 
 const NOTE_DEFAULTS = {
@@ -563,6 +565,7 @@ export function planLoseSet(events, sets, { setIndex, team, moment = null } = {}
   // the team's points since the fault (penalty and forfeit points stay)
   const since = setEvents(all, setIndex).filter(e => e.type === 'point' && e.payload?.team === team && (e.seq || 0) > moment.boundarySeq &&
     e.payload?.forfeitAwarded !== true && !penaltyOfPoint(all, e)).length
+  if (since === 0) return fail('nothingCancelled', { team: teamLetter(team, ctx.match) })
   const kept = now[team] - since
   const target = forfeitSetPoints(kept, now[opp], setIndex, setTargetsOf(ctx.match))
 
@@ -590,6 +593,7 @@ export function planLoseSet(events, sets, { setIndex, team, moment = null } = {}
     p.cloudMatch = { ...(p.cloudMatch || {}), status: 'live' }
   }
   p.preview.set = { before: { ...now }, after: { [team]: kept, [opp]: target } }
+  const head = p.add.find(r => r.type === 'rectification')
   p.preview.match = {
     before: sc(wonBefore),
     after: sc(wonAfter),
@@ -604,6 +608,9 @@ export function planLoseSet(events, sets, { setIndex, team, moment = null } = {}
       set, team: teamLetter(team, ctx.match), before: p.log.before, after: p.log.after, matchBefore: p.preview.match.before, matchAfter: p.preview.match.after
     })
   }
+  // what its removal needs: its log line (a technical remark), the match it reopened
+  head.payload.logText = p.log.text
+  if (goesOn) { head.payload.reopened = true; head.payload.statusBefore = ctx.match?.status || 'ended' }
   return p
 }
 
@@ -684,6 +691,16 @@ export function planRectificationReversal(events, id, ctx = {}) {
   if ((p.removedRows || []).length && inSet.some(e => baseOf(e) > baseOf(head))) return fail('notLast')
 
   const plan = emptyPlan()
+  if (p.kind === 'set_lost') {
+    const check = setLostReversalCheck(events, head, ctx)
+    if (check.error) return check
+    if (check.decided && p.reopened && !isMatchOverStatus(ctx.match?.status)) {
+      // the match it reopened, no set played since: over again
+      plan.matchPatch = { status: p.statusBefore || 'ended' }
+      plan.cloudMatch = { status: p.statusBefore || 'ended' }
+    }
+    if (p.logText) plan.logRemove = [p.logText]
+  }
   const byId = new Map((events || []).map(e => [e.id, e]))
   for (const pid of p.cancelledPointIds || []) {
     const e = byId.get(pid)
@@ -716,7 +733,14 @@ export function planRectificationReversal(events, id, ctx = {}) {
   plan.update.push(...placed.renumber)
   plan.affectedSets = [setIndex]
   if (typeof p.autoRemark === 'string' && p.autoRemark) plan.remarkRemove = [p.autoRemark]
-  plan.log = {
+  plan.log = p.kind === 'set_lost' ? {
+    action: 'loseSetUndo',
+    setIndex,
+    team: p.team ?? null,
+    before: null,
+    after: null,
+    text: tr(ctx.t, 'rectify.log.setLostReversed', 'Removed: set {{set}} lost (fault found later), set {{set}} back to {{score}}', { set: displaySetNumber(setIndex, ctx.match), score: formatScore(p.scoreBefore || {}, null, ctx) })
+  } : {
     action: 'rectifyUndo',
     setIndex,
     team: p.team ?? null,
@@ -727,3 +751,67 @@ export function planRectificationReversal(events, id, ctx = {}) {
   return finalizePlan(events, plan, ctx)
 }
 
+
+// The sets of the match as the set ends give them, set `setIndex` at `score`
+function finishedSetScores(events, setIndex, score) {
+  const ends = [...new Set((events || []).filter(e => e.type === 'set_end').map(setOf))].sort((a, b) => a - b)
+  return ends.map(i => {
+    if (i === setIndex) return { index: i, home: score.home || 0, away: score.away || 0 }
+    const s = scoreFromPointEvents(events, i)
+    return { index: i, home: s.homePoints, away: s.awayPoints }
+  })
+}
+
+/**
+ * Whether a "set lost" may be removed (browser check 18.12.2026: a set 5
+ * played after it reopened the match survived its removal and counted, 3:2).
+ * Removed, the set gets its old score back; refused when that decides the
+ * match before a set that was played after it. { error } or { decided }.
+ */
+export function setLostReversalCheck(events, head, ctx = {}) {
+  const p = head?.payload || {}
+  const setIndex = setOf(head)
+  const bestOf = Number(ctx.match?.bestOf) === 3 ? 3 : 5
+  const need = bestOf === 3 ? 2 : 3
+  const won = { home: 0, away: 0 }
+  for (const s of finishedSetScores(events, setIndex, p.scoreBefore || {})) {
+    if (s.home > s.away) won.home++
+    else if (s.away > s.home) won.away++
+    if (won.home >= need || won.away >= need) {
+      const later = [...new Set((events || []).map(setOf))].filter(i => i > s.index).sort((a, b) => a - b)[0]
+      if (later != null) return fail('laterSetPlayed', { set: displaySetNumber(later, ctx.match) })
+      return { decided: true }
+    }
+  }
+  return { decided: false }
+}
+
+/** The set lost a line of the remarks belongs to (its automatic remark), or null. */
+export function setLostHeadOfRemark(events, line) {
+  const text = String(line ?? '').trim()
+  if (!text) return null
+  return (events || []).find(e => e.type === 'rectification' && e.payload?.kind === 'set_lost' && String(e.payload?.autoRemark || '').trim() === text) || null
+}
+
+/**
+ * The one line that says what removing a "set lost" does: "Set 1 lost by
+ * team A: set 1 goes back to A 25:12 B, match 0:1 → 1:0".
+ */
+export function setLostRemovalSummary(events, head, ctx = {}) {
+  const p = head?.payload || {}
+  const setIndex = setOf(head)
+  const aKey = ctx.match?.coinTossTeamA === 'away' ? 'away' : 'home'
+  const count = (rows) => {
+    const w = { home: 0, away: 0 }
+    for (const s of rows) { if (s.home > s.away) w.home++; else if (s.away > s.home) w.away++ }
+    return `${w[aKey]}:${w[otherTeam(aKey)]}`
+  }
+  const now = scoreNowOf(events, setIndex)
+  return tr(ctx.t, 'rectify.describe.setLostRemoval', 'Set {{set}} lost by team {{team}}: set {{set}} goes back to {{score}}, match {{before}} → {{after}}', {
+    set: displaySetNumber(setIndex, ctx.match),
+    team: teamLetter(p.team, ctx.match),
+    score: formatScore(p.scoreBefore || {}, null, ctx),
+    before: count(finishedSetScores(events, setIndex, now)),
+    after: count(finishedSetScores(events, setIndex, p.scoreBefore || {}))
+  })
+}

@@ -6045,6 +6045,7 @@
       "setStart": "Satzbeginn ({{score}})"
     },
     "log": {
+      "setLostReversed": "Entfernt: Satz {{set}} verloren (Fehler später festgestellt), Satz {{set}} wieder {{score}}",
       "setLost": "Satz {{set}} verloren für Team {{team}}: {{before}} → {{after}}, Spiel {{matchBefore}} → {{matchAfter}}",
       "applied": "Spiel zurückgesetzt: Satz {{set}}, {{before}} → {{after}}",
       "reversed": "Zurückgenommen: Spiel in Satz {{set}} zurückgesetzt"
@@ -6106,6 +6107,8 @@
       "link": "Spiel abbrechen"
     },
     "describe": {
+      "setLostRemoval": "Satz {{set}} verloren für Team {{team}}: Satz {{set}} wieder {{score}}, Spiel {{before}} → {{after}}",
+      "setLost": "Team {{team}} fehlbar, Satz {{set}} {{score}}",
       "cancelledPoint": "Punkt annulliert: {{team}}",
       "title": "Spiel zurückgesetzt",
       "back": "Spielstand zurück auf {{score}}",
@@ -6115,6 +6118,8 @@
     "menu": "Zurück",
     "title": "Zurück",
     "error": {
+      "laterSetPlayed": "Satz {{set}} wurde nach dieser Korrektur gespielt. Entferne zuerst Satz {{set}} (Satz wieder öffnen) oder behalte die Korrektur.",
+      "nothingCancelled": "Bei diesem Stand hatte Team {{team}} den Satz schon gewonnen: Wähle den Stand, bei dem der Fehler passiert ist.",
       "matchWouldEnd": "Damit wäre das Spiel entschieden, während es noch läuft. Mach die Änderung am Spielende.",
       "setNotWon": "Team {{team}} hat Satz {{set}} nicht gewonnen: Es gibt nichts zu verlieren.",
       "setNotOver": "Satz {{set}} ist nicht beendet: Nutze «Zurück».",
@@ -6686,6 +6691,9 @@
     }
   },
   "correctionBoard": {
+    "loseSetSaved": "Rückgängig machen: in den Korrekturen entfernen.",
+    "loseSetPick": "Wähle den Stand, bei dem der Fehler passiert ist (zum Beispiel als der unerlaubte Spieler aufs Feld kam).",
+    "loseSetChoose": "Stand wählen",
     "loseSetGoesOn": "Das Spiel ist nicht mehr entschieden: Nach dem Speichern geht es auf dem Spielbildschirm mit dem nächsten Satz weiter; die Freigabe und die Unterschriften nach dem Spiel werden gelöscht.",
     "loseSetPreview": "Satz {{set}}: {{before}} → {{after}} · Spiel {{matchBefore}} → {{matchAfter}}",
     "loseSetMoment": "Stand beim Fehler",
