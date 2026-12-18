@@ -2617,6 +2617,8 @@
     "matchHasEnded": "The match has ended",
     "lineupSet": "Line-up set",
     "showLineup": "Show line-up",
+    "waitingLineups": "Waiting for the line-ups",
+    "waitingLineup": "Waiting for the line-up",
     "loadGames": "Load games",
     "title1R": "1st referee",
     "title2R": "2nd referee",

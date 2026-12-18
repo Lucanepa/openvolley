@@ -2616,6 +2616,8 @@
     "matchHasEnded": "La partita è terminata",
     "lineupSet": "Formazione inserita",
     "showLineup": "Mostra formazione",
+    "waitingLineups": "In attesa delle formazioni",
+    "waitingLineup": "In attesa della formazione",
     "loadGames": "Carica partite",
     "title1R": "1° arbitro",
     "title2R": "2° arbitro",

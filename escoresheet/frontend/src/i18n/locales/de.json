@@ -2331,6 +2331,8 @@
     "matchHasEnded": "Das Spiel ist beendet",
     "lineupSet": "Aufstellung gesetzt",
     "showLineup": "Aufstellung anzeigen",
+    "waitingLineups": "Warten auf die Aufstellungen",
+    "waitingLineup": "Warten auf die Aufstellung",
     "loadGames": "Spiele laden",
     "title1R": "1. Schiedsrichter",
     "title2R": "2. Schiedsrichter",

@@ -1911,6 +1911,28 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
   const intervalClearsLineups = isInSetInterval && (data?.currentSet?.finished === true || lineup.isBetweenSets === true)
   const leftLineup = (isMatchEnded || intervalClearsLineups) ? null : (leftTeam === 'home' ? lineup.home : lineup.away)
   const rightLineup = (isMatchEnded || intervalClearsLineups) ? null : (rightTeam === 'home' ? lineup.home : lineup.away)
+  // T-2: a half without a line-up says so (a bare court read as a fault):
+  // one text across the court when neither team has one, else on that half
+  const leftLineupWaiting = !isMatchEnded && !leftLineup
+  const rightLineupWaiting = !isMatchEnded && !rightLineup
+  const lineupNote = (text, style) => (
+    <div style={{
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 'clamp(4px, 2vw, 12px)',
+      textAlign: 'center',
+      fontSize: 'clamp(12px, 3vw, 18px)',
+      fontWeight: 600,
+      color: 'var(--muted)',
+      zIndex: 3,
+      pointerEvents: 'none',
+      ...style
+    }}>{text}</div>
+  )
   const leftStats = (isInSetInterval || isMatchEnded)
     ? { timeouts: 0, substitutions: 0, regularSubstitutions: 0 }
     : (leftTeam === 'home' ? stats.home : stats.away)
@@ -2825,6 +2847,10 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
                 boxShadow: '0 0 10px rgba(241, 245, 249, 0.15)',
                 zIndex: 2
               }} />
+
+              {leftLineupWaiting && rightLineupWaiting && lineupNote(t('refereeDashboard.waitingLineups', 'Waiting for the line-ups'), { left: 0, right: 0 })}
+              {leftLineupWaiting && !rightLineupWaiting && lineupNote(t('refereeDashboard.waitingLineup', 'Waiting for the line-up'), { left: 0, width: '50%' })}
+              {rightLineupWaiting && !leftLineupWaiting && lineupNote(t('refereeDashboard.waitingLineup', 'Waiting for the line-up'), { left: '50%', right: 0 })}
 
               {/* Attack lines */}
               <div style={{
