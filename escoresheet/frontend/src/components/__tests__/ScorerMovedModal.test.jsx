@@ -91,7 +91,24 @@ describe('ScorerMovedModal', () => {
     await screen.findByTestId('scorer-moved-preview')
     fireEvent.click(screen.getByRole('button', { name: en.scorerMoved.confirmTakeBack }))
     await waitFor(() => expect(onTakeBack).toHaveBeenCalledTimes(1))
-    expect(onPreview).toHaveBeenCalledTimes(2)
+    // once at open (what the server lost, R1 18.12), then once per Take back
+    expect(onPreview).toHaveBeenCalledTimes(3)
+  })
+
+  it('another device restored an older copy: said at once, with the actions the server lost (R1 18.12)', async () => {
+    const lost = { count: 4, olderCopy: true, last: [{ type: 'point', set: 1, scoreA: 3, scoreB: 2 }] }
+    render(<ScorerMovedModal scorer={{ platform: 'web', at }} onPreview={vi.fn(async () => ({ score: { set: 1, home: 1, away: 0, setsHome: 0, setsAway: 0 }, unsent: lost }))} onTakeBack={vi.fn()} onKeepLocal={vi.fn()} onClose={() => {}} />)
+    const box = await screen.findByTestId('scorer-moved-unsent')
+    expect(box.textContent).toContain(en.scorerMoved.olderCopyTitle_other.replace('{{count}}', '4'))
+    expect(box.textContent).toContain('Point in set 1, score 3:2')
+    expect(box.textContent).toContain(en.scorerMoved.olderCopyTell)
+    fireEvent.click(screen.getByRole('button', { name: 'Take back scoring here' }))
+    expect(await screen.findByRole('button', { name: en.scorerMoved.keepLocal })).toBeTruthy()
+  })
+
+  it('a guest copy blocked with a bare count of unsent actions still says it', () => {
+    render(<ScorerMovedModal scorer={null} guest unsent={2} onTakeBack={vi.fn()} onClose={() => {}} />)
+    expect(screen.getByTestId('scorer-moved-unsent').textContent).toContain(en.scorerMoved.unsentTitle_other.replace('{{count}}', '2'))
   })
 
   it('with onPreview offline: the take-back\'s own message, no score, nothing taken back', async () => {
