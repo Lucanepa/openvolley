@@ -1,7 +1,7 @@
 # Quick guide for the scorer (en, de, fr, it)
 
 A printable guide for the scorer at the table: one Swiss official match with the OpenVolley
-eScoresheet 26.12.3, from the first open to the final scoresheet, in 18 steps (a short heading,
+eScoresheet 26.12.7, from the first open to the final scoresheet, in 18 steps (a short heading,
 a few sentences and one screenshot each). It replaces the 30-slide deck of January 2026.
 
 | Language | Page | PDF |
