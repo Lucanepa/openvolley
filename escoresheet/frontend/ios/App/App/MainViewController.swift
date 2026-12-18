@@ -2,7 +2,7 @@ import UIKit
 import Capacitor
 
 /**
- * The app's web view (Main.storyboard). It registers the app's own plugin,
+ * The app's web view (CapacitorView). It registers the app's own plugin,
  * the iOS side of one in android/.../MainActivity:
  *   - "OpenVolleyFiles": Open / Share a saved scoresheet PDF
  *     (src/utils/openAppWindow.js)

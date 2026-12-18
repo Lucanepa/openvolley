@@ -44,8 +44,8 @@
     "check:i18n": "node scripts/check-i18n-keys.js"
   },
   "dependencies": {
-    "@capacitor/filesystem": "^8.1.5",
-    "@capacitor/screen-orientation": "^8.0.2",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/screen-orientation": "^9.0.2",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/lang-sql": "^6.10.0",
     "@codemirror/state": "^6.7.6",
@@ -85,10 +85,10 @@
     "ws": "^8.23.2"
   },
   "devDependencies": {
-    "@capacitor/android": "^8.6.2",
-    "@capacitor/cli": "^8.6.2",
-    "@capacitor/core": "^8.6.2",
-    "@capacitor/ios": "^8.6.2",
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/ios": "^9.1.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2.13.0",
     "@testing-library/jest-dom": "^8.0.0",

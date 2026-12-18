@@ -7,7 +7,7 @@ worker): it works with no internet at all, and every web change that should
 reach the iPads needs a new build.
 
 - Bundle ID `com.openvolley.escoresheet` (the Android package), name
-  **OpenVolley**, iOS 15 and newer, iPad and iPhone
+  **OpenVolley**, iOS 16 and newer, iPad and iPhone
 - Apple team **T2Q99T2KH5** (Luca Canepa, individual): App Store seller
   "Luca Canepa", EU trader status: not a trader
 - The page runs at `capacitor://localhost` (WKWebView cannot serve
