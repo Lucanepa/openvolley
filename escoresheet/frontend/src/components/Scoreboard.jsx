@@ -26002,9 +26002,9 @@ function LineupModal({ team, teamData, players, matchId, setIndex, mode = 'initi
                 {t('scoreboard.lineupModal.availablePlayers', 'Available players:')}
               </div>
               <div className="lineup-pool__chips">
-                {candidates.map(p => (
+                {candidates.map((p, pIdx) => (
                   <div
-                    key={p.number}
+                    key={`${p.number}-${pIdx}`}
                     role="button"
                     tabIndex={0}
                     draggable
