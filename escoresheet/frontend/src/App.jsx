@@ -1122,14 +1122,8 @@ export default function App() {
       const matches = await db.matches.orderBy('createdAt').reverse().toArray()
       // The device's one local match: a test, easy or Global match
       // (domain/matchKind), whatever its setup status
-      // A match never created (match info not confirmed, no events) does not
-      // count: an empty leftover must not lock the Swiss/Global tool switch
-      for (const m of matches) {
-        if (!isLocalOnly(m) || m.status === 'final') continue
-        if (m.matchInfoConfirmedAt) return m
-        if (await db.events.where('matchId').equals(m.id).count() > 0) return m
-      }
-      return null
+      const testMatch = matches.find(m => isLocalOnly(m) && m.status !== 'final')
+      return testMatch || null
     } catch (error) {
       console.error('Unable to load test match', error)
       return null
@@ -1146,7 +1140,23 @@ export default function App() {
     if (globalTool && i18n.language === 'de-CH') i18n.changeLanguage('de')
   }, [globalTool, i18n.language, i18n])
   const matchesLoaded = currentOfficialMatch !== undefined && currentTestMatch !== undefined
-  const toolLocked = toolModeLocked(currentOfficialMatch, currentTestMatch)
+  // A local match never created (match info not confirmed, no events) does not
+  // lock the Swiss/Global switch (A5-F16); it still shows on the home screen
+  const lockingTestMatch = useLiveQuery(async () => {
+    try {
+      const matches = await db.matches.orderBy('createdAt').reverse().toArray()
+      for (const m of matches) {
+        if (!isLocalOnly(m) || m.status === 'final') continue
+        if (m.matchInfoConfirmedAt) return m
+        if (await db.events.where('matchId').equals(m.id).count() > 0) return m
+      }
+      return null
+    } catch (error) {
+      console.error('Unable to load locking test match', error)
+      return null
+    }
+  }, [])
+  const toolLocked = toolModeLocked(currentOfficialMatch, lockingTestMatch)
   useEffect(() => {
     if (toolMode || !matchesLoaded) return
     const implied = impliedToolMode(currentOfficialMatch) || impliedToolMode(currentTestMatch)

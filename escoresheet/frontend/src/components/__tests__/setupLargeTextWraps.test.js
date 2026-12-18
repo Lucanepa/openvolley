@@ -22,7 +22,7 @@ describe('Match setup at large text on a phone', () => {
   })
 
   it('the roster headers\' team name shrinks and wraps', () => {
-    const headers = setup.match(/<h2 className="[^"]*">\{(home|away) \|\| t\('matchSetup\.(home|away)Team'\)\}<\/h2>/g)
+    const headers = setup.match(/<h2 (?:title=\{[^}]*\} )?className="[^"]*">\{(home|away) \|\| t\('matchSetup\.(home|away)Team'\)\}<\/h2>/g)
     expect(headers).toHaveLength(2)
     for (const h of headers) {
       expect(h).toContain('min-w-0')

@@ -44,29 +44,36 @@ async function openCoinToss({ homeNumbers = [1, 2, 3, 4, 5, 6, 7] } = {}) {
 }
 
 describe('App: shirt numbers on the coin toss page', () => {
-  it('"Show roster" and "Add player" keep the digits of 1.5 (15), and Modify stores whole numbers', async () => {
+  it('"Show roster" and "Add player" keep what was typed (1.5 is not 15): refused in words, and Modify stores whole numbers', async () => {
     const { home, away } = await openCoinToss()
     const show = [...document.querySelectorAll('button')].find(b => /^(Show roster|Roster) \(\d+\)$/.test(b.textContent.trim()))
     fireEvent.click(show)
     await waitFor(() => expect(rosterDialog()).toBeTruthy())
 
-    // a row's number
+    // a row's number: kept as typed, the row is named as refused
     const numbers = () => within(rosterDialog()).getAllByLabelText('Number')
     await waitFor(() => expect(numbers().length).toBe(7))
     fireEvent.change(numbers()[1], { target: { value: '1.5' } })
-    await waitFor(() => expect(numbers().map(i => i.value)).toContain('15'))
+    expect(numbers()[1].value).toBe('1.5')
+    expect(document.body.textContent).toMatch(/not a shirt number/)
 
-    // a new player
+    // a new player: 2.5 is refused (the dialog stays), 25 is taken
     fireEvent.click(within(rosterDialog()).getByRole('button', { name: '+ Add player' }))
     await waitFor(() => expect(addPlayerDialog()).toBeTruthy())
     const add = within(addPlayerDialog())
     fireEvent.change(add.getByLabelText('Number'), { target: { value: '2.5' } })
-    expect(add.getByLabelText('Number').value).toBe('25')
+    expect(add.getByLabelText('Number').value).toBe('2.5')
     fireEvent.change(add.getByLabelText('Last name'), { target: { value: 'Newman' } })
     fireEvent.change(add.getByLabelText('First name'), { target: { value: 'Nina' } })
     fireEvent.click(add.getByRole('button', { name: 'Add player' }))
+    await waitFor(() => expect(document.body.textContent).toMatch(/not a shirt number/))
+    expect(addPlayerDialog()).toBeTruthy()
+    fireEvent.change(add.getByLabelText('Number'), { target: { value: '25' } })
+    fireEvent.click(add.getByRole('button', { name: 'Add player' }))
     await waitFor(() => expect(addPlayerDialog()).toBeFalsy())
 
+    // the row is corrected by typing its whole number; Modify stores it
+    fireEvent.change(numbers()[1], { target: { value: '15' } })
     fireEvent.click(within(rosterDialog()).getByRole('button', { name: 'Modify' }))
     await waitFor(() => expect(rosterDialog()).toBeFalsy())
     let stored = []
