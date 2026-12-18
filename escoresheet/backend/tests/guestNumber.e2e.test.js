@@ -159,6 +159,20 @@ describe('guest matches by number and PIN (cloud, OV_PIN_ONLY_LOOKUP=beach)', { 
     assert.equal(guess.status, 429)
   })
 
+  it('the set-5 change of courts reaches the bench\'s bundle through the live state (T-1)', async () => {
+    const room = `test-match-default-${hex()}`
+    const scorer = await open('192.0.2.47')
+    scorer.send(guest(room, '990444', { match: { set5LeftTeam: 'A', set5CourtSwitched: false } }))
+    await settle(scorer)
+    const bench = await open('192.0.2.48')
+    bench.send({ type: 'subscribe-match', matchId: room, device: 'bench', pin: PINS.homeTeamPin, team: 'home' })
+    await bench.waitFor((m) => m.type === 'match-full-data', 5000, 'bundle')
+    const from = bench.messages.length
+    scorer.send({ type: 'live-state-update', matchId: 1, liveState: { points_a: 8, points_b: 5, current_set: 5, last_event_type: 'court_switch', last_event_data: { reason: 'set5_8points' } } })
+    const upd = await bench.waitFor((m, i) => bench.messages.indexOf(m) >= from && m.type === 'match-data-update', 5000, 'match-data-update')
+    assert.equal(upd.match?.set5CourtSwitched ?? upd.data?.match?.set5CourtSwitched, true)
+  })
+
   it('the coach uploads a guest roster by match number + upload PIN', async () => {
     const room = `test-match-default-${hex()}`
     const scorer = await open('192.0.2.50')

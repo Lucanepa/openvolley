@@ -9902,7 +9902,23 @@ function handleLiveStateUpdate(clientInfo, message) {
     if (grew) stored.liveStateBytes = liveStateBytes
   }
   broadcastLiveState(matchId, message.liveState, stored, clientInfo.id)
+  // T-1: the scorer writes the change of courts at 8 in the deciding set
+  // without an event or a bundle sync, only this live state: the stored bundle
+  // takes it, so the bench (and whoever reads the room later) flips its court
+  const switched = set5SwitchOfLiveState(message.liveState)
+  if (stored?.match && switched !== null && (stored.match.set5CourtSwitched === true) !== switched) {
+    stored.match = stampRelayOrder({ ...stored.match, set5CourtSwitched: switched })
+    broadcastMatchData(matchId, 'match-data-update', stored, Date.now(), clientInfo.id, { timestamp: new Date().toISOString() })
+  }
   return true
+}
+
+// The set-5 court switch a live state reports (Scoreboard confirmCourtSwitch:
+// last_event_type 'court_switch', reason set5_8points / set5_switch_back), else null
+function set5SwitchOfLiveState(liveState) {
+  if (liveState?.last_event_type !== 'court_switch') return null
+  const reason = liveState.last_event_data?.reason
+  return reason === 'set5_8points' ? true : reason === 'set5_switch_back' ? false : null
 }
 
 // The order the relay received a room's live states and bundles in: the
