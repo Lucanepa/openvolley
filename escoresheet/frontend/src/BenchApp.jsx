@@ -37,8 +37,10 @@ const CONNECTION_MODES = {
   WEBSOCKET: 'websocket'
 }
 
-// The connected bench survives a reload (like the referee's refereeMatchId /
-// refereePin): { matchId, team, pin, gameNumber, homeTeamName, awayTeamName }.
+// The connected bench survives a reload of this tab (like the referee's
+// refereeMatchId / refereePin): { matchId, team, pin, gameNumber, homeTeamName,
+// awayTeamName }. In sessionStorage, so the PIN goes with the tab on a shared
+// tablet (S3 L1); older versions kept it in localStorage: moved over once.
 // Re-validated against the server on load.
 const BENCH_SESSION_KEY = 'bench_session'
 // A stored session no server could check yet is checked again this often
@@ -62,7 +64,12 @@ export function keepRefusedBenchSession({ sawNoAnswer, firstRefusalAt, now = Dat
 
 export function readBenchSession() {
   try {
-    const raw = localStorage.getItem(BENCH_SESSION_KEY)
+    const legacy = localStorage.getItem(BENCH_SESSION_KEY)
+    if (legacy !== null) {
+      if (sessionStorage.getItem(BENCH_SESSION_KEY) === null) sessionStorage.setItem(BENCH_SESSION_KEY, legacy)
+      localStorage.removeItem(BENCH_SESSION_KEY)
+    }
+    const raw = sessionStorage.getItem(BENCH_SESSION_KEY)
     const s = raw ? JSON.parse(raw) : null
     if (!s || !s.matchId || (s.team !== 'home' && s.team !== 'away') || !/^\d{6}$/.test(String(s.pin || ''))) return null
     return s
@@ -73,8 +80,8 @@ export function readBenchSession() {
 
 function writeBenchSession(session) {
   try {
-    if (session) localStorage.setItem(BENCH_SESSION_KEY, JSON.stringify(session))
-    else localStorage.removeItem(BENCH_SESSION_KEY)
+    if (session) sessionStorage.setItem(BENCH_SESSION_KEY, JSON.stringify(session))
+    else sessionStorage.removeItem(BENCH_SESSION_KEY)
   } catch { /* storage unavailable: the bench just asks again after a reload */ }
 }
 

@@ -15,6 +15,12 @@ import { scorerReturnUrl, returnToScorer } from '../utils/scorerReturn'
 
 const LAST_SERVER_KEY = 'openvolley_last_server'
 
+// Inside a frame (the livescore page may be embedded): a link's server is never
+// confirmed there, the click could be a page on top of it (S3 L8)
+export const isFramed = () => {
+  try { return window.top !== window.self } catch { return true }
+}
+
 const hostOf = (url) => {
   try { return new URL(url).host } catch { return null }
 }
@@ -294,19 +300,34 @@ export default function ServerConnectionScreen({ onConnected, skipIfAutoConnect 
               <p className="mt-2 break-all font-mono text-sm text-stone-800" data-testid="link-server-host">
                 {hostOf(linkServer) || linkServer}
               </p>
+              <p className="mt-2 text-xs font-medium text-stone-700" data-testid="link-server-compare">
+                {t('connection.linkServerCompare', "Your scorer's laptop shows this address under Connect tablets. Not the same address? Do not connect.")}
+              </p>
               <p className="mt-2 text-xs text-stone-600">
                 {t('connection.linkServerHint', 'Continue only if the scorer gave you this link. This page then uses that server until the tab is closed.')}
               </p>
               <div className="mt-4 flex flex-col gap-2">
-                <Button
-                  variant="primary"
-                  size="xl"
-                  block
-                  onClick={() => connectToServer(linkServer, { fromLink: true })}
-                  disabled={status === 'checking'}
-                >
-                  {t('connection.linkServerConnect', 'Connect to this server')}
-                </Button>
+                {isFramed() ? (
+                  <a
+                    href={window.location.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="link-server-open-tab"
+                    className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-stone-900 px-4 text-sm font-semibold text-white"
+                  >
+                    {t('connection.linkServerOpenTab', 'Open this page in its own tab to connect')}
+                  </a>
+                ) : (
+                  <Button
+                    variant="primary"
+                    size="xl"
+                    block
+                    onClick={() => connectToServer(linkServer, { fromLink: true })}
+                    disabled={status === 'checking'}
+                  >
+                    {t('connection.linkServerConnect', 'Connect to this server')}
+                  </Button>
+                )}
                 <Button
                   variant="secondary"
                   size="xl"
