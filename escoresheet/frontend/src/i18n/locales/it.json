@@ -2139,6 +2139,7 @@
     "cancel": "Annulla",
     "preparingExport": "Preparazione esportazione...",
     "generatingPdf": "Generazione eScoresheet (PDF)",
+    "zipDataNotSealed": "I dati della partita non hanno potuto essere cifrati e non sono nello ZIP; il PDF c'è. La partita resta su questo dispositivo.",
     "matchDataJson": "Dati della partita (JSON)",
     "creatingZip": "Creazione ZIP e caricamento cloud...",
     "waitCheck": "Attendere prego...",

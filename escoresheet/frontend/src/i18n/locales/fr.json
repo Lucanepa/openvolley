@@ -2138,6 +2138,7 @@
     "cancel": "Annuler",
     "preparingExport": "Préparation de l'export...",
     "generatingPdf": "Génération du PDF...",
+    "zipDataNotSealed": "Les données du match n'ont pas pu être chiffrées et ne sont pas dans le ZIP ; le PDF y est. Le match reste sur cet appareil.",
     "matchDataJson": "Données du match (JSON)",
     "creatingZip": "Création du ZIP et envoi cloud...",
     "waitCheck": "Merci de patienter...",

@@ -2140,6 +2140,7 @@
     "cancel": "Cancel",
     "preparingExport": "Preparing match export...",
     "generatingPdf": "Generating scoresheet (PDF)",
+    "zipDataNotSealed": "The match data could not be encrypted and is not in the ZIP; the PDF is. The match stays on this device.",
     "matchDataJson": "Match data (JSON)",
     "creatingZip": "Creating ZIP and uploading to cloud...",
     "waitCheck": "Please wait while files are being prepared...",

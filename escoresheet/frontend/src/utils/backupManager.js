@@ -277,7 +277,8 @@ export async function writeMatchBackup(matchId, directoryHandle) {
   try {
     const fileHandle = await directoryHandle.getFileHandle(filename, { create: true })
     const writable = await fileHandle.createWritable()
-    await writable.write(await backupFileText(matchId, data))
+    // a folder outside the app: no readable header before the PIN (audit M1)
+    await writable.write(await backupFileText(matchId, data, new Date(), { hideReadable: true }))
     await writable.close()
     return { success: true, filename }
   } catch (error) {
@@ -298,7 +299,8 @@ export async function downloadMatchBackup(matchId) {
   const data = await exportMatchData(matchId)
   const filename = generateBackupFilename(data)
 
-  const blob = new Blob([await backupFileText(matchId, data)], { type: 'application/json' })
+  // a download: no readable header before the PIN (audit M1)
+  const blob = new Blob([await backupFileText(matchId, data, new Date(), { hideReadable: true })], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
 
   const a = document.createElement('a')

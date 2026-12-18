@@ -7590,7 +7590,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             // file (utils/backupFile): the Downloads folder may be a shared
             // laptop's, so no PINs inside and the rest encrypted.
             const { backupFileText } = await import('../utils/backupFile')
-            const fileText = await backupFileText(matchId, await exportMatchData(matchId))
+            // a file that leaves the app: no readable header before the PIN (audit M1)
+            const fileText = await backupFileText(matchId, await exportMatchData(matchId), new Date(), { hideReadable: true })
             const blob = new Blob([fileText], { type: 'application/json' })
             const url = URL.createObjectURL(blob)
             const link = document.createElement('a')

@@ -3864,6 +3864,7 @@
     "downloadLogs": "Protokolle herunterladen",
     "preparingExport": "Spielexport wird vorbereitet...",
     "generatingPdf": "eScoresheet wird erstellt (PDF)",
+    "zipDataNotSealed": "Die Spieldaten konnten nicht verschlüsselt werden und sind nicht im ZIP; das PDF ist drin. Das Spiel bleibt auf diesem Gerät.",
     "matchDataJson": "Spieldaten (JSON)",
     "creatingZip": "ZIP wird erstellt und in die Cloud hochgeladen...",
     "waitCheck": "Bitte warte, die Dateien werden vorbereitet...",

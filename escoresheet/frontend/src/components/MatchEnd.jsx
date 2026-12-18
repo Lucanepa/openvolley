@@ -1167,7 +1167,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
     try {
       const exportData = await exportMatchData(matchId)
       const { backupFileText } = await import('../utils/backupFile')
-      const text = await backupFileText(matchId, exportData, new Date(exportData.lastUpdated), { pinSource: match })
+      // a file that leaves the app: no readable header (teams, scores) before the PIN (audit M1)
+      const text = await backupFileText(matchId, exportData, new Date(exportData.lastUpdated), { pinSource: match, hideReadable: true })
       const matchDate = match?.scheduledAt
         ? new Date(match.scheduledAt).toLocaleDateString('en-GB').replace(/\//g, '-')
         : new Date().toLocaleDateString('en-GB').replace(/\//g, '-')
@@ -1402,15 +1403,16 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
       // Like every backup file (06ee9d6fc): sealed for the game PIN, the
       // referee PIN and the league's recovery key, so the ZIP left in
       // Downloads holds no plain rosters or dates of birth; Restore match opens
-      // it with either PIN. A match without PINs (test) stays plain; a seal
-      // that fails never blocks the approval.
-      let dataStr
+      // it with either PIN, its readable header hidden (audit M1). A match
+      // without PINs (test) stays plain. A seal that fails never blocks the
+      // approval, but never writes the data in the clear either (audit L4):
+      // the ZIP goes without it, with the PDF, and the scorer is told
+      let dataStr = null
       try {
         const { backupFileText } = await import('../utils/backupFile')
-        dataStr = await backupFileText(matchId, exportData, new Date(exportData.lastUpdated), { pinSource: approvedMatch })
+        dataStr = await backupFileText(matchId, exportData, new Date(exportData.lastUpdated), { pinSource: approvedMatch, hideReadable: true })
       } catch (err) {
-        console.warn('[MatchEnd] ZIP match data not sealed:', err?.message)
-        dataStr = JSON.stringify(exportData, null, 2)
+        console.warn('[MatchEnd] ZIP match data not sealed, left out:', err?.message)
       }
       const matchDate = match.scheduledAt
         // the LOCAL match day (the UTC day is the day before for a match after midnight)
@@ -1436,7 +1438,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
 
       // Create ZIP with both files (PDF is optional)
       const zip = new JSZip()
-      zip.file(jsonFilename, dataStr)
+      if (dataStr !== null) zip.file(jsonFilename, dataStr)
+      else showAlert(t('matchEnd.zipDataNotSealed'), 'warning')
       if (pdfResult) {
         zip.file(pdfResult.filename, pdfResult.blob)
       }

@@ -2139,6 +2139,7 @@
     "cancel": "Abbräche",
     "preparingExport": "Spiilexport vorbereite...",
     "generatingPdf": "eScoresheet generiere (PDF)",
+    "zipDataNotSealed": "D Spiildate händ nöd chöne verschlüsslet wärde und sind nöd im ZIP; s PDF isch drin. S Spiil bliibt uf däm Grät.",
     "matchDataJson": "Spiildate (JSON)",
     "creatingZip": "ZIP erstelle und i d Cloud ufelade...",
     "waitCheck": "Bitte wart, d Dateie werded vorbereitet...",
