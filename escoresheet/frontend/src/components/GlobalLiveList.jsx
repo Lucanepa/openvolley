@@ -15,7 +15,10 @@ export const LIST_POLL_MS = 10000
  * only; each event opens its own live page (?t=<code>). Nothing shows while
  * no event is listed.
  */
-export default function GlobalLiveList({ fetchImpl = (...a) => fetch(...a), pollMs = LIST_POLL_MS }) {
+// one stable default: a new function per render re-ran the effect after every answer (55 req/s, 18.12)
+const defaultFetch = (...a) => fetch(...a)
+
+export default function GlobalLiveList({ fetchImpl = defaultFetch, pollMs = LIST_POLL_MS }) {
   const { t } = useTranslation()
   const [events, setEvents] = useState([])
 
