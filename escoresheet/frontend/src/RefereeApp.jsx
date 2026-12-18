@@ -175,7 +175,6 @@ export default function RefereeApp() {
   const [foundMatch, setFoundMatch] = useState(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [serverConnected, setServerConnected] = useState(false)
-  const [isMasterMode, setIsMasterMode] = useState(false)
   const [wakeLockActive, setWakeLockActive] = useState(false)
   const wakeLockRef = useRef(null)
   // the right PIN before the scorer let this tablet in: the form is sent again by itself (A2-F5)
@@ -302,9 +301,6 @@ export default function RefereeApp() {
     if (matchId && match) {
       statuses.match = match.status === 'live' ? 'live' : match.status === 'scheduled' ? 'scheduled' : 'final'
       debugInfo.match = { status: statuses.match, message: `Match status: ${statuses.match}` }
-    } else if (isMasterMode) {
-      statuses.match = 'test_mode'
-      debugInfo.match = { status: 'test_mode', message: 'Running in test mode with master PIN' }
     } else {
       statuses.match = 'no_match'
       debugInfo.match = { status: 'no_match', message: 'No match connected.' }
@@ -541,7 +537,6 @@ export default function RefereeApp() {
       setMatchId(null)
       setMatch(null)
       setPinInput('')
-      setIsMasterMode(false)
       clearRefereeSession()
       localStorage.removeItem('refereeMasterMode')
       setError(t('refereeDashboard.errors.connectionDisabled'))
@@ -635,7 +630,6 @@ export default function RefereeApp() {
     setMatchId(null)
     setMatch(null)
     setPinInput('')
-    setIsMasterMode(false)
     clearRefereeSession()
     localStorage.removeItem('refereeMasterMode')
 
@@ -670,7 +664,7 @@ export default function RefereeApp() {
 
   // Render Referee component if connected (either to match or in master mode)
   if (matchId) {
-    return <Referee matchId={matchId} onExit={handleExit} isMasterMode={isMasterMode} />
+    return <Referee matchId={matchId} onExit={handleExit} />
   }
 
   return (
