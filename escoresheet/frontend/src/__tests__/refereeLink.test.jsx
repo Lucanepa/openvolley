@@ -233,7 +233,7 @@ describe('referee match link', () => {
     const pin = await screen.findByLabelText('refereeDashboard.connectionPin')
     fireEvent.change(pin, { target: { value: '123457' } })
     fireEvent.click(screen.getByRole('button', { name: 'refereeDashboard.enter' }))
-    await screen.findByText('refereeDashboard.errors.invalidPin')
+    await screen.findByText('refereeDashboard.errors.wrongPinHint')
     expect(screen.queryByTestId('dashboard')).toBeNull()
   })
 })
