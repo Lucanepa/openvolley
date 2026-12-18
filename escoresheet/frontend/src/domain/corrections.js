@@ -83,6 +83,31 @@ export function planDecisionChangeReversal(decisionEvent, events) {
 }
 
 /**
+ * The stored running score of the points of a set, after a change of which
+ * team a point went to (a decision change's swap): each point event carries
+ * the score after it (payload.score, as domain/recompute keeps it), so the
+ * points from the changed one on are restamped. Only the stale ones are
+ * returned: [{ id, payload }] to write.
+ * @param {Array} events all events of the match
+ * @param {number} setIndex
+ */
+export function restampedRunningScores(events, setIndex) {
+  const score = { home: 0, away: 0 }
+  const out = []
+  const points = (events || [])
+    .filter(e => e && e.setIndex === setIndex)
+    .sort((a, b) => (a.seq || 0) - (b.seq || 0))
+  for (const e of points) {
+    if (e.type !== 'point' || (e.payload?.team !== 'home' && e.payload?.team !== 'away')) continue
+    score[e.payload.team] += 1
+    const p = e.payload
+    if (p.score && (Number(p.score.home) !== score.home || Number(p.score.away) !== score.away)) {
+      out.push({ id: e.id, payload: { ...p, score: { ...p.score, home: score.home, away: score.away } } })
+    }
+  }
+  return out
+}
+/**
  * Plan taking back a point (recorded in error, or a rally to be replayed): the
  * point and every sub-event it wrote (seq N.x: the side-out rotation lineup,
  * an automatic libero_exit), and the set score from the point events left.

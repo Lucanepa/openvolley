@@ -96,7 +96,7 @@ import { countdownAnchor, secondsLeft } from '../utils/countdownClock'
 import { rotateLineup as rotateLineupPure, pointSubEventsForTeam } from '../domain/rotation'
 import { playerReplacedByLibero, playersForLiberoRedesignation, liberoPlayState, liberoToReplaceByRedesignation, liberoUnableReason, LIBERO_RECOVERED } from '../domain/liberos'
 import { planSubstitutionDeletion, countRegularSubstitutions, countAllSubstitutions, MAX_SUBSTITUTIONS_PER_SET, substitutionBarsForMatch } from '../domain/substitutions'
-import { decisionChangeUndoRecord, planDecisionChangeReversal, planPointRemoval, syncJobsForEvents, scoreAfterUndo } from '../domain/corrections'
+import { decisionChangeUndoRecord, planDecisionChangeReversal, planPointRemoval, syncJobsForEvents, scoreAfterUndo, restampedRunningScores } from '../domain/corrections'
 import { validateReopenedRoster, referencedPlayerNumbers, isShirtNumber } from '../domain/roster'
 import { liberosInRecord } from '../domain/liberoChoices'
 import { planRenumberPlayers, errorText as correctionErrorText } from '../domain/manualCorrections'
@@ -8373,11 +8373,21 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         await discardEvents(allEventsForDecision.filter(e => deleteIdSet.has(e.id)))
         if (plan.restoreEvents.length > 0) await db.events.bulkPut(plan.restoreEvents)
         await db.events.update(plan.pointEventId, { payload: plan.pointPayload })
+        // The running scores of the points after it follow the undo (A1-F5)
+        for (const fix of restampedRunningScores(await db.events.where('matchId').equals(matchId).toArray(), plan.setIndex)) {
+          await db.events.update(fix.id, { payload: fix.payload })
+        }
         // The set score follows the point events again (and is synced)
         await resyncSetScoreFromEvents(plan.setIndex)
         // The set-5 change of courts follows the score it leaves; a decision
         // change logged without the flag (before 2026-10) keeps the courts
         await settleCourtSwitchAfterUndo(plan.setIndex, { switchedBefore: lastEvent.payload?.set5CourtSwitchedBefore })
+        // The set back at its score (25:20 undone from 24:21): its set end is
+        // asked again, as after the point (A1-F1: no dialog, Start rally dead)
+        const setAfterUndo = await db.sets.where({ matchId }).and(s => s.index === plan.setIndex).first()
+        if (setAfterUndo && !setAfterUndo.finished) {
+          await afterPointScored({ set: setAfterUndo, homePoints: setAfterUndo.homePoints || 0, awayPoints: setAfterUndo.awayPoints || 0 })
+        }
         return
       }
 
@@ -8624,7 +8634,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       syncLiveStateToSupabase('undo', null, undoLiveData)
       notifyScoresheetUpdate('undo')
     }
-  }, [data?.set, data?.match, data?.homeTeam, data?.awayTeam, data?.homePlayers, data?.awayPlayers, t, matchId, restoreStateFromSnapshot, discardEvents, applyForfeitReversal, resyncSetScoreFromEvents, settleCourtSwitchAfterUndo, set5IntervalAfterUndo, showAlert, syncToReferee, sendActionToReferee, syncLiveStateToSupabase, notifyScoresheetUpdate, deferUi, deferEffect, timeoutModal])
+  }, [data?.set, data?.match, data?.homeTeam, data?.awayTeam, data?.homePlayers, data?.awayPlayers, t, matchId, restoreStateFromSnapshot, discardEvents, applyForfeitReversal, afterPointScored, resyncSetScoreFromEvents, settleCourtSwitchAfterUndo, set5IntervalAfterUndo, showAlert, syncToReferee, sendActionToReferee, syncLiveStateToSupabase, notifyScoresheetUpdate, deferUi, deferEffect, timeoutModal])
 
   // The set-end or change-of-courts dialog a decision change or an undo was
   // asked from (which closed for it), asked again when the set's score still
@@ -8906,6 +8916,11 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             swappedFrom: oldTeam // Track that this was swapped
           }
         })
+        // The running score the swapped point and the points after it carry
+        // follows the swap (A1-F5: recomputeMatch would otherwise rewrite them)
+        for (const fix of restampedRunningScores(await db.events.where('matchId').equals(matchId).toArray(), data.set.index)) {
+          await db.events.update(fix.id, { payload: fix.payload })
+        }
 
         // Log a decision_change event for the record (its undo record is
         // added below, once the swap's sub-event changes are known)
