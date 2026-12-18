@@ -218,6 +218,17 @@ describe('guest matches by number and PIN (cloud, OV_PIN_ONLY_LOOKUP=beach)', { 
     assert.equal((await api(srv.base, '/api/global/known', { proto: null, headers: ip(), body: { number: '990555' } })).json.data.exists, false)
     // a match live on the relay counts as known too
     assert.equal((await api(srv.base, '/api/global/known', { proto: null, headers: ip(), body: { number: '990777' } })).json.data.exists, true)
+    // R1: a found backup of a match whose room scores now: the room's score and time beside it,
+    // only for the room with that game PIN (a backup is a few seconds behind the room)
+    const KEY3 = 'LiveKeyBBBBBBBBBBBBBBB-' + 'y'
+    await api(srv.base, '/api/global/save', { proto: null, headers: ip(), body: { key: KEY3, kind: 'scoresheet', contentType: 'application/pdf', fileBase64: pdf } })
+    assert.equal((await api(srv.base, '/api/global/lookup-save', { proto: null, headers: ip(), body: { number: '990777', key: KEY3, pin: PINS.gamePin, wrap: WRAP } })).status, 200)
+    const withLive = await api(srv.base, '/api/global/lookup', { proto: null, headers: ip(), body: { number: '990777', pin: PINS.gamePin } })
+    assert.equal(withLive.json.data.matches.length, 1)
+    assert.equal(withLive.json.data.live.length, 1, 'the room with this game PIN only')
+    assert.ok(withLive.json.data.live[0].at)
+    const noEntry = await api(srv.base, '/api/global/lookup', { proto: null, headers: ip(), body: { number: '990777', pin: '333444' } })
+    assert.equal(noEntry.json.data.live, undefined, 'no entry matched: nothing about the rooms')
   })
 
   it('a deleted guest match stays deleted: the other device\'s copy is told so', async () => {

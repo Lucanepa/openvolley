@@ -37,7 +37,7 @@ describe('global lookup client', () => {
   it('finds by number + PIN: unwraps each answer here; a lock says the wait', async () => {
     const wrap = await wrapKey(KEY, '246802')
     fetchImpl.mockResolvedValueOnce(json(200, { data: { matches: [{ wrap, at: 'x' }] }, error: null }))
-    expect(await findByNumber(' 990555 ', '246802', { fetchImpl })).toEqual({ ok: true, keys: [KEY] })
+    expect(await findByNumber(' 990555 ', '246802', { fetchImpl })).toEqual({ ok: true, keys: [KEY], live: [] })
     expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({ number: '990555', pin: '246802' })
     fetchImpl.mockResolvedValueOnce(json(429, { data: null, error: { code: 'OV_TOO_MANY_ATTEMPTS', retryAfter: 598 } }, { 'Retry-After': '598' }))
     const locked = await findByNumber('990555', '111111', { fetchImpl })

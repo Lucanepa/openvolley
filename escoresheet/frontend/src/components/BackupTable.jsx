@@ -5,6 +5,7 @@ import { isEncryptedBackup } from '../utils/backupCrypto/envelope'
 import { formatBackupDateTime, formatZurichDateTime } from '../utils/dateFormatter'
 import { displaySetNumber, resolveBestOf } from '../utils/matchFormat'
 import { cn } from '../ui'
+import { byStateThenTime } from '../utils/restoreCompare'
 
 // "Last action" needs the whole backup file (a match, up to about 1 MB): read
 // for the newest rows only, one after another, and for older ones on a tap.
@@ -125,7 +126,9 @@ export default function BackupTable({
   const [loadingActions, setLoadingActions] = useState({})
   const [shown, setShown] = useState(LAST_ACTION_NEWEST)
 
-  const sorted = useMemo(() => [...backups].sort((a, b) => backupTime(b) - backupTime(a)), [backups])
+  // the server's copy first, then by the state each holds (R1 18.12: an older
+  // state uploaded last was on top), the time only between equal states
+  const sorted = useMemo(() => [...backups].sort(byStateThenTime(backupTime)), [backups])
   // The cloud copies (the cloud match itself has no file), newest first
   const files = useMemo(() => sorted.filter(b => b.path), [sorted])
 
@@ -237,7 +240,12 @@ export default function BackupTable({
 
         // The cloud match itself shows its status; an older file not read yet, a dash
         const lastAction = backup.source === 'database'
-          ? formatStatus(backup.status, t)
+          ? (
+            <span className="flex flex-col" data-testid="backup-row-server-now">
+              <span className="font-semibold text-emerald-800">{t('backupTable.serverNow', 'On the server now')}</span>
+              <span>{formatStatus(backup.status, t)}</span>
+            </span>
+          )
           : (loadingActions[backup.path]
             ? t('common.loading', 'Loading...')
             : actionText(lastActions[backup.path]))

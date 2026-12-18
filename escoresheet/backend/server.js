@@ -696,6 +696,20 @@ function handleGlobalLookup(req, res, action) {
         }
         const r = await lookup.find(body)
         if (number && (r.found || r.status !== 200)) pinFailureLimiter.refund(ipKey, scope)
+        // A room on the relay with this number and game PIN (the match is
+        // scored now): its score and time beside the backups, which are
+        // uploaded a few seconds after an action (R1 re-test 18.12). Only
+        // after the PIN matched an entry, and only rooms with that game PIN.
+        if (r.found && r.body?.data) {
+          const pin = String(body?.pin ?? '').trim()
+          const live = guestRoomsByNumber(number)
+            .filter(([, e]) => { const p = gamePinOf(e.match); return p !== null && safeEqualStr(p, pin) })
+            .map(([, e]) => {
+              const last = [...(Array.isArray(e.sets) ? e.sets : [])].filter(Boolean).sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).pop()
+              return { set: last?.index ?? null, home: last?.homePoints ?? last?.home_points ?? 0, away: last?.awayPoints ?? last?.away_points ?? 0, at: e.updatedAt || null }
+            })
+          if (live.length) r.body.data.live = live
+        }
         sendJson(res, r.status, r.body, headers)
       }, { abandoned: () => req.destroyed })
     } catch (err) {

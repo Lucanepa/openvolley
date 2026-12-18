@@ -9,6 +9,7 @@
  */
 import { db } from '../db/db'
 import { jobMatchKey } from './syncIds'
+import { actionCount } from './restoreCompare'
 
 export const RESTORE_REFUSED = 'OV_RESTORE_REFUSED'
 
@@ -120,7 +121,12 @@ export async function splitRefusedRestore(seedKey, { eventsPerPart = RESTORE_PAR
           sets: first ? setList : [],
           events: chunk,
           liveState: first ? (liveState ?? null) : null,
-          ...(partRekey ? { rekey: partRekey } : {})
+          ...(partRekey ? { rekey: partRekey } : {}),
+          // the first part of a replace: the actions of all parts, so the server
+          // does not take it for an older copy (OV_RESTORE_OLDER)
+          ...(first && !partRekey ? { wholeActions: actionCount(list) } : {}),
+          // a refused restore of an older copy the scorer confirmed keeps that confirmation
+          ...(first && refused.payload?.confirmOlder ? { confirmOlder: refused.payload.confirmOlder } : {})
         },
         // when the restore was made (db/019 queuedAt), as the refused one
         ts: refused.ts,
