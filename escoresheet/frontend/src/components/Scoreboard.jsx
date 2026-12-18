@@ -20874,7 +20874,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   width: '100%'
                 }}>
                   <div className={cn(SB_BLOCK, 'flex min-w-0 flex-1 flex-col items-start justify-between gap-1 p-4')}>
-                    <div className={SB_LABEL}>Referee PIN</div>
+                    <div className={SB_LABEL}>{t('scoreboard.menu.refereePin')}</div>
                     <div className="font-mono text-xl font-semibold tracking-[0.3em] tabular-nums text-stone-900 break-all">
                       {String(data.match.refereePin).padStart(6, '0')}
                     </div>
@@ -20890,7 +20890,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   width: '100%'
                 }}>
                   <div className={cn(SB_BLOCK, 'flex min-w-0 flex-1 flex-col items-start justify-between gap-1 p-4')}>
-                    <div className={SB_LABEL}>Game PIN</div>
+                    <div className={SB_LABEL}>{t('matchSetup.gamePin')}</div>
                     <div className="font-mono text-xl font-semibold tracking-[0.3em] tabular-nums text-stone-900 break-all">
                       {String(data.match.gamePin).padStart(6, '0')}
                     </div>
@@ -21273,9 +21273,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 className="w-full min-h-[300px] px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-900/40 resize-y"
               />
               <div className="mt-3 text-xs text-stone-500 space-y-0.5">
-                <div>• Existing remarks are shown above</div>
-                <div>• Add new remarks on a new line</div>
-                <div>• Changes are saved automatically when you click outside the text area</div>
+                <div>• {t('scoreboard.remarks.hintExisting')}</div>
+                <div>• {t('scoreboard.remarks.hintNewLine')}</div>
+                <div>• {t('scoreboard.remarks.hintSaved')}</div>
               </div>
             </section>
           </div>
@@ -23938,7 +23938,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                       }}
                     >
                       <div>
-                        <div style={{ fontWeight: 700 }}>Declared unable</div>
+                        <div style={{ fontWeight: 700 }}>{t('scoreboard.playerMenu.declaredUnable')}</div>
                         <div style={{ fontSize: '12px', opacity: 0.8, marginTop: '4px' }}>
                           {t('scoreboard.dialogs.declaresUnable', 'Declares libero unable to continue')}
                         </div>

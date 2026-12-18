@@ -272,10 +272,15 @@
     "save": "Speichere",
     "cancel": "Abbräche",
     "close": "Schliesse",
-    "resign": "Neu underschriibe"
+    "resign": "Neu underschriibe",
+    "homeCoach": "Underschrift Trainer Heim",
+    "homeCaptain": "Underschrift Kapitän Heim",
+    "awayCoach": "Underschrift Trainer Gascht",
+    "awayCaptain": "Underschrift Kapitän Gascht"
   },
   "modal": {
     "deletePlayer": "Spieler lösche",
+    "deletePlayerQuestion": "Spieler/in {{name}} us Team {{team}} lösche?",
     "deletePlayerConfirm": "Bisch sicher, dass du dä Spieler lösche wetsch?",
     "birthdateWarning": "Die folgende Date schiined verdächtig (1. Januar). Bitte überprüef, ob si stimmed:",
     "continueAnyway": "Trotzdem wiiterfahre",
@@ -290,7 +295,14 @@
     "lossChanges_other": "{{count}} nöd gschickti Änderige",
     "lossEvents_one": "{{count}} Ereignis, wo nöd uf em Server isch",
     "lossEvents_other": "{{count}} Ereignis, wo nöd uf em Server sind",
-    "lossEnd": "Bim Lösche gönd si für immer verlore."
+    "lossEnd": "Bim Lösche gönd si für immer verlore.",
+    "title": "Spiil lösche",
+    "question": "Alli Date vo däm Spiil lösche?",
+    "cloudBody": "Das löscht alli Sätz, Aktione, Spieler und Teamdate vo däm Spiil uf däm Grät und i de Cloud-Datebank.",
+    "pinLabel": "Zum Bestätige d Spiil-PIN iigä:",
+    "pin": "Spiil-PIN",
+    "pinRequired": "Gib zum Bestätige d Spiil-PIN ii.",
+    "pinWrong": "Falschi PIN. Gib d Spiil-PIN vo däm Spiil ii."
   },
   "refereeSelector": {
     "title": "Schiri-Datebank",
@@ -440,6 +452,7 @@
     "awayTeamName": "Gastteamname",
     "gamePin": "Spiil-PIN",
     "gamePinDescription": "Automatisch generierti PIN zum s Spiil lösche/widerherstelle; bitte speicher die Infos, zum s Spiil bi Bedarf widerherstelle.",
+    "savePin": "PIN speichere",
     "notificationEmail": "PIN per E-Mail schicke",
     "notificationEmailPlaceholder": "E-Mail-Adresse iigäh",
     "send": "Schicke",
@@ -931,7 +944,10 @@
     },
     "remarks": {
       "title": "Bemerkigserfassig",
-      "placeholder": "Spiilbemerkige erfasse…"
+      "placeholder": "Spiilbemerkige erfasse…",
+      "hintExisting": "Di bisherige Bemerkige stönd obe",
+      "hintNewLine": "Neui Bemerkige uf e neui Ziile schriibe",
+      "hintSaved": "Änderige wärdet gspeicheret, sobald du usserhalb vom Textfäld tippsch"
     },
     "reopenRoster": {
       "menuHome": "Heimkader bearbeite",
@@ -2098,6 +2114,7 @@
     "cancel": "Abbräche",
     "preparingExport": "Spiilexport vorbereite...",
     "generatingPdf": "eScoresheet generiere (PDF)",
+    "matchDataJson": "Spiildate (JSON)",
     "creatingZip": "ZIP erstelle und i d Cloud ufelade...",
     "waitCheck": "Bitte wart, d Dateie werded vorbereitet...",
     "waiting": "Warte...",
@@ -7558,5 +7575,22 @@
     "applied": {"summary_one": "Vom Foto: {{count}} Spieler", "summary_other": "Vom Foto: {{count}} Spieler", "undo": "Import rückgängig mache", "undone": "De Kader isch wieder wie vor em Foto."},
     "lang": {"label": "Sprach vo de Liste", "other": "Anderi", "hint": "Wähl zerscht d Sprach vo de Liste: so kännt s Läse iri Wörter und isch schnäller."}
   },
-  "offlinePrep": {"button": "Für offline vorbereite", "title": "Für offline vorbereite", "intro": "Speicheret d App und ihri Wärchzüüg uf däm Grät, damit es neus Spiil au ohni Internet aafangt und gschribe wird. D Spiil vo hüt, d Kader, d gspeicherte Teams und d Aaleitige werded au aktualisiert.", "needsConnection": "Offline: Bereit vor, solang du Internet häsch.", "offlineWithCopy": "Kei Verbindig: Das isch um {{time}} vorbereitet worde.", "lineReady": "Bereit für offline · vorbereitet um {{time}}", "lineMissing_one": "Vorbereitet um {{time}} · {{count}} Sach fehlt", "lineMissing_other": "Vorbereitet um {{time}} · {{count}} Sache fehled", "running": "Wird vorbereitet…", "cancelled": "Abbroche. Was scho glade isch, bliibt uf däm Grät.", "again": "Nomal vorbereite", "done": "Fertig", "ready": "Bereit für offline", "notReady_one": "{{count}} Sach fehlt no", "notReady_other": "{{count}} Sache fehled no", "preparedAt": "vorbereitet um {{time}}", "rostersHint": "Es Team chan sis Kader no schicke, solang du online bisch: Bereit denn nomal vor. Ohni Kader nimmsch i de Spiiliirichtig PDF oder Foto, oder du tippsch es ii.", "againHint": "Bereit nomal vor, solang du Internet häsch: Under jedem Punkt staht, was er bruucht.", "fromCopy": "Us de Kopie, vorbereitet um {{time}}", "summary": {"games_one": "{{count}} Spiil", "games_other": "{{count}} Spiil", "rosters_one": "{{count}} Kader", "rosters_other": "{{count}} Kader", "savedTeams_one": "{{count}} gspeicherts Team", "savedTeams_other": "{{count}} gspeicherti Teams", "photo": "Texterkännig parat", "guides_one": "{{count}} Aaleitig", "guides_other": "{{count}} Aaleitige", "videos_one": "{{count}} Video", "videos_other": "{{count}} Videos"}, "item": {"games": "Spiil vo hüt", "rosters": "Kader vo de Spiil vo hüt", "savedTeams": "Gspeicherti Teams", "clubLists": "Lizenzlischte vom Verein", "app": "D App uf däm Grät", "photo": "Texterkännig für Fotos", "scoresheet": "Matchblatt als PDF", "pdfImport": "PDF-Import", "helpFiles": "Aaleitige", "helpFilesVideos": "Aaleitige und Hilfsvideos"}, "state": {"ok": "erledigt", "na": "erledigt", "missing": "öppis fehlt", "failed": "nöd erledigt", "cancelled": "abbroche", "running": "lauft", "waiting": "wartet", "updated": "aktualisiert", "notUpdated": "nöd aktualisiert"}, "detail": {"running": "Wird glade…", "files": "{{done}} vo {{total}} Dateie", "cancelled": "Abbroche", "native": "Teil vo de App", "local": "Chunnt vom Server vo de Halle", "notForAccount": "Nöd für das Konto", "offline": "Nöd glade: kei Verbindig zum Server", "forbidden": "Nöd glade: Das Konto darf si nöd läse", "failed": "Nöd glade: De Server hät nöd antwortet", "gamesFromCopy_one": "Nöd glade: D Lischte vo vori ({{count}} Spiil) bliibt", "gamesFromCopy_other": "Nöd glade: D Lischte vo vori ({{count}} Spiil) bliibt", "noGames": "Hüt kei Heimspiil vo dim Verein", "noRosters": "Hüt kes Spiil zum Vorbereite", "rosters": "{{have}} vo {{expected}} uf däm Grät", "people_one": "{{count}} Person uf de Lischte", "people_other": "{{count}} Persone uf de Lischte", "appSaved": "Uf däm Grät gspeicheret: Si gaht au ohni Internet uf", "appNotReady": "No nöd gspeicheret: Lass d Siite churz offe und bereit denn nomal vor", "noWorker": "De Browser chan si nöd bhalte: Installier d App oder nimm Chrome, Edge, Firefox oder Safari", "photoReady": "Parat: D Dateie sind uf däm Grät", "photoFailed": "Nöd glade: Bereit nomal vor", "scoresheetReady": "Parat: S PDF am Spiiländ entstaht uf däm Grät", "pdfReady": "Parat: Kader us emne PDF ohni Internet", "toolFailed": "No nöd gspeicheret: Bereit nomal vor", "helpNone": "No keini uf däm Grät", "noStore": "Das Grät chan si nöd bhalte", "quota": "Z wenig Platz uf däm Grät", "quotaVideos": "Z wenig Platz für d Videos", "partial_one": "{{count}} Datei nöd glade: nomal vorbereite", "partial_other": "{{count}} Dateie nöd glade: nomal vorbereite"}, "missing": {"home": "Heimkader vo Spiil {{game}} ({{team}}): no nöd gschickt", "away": "Gastkader vo Spiil {{game}} ({{team}}): no nöd gschickt"}, "readyDetail": "Es neus Spiil fangt aa und lauft ohni Internet", "alsoPrepared": "Au vorbereitet: {{list}}", "alsoPreparing": "Aktualisiert au d Spiil vo hüt, d Kader, d gspeicherte Teams, d Lizenzlischte und d Aaleitige…", "alsoNotUpdated": "Spiil vo hüt, Kader und gspeicherti Teams: nöd aktualisiert", "size": {"kb": "{{size}} KB", "mb": "{{size}} MB"}, "videos": {"label": "Au d Hilfsvideos speichere", "hint": "Öppe {{size}} meh uf däm Grät. Si laufed denn i de Hilf au ohni Internet.", "hintOn_one": "Uf däm Grät: {{count}} Video, mit de Aaleitige {{size}}. Uusschalte löscht d Videos.", "hintOn_other": "Uf däm Grät: {{count}} Videos, mit de Aaleitige {{size}}. Uusschalte löscht d Videos."}, "guides": {"title": "Aaleitige", "onDevice_one": "{{count}} uf däm Grät ({{size}}): gaht au ohni Internet uf", "onDevice_other": "{{count}} uf däm Grät ({{size}}): gönd au ohni Internet uf", "onSite": "Uf openvolley.app", "howTo": "«Für offline vorbereite» uf de Startsiite speicheret si uf däm Grät, solang du Internet häsch.", "allOnSite": "Alli Aaleitige uf openvolley.app", "pdf": "PDF", "video": "Video", "fromDevice": "vo däm Grät", "pages_one": "{{count}} Siite", "pages_other": "{{count}} Siite", "page": "Siite {{page}} vo {{count}}", "opening": "D Aaleitig gaht uf…", "zoom": "Zoom", "zoomIn": "Vergrössere", "zoomOut": "Verchliinere", "gone": "Die Datei isch nüme uf däm Grät. Bereit nomal für offline vor, solang du Internet häsch.", "notShown": "Die Aaleitig chan uf däm Grät nöd aazeigt werde."}}
+  "offlinePrep": {"button": "Für offline vorbereite", "title": "Für offline vorbereite", "intro": "Speicheret d App und ihri Wärchzüüg uf däm Grät, damit es neus Spiil au ohni Internet aafangt und gschribe wird. D Spiil vo hüt, d Kader, d gspeicherte Teams und d Aaleitige werded au aktualisiert.", "needsConnection": "Offline: Bereit vor, solang du Internet häsch.", "offlineWithCopy": "Kei Verbindig: Das isch um {{time}} vorbereitet worde.", "lineReady": "Bereit für offline · vorbereitet um {{time}}", "lineMissing_one": "Vorbereitet um {{time}} · {{count}} Sach fehlt", "lineMissing_other": "Vorbereitet um {{time}} · {{count}} Sache fehled", "running": "Wird vorbereitet…", "cancelled": "Abbroche. Was scho glade isch, bliibt uf däm Grät.", "again": "Nomal vorbereite", "done": "Fertig", "ready": "Bereit für offline", "notReady_one": "{{count}} Sach fehlt no", "notReady_other": "{{count}} Sache fehled no", "preparedAt": "vorbereitet um {{time}}", "rostersHint": "Es Team chan sis Kader no schicke, solang du online bisch: Bereit denn nomal vor. Ohni Kader nimmsch i de Spiiliirichtig PDF oder Foto, oder du tippsch es ii.", "againHint": "Bereit nomal vor, solang du Internet häsch: Under jedem Punkt staht, was er bruucht.", "fromCopy": "Us de Kopie, vorbereitet um {{time}}", "summary": {"games_one": "{{count}} Spiil", "games_other": "{{count}} Spiil", "rosters_one": "{{count}} Kader", "rosters_other": "{{count}} Kader", "savedTeams_one": "{{count}} gspeicherts Team", "savedTeams_other": "{{count}} gspeicherti Teams", "photo": "Texterkännig parat", "guides_one": "{{count}} Aaleitig", "guides_other": "{{count}} Aaleitige", "videos_one": "{{count}} Video", "videos_other": "{{count}} Videos"}, "item": {"games": "Spiil vo hüt", "rosters": "Kader vo de Spiil vo hüt", "savedTeams": "Gspeicherti Teams", "clubLists": "Lizenzlischte vom Verein", "app": "D App uf däm Grät", "photo": "Texterkännig für Fotos", "scoresheet": "Matchblatt als PDF", "pdfImport": "PDF-Import", "helpFiles": "Aaleitige", "helpFilesVideos": "Aaleitige und Hilfsvideos"}, "state": {"ok": "erledigt", "na": "erledigt", "missing": "öppis fehlt", "failed": "nöd erledigt", "cancelled": "abbroche", "running": "lauft", "waiting": "wartet", "updated": "aktualisiert", "notUpdated": "nöd aktualisiert"}, "detail": {"running": "Wird glade…", "files": "{{done}} vo {{total}} Dateie", "cancelled": "Abbroche", "native": "Teil vo de App", "local": "Chunnt vom Server vo de Halle", "notForAccount": "Nöd für das Konto", "offline": "Nöd glade: kei Verbindig zum Server", "forbidden": "Nöd glade: Das Konto darf si nöd läse", "failed": "Nöd glade: De Server hät nöd antwortet", "gamesFromCopy_one": "Nöd glade: D Lischte vo vori ({{count}} Spiil) bliibt", "gamesFromCopy_other": "Nöd glade: D Lischte vo vori ({{count}} Spiil) bliibt", "noGames": "Hüt kei Heimspiil vo dim Verein", "noRosters": "Hüt kes Spiil zum Vorbereite", "rosters": "{{have}} vo {{expected}} uf däm Grät", "people_one": "{{count}} Person uf de Lischte", "people_other": "{{count}} Persone uf de Lischte", "appSaved": "Uf däm Grät gspeicheret: Si gaht au ohni Internet uf", "appNotReady": "No nöd gspeicheret: Lass d Siite churz offe und bereit denn nomal vor", "noWorker": "De Browser chan si nöd bhalte: Installier d App oder nimm Chrome, Edge, Firefox oder Safari", "photoReady": "Parat: D Dateie sind uf däm Grät", "photoFailed": "Nöd glade: Bereit nomal vor", "scoresheetReady": "Parat: S PDF am Spiiländ entstaht uf däm Grät", "pdfReady": "Parat: Kader us emne PDF ohni Internet", "toolFailed": "No nöd gspeicheret: Bereit nomal vor", "helpNone": "No keini uf däm Grät", "noStore": "Das Grät chan si nöd bhalte", "quota": "Z wenig Platz uf däm Grät", "quotaVideos": "Z wenig Platz für d Videos", "partial_one": "{{count}} Datei nöd glade: nomal vorbereite", "partial_other": "{{count}} Dateie nöd glade: nomal vorbereite"}, "missing": {"home": "Heimkader vo Spiil {{game}} ({{team}}): no nöd gschickt", "away": "Gastkader vo Spiil {{game}} ({{team}}): no nöd gschickt"}, "readyDetail": "Es neus Spiil fangt aa und lauft ohni Internet", "alsoPrepared": "Au vorbereitet: {{list}}", "alsoPreparing": "Aktualisiert au d Spiil vo hüt, d Kader, d gspeicherte Teams, d Lizenzlischte und d Aaleitige…", "alsoNotUpdated": "Spiil vo hüt, Kader und gspeicherti Teams: nöd aktualisiert", "size": {"kb": "{{size}} KB", "mb": "{{size}} MB"}, "videos": {"label": "Au d Hilfsvideos speichere", "hint": "Öppe {{size}} meh uf däm Grät. Si laufed denn i de Hilf au ohni Internet.", "hintOn_one": "Uf däm Grät: {{count}} Video, mit de Aaleitige {{size}}. Uusschalte löscht d Videos.", "hintOn_other": "Uf däm Grät: {{count}} Videos, mit de Aaleitige {{size}}. Uusschalte löscht d Videos."}, "guides": {"title": "Aaleitige", "onDevice_one": "{{count}} uf däm Grät ({{size}}): gaht au ohni Internet uf", "onDevice_other": "{{count}} uf däm Grät ({{size}}): gönd au ohni Internet uf", "onSite": "Uf openvolley.app", "howTo": "«Für offline vorbereite» uf de Startsiite speicheret si uf däm Grät, solang du Internet häsch.", "allOnSite": "Alli Aaleitige uf openvolley.app", "pdf": "PDF", "video": "Video", "fromDevice": "vo däm Grät", "pages_one": "{{count}} Siite", "pages_other": "{{count}} Siite", "page": "Siite {{page}} vo {{count}}", "opening": "D Aaleitig gaht uf…", "zoom": "Zoom", "zoomIn": "Vergrössere", "zoomOut": "Verchliinere", "gone": "Die Datei isch nüme uf däm Grät. Bereit nomal für offline vor, solang du Internet häsch.", "notShown": "Die Aaleitig chan uf däm Grät nöd aazeigt werde."}},
+  "matchInfoFile": {
+    "title": "Spiilinformatione",
+    "gameNumber": "Spiilnummere",
+    "teams": "Teams",
+    "home": "Heim",
+    "away": "Gascht",
+    "details": "Spiildetails",
+    "date": "Datum",
+    "time": "Ziit",
+    "venue": "Halle",
+    "city": "Ort",
+    "league": "Liga",
+    "generated": "Erstellt mit eScoresheet",
+    "gamePin": "Spiil-PIN",
+    "notAvailable": "–",
+    "toBeDecided": "offe"
+  }
 }

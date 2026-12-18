@@ -113,6 +113,7 @@ import { preload, usePreloaded } from '../utils/preload'
 import { benchPlays } from '../db/matchRepository'
 import { playsChoice, withPlays } from '../domain/playerOfficials'
 import { playsAsOptions } from './rosters/playsAs'
+import { signaturePadTitle } from './signature/signaturePadTitle'
 
 // Kit field look inside the setup editors: compact label tone, and the legacy
 // `label { margin: 8px 0 }` rule neutralised so the label sits on its field.
@@ -5044,7 +5045,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                       className="w-full"
                       onClick={async () => {
                         try {
-                          await downloadMatchInfo({ gameN, home, away, date, time, hall, city, league }, window)
+                          await downloadMatchInfo({ gameN, home, away, date, time, hall, city, league }, window, t)
                         } catch (err) {
                           console.error('[MatchSetup] match info download failed:', err)
                           showAlert(t('matchSetup.downloadFailed', 'The file could not be saved: {{error}}', { error: err?.message || String(err) }), 'error')
@@ -6143,10 +6144,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           onClose={() => setOpenSignature(null)}
           onSave={handleSignatureSave}
           phone={phoneSigning(openSignature)}
-          title={openSignature === 'home-coach' ? 'Home coach signature' :
-            openSignature === 'home-captain' ? 'Home captain signature' :
-              openSignature === 'away-coach' ? 'Away coach signature' :
-                openSignature === 'away-captain' ? 'Away captain signature' : 'Sign'}
+          title={signaturePadTitle(openSignature, t)}
           // a signed slot opens read-only; replacing it is an explicit Re-sign
           existingSignature={signatureStateOf[openSignature]?.[0] || null}
           readOnly={!!signatureStateOf[openSignature]?.[0]}
@@ -7058,10 +7056,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           onClose={() => setOpenSignature(null)}
           onSave={handleSignatureSave}
           phone={phoneSigning(openSignature)}
-          title={openSignature === 'home-coach' ? 'Home coach signature' :
-            openSignature === 'home-captain' ? 'Home captain signature' :
-              openSignature === 'away-coach' ? 'Away coach signature' :
-                openSignature === 'away-captain' ? 'Away captain signature' : 'Sign'}
+          title={signaturePadTitle(openSignature, t)}
           // a signed slot opens read-only; replacing it is an explicit Re-sign
           existingSignature={signatureStateOf[openSignature]?.[0] || null}
           readOnly={!!signatureStateOf[openSignature]?.[0]}
@@ -8473,10 +8468,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   setEditPinType(null)
                 }}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button variant="positive" size="xl" onClick={handleSavePin}>
-                Save PIN
+                {t('matchSetup.savePin')}
               </Button>
             </div>
           </div>
@@ -8488,10 +8483,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         onClose={() => setOpenSignature(null)}
         onSave={handleSignatureSave}
         phone={phoneSigning(openSignature)}
-        title={openSignature === 'home-coach' ? 'Home coach signature' :
-          openSignature === 'home-captain' ? 'Home captain signature' :
-            openSignature === 'away-coach' ? 'Away coach signature' :
-              openSignature === 'away-captain' ? 'Away captain signature' : 'Sign'}
+        title={signaturePadTitle(openSignature, t)}
       />
       <GlobalImportModal
         open={globalImportKind !== null}

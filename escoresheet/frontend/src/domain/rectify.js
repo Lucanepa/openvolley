@@ -100,6 +100,10 @@ const NOTE_DEFAULTS = {
 // The remark (owner 2026-11-09: "SUPER IMPORTANT TO WRITE AN AUTO REMARK ON
 // THIS (Set XX Points XX:YY illegal YY for TEAM A/B etc. New score for Set XX
 // XX:YY etc"): always written, scores with the concerned team first
+// The remark lines are written in English, like every automatic remark of
+// the match (domain/remarks: found again whatever the app language); the
+// panel and the notes around them follow the app language
+const REMARK_T = null
 const REMARK_DEFAULTS = {
   line: 'Set {{set}}, points {{before}}: {{what}} ({{details}}). New score for set {{set}}: {{after}}.',
   since: 'since {{from}}, {{n}} points of team {{team}} cancelled',
@@ -481,21 +485,21 @@ function buildRectification(events, { setIndex, moment = null, cancel = null, pe
   const n = cancelled.length
   const details = [
     cancel === 'both'
-      ? tr(t, 'rectify.remark.both', REMARK_DEFAULTS.both, { from })
+      ? tr(REMARK_T, 'rectify.remark.both', REMARK_DEFAULTS.both, { from })
       : n > 1
-        ? tr(t, 'rectify.remark.since', REMARK_DEFAULTS.since, { from, n, team: L(cancel) })
-        : tr(t, n === 1 ? 'rectify.remark.sinceOne' : 'rectify.remark.sinceNone', n === 1 ? REMARK_DEFAULTS.sinceOne : REMARK_DEFAULTS.sinceNone, { from, team: L(cancel) }),
-    ...takenBack.map(x => tr(t, 'rectify.remark.subTakenBack', REMARK_DEFAULTS.subTakenBack, { in: x.payload?.playerIn ?? '?', out: x.payload?.playerOut ?? '?', team: L(x.payload?.team) })),
+        ? tr(REMARK_T, 'rectify.remark.since', REMARK_DEFAULTS.since, { from, n, team: L(cancel) })
+        : tr(REMARK_T, n === 1 ? 'rectify.remark.sinceOne' : 'rectify.remark.sinceNone', n === 1 ? REMARK_DEFAULTS.sinceOne : REMARK_DEFAULTS.sinceNone, { from, team: L(cancel) }),
+    ...takenBack.map(x => tr(REMARK_T, 'rectify.remark.subTakenBack', REMARK_DEFAULTS.subTakenBack, { in: x.payload?.playerIn ?? '?', out: x.payload?.playerOut ?? '?', team: L(x.payload?.team) })),
     penalty
-      ? tr(t, 'rectify.remark.penalty', REMARK_DEFAULTS.penalty, { team: L(penalty) })
-      : (cancel === 'both' ? tr(t, 'rectify.remark.noPoint', REMARK_DEFAULTS.noPoint) : ''),
-    !finishedSet && serve !== derivedServe ? tr(t, 'rectify.remark.serve', REMARK_DEFAULTS.serve, { team: L(serve) }) : '',
-    ...['home', 'away'].filter(k => finishedSet && awarded[k]).map(k => tr(t, 'rectify.remark.awarded', REMARK_DEFAULTS.awarded, { n: awarded[k], team: L(k) }))
+      ? tr(REMARK_T, 'rectify.remark.penalty', REMARK_DEFAULTS.penalty, { team: L(penalty) })
+      : (cancel === 'both' ? tr(REMARK_T, 'rectify.remark.noPoint', REMARK_DEFAULTS.noPoint) : ''),
+    !finishedSet && serve !== derivedServe ? tr(REMARK_T, 'rectify.remark.serve', REMARK_DEFAULTS.serve, { team: L(serve) }) : '',
+    ...['home', 'away'].filter(k => finishedSet && awarded[k]).map(k => tr(REMARK_T, 'rectify.remark.awarded', REMARK_DEFAULTS.awarded, { n: awarded[k], team: L(k) }))
   ].filter(Boolean)
-  const remarkDefault = tr(t, 'rectify.remark.line', REMARK_DEFAULTS.line, {
+  const remarkDefault = tr(REMARK_T, 'rectify.remark.line', REMARK_DEFAULTS.line, {
     set,
     before: plainScore(scoreBefore, concerned),
-    what: tr(t, `rectify.remarkWhat.${whatKey}`, REMARK_WHAT_DEFAULTS[whatKey], { team: faultTeam ? L(faultTeam) : '' }),
+    what: tr(REMARK_T, `rectify.remarkWhat.${whatKey}`, REMARK_WHAT_DEFAULTS[whatKey], { team: faultTeam ? L(faultTeam) : '' }),
     details: details.join(', '),
     after: plainScore(scoreAfter, concerned)
   })
@@ -632,7 +636,7 @@ export function planLoseSet(events, sets, { setIndex, team, moment = null } = {}
       else p.update.push({ id: end.id, changes: { payload } })
     }
     const sets = dropped.map(i => displaySetNumber(i, ctx.match)).join(', ')
-    const remark = tr(ctx.t, dropped.length > 1 ? 'rectify.remark.notCountedMany' : 'rectify.remark.notCounted',
+    const remark = tr(REMARK_T, dropped.length > 1 ? 'rectify.remark.notCountedMany' : 'rectify.remark.notCounted',
       dropped.length > 1 ? 'Sets {{sets}} not counted: the match was decided {{result}} after the correction of set {{set}}.' : 'Set {{sets}} not counted: the match was decided {{result}} after the correction of set {{set}}.',
       { sets, result: sc(wonAfter), set })
     p.remarkAdd.push(remark)

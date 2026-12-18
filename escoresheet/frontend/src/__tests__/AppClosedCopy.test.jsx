@@ -122,11 +122,11 @@ describe('App: a copy of a match the server has closed', () => {
     fireEvent.click(button(en.cloudBlock.closedCopy.remove))
     await waitFor(() => expect(document.body.textContent).toContain(en.cloudBlock.removeLocalOnly))
     expect(closedModal()).toBeNull()
-    expect(document.body.textContent).not.toContain('from the cloud database')
+    expect(document.body.textContent).not.toContain(en.deleteMatch.cloudBody)
 
     // the game PIN step is kept
     fireEvent.click(button(en.deleteMatch.delete))
-    await waitFor(() => expect(document.body.textContent).toContain('Please enter the game PIN'))
+    await waitFor(() => expect(document.body.textContent).toContain(en.deleteMatch.pinRequired))
     fireEvent.change(document.getElementById('delete-match-pin'), { target: { value: '482915' } })
     fireEvent.click(button(en.deleteMatch.delete))
     await waitFor(async () => expect(await db.matches.get(matchId)).toBeUndefined())
@@ -150,7 +150,7 @@ describe('App: a copy of a match the server has closed', () => {
     await waitFor(() => expect(screen.queryByTestId('home-delete-match')).toBeTruthy())
     fireEvent.click(screen.getByTestId('home-delete-match'))
     await waitFor(() => expect(document.body.textContent).toContain(en.cloudBlock.removeLocalOnly))
-    expect(document.body.textContent).not.toContain('from the cloud database')
+    expect(document.body.textContent).not.toContain(en.deleteMatch.cloudBody)
     fireEvent.change(document.getElementById('delete-match-pin'), { target: { value: '482915' } })
     fireEvent.click(button(en.deleteMatch.delete))
     await waitFor(async () => expect(await db.matches.get(matchId)).toBeUndefined())

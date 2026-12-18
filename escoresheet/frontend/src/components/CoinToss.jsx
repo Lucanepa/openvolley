@@ -46,6 +46,7 @@ import { isShirtNumber, shirtNumberDigits } from '../domain/roster'
 import { liberoChoices, liberoValueOf, newPlayerLibero, withLoneLiberoAsL1 } from '../domain/liberoChoices'
 import { isWalkthroughMatch } from './walkthrough/walkthroughStore'
 import { askConfirm } from '../utils/askConfirm.js'
+import { signaturePadTitle } from './signature/signaturePadTitle'
 
 // volleyui (RESTYLE-SPEC P3b). Sign A/B and the coach/captain sign buttons are
 // the kit outline button until signed, then the emerald success state: a
@@ -2470,10 +2471,10 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
           >
             <div style={{ padding: '16px 0' }}>
               <p className="text-sm text-stone-600" style={{ margin: '0 0 16px' }}>
-                Are you sure you want to delete <strong className="font-semibold text-stone-900">{playerName}</strong> from {isTeamA ? 'Team A' : 'Team B'}?
+                {t('modal.deletePlayerQuestion', { name: playerName, team: isTeamA ? 'A' : 'B' })}
               </p>
               <div className="ov-kit" style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <Button variant="secondary" size="xl" className="font-medium" onClick={() => setDeletePlayerModal(null)}>Cancel</Button>
+                <Button variant="secondary" size="xl" className="font-medium" onClick={() => setDeletePlayerModal(null)}>{t('common.cancel')}</Button>
                 <Button variant="danger" size="xl" onClick={() => {
                   // the L1 deleted: the L2 left becomes L1 (a team's only libero is Libero 1)
                   const without = (list) => withLoneLiberoAsL1(list.filter((_, idx) => idx !== deletePlayerModal.index))
@@ -2483,7 +2484,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                     setAwayRoster(without)
                   }
                   setDeletePlayerModal(null)
-                }}>Delete</Button>
+                }}>{t('common.delete')}</Button>
               </div>
             </div>
           </Modal>
@@ -2678,10 +2679,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
         onClose={() => setOpenSignature(null)}
         onSave={handleSignatureSave}
         phone={phoneSigning(openSignature)}
-        title={openSignature === 'home-coach' ? 'Home coach signature' :
-          openSignature === 'home-captain' ? 'Home captain signature' :
-            openSignature === 'away-coach' ? 'Away coach signature' :
-              openSignature === 'away-captain' ? 'Away captain signature' : 'Sign'}
+        title={signaturePadTitle(openSignature, t)}
         existingSignature={
           openSignature === 'home-coach' ? homeCoachSignature :
             openSignature === 'home-captain' ? homeCaptainSignature :

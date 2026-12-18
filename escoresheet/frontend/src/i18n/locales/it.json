@@ -271,10 +271,15 @@
     "save": "Salva",
     "cancel": "Annulla",
     "close": "Chiudere",
-    "resign": "Firma di nuovo"
+    "resign": "Firma di nuovo",
+    "homeCoach": "Firma allenatore (casa)",
+    "homeCaptain": "Firma capitano (casa)",
+    "awayCoach": "Firma allenatore (ospite)",
+    "awayCaptain": "Firma capitano (ospite)"
   },
   "modal": {
     "deletePlayer": "Elimina giocatore",
+    "deletePlayerQuestion": "Eliminare {{name}} dalla squadra {{team}}?",
     "deletePlayerConfirm": "Sei sicuro di voler eliminare questo giocatore?",
     "birthdateWarning": "Le seguenti date sembrano sospette (1 gennaio). Verifica che siano corrette:",
     "continueAnyway": "Continua comunque",
@@ -290,7 +295,14 @@
     "lossChanges_other": "{{count}} modifiche non inviate",
     "lossEvents_one": "{{count}} evento non presente sul server",
     "lossEvents_other": "{{count}} eventi non presenti sul server",
-    "lossEnd": "Eliminandola vanno persi per sempre."
+    "lossEnd": "Eliminandola vanno persi per sempre.",
+    "title": "Elimina partita",
+    "question": "Eliminare tutti i dati di questa partita?",
+    "cloudBody": "Elimina tutti i set, le azioni, i giocatori e i dati delle squadre di questa partita su questo dispositivo e nel database cloud.",
+    "pinLabel": "Inserisci il PIN della partita per confermare:",
+    "pin": "PIN della partita",
+    "pinRequired": "Inserisci il PIN della partita per confermare.",
+    "pinWrong": "PIN errato. Inserisci il PIN di questa partita."
   },
   "refereeSelector": {
     "title": "Database arbitri",
@@ -439,7 +451,8 @@
     "homeTeamName": "Nome squadra casa",
     "awayTeamName": "Nome squadra ospite",
     "gamePin": "PIN partita",
-    "gamePinDescription": "PIN auto-generato per aprire questa partita in una nuova sessione",
+    "gamePinDescription": "PIN generato automaticamente per eliminare o ripristinare questa partita. Conservalo per poter ripristinare la partita se serve.",
+    "savePin": "Salva PIN",
     "notificationEmail": "Invia PIN via email",
     "notificationEmailPlaceholder": "Inserire l'indirizzo e-mail",
     "send": "Invia",
@@ -931,7 +944,10 @@
     },
     "remarks": {
       "title": "Registrazione note",
-      "placeholder": "Registra note della partita…"
+      "placeholder": "Registra note della partita…",
+      "hintExisting": "Le osservazioni esistenti sono mostrate sopra",
+      "hintNewLine": "Aggiungi le nuove osservazioni su una nuova riga",
+      "hintSaved": "Le modifiche vengono salvate quando tocchi fuori dal campo di testo"
     },
     "reopenRoster": {
       "menuHome": "Modifica rosa squadra casa",
@@ -2098,6 +2114,7 @@
     "cancel": "Annulla",
     "preparingExport": "Preparazione esportazione...",
     "generatingPdf": "Generazione eScoresheet (PDF)",
+    "matchDataJson": "Dati della partita (JSON)",
     "creatingZip": "Creazione ZIP e caricamento cloud...",
     "waitCheck": "Attendere prego...",
     "waiting": "In attesa...",
@@ -7563,5 +7580,22 @@
     "applied": {"summary_one": "Dalla foto: {{count}} giocatore", "summary_other": "Dalla foto: {{count}} giocatori", "undo": "Annulla importazione", "undone": "La rosa è tornata com'era prima della foto."},
     "lang": {"label": "Lingua della lista", "other": "Altra", "hint": "Scegli prima la lingua della lista: così la lettura ne conosce le parole ed è più veloce."}
   },
-  "offlinePrep": {"button": "Prepara per offline", "title": "Prepara per offline", "intro": "Salva l'app e i suoi strumenti su questo dispositivo, così una nuova partita inizia e si segna senza internet. Anche le partite di oggi, le rose, le squadre salvate e le guide vengono aggiornate.", "needsConnection": "Offline: prepara finché hai internet.", "offlineWithCopy": "Nessuna connessione: ecco cosa è stato preparato alle {{time}}.", "lineReady": "Pronto per offline · preparato alle {{time}}", "lineMissing_one": "Preparato alle {{time}} · manca {{count}} elemento", "lineMissing_other": "Preparato alle {{time}} · mancano {{count}} elementi", "running": "Preparazione…", "cancelled": "Interrotto. Ciò che è già stato caricato resta su questo dispositivo.", "again": "Prepara di nuovo", "done": "Fatto", "ready": "Pronto per offline", "notReady_one": "Manca ancora {{count}} elemento", "notReady_other": "Mancano ancora {{count}} elementi", "preparedAt": "preparato alle {{time}}", "rostersHint": "Una squadra può ancora inviare la sua rosa finché sei online: poi prepara di nuovo. Senza rosa, usa PDF o foto nella configurazione partita, o inseriscila tu.", "againHint": "Prepara di nuovo finché hai internet: sotto ogni voce c'è ciò che le serve.", "fromCopy": "Dalla copia preparata alle {{time}}", "summary": {"games_one": "{{count}} partita", "games_other": "{{count}} partite", "rosters_one": "{{count}} rosa", "rosters_other": "{{count}} rose", "savedTeams_one": "{{count}} squadra salvata", "savedTeams_other": "{{count}} squadre salvate", "photo": "lettura della foto pronta", "guides_one": "{{count}} guida", "guides_other": "{{count}} guide", "videos_one": "{{count}} video", "videos_other": "{{count}} video"}, "item": {"games": "Partite di oggi", "rosters": "Rose delle partite di oggi", "savedTeams": "Squadre salvate", "clubLists": "Elenchi di licenze della società", "app": "L'app su questo dispositivo", "photo": "Lettura della foto", "scoresheet": "Referto in PDF", "pdfImport": "Importazione PDF", "helpFiles": "Guide", "helpFilesVideos": "Guide e video di aiuto"}, "state": {"ok": "fatto", "na": "fatto", "missing": "manca qualcosa", "failed": "non fatto", "cancelled": "interrotto", "running": "in corso", "waiting": "in attesa", "updated": "aggiornato", "notUpdated": "non aggiornato"}, "detail": {"running": "Caricamento…", "files": "{{done}} di {{total}} file", "cancelled": "Interrotto", "native": "Parte dell'app", "local": "Fornito dal server della palestra", "notForAccount": "Non per questo account", "offline": "Non caricato: nessuna connessione al server", "forbidden": "Non caricato: questo account non può leggerli", "failed": "Non caricato: il server non ha risposto", "gamesFromCopy_one": "Non caricato: resta la lista di prima ({{count}} partita)", "gamesFromCopy_other": "Non caricato: resta la lista di prima ({{count}} partite)", "noGames": "Oggi nessuna partita in casa della tua società", "noRosters": "Nessuna partita da preparare oggi", "rosters": "{{have}} di {{expected}} su questo dispositivo", "people_one": "{{count}} persona negli elenchi", "people_other": "{{count}} persone negli elenchi", "appSaved": "Salvata su questo dispositivo: si apre anche senza internet", "appNotReady": "Non ancora salvata: lascia la pagina aperta un momento, poi prepara di nuovo", "noWorker": "Questo browser non può conservarla: installa l'app, o usa Chrome, Edge, Firefox o Safari", "photoReady": "Pronta: i file sono su questo dispositivo", "photoFailed": "Non caricata: prepara di nuovo", "scoresheetReady": "Pronto: il PDF di fine partita si fa su questo dispositivo", "pdfReady": "Pronta: rose da un PDF senza internet", "toolFailed": "Non ancora salvato: prepara di nuovo", "helpNone": "Ancora nessuna su questo dispositivo", "noStore": "Questo dispositivo non può conservarle", "quota": "Spazio insufficiente su questo dispositivo", "quotaVideos": "Spazio insufficiente per i video", "partial_one": "{{count}} file non caricato: prepara di nuovo", "partial_other": "{{count}} file non caricati: prepara di nuovo"}, "missing": {"home": "Rosa di casa della partita {{game}} ({{team}}): non ancora inviata", "away": "Rosa ospite della partita {{game}} ({{team}}): non ancora inviata"}, "readyDetail": "Una nuova partita inizia e si segna senza internet", "alsoPrepared": "Preparato anche: {{list}}", "alsoPreparing": "Aggiorna anche le partite di oggi, le rose, le squadre salvate, gli elenchi di licenze e le guide…", "alsoNotUpdated": "Partite di oggi, rose e squadre salvate: non aggiornate", "size": {"kb": "{{size}} KB", "mb": "{{size}} MB"}, "videos": {"label": "Salva anche i video di aiuto", "hint": "Circa {{size}} in più su questo dispositivo. Poi si guardano nell'aiuto anche senza internet.", "hintOn_one": "Su questo dispositivo: {{count}} video, {{size}} con le guide. Disattivare elimina i video.", "hintOn_other": "Su questo dispositivo: {{count}} video, {{size}} con le guide. Disattivare elimina i video."}, "guides": {"title": "Guide", "onDevice_one": "{{count}} su questo dispositivo ({{size}}): si apre senza internet", "onDevice_other": "{{count}} su questo dispositivo ({{size}}): si aprono senza internet", "onSite": "Su openvolley.app", "howTo": "«Prepara per offline» nella home le salva su questo dispositivo finché hai internet.", "allOnSite": "Tutte le guide su openvolley.app", "pdf": "PDF", "video": "Video", "fromDevice": "da questo dispositivo", "pages_one": "{{count}} pagina", "pages_other": "{{count}} pagine", "page": "Pagina {{page}} di {{count}}", "opening": "Apertura della guida…", "zoom": "Zoom", "zoomIn": "Ingrandisci", "zoomOut": "Riduci", "gone": "Questo file non è più su questo dispositivo. Prepara di nuovo per offline finché hai internet.", "notShown": "Questa guida non può essere mostrata su questo dispositivo."}}
+  "offlinePrep": {"button": "Prepara per offline", "title": "Prepara per offline", "intro": "Salva l'app e i suoi strumenti su questo dispositivo, così una nuova partita inizia e si segna senza internet. Anche le partite di oggi, le rose, le squadre salvate e le guide vengono aggiornate.", "needsConnection": "Offline: prepara finché hai internet.", "offlineWithCopy": "Nessuna connessione: ecco cosa è stato preparato alle {{time}}.", "lineReady": "Pronto per offline · preparato alle {{time}}", "lineMissing_one": "Preparato alle {{time}} · manca {{count}} elemento", "lineMissing_other": "Preparato alle {{time}} · mancano {{count}} elementi", "running": "Preparazione…", "cancelled": "Interrotto. Ciò che è già stato caricato resta su questo dispositivo.", "again": "Prepara di nuovo", "done": "Fatto", "ready": "Pronto per offline", "notReady_one": "Manca ancora {{count}} elemento", "notReady_other": "Mancano ancora {{count}} elementi", "preparedAt": "preparato alle {{time}}", "rostersHint": "Una squadra può ancora inviare la sua rosa finché sei online: poi prepara di nuovo. Senza rosa, usa PDF o foto nella configurazione partita, o inseriscila tu.", "againHint": "Prepara di nuovo finché hai internet: sotto ogni voce c'è ciò che le serve.", "fromCopy": "Dalla copia preparata alle {{time}}", "summary": {"games_one": "{{count}} partita", "games_other": "{{count}} partite", "rosters_one": "{{count}} rosa", "rosters_other": "{{count}} rose", "savedTeams_one": "{{count}} squadra salvata", "savedTeams_other": "{{count}} squadre salvate", "photo": "lettura della foto pronta", "guides_one": "{{count}} guida", "guides_other": "{{count}} guide", "videos_one": "{{count}} video", "videos_other": "{{count}} video"}, "item": {"games": "Partite di oggi", "rosters": "Rose delle partite di oggi", "savedTeams": "Squadre salvate", "clubLists": "Elenchi di licenze della società", "app": "L'app su questo dispositivo", "photo": "Lettura della foto", "scoresheet": "Referto in PDF", "pdfImport": "Importazione PDF", "helpFiles": "Guide", "helpFilesVideos": "Guide e video di aiuto"}, "state": {"ok": "fatto", "na": "fatto", "missing": "manca qualcosa", "failed": "non fatto", "cancelled": "interrotto", "running": "in corso", "waiting": "in attesa", "updated": "aggiornato", "notUpdated": "non aggiornato"}, "detail": {"running": "Caricamento…", "files": "{{done}} di {{total}} file", "cancelled": "Interrotto", "native": "Parte dell'app", "local": "Fornito dal server della palestra", "notForAccount": "Non per questo account", "offline": "Non caricato: nessuna connessione al server", "forbidden": "Non caricato: questo account non può leggerli", "failed": "Non caricato: il server non ha risposto", "gamesFromCopy_one": "Non caricato: resta la lista di prima ({{count}} partita)", "gamesFromCopy_other": "Non caricato: resta la lista di prima ({{count}} partite)", "noGames": "Oggi nessuna partita in casa della tua società", "noRosters": "Nessuna partita da preparare oggi", "rosters": "{{have}} di {{expected}} su questo dispositivo", "people_one": "{{count}} persona negli elenchi", "people_other": "{{count}} persone negli elenchi", "appSaved": "Salvata su questo dispositivo: si apre anche senza internet", "appNotReady": "Non ancora salvata: lascia la pagina aperta un momento, poi prepara di nuovo", "noWorker": "Questo browser non può conservarla: installa l'app, o usa Chrome, Edge, Firefox o Safari", "photoReady": "Pronta: i file sono su questo dispositivo", "photoFailed": "Non caricata: prepara di nuovo", "scoresheetReady": "Pronto: il PDF di fine partita si fa su questo dispositivo", "pdfReady": "Pronta: rose da un PDF senza internet", "toolFailed": "Non ancora salvato: prepara di nuovo", "helpNone": "Ancora nessuna su questo dispositivo", "noStore": "Questo dispositivo non può conservarle", "quota": "Spazio insufficiente su questo dispositivo", "quotaVideos": "Spazio insufficiente per i video", "partial_one": "{{count}} file non caricato: prepara di nuovo", "partial_other": "{{count}} file non caricati: prepara di nuovo"}, "missing": {"home": "Rosa di casa della partita {{game}} ({{team}}): non ancora inviata", "away": "Rosa ospite della partita {{game}} ({{team}}): non ancora inviata"}, "readyDetail": "Una nuova partita inizia e si segna senza internet", "alsoPrepared": "Preparato anche: {{list}}", "alsoPreparing": "Aggiorna anche le partite di oggi, le rose, le squadre salvate, gli elenchi di licenze e le guide…", "alsoNotUpdated": "Partite di oggi, rose e squadre salvate: non aggiornate", "size": {"kb": "{{size}} KB", "mb": "{{size}} MB"}, "videos": {"label": "Salva anche i video di aiuto", "hint": "Circa {{size}} in più su questo dispositivo. Poi si guardano nell'aiuto anche senza internet.", "hintOn_one": "Su questo dispositivo: {{count}} video, {{size}} con le guide. Disattivare elimina i video.", "hintOn_other": "Su questo dispositivo: {{count}} video, {{size}} con le guide. Disattivare elimina i video."}, "guides": {"title": "Guide", "onDevice_one": "{{count}} su questo dispositivo ({{size}}): si apre senza internet", "onDevice_other": "{{count}} su questo dispositivo ({{size}}): si aprono senza internet", "onSite": "Su openvolley.app", "howTo": "«Prepara per offline» nella home le salva su questo dispositivo finché hai internet.", "allOnSite": "Tutte le guide su openvolley.app", "pdf": "PDF", "video": "Video", "fromDevice": "da questo dispositivo", "pages_one": "{{count}} pagina", "pages_other": "{{count}} pagine", "page": "Pagina {{page}} di {{count}}", "opening": "Apertura della guida…", "zoom": "Zoom", "zoomIn": "Ingrandisci", "zoomOut": "Riduci", "gone": "Questo file non è più su questo dispositivo. Prepara di nuovo per offline finché hai internet.", "notShown": "Questa guida non può essere mostrata su questo dispositivo."}},
+  "matchInfoFile": {
+    "title": "Informazioni sulla partita",
+    "gameNumber": "Numero della partita",
+    "teams": "Squadre",
+    "home": "Casa",
+    "away": "Ospite",
+    "details": "Dettagli della partita",
+    "date": "Data",
+    "time": "Ora",
+    "venue": "Palestra",
+    "city": "Città",
+    "league": "Lega",
+    "generated": "Creato con eScoresheet",
+    "gamePin": "PIN della partita",
+    "notAvailable": "–",
+    "toBeDecided": "da definire"
+  }
 }

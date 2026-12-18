@@ -2736,11 +2736,11 @@ export default function App() {
     // Require PIN confirmation if match has a gamePin
     if (deleteMatchModal.gamePin) {
       if (!deletePinInput.trim()) {
-        setDeletePinError('Please enter the game PIN to confirm deletion')
+        setDeletePinError(t('deleteMatch.pinRequired'))
         return
       }
       if (deletePinInput.trim() !== deleteMatchModal.gamePin) {
-        setDeletePinError('Incorrect PIN. Please enter the correct game PIN.')
+        setDeletePinError(t('deleteMatch.pinWrong'))
         return
       }
     }
@@ -4549,14 +4549,14 @@ export default function App() {
             {/* Delete Match Modal */}
             {deleteMatchModal && (
               <Modal
-                title="Delete match"
+                title={t('deleteMatch.title')}
                 open={true}
                 onClose={cancelDeleteMatch}
                 width={420}
               >
                 <div className="ov-kit p-2 sm:p-4">
                   <p className="text-base text-stone-800">
-                    Are you sure you want to delete all data for: <strong className="font-semibold text-stone-900">{deleteMatchModal.matchName}</strong>?
+                    {t('deleteMatch.question')}<br /><strong className="font-semibold text-stone-900">{deleteMatchModal.matchName}</strong>
                   </p>
                   <p className="mt-2 text-sm text-stone-600">
                     {deleteMatchModal.otherCopy
@@ -4567,7 +4567,7 @@ export default function App() {
                           ? t('cloudBlock.removeMovedLocalOnly')
                           : deleteMatchModal.deviceOnly
                             ? t('deleteMatch.deviceOnlyBody', 'This deletes all sets, events, players and team data of this match on this device.')
-                            : 'This will delete all sets, events, players, and team data for this match from local storage and from the cloud database.'}
+                            : t('deleteMatch.cloudBody')}
                   </p>
 
                   {/* What would be lost: the changes the server does not have */}
@@ -4586,7 +4586,7 @@ export default function App() {
                   {deleteMatchModal.gamePin && (
                     <div className="mt-5">
                       <label htmlFor="delete-match-pin" className="mb-1.5 block text-sm font-medium text-stone-700">
-                        Enter game PIN to confirm deletion:
+                        {t('deleteMatch.pinLabel')}
                       </label>
                       <Input
                         id="delete-match-pin"
@@ -4597,8 +4597,8 @@ export default function App() {
                           setDeletePinInput(e.target.value)
                           setDeletePinError('')
                         }}
-                        placeholder="Game PIN"
-                        aria-label="Game PIN"
+                        placeholder={t('deleteMatch.pin')}
+                        aria-label={t('deleteMatch.pin')}
                         invalid={!!deletePinError}
                         className="max-w-[200px] text-center font-mono text-lg font-semibold tracking-[0.3em]"
                       />

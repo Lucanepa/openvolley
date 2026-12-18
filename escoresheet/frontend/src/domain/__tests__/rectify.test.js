@@ -164,6 +164,19 @@ describe('rectify: both, officials\' mistake (CB 2.3, 2.4)', () => {
     expect(unchangedByRebuild(after)).toBe(true)
   })
 
+  // Final human test 18.12.2026: the sheet mixed German going-back remarks
+  // with the English automatic remarks (domain/remarks: always English)
+  it('writes its remark in English whatever the app language', async () => {
+    const de = (await import('../../i18n/locales/de.json')).default
+    const t = (key, opts) => {
+      const v = key.split('.').reduce((o, k) => o?.[k], de)
+      return typeof v === 'string' ? v.replace(/\{\{(\w+)\}\}/g, (_, k) => opts?.[k] ?? '') : key
+    }
+    const { events } = build()
+    const p = planRectification(events, { setIndex: 2, moment: at(events, 2, 0), cancel: 'both', penaltyTo: null }, { ...ctxFor(), t })
+    expect(p.remarkAdd[0]).toBe('Set 2, points 3:3: officials\' mistake (both teams\' points since 2:0 cancelled, no point). New score for set 2: 2:0.')
+  })
+
   it('one going back at a time: the scores before it are not offered', () => {
     const { events } = build()
     const after = withIds(applyPlanToEvents(events, plan(events, { moment: at(events, 2, 2), cancel: 'both', penaltyTo: null })))

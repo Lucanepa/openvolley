@@ -80,7 +80,7 @@ export default function MatchPinNotice ({ open, match, homeName = '', awayName =
   const canSendToAccount = !!(accountEmail && sendUrl && externalId && authorizationHeader().Authorization)
   const game = gameNumberOf(match)
   // a guest's PIN and match info go to a file on this device (the mail is for accounts)
-  const saveInfo = () => downloadMatchInfo({ gameN: game, home: homeName, away: awayName, ...localDateTimeParts(match.scheduledAt), hall: match.hall, city: match.city, league: match.league, pin }, window)
+  const saveInfo = () => downloadMatchInfo({ gameN: game, home: homeName, away: awayName, ...localDateTimeParts(match.scheduledAt), hall: match.hall, city: match.city, league: match.league, pin }, window, t)
   const date = dayTimeLabel(match.scheduledAt)
   const names = { home: homeName, away: awayName }
   const meta = [teamsLine(t, match, names), date || null, game ? t('pinNotice.mailGame', 'Game {{number}}', { number: game }) : null].filter(Boolean).join(' · ')

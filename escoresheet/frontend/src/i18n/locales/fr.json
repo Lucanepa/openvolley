@@ -271,10 +271,15 @@
     "save": "Enregistrer",
     "cancel": "Annuler",
     "close": "Fermer",
-    "resign": "Signer à nouveau"
+    "resign": "Signer à nouveau",
+    "homeCoach": "Signature du coach (domicile)",
+    "homeCaptain": "Signature du capitaine (domicile)",
+    "awayCoach": "Signature du coach (extérieur)",
+    "awayCaptain": "Signature du capitaine (extérieur)"
   },
   "modal": {
     "deletePlayer": "Supprimer le joueur",
+    "deletePlayerQuestion": "Supprimer {{name}} de l'équipe {{team}} ?",
     "deletePlayerConfirm": "Veux-tu vraiment supprimer ce joueur ?",
     "birthdateWarning": "Avertissement : merci de vérifier les dates de naissance",
     "continueAnyway": "Continuer malgré les avertissements",
@@ -289,7 +294,14 @@
     "lossChanges_other": "{{count}} modifications non envoyées",
     "lossEvents_one": "{{count}} événement absent du serveur",
     "lossEvents_other": "{{count}} événements absents du serveur",
-    "lossEnd": "La supprimer les perd définitivement."
+    "lossEnd": "La supprimer les perd définitivement.",
+    "title": "Supprimer le match",
+    "question": "Supprimer toutes les données de ce match ?",
+    "cloudBody": "Cela supprime tous les sets, actions, joueurs et données d'équipe de ce match sur cet appareil et dans la base de données cloud.",
+    "pinLabel": "Saisis le PIN du match pour confirmer :",
+    "pin": "PIN du match",
+    "pinRequired": "Saisis le PIN du match pour confirmer.",
+    "pinWrong": "PIN incorrect. Saisis le PIN de ce match."
   },
   "refereeSelector": {
     "title": "Base de données des arbitres",
@@ -438,7 +450,8 @@
     "homeTeamName": "Nom de l'équipe locale",
     "awayTeamName": "Nom de l'équipe visiteur",
     "gamePin": "PIN du match",
-    "gamePinDescription": "PIN auto-généré pour ouvrir ce match dans une nouvelle session",
+    "gamePinDescription": "PIN généré automatiquement pour supprimer ou restaurer ce match. Garde-le pour pouvoir restaurer le match si besoin.",
+    "savePin": "Enregistrer le PIN",
     "notificationEmail": "Envoyer PIN par email",
     "notificationEmailPlaceholder": "Saisir l'adresse électronique",
     "send": "Envoyer",
@@ -930,7 +943,10 @@
     },
     "remarks": {
       "title": "Enregistrement des remarques",
-      "placeholder": "Noter les remarques du match…"
+      "placeholder": "Noter les remarques du match…",
+      "hintExisting": "Les remarques existantes sont affichées ci-dessus",
+      "hintNewLine": "Ajoute les nouvelles remarques sur une nouvelle ligne",
+      "hintSaved": "Les modifications sont enregistrées dès que tu touches en dehors du champ de texte"
     },
     "reopenRoster": {
       "menuHome": "Modifier la composition domicile",
@@ -2097,6 +2113,7 @@
     "cancel": "Annuler",
     "preparingExport": "Préparation de l'export...",
     "generatingPdf": "Génération du PDF...",
+    "matchDataJson": "Données du match (JSON)",
     "creatingZip": "Création du ZIP et envoi cloud...",
     "waitCheck": "Merci de patienter...",
     "waiting": "En attente...",
@@ -7557,5 +7574,22 @@
     "applied": {"summary_one": "Depuis la photo : {{count}} joueur", "summary_other": "Depuis la photo : {{count}} joueurs", "undo": "Annuler l'import", "undone": "L'effectif est revenu à ce qu'il était avant la photo."},
     "lang": {"label": "Langue de la liste", "other": "Autre", "hint": "Choisis d'abord la langue de la liste : la lecture connaît alors ses mots et va plus vite."}
   },
-  "offlinePrep": {"button": "Préparer pour hors ligne", "title": "Préparer pour hors ligne", "intro": "Enregistre l'app et ses outils sur cet appareil, pour qu'un nouveau match démarre et soit marqué sans internet. Les matchs du jour, les effectifs, les équipes enregistrées et les guides sont aussi mis à jour.", "needsConnection": "Hors ligne : prépare tant que tu as internet.", "offlineWithCopy": "Pas de connexion : voici ce qui a été préparé à {{time}}.", "lineReady": "Prêt pour hors ligne · préparé à {{time}}", "lineMissing_one": "Préparé à {{time}} · {{count}} élément manque", "lineMissing_other": "Préparé à {{time}} · {{count}} éléments manquent", "running": "Préparation…", "cancelled": "Arrêté. Ce qui a déjà été chargé reste sur cet appareil.", "again": "Préparer à nouveau", "done": "Terminé", "ready": "Prêt pour hors ligne", "notReady_one": "{{count}} élément manque encore", "notReady_other": "{{count}} éléments manquent encore", "preparedAt": "préparé à {{time}}", "rostersHint": "Une équipe peut encore envoyer son effectif tant que tu es en ligne : prépare alors à nouveau. Sans effectif, utilise le PDF ou la photo dans la configuration du match, ou saisis-le.", "againHint": "Prépare à nouveau tant que tu as internet : sous chaque élément, ce qu'il lui faut.", "fromCopy": "Depuis la copie préparée à {{time}}", "summary": {"games_one": "{{count}} match", "games_other": "{{count}} matchs", "rosters_one": "{{count}} effectif", "rosters_other": "{{count}} effectifs", "savedTeams_one": "{{count}} équipe enregistrée", "savedTeams_other": "{{count}} équipes enregistrées", "photo": "lecture de photo prête", "guides_one": "{{count}} guide", "guides_other": "{{count}} guides", "videos_one": "{{count}} vidéo", "videos_other": "{{count}} vidéos"}, "item": {"games": "Matchs du jour", "rosters": "Effectifs des matchs du jour", "savedTeams": "Équipes enregistrées", "clubLists": "Listes de licences du club", "app": "L'app sur cet appareil", "photo": "Lecture de photo", "scoresheet": "Feuille de match en PDF", "pdfImport": "Import PDF", "helpFiles": "Guides", "helpFilesVideos": "Guides et vidéos d'aide"}, "state": {"ok": "fait", "na": "fait", "missing": "il manque quelque chose", "failed": "pas fait", "cancelled": "arrêté", "running": "en cours", "waiting": "en attente", "updated": "mis à jour", "notUpdated": "pas mis à jour"}, "detail": {"running": "Chargement…", "files": "{{done}} fichiers sur {{total}}", "cancelled": "Arrêté", "native": "Fait partie de l'app", "local": "Fourni par le serveur de la salle", "notForAccount": "Pas pour ce compte", "offline": "Pas chargé : pas de connexion au serveur", "forbidden": "Pas chargé : ce compte ne peut pas les lire", "failed": "Pas chargé : le serveur n'a pas répondu", "gamesFromCopy_one": "Pas chargé : la liste de tout à l'heure ({{count}} match) est gardée", "gamesFromCopy_other": "Pas chargé : la liste de tout à l'heure ({{count}} matchs) est gardée", "noGames": "Aucun match à domicile de ton club aujourd'hui", "noRosters": "Aucun match à préparer aujourd'hui", "rosters": "{{have}} sur {{expected}} sur cet appareil", "people_one": "{{count}} personne sur les listes", "people_other": "{{count}} personnes sur les listes", "appSaved": "Enregistrée sur cet appareil : elle s'ouvre aussi sans internet", "appNotReady": "Pas encore enregistrée : laisse la page ouverte un moment, puis prépare à nouveau", "noWorker": "Ce navigateur ne peut pas la garder : installe l'app, ou utilise Chrome, Edge, Firefox ou Safari", "photoReady": "Prête : les fichiers sont sur cet appareil", "photoFailed": "Pas chargée : prépare à nouveau", "scoresheetReady": "Prêt : le PDF de fin de match se fait sur cet appareil", "pdfReady": "Prêt : effectifs depuis un PDF sans internet", "toolFailed": "Pas encore enregistré : prépare à nouveau", "helpNone": "Aucun sur cet appareil pour l'instant", "noStore": "Cet appareil ne peut pas les garder", "quota": "Pas assez de place sur cet appareil", "quotaVideos": "Pas assez de place pour les vidéos", "partial_one": "{{count}} fichier pas chargé : prépare à nouveau", "partial_other": "{{count}} fichiers pas chargés : prépare à nouveau"}, "missing": {"home": "Effectif à domicile du match {{game}} ({{team}}) : pas encore envoyé", "away": "Effectif visiteur du match {{game}} ({{team}}) : pas encore envoyé"}, "readyDetail": "Un nouveau match démarre et se marque sans internet", "alsoPrepared": "Aussi préparé : {{list}}", "alsoPreparing": "Met aussi à jour les matchs du jour, les effectifs, les équipes enregistrées, les listes de licences et les guides…", "alsoNotUpdated": "Matchs du jour, effectifs et équipes enregistrées : pas mis à jour", "size": {"kb": "{{size}} Ko", "mb": "{{size}} Mo"}, "videos": {"label": "Enregistrer aussi les vidéos d'aide", "hint": "Environ {{size}} de plus sur cet appareil. Elles se lisent ensuite dans l'aide sans internet.", "hintOn_one": "Sur cet appareil : {{count}} vidéo, {{size}} avec les guides. Désactiver supprime les vidéos.", "hintOn_other": "Sur cet appareil : {{count}} vidéos, {{size}} avec les guides. Désactiver supprime les vidéos."}, "guides": {"title": "Guides", "onDevice_one": "{{count}} sur cet appareil ({{size}}) : s'ouvre sans internet", "onDevice_other": "{{count}} sur cet appareil ({{size}}) : s'ouvrent sans internet", "onSite": "Sur openvolley.app", "howTo": "« Préparer pour hors ligne » sur l'accueil les enregistre sur cet appareil tant que tu as internet.", "allOnSite": "Tous les guides sur openvolley.app", "pdf": "PDF", "video": "Vidéo", "fromDevice": "depuis cet appareil", "pages_one": "{{count}} page", "pages_other": "{{count}} pages", "page": "Page {{page}} sur {{count}}", "opening": "Ouverture du guide…", "zoom": "Zoom", "zoomIn": "Agrandir", "zoomOut": "Réduire", "gone": "Ce fichier n'est plus sur cet appareil. Prépare à nouveau pour hors ligne tant que tu as internet.", "notShown": "Ce guide ne peut pas s'afficher sur cet appareil."}}
+  "offlinePrep": {"button": "Préparer pour hors ligne", "title": "Préparer pour hors ligne", "intro": "Enregistre l'app et ses outils sur cet appareil, pour qu'un nouveau match démarre et soit marqué sans internet. Les matchs du jour, les effectifs, les équipes enregistrées et les guides sont aussi mis à jour.", "needsConnection": "Hors ligne : prépare tant que tu as internet.", "offlineWithCopy": "Pas de connexion : voici ce qui a été préparé à {{time}}.", "lineReady": "Prêt pour hors ligne · préparé à {{time}}", "lineMissing_one": "Préparé à {{time}} · {{count}} élément manque", "lineMissing_other": "Préparé à {{time}} · {{count}} éléments manquent", "running": "Préparation…", "cancelled": "Arrêté. Ce qui a déjà été chargé reste sur cet appareil.", "again": "Préparer à nouveau", "done": "Terminé", "ready": "Prêt pour hors ligne", "notReady_one": "{{count}} élément manque encore", "notReady_other": "{{count}} éléments manquent encore", "preparedAt": "préparé à {{time}}", "rostersHint": "Une équipe peut encore envoyer son effectif tant que tu es en ligne : prépare alors à nouveau. Sans effectif, utilise le PDF ou la photo dans la configuration du match, ou saisis-le.", "againHint": "Prépare à nouveau tant que tu as internet : sous chaque élément, ce qu'il lui faut.", "fromCopy": "Depuis la copie préparée à {{time}}", "summary": {"games_one": "{{count}} match", "games_other": "{{count}} matchs", "rosters_one": "{{count}} effectif", "rosters_other": "{{count}} effectifs", "savedTeams_one": "{{count}} équipe enregistrée", "savedTeams_other": "{{count}} équipes enregistrées", "photo": "lecture de photo prête", "guides_one": "{{count}} guide", "guides_other": "{{count}} guides", "videos_one": "{{count}} vidéo", "videos_other": "{{count}} vidéos"}, "item": {"games": "Matchs du jour", "rosters": "Effectifs des matchs du jour", "savedTeams": "Équipes enregistrées", "clubLists": "Listes de licences du club", "app": "L'app sur cet appareil", "photo": "Lecture de photo", "scoresheet": "Feuille de match en PDF", "pdfImport": "Import PDF", "helpFiles": "Guides", "helpFilesVideos": "Guides et vidéos d'aide"}, "state": {"ok": "fait", "na": "fait", "missing": "il manque quelque chose", "failed": "pas fait", "cancelled": "arrêté", "running": "en cours", "waiting": "en attente", "updated": "mis à jour", "notUpdated": "pas mis à jour"}, "detail": {"running": "Chargement…", "files": "{{done}} fichiers sur {{total}}", "cancelled": "Arrêté", "native": "Fait partie de l'app", "local": "Fourni par le serveur de la salle", "notForAccount": "Pas pour ce compte", "offline": "Pas chargé : pas de connexion au serveur", "forbidden": "Pas chargé : ce compte ne peut pas les lire", "failed": "Pas chargé : le serveur n'a pas répondu", "gamesFromCopy_one": "Pas chargé : la liste de tout à l'heure ({{count}} match) est gardée", "gamesFromCopy_other": "Pas chargé : la liste de tout à l'heure ({{count}} matchs) est gardée", "noGames": "Aucun match à domicile de ton club aujourd'hui", "noRosters": "Aucun match à préparer aujourd'hui", "rosters": "{{have}} sur {{expected}} sur cet appareil", "people_one": "{{count}} personne sur les listes", "people_other": "{{count}} personnes sur les listes", "appSaved": "Enregistrée sur cet appareil : elle s'ouvre aussi sans internet", "appNotReady": "Pas encore enregistrée : laisse la page ouverte un moment, puis prépare à nouveau", "noWorker": "Ce navigateur ne peut pas la garder : installe l'app, ou utilise Chrome, Edge, Firefox ou Safari", "photoReady": "Prête : les fichiers sont sur cet appareil", "photoFailed": "Pas chargée : prépare à nouveau", "scoresheetReady": "Prêt : le PDF de fin de match se fait sur cet appareil", "pdfReady": "Prêt : effectifs depuis un PDF sans internet", "toolFailed": "Pas encore enregistré : prépare à nouveau", "helpNone": "Aucun sur cet appareil pour l'instant", "noStore": "Cet appareil ne peut pas les garder", "quota": "Pas assez de place sur cet appareil", "quotaVideos": "Pas assez de place pour les vidéos", "partial_one": "{{count}} fichier pas chargé : prépare à nouveau", "partial_other": "{{count}} fichiers pas chargés : prépare à nouveau"}, "missing": {"home": "Effectif à domicile du match {{game}} ({{team}}) : pas encore envoyé", "away": "Effectif visiteur du match {{game}} ({{team}}) : pas encore envoyé"}, "readyDetail": "Un nouveau match démarre et se marque sans internet", "alsoPrepared": "Aussi préparé : {{list}}", "alsoPreparing": "Met aussi à jour les matchs du jour, les effectifs, les équipes enregistrées, les listes de licences et les guides…", "alsoNotUpdated": "Matchs du jour, effectifs et équipes enregistrées : pas mis à jour", "size": {"kb": "{{size}} Ko", "mb": "{{size}} Mo"}, "videos": {"label": "Enregistrer aussi les vidéos d'aide", "hint": "Environ {{size}} de plus sur cet appareil. Elles se lisent ensuite dans l'aide sans internet.", "hintOn_one": "Sur cet appareil : {{count}} vidéo, {{size}} avec les guides. Désactiver supprime les vidéos.", "hintOn_other": "Sur cet appareil : {{count}} vidéos, {{size}} avec les guides. Désactiver supprime les vidéos."}, "guides": {"title": "Guides", "onDevice_one": "{{count}} sur cet appareil ({{size}}) : s'ouvre sans internet", "onDevice_other": "{{count}} sur cet appareil ({{size}}) : s'ouvrent sans internet", "onSite": "Sur openvolley.app", "howTo": "« Préparer pour hors ligne » sur l'accueil les enregistre sur cet appareil tant que tu as internet.", "allOnSite": "Tous les guides sur openvolley.app", "pdf": "PDF", "video": "Vidéo", "fromDevice": "depuis cet appareil", "pages_one": "{{count}} page", "pages_other": "{{count}} pages", "page": "Page {{page}} sur {{count}}", "opening": "Ouverture du guide…", "zoom": "Zoom", "zoomIn": "Agrandir", "zoomOut": "Réduire", "gone": "Ce fichier n'est plus sur cet appareil. Prépare à nouveau pour hors ligne tant que tu as internet.", "notShown": "Ce guide ne peut pas s'afficher sur cet appareil."}},
+  "matchInfoFile": {
+    "title": "Informations du match",
+    "gameNumber": "Numéro du match",
+    "teams": "Équipes",
+    "home": "Domicile",
+    "away": "Extérieur",
+    "details": "Détails du match",
+    "date": "Date",
+    "time": "Heure",
+    "venue": "Salle",
+    "city": "Ville",
+    "league": "Ligue",
+    "generated": "Créé avec eScoresheet",
+    "gamePin": "PIN du match",
+    "notAvailable": "–",
+    "toBeDecided": "à définir"
+  }
 }

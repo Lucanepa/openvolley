@@ -2359,7 +2359,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
                 {!downloadProgress.pdfOnly && (
                   <div className="text-sm" style={{ display: 'flex', alignItems: 'center', gap: '12px', justifyContent: 'center' }}>
                     <span className={downloadProgress.json ? 'text-emerald-600' : 'text-stone-400'} style={{ fontSize: '20px' }}>{downloadProgress.json ? '✓' : '⏳'}</span>
-                    <span className={downloadProgress.json ? 'font-medium text-emerald-700' : 'text-stone-500'}>Match Data (JSON)</span>
+                    <span className={downloadProgress.json ? 'font-medium text-emerald-700' : 'text-stone-500'}>{t('matchEnd.matchDataJson')}</span>
                   </div>
                 )}
                 <div className="text-sm" style={{ display: 'flex', alignItems: 'center', gap: '12px', justifyContent: 'center' }}>
