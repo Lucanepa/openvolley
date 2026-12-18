@@ -865,6 +865,7 @@ export default function CorrectionBoard({
                   <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">{tr(t, 'corrections.term.set', 'Set {{n}}', { n: displaySetNumber(setIndex, draft.match) })}</span>
                   <span className="text-2xl font-bold text-stone-300">:</span>
                   {finished && <Chip tone="stone">{tr(t, 'correctionBoard.finished', 'Finished')}</Chip>}
+                  {setRow?.notCounted && <span data-testid="board-set-not-counted"><Chip tone="amber">{tr(t, 'matchEnd.setNotCounted', 'Not counted')}</Chip></span>}
                 </div>
                 {scoreCol(rightKey)}
               </div>

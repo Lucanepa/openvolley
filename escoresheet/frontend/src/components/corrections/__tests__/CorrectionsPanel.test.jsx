@@ -70,6 +70,16 @@ describe('CorrectionsPanel (review mode)', () => {
     expect(screen.getByTestId('board-lose-set-preview').textContent).toMatch(/match 2:1 → 0:2, set 3 no longer counts/)
   })
 
+  it('a set not counted is labelled so in the set results', () => {
+    const bo3 = { ...MATCH, bestOf: 3, status: 'ended' }
+    const built = buildMatch({ match: bo3, sets: [{ points: pointsFor(17, 25), finished: true }, { points: pointsFor(20, 25), finished: true }, { index: 5, points: pointsFor(15, 10), finished: true }] })
+    setup({ events: built.events, sets: built.sets.map(x => (x.index === 5 ? { ...x, notCounted: true } : x)), match: bo3 })
+    const labels = screen.getAllByTestId('list-set-not-counted')
+    expect(labels).toHaveLength(1)
+    expect(labels[0].textContent).toBe('Not counted')
+    expect(labels[0].parentElement.textContent).toMatch(/Set 3/)
+  })
+
   it('shows an Add button on every list, also when the list is empty', () => {
     setup()
     for (const label of ['Add time-out', 'Add substitution', 'Add sanction', 'Add remark']) {

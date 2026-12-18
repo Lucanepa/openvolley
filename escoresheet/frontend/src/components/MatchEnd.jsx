@@ -145,21 +145,23 @@ const ResultsTable = ({ teamAName, teamBName, setResults, matchStart, matchEnd, 
           const setData = setResults?.find(r => r.setNumber === setNum)
           const isFinished = setData && setData.teamAPoints !== null
           if (!isFinished) return null
+          // not counted: struck through and grey, its word in the time column (as on the PDF)
+          const struck = setData.notCounted ? { textDecoration: 'line-through', color: '#999' } : {}
           return (
-            <div key={setNum} style={{ display: 'grid', gridTemplateColumns: '1fr 60px 1fr', gap: '4px', borderBottom: '1px solid #ccc', padding: '2px 0' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', fontSize: '11px', textAlign: 'center', fontWeight: 500, color: '#000' }}>
+            <div key={setNum} data-testid="results-set-row" data-set={setNum} data-not-counted={setData.notCounted ? 'true' : undefined} style={{ display: 'grid', gridTemplateColumns: '1fr 60px 1fr', gap: '4px', borderBottom: '1px solid #ccc', padding: '2px 0' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', fontSize: '11px', textAlign: 'center', fontWeight: 500, color: '#000', ...struck }}>
                 <span>{setData.teamATimeouts ?? ''}</span>
                 <span>{setData.teamASubstitutions ?? ''}</span>
-                <span>{setData.teamAWon ?? ''}</span>
+                <span data-testid="results-w-a">{setData.teamAWon ?? ''}</span>
                 <span style={{ fontWeight: 700 }}>{setData.teamAPoints ?? ''}</span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', fontSize: '11px', textAlign: 'center', color: '#000' }}>
                 <span style={{ fontWeight: 600 }}>{setData.label ?? setNum}</span>
-                <span>{setData?.duration || ''}</span>
+                <span>{setData.notCounted ? t('matchEnd.setNotCounted', 'Not counted') : (setData?.duration || '')}</span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', fontSize: '11px', textAlign: 'center', fontWeight: 500, color: '#000' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', fontSize: '11px', textAlign: 'center', fontWeight: 500, color: '#000', ...struck }}>
                 <span style={{ fontWeight: 700 }}>{setData.teamBPoints ?? ''}</span>
-                <span>{setData.teamBWon ?? ''}</span>
+                <span data-testid="results-w-b">{setData.teamBWon ?? ''}</span>
                 <span>{setData.teamBSubstitutions ?? ''}</span>
                 <span>{setData.teamBTimeouts ?? ''}</span>
               </div>
@@ -183,7 +185,7 @@ const ResultsTable = ({ teamAName, teamBName, setResults, matchStart, matchEnd, 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', fontSize: '11px', textAlign: 'center', fontWeight: 600, color: '#000' }}>
               <span>{setResults?.reduce((sum, r) => sum + (r.teamATimeouts ?? 0), 0) || 0}</span>
               <span>{setResults?.reduce((sum, r) => sum + (r.teamASubstitutions ?? 0), 0) || 0}</span>
-              <span>{setResults?.reduce((sum, r) => sum + (r.teamAWon ?? 0), 0) || 0}</span>
+              <span data-testid="results-total-w-a">{setResults?.reduce((sum, r) => sum + (r.teamAWon ?? 0), 0) || 0}</span>
               <span style={{ fontWeight: 700 }}>{setResults?.reduce((sum, r) => sum + (r.teamAPoints ?? 0), 0) || 0}</span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', fontSize: '11px', textAlign: 'center', fontWeight: 600, color: '#000' }}>
@@ -192,7 +194,7 @@ const ResultsTable = ({ teamAName, teamBName, setResults, matchStart, matchEnd, 
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', fontSize: '11px', textAlign: 'center', fontWeight: 600, color: '#000' }}>
               <span style={{ fontWeight: 700 }}>{setResults?.reduce((sum, r) => sum + (r.teamBPoints ?? 0), 0) || 0}</span>
-              <span>{setResults?.reduce((sum, r) => sum + (r.teamBWon ?? 0), 0) || 0}</span>
+              <span data-testid="results-total-w-b">{setResults?.reduce((sum, r) => sum + (r.teamBWon ?? 0), 0) || 0}</span>
               <span>{setResults?.reduce((sum, r) => sum + (r.teamBSubstitutions ?? 0), 0) || 0}</span>
               <span>{setResults?.reduce((sum, r) => sum + (r.teamBTimeouts ?? 0), 0) || 0}</span>
             </div>
@@ -583,11 +585,14 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
         ? setEvents.filter(e => e.type === 'substitution' && e.payload?.team === teamBKey).length
         : null
 
+      // a set not counted (played after a corrected set decided the match,
+      // domain/rectify planLoseSet) wins nobody a set, as on the PDF
+      const counts = setInfo?.notCounted !== true
       const teamAWon = isSetFinished && teamAPoints !== null && teamBPoints !== null
-        ? (teamAPoints > teamBPoints ? 1 : 0)
+        ? (counts && teamAPoints > teamBPoints ? 1 : 0)
         : null
       const teamBWon = isSetFinished && teamAPoints !== null && teamBPoints !== null
-        ? (teamBPoints > teamAPoints ? 1 : 0)
+        ? (counts && teamBPoints > teamAPoints ? 1 : 0)
         : null
 
       // end - the set's ACTUAL start (its first rally), as on the PDF
@@ -608,7 +613,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
         teamBSubstitutions,
         teamBWon,
         teamBPoints,
-        duration
+        duration,
+        notCounted: isSetFinished && !counts
       })
     }
     return results
@@ -1736,6 +1742,23 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
   }
 
   // Handle reopening the last set for corrections
+  // A set not counted (played after a corrected set decided the match,
+  // domain/rectify planLoseSet) is not played on: its correction goes first.
+  // Asked before the confirmation (and again in the handler). True when refused.
+  const refuseReopenOfNotCounted = async () => {
+    const allSets = await db.sets.where('matchId').equals(matchId).toArray()
+    if (!allSets.length) return false
+    const lastSet = allSets.reduce((a, b) => (a.index > b.index ? a : b))
+    if (!lastSet.notCounted) return false
+    const dropping = setLostDroppingSet(await db.events.where('matchId').equals(matchId).toArray(), lastSet.index)
+    showAlert(t('matchEnd.reopenNotCounted', {
+      defaultValue: 'Set {{set}} does not count after the correction of set {{lost}}. Remove that correction first.',
+      set: displaySetNumber(lastSet.index, match?.bestOf),
+      lost: dropping ? displaySetNumber(dropping.setIndex ?? 1, match?.bestOf) : '?'
+    }), 'error')
+    return true
+  }
+
   const handleReopenLastSet = async () => {
     cLogger.logHandler('handleReopenLastSet', { matchId })
     setShowReopenConfirm(false)
@@ -1756,17 +1779,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
       }
       let lastSet = allSets.reduce((a, b) => (a.index > b.index ? a : b))
 
-      // A set not counted (played after a corrected set decided the match,
-      // domain/rectify planLoseSet) is not played on: its correction goes first
-      if (lastSet.notCounted) {
-        const dropping = setLostDroppingSet(await db.events.where('matchId').equals(matchId).toArray(), lastSet.index)
-        showAlert(t('matchEnd.reopenNotCounted', {
-          defaultValue: 'Set {{set}} does not count after the correction of set {{lost}}. Remove that correction first.',
-          set: displaySetNumber(lastSet.index, match?.bestOf),
-          lost: dropping ? displaySetNumber(dropping.setIndex ?? 1, match?.bestOf) : '?'
-        }), 'error')
-        return
-      }
+      if (await refuseReopenOfNotCounted()) return
 
       // A forfeit is REVERSED, not reopened as it stands: the last set is often
       // one the forfeit created (0-25) and the forfeit set holds awarded points.
@@ -2220,7 +2233,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
             <Button
               variant="danger-soft"
               size="xl"
-              onClick={() => setShowReopenConfirm(true)}
+              onClick={async () => { if (!(await refuseReopenOfNotCounted())) setShowReopenConfirm(true) }}
               data-help-id="matchend-reopen-set"
               // the size of Confirm and approve beside it (the owner, 2026-10-21)
               className="h-auto min-h-11 px-5 py-2 text-center leading-tight"

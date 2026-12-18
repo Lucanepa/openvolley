@@ -13,7 +13,7 @@
  */
 import 'fake-indexeddb/auto'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup, act, within } from '@testing-library/react'
 import en from '../../i18n/locales/en.json'
 
 const lookup = (key) => key.split('.').reduce((o, k) => (o == null ? undefined : o[k]), en)
@@ -261,16 +261,45 @@ const NOT_COUNTED = {
 describe('a set not counted after a set lost (fault found later)', () => {
   beforeEach(() => { alerts.length = 0 })
 
-  it('Reopen last set refuses it, saying which correction to remove first', async () => {
+  it('Reopen last set refuses it before its confirmation, saying which correction to remove first', async () => {
     const { id } = await seedLocal(NOT_COUNTED)
     render(<MatchEnd matchId={id} onReopenLastSet={vi.fn()} />)
     await settle()
     fireEvent.click(await screen.findByRole('button', { name: en.matchEnd.reopenLastSet }))
-    fireEvent.click(await screen.findByRole('button', { name: en.matchEnd.yesReopen }))
     await waitFor(() => expect(alerts).toContain('Set 3 does not count after the correction of set 1. Remove that correction first.'))
+    // no confirmation (with its signatures warning) for a reopen that is refused
+    expect(screen.queryByRole('button', { name: en.matchEnd.yesReopen })).toBeNull()
     const set3 = (await db.sets.where('matchId').equals(id).toArray()).find(s => s.index === 5)
     expect([set3.finished, set3.notCounted]).toEqual([true, true])
     expect((await db.matches.get(id)).status).toBe('ended')
+  })
+
+  it('the RESULTS table: W from the corrected scores, the set not counted W 0 for both and marked, totals 0:2', async () => {
+    const { id } = await seedLocal(NOT_COUNTED)
+    render(<MatchEnd matchId={id} />)
+    await settle()
+    const table = (await screen.findAllByTestId('results-total-w-a'))[0].closest('div[style]').parentElement.parentElement
+    const rows = [...table.querySelectorAll('[data-testid="results-set-row"]')]
+    const w = rows.map(r => [r.getAttribute('data-set'), r.querySelector('[data-testid="results-w-a"]').textContent, r.querySelector('[data-testid="results-w-b"]').textContent, r.getAttribute('data-not-counted') || ''])
+    expect(w).toEqual([['1', '0', '1', ''], ['2', '0', '1', ''], ['5', '0', '0', 'true']])
+    expect(rows[2].textContent).toContain('Not counted')
+    expect(within(table).getByTestId('results-total-w-a').textContent).toBe('0')
+    expect(within(table).getByTestId('results-total-w-b').textContent).toBe('2')
+    expect(table.textContent).toContain('2:0')
+  })
+
+  it('BO5 3:2 home with set 1 lost: 1:3, set 5 W 0 for both', async () => {
+    const { id } = await seedLocal({
+      sets: [{ index: 1, home: 17, away: 25 }, { index: 2, home: 20, away: 25 }, { index: 3, home: 25, away: 20 }, { index: 4, home: 20, away: 25 }, { index: 5, home: 15, away: 10, notCounted: true }],
+      events: [{ setIndex: 5, type: 'set_end', payload: { team: 'home', setIndex: 5, notCounted: true }, seq: 1, ts: T(1) }]
+    })
+    render(<MatchEnd matchId={id} />)
+    await settle()
+    const table = (await screen.findAllByTestId('results-total-w-a'))[0].closest('div[style]').parentElement.parentElement
+    expect(within(table).getByTestId('results-total-w-a').textContent).toBe('1')
+    expect(within(table).getByTestId('results-total-w-b').textContent).toBe('3')
+    const set5 = table.querySelector('[data-testid="results-set-row"][data-set="5"]')
+    expect([set5.querySelector('[data-testid="results-w-a"]').textContent, set5.querySelector('[data-testid="results-w-b"]').textContent]).toEqual(['0', '0'])
   })
 
   it('continued from the cloud: the set end says the set is not counted (the server\'s set row has no column)', async () => {

@@ -487,6 +487,7 @@ export default function CorrectionsPanel({
                     <span className="font-semibold text-stone-900">{tr(t, 'corrections.term.set', 'Set {{n}}', { n: displaySetNumber(s.index, match) })}</span>
                     <span className="text-stone-800 tabular-nums"> · {formatScore({ home: sc.homePoints, away: sc.awayPoints }, null, ctx)}</span>
                     {times && <span className="text-stone-500 tabular-nums"> · {times}</span>}
+                    {s.notCounted && <span className="ml-2 inline-block" data-testid="list-set-not-counted"><Chip tone="amber">{tr(t, 'matchEnd.setNotCounted', 'Not counted')}</Chip></span>}
                   </div>
                   {editable && (
                     <div className="flex flex-wrap gap-2">
