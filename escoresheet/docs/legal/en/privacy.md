@@ -1,6 +1,6 @@
 # Privacy policy
 
-**OpenVolley and OpenBeach** · Version 1.36 · As of 17 December 2026
+**OpenVolley and OpenBeach** · Version 1.37 · As of 18 December 2026
 
 This policy is available in German, English, French and Italian. The English
 version is binding.
@@ -31,6 +31,9 @@ version is binding.
   account, the match on your device, its backup and PDF under its backup
   code, and no club lists or referee directory. Saved teams of a guest stay on
   the device and can be used in it.
+- Finding a match without an account: on a new device its backup can be found
+  by match number and game PIN, as printed on the match sheet. The server keeps
+  a lookup entry for it, deleted with the backup (section 7).
 - Live screen (optional, in OpenVolley and OpenBeach): if the scorer devices
   of an event switch it on, the score of each of their matches (team names,
   points and sets, no players) also goes to the server, is kept in memory only
@@ -147,8 +150,8 @@ licence numbers, and dates of birth where the scorer typed them), sets, match
 events, lists of officials, settings and the app's logs (see below). Matches
 stay stored until you delete them or clear the app data. Without signing in,
 only these leave the device: the live transfer and the guest roster described
-here and in section 10, phone signing and a handover to another device
-(section 7), and error reports (see below).
+here and in section 10, phone signing, a handover to another device and finding
+a match by its number and PIN (section 7), and error reports (see below).
 
 **Live transfer, also without signing in.** As soon as a match is created,
 the browser and Android apps send it (teams, rosters, score, events) to my
@@ -162,8 +165,7 @@ It also uploads:
 - **Backup copies** of a match (complete, with rosters and signatures). Only
   your account can read them. They are deleted after
   30 days.
-- **App logs** (technical messages from the app; they can contain names and
-  game numbers). Only your account can read them. They are deleted after
+- **App logs** (technical messages from the app; they can contain names, game numbers and an address you typed, for example an e-mail address for notifications). Only your account can read them. They are deleted after
   30 days, and with your account.
 - **Scoresheets** as files (PDF and data), see section 7.
 
@@ -302,6 +304,10 @@ Versions up to 3.1.4 kept their files in "Documents"; newer versions move them
 into the app folder at the first start. If you have turned on Google device
 backup, Android may also back up the app data (with rosters) to your Google
 account; Google's terms apply to that.
+
+**Sealed backup files.** A sealed (encrypted) backup file is protected by the game PIN only, a 6-digit number. This stops casual reading. Someone who has the file and enough computing time can try all PINs. The file also shows in clear the game number, team names, date and set scores (the cloud copy of a match without an account does not show these). Treat backup files like the PIN file.
+
+**Match info file (PIN file).** The scorer can download a match info file. It is saved on the device (for example in Downloads) and contains the game PIN. Whoever has the file has full control of the match. Keep it private and delete it after the match.
 
 On a shared device, sign out after the match. Signing out deletes from the
 app your sign-in token, your profile and clubs, today's games and the cached
@@ -576,6 +582,31 @@ referee directory are not available in it, even if someone signs in on the
 device later. Its live summary can be listed on
 livescore.openvolley.app under the live screen switch (below).
 
+**Finding the backup again by match number and game PIN:** a match without an
+account can be found on a new device without its backup code. For that the
+server keeps one lookup entry per match: the match number, a slow hash of the
+number and the game PIN (checked with a secret of the server), and the backup's
+key, wrapped on the device with a key derived from the game PIN. Nothing else:
+no team names, players, scores or IP addresses. A new device sends the number
+and the game PIN; the server checks the PIN and hands over the wrapped key, which
+the device unwraps with the game PIN and then opens the backup with the game PIN. The
+backup code keeps working. Wrong PINs are limited per network: after 20 wrong
+PINs from one address (an IPv4 address or an IPv6 /64), or 40 from one IPv4 /24
+or IPv6 /48, within 10 minutes, lookups of that number from that network are
+refused for 10 minutes. Nothing
+is logged with the PIN or the address. The lookup entry is kept as long as the
+backup (deleted 180 days after the last change; each new backup refreshes it).
+Deleting a match without an account in the app now deletes its cloud backup and
+its lookup entry at once.
+
+**The risk of this lookup, stated plainly:** whoever obtains a copy of the
+server's disk could try all 900,000 possible game PINs of a match offline. With
+the key derivation used, that takes on the order of a day of computer time per
+match (about 14 to 28 CPU-hours, about an hour on a large machine). Then they can
+read that match's backup: names, shirt numbers, line-ups and match events. The
+backup code alone (128 random bits) cannot be guessed. This is the trade-off for
+being able to restore a match with what is printed on the match sheet.
+
 **Save in the cloud (Global tool, optional):** in Match Setup the scorer can
 switch on "Save in the cloud" for a Global match; it is off by default. Then,
 besides the backup and the PDF above, the match is also kept readable (not
@@ -702,13 +733,13 @@ or tournament code (section 7).
 ## 9. Tablets and venue mode (LAN)
 
 **Referee and bench tablets** (`referee.`, `bench.`,
-`referee-beach.openvolley.app`) connect to the match with a PIN. The referee
+`referee-beach.openvolley.app`) connect to the match with a PIN; a match without an account is found by its
+match number and PIN: it is no longer in the list tablets pick a match from (the
+opt-in live screen list on livescore.openvolley.app is unchanged). The referee
 tablet receives both rosters with names and numbers, the score and the
 remarks; a bench tablet its own team's roster and the other team's shirt
 numbers only. None of them receives dates of birth, signatures or details of
-officials. The referee tablet stores the PIN and the
-match number in the browser; clear the browser data if several people use
-the tablet.
+officials. The referee tablet and the bench tablet keep the PIN and the match number in the browser only for the open tab or session: they are gone when you close the tab or the app. Clear the browser data anyway if several people use the tablet.
 
 **Through the server (cloud relay):** the live data passes through my server.
 It holds it in memory only and discards it 24 hours after the last activity.
@@ -720,8 +751,7 @@ key, never the key itself; that announcement is held in memory only.
 hall's local network, also through the laptop's own Wi-Fi hotspot. The data
 then stays in the local network and in memory only. The hotspot's name and
 password are generated randomly on your device at every start. Only the sync
-with the server leaves the local network, and only when the scorer is signed
-in.
+with the server leaves the local network, and only when the scorer is signed in. In the local network the data is not encrypted: anyone on the same Wi-Fi could read it, PINs included. Use the laptop's own hotspot (with a password) or a trusted Wi-Fi, never an open or shared one.
 
 **LED board (LedBox):** a scoreboard in the hall can show the score. It
 receives only team names, the score and set results, no player data.
@@ -782,7 +812,8 @@ device the copy is deleted once the server knows that it was accepted, when
 the account signs out, and at the latest 36 hours after the game.
 
 **Roster of a guest match:** in a match started without an account, a team's
-coach can upload the roster with the team's upload PIN. It goes to my server
+coach can upload the roster with the match number and the team's upload PIN.
+It goes to my server
 and is kept in memory only, with the players' dates of birth and licence
 numbers if the roster has them, for at most 6 hours: until the scorer accepts
 or rejects it, or the match is closed. Only hashes of the PINs are kept. The
@@ -1058,6 +1089,7 @@ copy of these safeguards.
 | Sending of the final scoresheet (time, number of recipients, no addresses) | With the match |
 | Scoresheet of a test match by email | Not stored on the server |
 | Global tool: backup and scoresheet PDF of a match (under the backup code) | 180 days after the last change |
+| Lookup entry of a match without an account (match number, PIN check, backup key wrapped with the game PIN) | 180 days after the last change; deleted at once with the match in the app |
 | Global tool, "Save in the cloud": readable copy of a match, share link, tournament code (as a hash) | 180 days after the last save, or when deleted from the cloud |
 | Live screen: score summary of a match whose scorer switched it on (team names, points, sets; no players) | In the server's memory only; removed 45 minutes after the end of the match, after 3 hours without an update or at a server restart |
 | Uploaded backup copies | 30 days |

@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-**OpenVolley und OpenBeach** · Version 1.36 · Stand: 17. Dezember 2026
+**OpenVolley und OpenBeach** · Version 1.37 · Stand: 18. Dezember 2026
 
 Diese Erklärung gibt es auf Deutsch, Englisch, Französisch und Italienisch.
 Massgebend ist die englische Fassung.
@@ -35,6 +35,10 @@ Massgebend ist die englische Fassung.
   Sicherungscode, und keine Vereinslisten oder das Schiedsrichter-Verzeichnis.
   Gespeicherte Teams eines Gastes bleiben auf dem Gerät und können darin
   verwendet werden.
+- Spiel ohne Konto wiederfinden: Auf einem neuen Gerät findest du seine Sicherung
+  über Spielnummer und Spiel-PIN, so wie sie auf dem Spielbericht stehen. Der
+  Server behält dafür einen Nachschlageeintrag, der mit der Sicherung gelöscht
+  wird (Abschnitt 7).
 - Live-Bildschirm (freiwillig, in OpenVolley und OpenBeach): Schalten ihn die
   Schreibergeräte eines Anlasses ein, geht zusätzlich der Spielstand jedes
   ihrer Spiele (Teamnamen, Punkte und Sätze, keine Spielerinnen und Spieler)
@@ -165,8 +169,8 @@ eingetippt hat), Sätze, Spielereignisse, Listen von Offiziellen, Einstellungen
 und die Protokolle der App (siehe unten). Spiele bleiben gespeichert, bis du
 sie löschst oder die App-Daten löschst. Ohne Anmeldung verlassen nur die
 Live-Übertragung und der Kader eines Gast-Spiels (hier und in Abschnitt 10),
-die Anmeldung per Telefon und die Übergabe an ein anderes Gerät (Abschnitt 7)
-sowie Fehlerberichte (siehe unten) das Gerät.
+die Anmeldung per Telefon, die Übergabe an ein anderes Gerät und das Finden eines
+Spiels über Spielnummer und PIN (Abschnitt 7) sowie Fehlerberichte (siehe unten) das Gerät.
 
 **Live-Übertragung, auch ohne Anmeldung.** Sobald ein Spiel angelegt ist,
 senden die Browser- und die Android-App es (Teams, Kaderlisten, Spielstand,
@@ -180,8 +184,7 @@ Die Desktop-App verwendet dafür ihr eigenes Relay im lokalen Netz.
 - **Sicherungskopien** eines Spiels (vollständig, mit Kaderlisten und
   Unterschriften). Nur dein Konto kann sie lesen. Sie werden
   nach 30 Tagen gelöscht.
-- **App-Protokolle** (technische Meldungen der App; sie können Namen und
-  Spielnummern enthalten). Nur dein Konto kann sie lesen. Sie werden nach
+- **App-Protokolle** (technische Meldungen der App; sie können Namen, Spielnummern und eine von dir eingetippte Adresse enthalten, zum Beispiel eine E-Mail-Adresse für Benachrichtigungen). Nur dein Konto kann sie lesen. Sie werden nach
   30 Tagen gelöscht, und mit deinem Konto.
 - **Spielberichte** als Datei (PDF und Daten), siehe Abschnitt 7.
 
@@ -338,6 +341,10 @@ Versionen verschieben sie beim ersten Start in den App-Ordner. Wenn du die
 Gerätesicherung von Google aktiviert hast, kann Android auch die App-Daten
 (mit Kaderlisten) in dein Google-Konto sichern; dafür gelten die Bedingungen
 von Google.
+
+**Versiegelte Sicherungsdateien.** Eine versiegelte (verschlüsselte) Sicherungsdatei ist nur mit dem PIN des Spiels geschützt, einer sechsstelligen Zahl. Das hält gelegentliches Mitlesen ab. Wer die Datei hat und genug Rechenzeit, kann aber alle PINs ausprobieren. Die Datei zeigt ausserdem im Klartext die Spielnummer, die Teamnamen, das Datum und die Satzergebnisse (die Cloud-Kopie eines Spiels ohne Konto zeigt diese nicht). Behandle Sicherungsdateien wie die PIN-Datei.
+
+**Spielinfo-Datei (PIN-Datei).** Die Schreiberin oder der Schreiber kann eine Spielinfo-Datei herunterladen. Sie wird auf dem Gerät gespeichert (zum Beispiel in «Downloads») und enthält den PIN des Spiels. Wer die Datei hat, hat die volle Kontrolle über das Spiel. Halte sie privat und lösche sie nach dem Spiel.
 
 Auf einem gemeinsam genutzten Gerät solltest du dich nach dem Spiel abmelden.
 Beim Abmelden löscht die App dein Anmelde-Token, dein Profil und deine Vereine,
@@ -651,6 +658,10 @@ darin nicht zur Verfügung, auch wenn sich später jemand auf dem Gerät anmelde
 Ihre Live-Zusammenfassung kann auf livescore.openvolley.app unter dem
 Live-Bildschirm-Schalter (unten) erscheinen.
 
+**Spiel mit Spielnummer und Spiel-PIN wiederfinden:** Ein Spiel ohne Konto lässt sich auf einem neuen Gerät auch ohne Sicherungscode finden. Dafür behält der Server pro Spiel einen Nachschlageeintrag: die Spielnummer, einen langsamen Hashwert aus Spielnummer und Spiel-PIN (geprüft mit einem Geheimwert des Servers) und den Sicherungsschlüssel, auf dem Gerät verpackt (verschlüsselt) mit einem Schlüssel aus der Spiel-PIN. Sonst nichts: keine Teamnamen, Spielerinnen, Resultate oder IP-Adressen. Ein neues Gerät schickt Spielnummer und Spiel-PIN; der Server prüft die PIN und gibt den verpackten Schlüssel heraus, den das Gerät mit der Spiel-PIN auspackt; mit der Spiel-PIN öffnet es dann die Sicherung. Der Sicherungscode funktioniert weiterhin. Falsche PINs sind pro Netz begrenzt: Nach 20 falschen PINs von einer Adresse (einer IPv4-Adresse oder einem IPv6-/64) oder 40 aus einem IPv4-/24 oder IPv6-/48 innerhalb von 10 Minuten werden Abfragen dieser Spielnummer aus diesem Netz 10 Minuten lang abgelehnt. Mit PIN oder Adresse wird nichts protokolliert. Der Nachschlageeintrag bleibt so lange wie die Sicherung (180 Tage nach der letzten Änderung; jede neue Sicherung erneuert ihn). Wer ein Spiel ohne Konto in der App löscht, löscht damit sofort auch seine Sicherung in der Cloud und den Nachschlageeintrag.
+
+**Das Risiko dieses Nachschlagens, klar gesagt:** Wer eine Kopie der Festplatte des Servers hat, könnte alle 900 000 möglichen Spiel-PINs eines Spiels offline ausprobieren. Mit dem verwendeten Verfahren dauert das in der Grössenordnung einen Tag Rechenzeit pro Spiel (etwa 14 bis 28 CPU-Stunden, auf einer grossen Maschine etwa eine Stunde). Danach lässt sich die Sicherung dieses Spiels lesen: Namen, Rückennummern, Aufstellungen und Spielereignisse. Der Sicherungscode allein (128 zufällige Bits) lässt sich nicht erraten. Das ist der Preis dafür, dass sich ein Spiel mit dem wiederherstellen lässt, was auf dem Spielbericht steht.
+
 **In der Cloud speichern (Global-Werkzeug, freiwillig):** Im Match-Setup kann
 die Schreiberin oder der Schreiber für ein Global-Spiel «In der Cloud
 speichern» einschalten; standardmässig ist es aus. Dann liegt das Spiel neben
@@ -796,14 +807,12 @@ Teilen-Link oder Turniercode (Abschnitt 7).
 ## 9. Tablets und Hallen-Modus (LAN)
 
 **Tablets für Schiedsrichter und Teambank** (`referee.`, `bench.`,
-`referee-beach.openvolley.app`) verbinden sich mit einem PIN mit dem Spiel.
+`referee-beach.openvolley.app`) verbinden sich mit einem PIN mit dem Spiel. Ein
+Spiel ohne Konto findest du über Spielnummer und PIN: Es steht nicht mehr in der Liste, aus der die Tablets ein Spiel wählen (die Liste des Live-Bildschirms auf livescore.openvolley.app, die man einschalten kann, bleibt wie bisher).
 Das Schiedsrichter-Tablet erhält beide Kaderlisten mit Namen und Nummern, den
 Spielstand und die Bemerkungen, ein Bank-Tablet die Kaderliste des eigenen
 Teams und nur die Rückennummern des anderen Teams. Keines erhält
-Geburtsdaten, Unterschriften oder Angaben zu Offiziellen. Das
-Schiedsrichter-Tablet speichert den PIN und die Spielnummer im Browser;
-lösche die Browserdaten, wenn das Tablet von mehreren Personen benutzt
-wird.
+Geburtsdaten, Unterschriften oder Angaben zu Offiziellen. Das Schiedsrichter- und das Bank-Tablet behalten den PIN und die Spielnummer im Browser nur für den offenen Tab oder die offene Sitzung: Sie sind weg, wenn du den Tab oder die App schliesst. Lösche die Browserdaten trotzdem, wenn das Tablet von mehreren Personen benutzt wird.
 
 **Über den Server (Cloud-Relay):** Die Live-Daten laufen über meinen Server.
 Er hält sie nur im Arbeitsspeicher und verwirft sie 24 Stunden nach der
@@ -817,7 +826,7 @@ Netz der Halle bedienen, auch über einen eigenen WLAN-Hotspot des Laptops.
 Die Daten bleiben dann im lokalen Netz und nur im Arbeitsspeicher. Name und
 Passwort des Hotspots werden bei jedem Start zufällig auf deinem Gerät erzeugt.
 Nur die Synchronisierung mit dem Server verlässt das lokale Netz, und nur,
-wenn die Schreiberin oder der Schreiber angemeldet ist.
+wenn die Schreiberin oder der Schreiber angemeldet ist. Im lokalen Netz sind die Daten nicht verschlüsselt: Wer im selben WLAN ist, könnte sie lesen, auch die PINs. Nimm den eigenen Hotspot des Laptops (mit Passwort) oder ein vertrauenswürdiges WLAN, nie ein offenes oder gemeinsam genutztes.
 
 **LED-Anzeige (LedBox):** Eine Anzeigetafel in der Halle kann den Spielstand
 übernehmen. Sie erhält nur Teamnamen, Spielstand und Satzresultate, keine
@@ -885,7 +894,7 @@ dem Gerät wird die Kopie gelöscht, sobald der Server von der Übernahme weiss,
 beim Abmelden und spätestens 36 Stunden nach dem Spiel.
 
 **Kader eines Gast-Spiels:** Bei einem Spiel, das ohne Konto läuft, kann die
-Trainerin oder der Trainer eines Teams den Kader mit dem Upload-PIN des Teams
+Trainerin oder der Trainer eines Teams den Kader mit der Spielnummer und dem Upload-PIN des Teams
 hochladen. Er geht an meinen Server und bleibt nur im Arbeitsspeicher, mit den
 Geburtsdaten und Lizenznummern der Spielerinnen und Spieler, falls der Kader sie
 enthält, höchstens 6 Stunden: bis die Schreiberin oder der Schreiber ihn
@@ -1180,6 +1189,7 @@ Anfrage erhältst du eine Kopie dieser Garantien.
 | Versand des fertigen Spielberichts (Zeitpunkt, Anzahl Empfänger, ohne Adressen) | Mit dem Spiel |
 | Spielbericht eines Testspiels per E-Mail | Auf dem Server nicht gespeichert |
 | Global-Werkzeug: Sicherung und Spielbericht-PDF eines Spiels (unter dem Sicherungscode) | 180 Tage nach der letzten Änderung |
+| Nachschlageeintrag eines Spiels ohne Konto (Spielnummer, PIN-Prüfung, mit der Spiel-PIN verpackter Sicherungsschlüssel) | 180 Tage nach der letzten Änderung; mit dem Spiel in der App sofort gelöscht |
 | Global-Werkzeug, «In der Cloud speichern»: lesbare Kopie eines Spiels, Teilen-Link, Turniercode (als Hash) | 180 Tage nach dem letzten Speichern oder beim Löschen aus der Cloud |
 | Live-Bildschirm: Spielstand-Zusammenfassung eines Spiels, dessen Schreibergerät ihn eingeschaltet hat (Teamnamen, Punkte, Sätze; keine Spielerinnen und Spieler) | Nur im Arbeitsspeicher des Servers; entfernt 45 Minuten nach Spielende, nach 3 Stunden ohne Aktualisierung oder beim Neustart des Servers |
 | Hochgeladene Sicherungskopien | 30 Tage |
