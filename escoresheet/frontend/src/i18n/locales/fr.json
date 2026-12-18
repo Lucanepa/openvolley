@@ -1059,6 +1059,8 @@
     "scoreInThisTab": "Continuer dans cet onglet",
     "rotateDeviceTitle": "Tourne la tablette à l’horizontale",
     "rotateDeviceMessage": "Rien ne se passe ? Désactive le verrouillage de rotation dans les réglages rapides.",
+    "rotateScreenTitle": "Plus de largeur nécessaire",
+    "rotateScreenMessage": "Tourne l'écran à l'horizontale ou élargis la fenêtre.",
     "rotateDeviceTip": "Conseil : Pour les fonctions de sauvegarde automatique, utilise Chrome ou Edge sur un ordinateur de bureau/portable.",
     "enterFullscreen": "Passer en plein écran",
     "injuredOnBench": "Blessé sur le banc",

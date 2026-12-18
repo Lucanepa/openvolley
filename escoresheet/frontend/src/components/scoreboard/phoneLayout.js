@@ -293,3 +293,16 @@ export function tintOf(hex, amount = 0.1) {
   const b = mix(n & 255)
   return `#${[r, g, b].map(v => v.toString(16).padStart(2, '0')).join('')}`
 }
+
+/**
+ * A touch device (tablet, phone) or a computer: the rotate hint says "Turn the
+ * tablet sideways" on the first, "Turn the screen sideways or make the window
+ * wider" on a computer (a monitor held upright, a narrow window; owner
+ * 18.12.2026).
+ */
+export function isTouchDevice(win = typeof window !== 'undefined' ? window : undefined) {
+  try {
+    if (win?.matchMedia?.('(pointer: coarse)')?.matches) return true
+    return (win?.navigator?.maxTouchPoints || 0) > 0
+  } catch { return false }
+}

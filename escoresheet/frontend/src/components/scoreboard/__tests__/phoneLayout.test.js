@@ -318,3 +318,15 @@ describe('scorerScreenLayout (the one orientation rule, A5-F10)', () => {
     expect(phoneLayoutKept('auto', v(533, 853), { width: 853, height: 533 }, false)).toBe(true)
   })
 })
+
+// Owner 18.12.2026: a computer screen held upright is asked to turn the
+// screen or widen the window, not to turn "the tablet"
+describe('isTouchDevice', () => {
+  it('a coarse pointer or touch points: a tablet / phone; else a computer', async () => {
+    const { isTouchDevice } = await import('../phoneLayout')
+    expect(isTouchDevice({ matchMedia: () => ({ matches: true }), navigator: { maxTouchPoints: 0 } })).toBe(true)
+    expect(isTouchDevice({ matchMedia: () => ({ matches: false }), navigator: { maxTouchPoints: 5 } })).toBe(true)
+    expect(isTouchDevice({ matchMedia: () => ({ matches: false }), navigator: { maxTouchPoints: 0 } })).toBe(false)
+    expect(isTouchDevice(undefined)).toBe(false)
+  })
+})

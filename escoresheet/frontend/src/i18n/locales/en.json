@@ -1061,6 +1061,8 @@
     "scoreInThisTab": "Score in this tab",
     "rotateDeviceTitle": "Turn the tablet sideways",
     "rotateDeviceMessage": "Nothing happens? Turn off rotation lock in the quick settings.",
+    "rotateScreenTitle": "More width needed",
+    "rotateScreenMessage": "Turn the screen sideways or make the window wider.",
     "rotateDeviceTip": "Tip: For auto-backup features, use Chrome or Edge on a desktop/laptop computer.",
     "enterFullscreen": "Enter fullscreen",
     "injuredOnBench": "Injured on bench",

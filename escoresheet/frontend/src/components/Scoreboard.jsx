@@ -130,7 +130,7 @@ import { useLook } from '../utils/lookSettings'
 import PhoneScoreboard from './scoreboard/PhoneScoreboard.jsx'
 import SubstitutionDialog from './scoreboard/SubstitutionPicker.jsx'
 import SubstitutionList from './scoreboard/SubstitutionList.jsx'
-import { PHONE_RECENT_MAX_LINES, detectDisplayMode, dialogsCentred, isPhoneDevice, isPhoneScreen, officialsAsRoles, recentActions, scorerScreenLayout } from './scoreboard/phoneLayout'
+import { PHONE_RECENT_MAX_LINES, detectDisplayMode, dialogsCentred, isPhoneDevice, isPhoneScreen, isTouchDevice, officialsAsRoles, recentActions, scorerScreenLayout } from './scoreboard/phoneLayout'
 import { setSummaryFit } from './scoreboard/setSummaryFit'
 import { BENCH_FIT_BOX, BENCH_FIT_GRID, watchBenchFit } from './scoreboard/benchFit'
 import { dragPointer } from './scoreboard/dragPointer'
@@ -1459,6 +1459,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   // One rule for the viewport (phoneLayout.js scorerScreenLayout): the phone
   // layout, a phone turned sideways (kept, under a notice), a tablet or computer
   // held upright (asked to turn sideways), or the landscape layout.
+  // the rotate hint names a tablet on a touch device, the screen on a computer
+  const touchDevice = useMemo(() => isTouchDevice(), [])
   const scorerLayout = scorerScreenLayout({
     displayMode,
     viewport: { width: viewportWidth, height: viewportHeight },
@@ -15624,7 +15626,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             color: '#ffffff',
             marginBottom: '16px'
           }}>
-            {t('scoreboard.rotateDeviceTitle')}
+            {t(touchDevice ? 'scoreboard.rotateDeviceTitle' : 'scoreboard.rotateScreenTitle')}
           </h2>
           <p style={{
             fontSize: '16px',
@@ -15633,7 +15635,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             lineHeight: 1.5,
             marginBottom: '24px'
           }}>
-            {t('scoreboard.rotateDeviceMessage')}
+            {t(touchDevice ? 'scoreboard.rotateDeviceMessage' : 'scoreboard.rotateScreenMessage')}
           </p>
           <div className="rounded-lg border border-sky-200 bg-sky-50" style={{
             padding: '12px 16px',
