@@ -76,7 +76,8 @@ describe('a court the relay proved (SEC-07)', () => {
 
   it('an unproved new court never pushes out a court that is being updated (24 random courts)', () => {
     let t = 1_000_000
-    const store = createGlobalLive({ now: () => t })
+    // (the per-code shares of a sender are off here: globalLive.caps.test.js)
+    const store = createGlobalLive({ now: () => t, courtsPerCodePerAddress: Infinity, courtsPerCodePerNet: Infinity })
     const seed = 'match_1763900000000_league4'
     store.put(CODE, legacyCourtToken(seed), live(), entry(), { room: seed })
     let accepted = 0
@@ -131,7 +132,8 @@ describe('the game PIN of one match is no key to the others\' courts (fix-up LP-
 describe('a relay court never pushes out a court being scored (fix-up LP-1)', () => {
   it('3 courts a venue relay forwards (HTTP) and 24 relay test rooms: the 3 real courts stay, their forwards stay ok', () => {
     let t = 1_000_000
-    const store = createGlobalLive({ now: () => t })
+    // (the per-code shares of a sender are off here: globalLive.caps.test.js)
+    const store = createGlobalLive({ now: () => t, courtsPerCodePerAddress: Infinity, courtsPerCodePerNet: Infinity })
     const real = ['1', '2', '3'].map((n) => ({ n, token: hex() }))
     // being scored: a forward every few seconds
     for (let rally = 0; rally < 3; rally++) {
