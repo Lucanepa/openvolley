@@ -980,7 +980,14 @@
       "players": "Spieler",
       "benchOfficials": "Offizielle",
       "liberoUnable": "Spielunfähig",
-      "liberoSlotsKept": "Die Liberos behalten L1 und L2: Das Spielprotokoll nennt sie schon."
+      "liberoSlotsKept": "Die Liberos behalten L1 und L2: Das Spielprotokoll nennt sie schon.",
+      "numberRangeOf": "Trikotnummern gehen von 1 bis 99 («{{value}}» bei {{name}}).",
+      "numberRange": "Trikotnummern gehen von 1 bis 99 («{{value}}»).",
+      "numberTwice": "Die Nummer #{{n}} kommt {{count}}-mal vor.",
+      "liberos": "Höchstens 2 Liberos ({{count}} eingetragen).",
+      "captains": "Nur ein Mannschaftskapitän ({{count}} eingetragen).",
+      "inRecord": "#{{n}} steht im Spielbericht und kann nicht entfernt werden. Korrigiere oder lösche zuerst seine Einträge in den Korrekturen.",
+      "renumberTaken": "#{{n}} kann nicht zu #{{to}} werden: #{{to}} steht schon im Spielbericht. Korrigiere stattdessen die Einträge in den Korrekturen."
     },
     "help": {
       "recordingPoints": "Punkte erfassen",

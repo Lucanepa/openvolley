@@ -988,7 +988,14 @@
       "players": "Players",
       "benchOfficials": "Bench officials",
       "liberoUnable": "Unable",
-      "liberoSlotsKept": "The liberos keep L1 and L2: the match record already refers to them."
+      "liberoSlotsKept": "The liberos keep L1 and L2: the match record already refers to them.",
+      "numberRangeOf": "Player numbers must be 1-99 (found \"{{value}}\" for {{name}}).",
+      "numberRange": "Player numbers must be 1-99 (found \"{{value}}\").",
+      "numberTwice": "Number #{{n}} is used {{count}} times.",
+      "liberos": "At most 2 liberos (found {{count}}).",
+      "captains": "Only one team captain (found {{count}}).",
+      "inRecord": "#{{n}} appears in the match record and cannot be removed. Correct or delete its events in the corrections first.",
+      "renumberTaken": "#{{n}} cannot be renumbered to #{{to}}: #{{to}} is already used in the match record. Correct the events in the corrections instead."
     },
     "help": {
       "recordingPoints": "Recording points",

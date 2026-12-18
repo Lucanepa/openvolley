@@ -50,11 +50,11 @@ describe('validateReopenedRoster', () => {
     expect(validateReopenedRoster(libs, libs).valid).toBe(true)
   })
 
-  it('refuses removing a player in the record and points to Manual Adjustments', () => {
+  it('refuses removing a player in the record and points to the corrections', () => {
     const refs = new Set(['2'])
     const err = validateReopenedRoster([P(1, 1), P(3, 3)], original, refs).errors.join()
     expect(err).toMatch(/cannot be removed/)
-    expect(err).toMatch(/Manual Adjustments/)
+    expect(err).toMatch(/in the corrections/)
   })
 
   it('allows renumbering a player in the record to an unused number and reports it', () => {
@@ -69,7 +69,7 @@ describe('validateReopenedRoster', () => {
     const r = validateReopenedRoster([P(1, 2), P(2, 1), P(3, 3)], original, refs)
     expect(r.valid).toBe(false)
     expect(r.errors.join()).toMatch(/already used in the match record/)
-    expect(r.errors.join()).toMatch(/Manual Adjustments/)
+    expect(r.errors.join()).toMatch(/in the corrections/)
   })
 
   it('allows removing or renumbering a player not in the record', () => {
@@ -128,5 +128,18 @@ describe('shirt numbers', () => {
     expect(shirtNumberDigits('1,2')).toBe('12')
     expect(shirtNumberDigits('')).toBe('')
     expect(shirtNumberDigits(null)).toBe('')
+  })
+})
+
+// Round 2 follow-up: the reopen editor's messages follow the app language
+describe('validateReopenedRoster in the app language', () => {
+  it('writes its errors with the t it is given', async () => {
+    const de = (await import('../../i18n/locales/de.json')).default
+    const t = (key, opts) => {
+      const v = key.split('.').reduce((o, k) => o?.[k], de)
+      return typeof v === 'string' ? v.replace(/\{\{(\w+)\}\}/g, (_, k) => opts?.[k] ?? '') : key
+    }
+    const r = validateReopenedRoster([{ number: 0, lastName: 'Muster' }, { number: 5 }, { number: 5 }], [], new Set(), t)
+    expect(r.errors).toEqual(['Trikotnummern gehen von 1 bis 99 («0» bei Muster).', 'Die Nummer #5 kommt 2-mal vor.'])
   })
 })

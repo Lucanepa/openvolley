@@ -987,7 +987,14 @@
       "players": "Spieler",
       "benchOfficials": "Bankoffizielli",
       "liberoUnable": "Spiilunfähig",
-      "liberoSlotsKept": "D Liberos bhalted L1 und L2: S Spiilprotokoll nennt si scho."
+      "liberoSlotsKept": "D Liberos bhalted L1 und L2: S Spiilprotokoll nennt si scho.",
+      "numberRangeOf": "Trikotnummere gönd vo 1 bis 99 («{{value}}» bi {{name}}).",
+      "numberRange": "Trikotnummere gönd vo 1 bis 99 («{{value}}»).",
+      "numberTwice": "D Nummere #{{n}} chunnt {{count}}-mal vor.",
+      "liberos": "Höchstens 2 Liberos ({{count}} iitreit).",
+      "captains": "Nur ei Mannschaftscaptain ({{count}} iitreit).",
+      "inRecord": "#{{n}} staht im Spiilbricht und cha nöd entfernt wärde. Korrigier oder lösch zerscht sini Iiträg i de Korrekture.",
+      "renumberTaken": "#{{n}} cha nöd zu #{{to}} wärde: #{{to}} staht scho im Spiilbricht. Korrigier statt dem d Iiträg i de Korrekture."
     },
     "help": {
       "recordingPoints": "Pünkt erfasse",

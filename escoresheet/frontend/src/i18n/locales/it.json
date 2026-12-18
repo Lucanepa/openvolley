@@ -987,7 +987,14 @@
       "players": "Giocatori",
       "benchOfficials": "Ufficiali di panchina",
       "liberoUnable": "Inabile",
-      "liberoSlotsKept": "I liberi tengono L1 e L2: il registro della partita li cita già."
+      "liberoSlotsKept": "I liberi tengono L1 e L2: il registro della partita li cita già.",
+      "numberRangeOf": "I numeri vanno da 1 a 99 («{{value}}» per {{name}}).",
+      "numberRange": "I numeri vanno da 1 a 99 («{{value}}»).",
+      "numberTwice": "Il numero #{{n}} è usato {{count}} volte.",
+      "liberos": "Al massimo 2 liberi ({{count}} indicati).",
+      "captains": "Un solo capitano di squadra ({{count}} indicati).",
+      "inRecord": "#{{n}} compare nel referto della partita e non può essere rimosso. Correggi o elimina prima le sue voci nelle correzioni.",
+      "renumberTaken": "#{{n}} non può diventare #{{to}}: #{{to}} compare già nel referto della partita. Correggi invece le voci nelle correzioni."
     },
     "help": {
       "recordingPoints": "Registrazione punti",

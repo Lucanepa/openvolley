@@ -5123,7 +5123,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     // already uses, and renumbering onto a number the record uses. A player in
     // the record may move to an unused number: that team's events are rewritten
     // below (domain/roster, tested). The editor stays open on an error.
-    const { valid, errors, renumbers } = validateReopenedRoster(editedPlayers, snapshotPlayers, referencedPlayerNumbers(data?.events, teamKey))
+    const { valid, errors, renumbers } = validateReopenedRoster(editedPlayers, snapshotPlayers, referencedPlayerNumbers(data?.events, teamKey), t)
     if (!valid) {
       deferUi(() => showAlert(errors.join('\n'), 'error'))
       return

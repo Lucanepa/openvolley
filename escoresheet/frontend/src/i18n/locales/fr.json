@@ -986,7 +986,14 @@
       "players": "Joueurs",
       "benchOfficials": "Officiels de banc",
       "liberoUnable": "Inapte",
-      "liberoSlotsKept": "Les libéros gardent L1 et L2 : le journal du match les mentionne déjà."
+      "liberoSlotsKept": "Les libéros gardent L1 et L2 : le journal du match les mentionne déjà.",
+      "numberRangeOf": "Les numéros vont de 1 à 99 (« {{value}} » pour {{name}}).",
+      "numberRange": "Les numéros vont de 1 à 99 (« {{value}} »).",
+      "numberTwice": "Le numéro #{{n}} est utilisé {{count}} fois.",
+      "liberos": "Au plus 2 libéros ({{count}} indiqués).",
+      "captains": "Un seul capitaine d'équipe ({{count}} indiqués).",
+      "inRecord": "#{{n}} figure dans le rapport du match et ne peut pas être retiré. Corrige ou supprime d'abord ses entrées dans les corrections.",
+      "renumberTaken": "#{{n}} ne peut pas devenir #{{to}} : #{{to}} figure déjà dans le rapport du match. Corrige plutôt les entrées dans les corrections."
     },
     "help": {
       "recordingPoints": "Enregistrer les points",
