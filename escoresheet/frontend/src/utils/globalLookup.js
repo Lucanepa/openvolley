@@ -122,12 +122,66 @@ export async function numberInUse(numberRaw, options) {
   return r.ok && r.data?.exists === true
 }
 
-/** The match was deleted on this device: its cloud backup and its entry go (A2-F9). */
+// A delete the server did not get (no connection, a busy or failing server)
+// waits on the device and is sent again: on start, when the device comes back
+// online and every 10 minutes, for at most PENDING_DELETE_DAYS. The key is the
+// proof, as for every Global store call. (Follow-up 18.12: the hall Wi-Fi down
+// at "Delete match" left the backup on the server for 180 days.)
+export const PENDING_DELETES_KEY = 'ov-pending-cloud-deletes'
+const PENDING_DELETE_DAYS = 7
+const MAX_PENDING_DELETES = 50
+const retryable = (r) => !r.ok && r.reason !== 'no-backend' && (r.status === 0 || r.status === 429 || r.status >= 500)
+function readPending() {
+  try {
+    const list = JSON.parse(localStorage.getItem(PENDING_DELETES_KEY) || '[]')
+    const cutoff = Date.now() - PENDING_DELETE_DAYS * 86400_000
+    return Array.isArray(list) ? list.filter((p) => p && isGlobalKey(p.key) && Number(p.at) > cutoff) : []
+  } catch { return [] }
+}
+function writePending(list) {
+  try {
+    if (list.length) localStorage.setItem(PENDING_DELETES_KEY, JSON.stringify(list.slice(-MAX_PENDING_DELETES)))
+    else localStorage.removeItem(PENDING_DELETES_KEY)
+  } catch { /* private mode: tried again only while this page is open */ }
+}
+
+/**
+ * The match was deleted on this device: its cloud backup and its entry go
+ * (A2-F9). One the server cannot take now is kept and sent again later
+ * (retryPendingCloudDeletes): { ok: false, pending: true }.
+ */
 export async function deleteFromCloud(match, options) {
   const key = match?.globalKey
   if (!isGlobalKey(key)) return { ok: false, reason: 'key' }
   registered.delete(key)
-  return post('delete', { key, number: lookupNumber(match?.gameN ?? match?.gameNumber ?? match?.game_n) }, options)
+  const number = lookupNumber(match?.gameN ?? match?.gameNumber ?? match?.game_n)
+  const r = await post('delete', { key, number }, options)
+  if (retryable(r)) {
+    writePending([...readPending().filter((p) => p.key !== key), { key, number, at: Date.now() }])
+    return { ...r, pending: true }
+  }
+  return r
+}
+
+/** Send the deletes that are still waiting; returns how many are left. */
+export async function retryPendingCloudDeletes(options) {
+  const left = []
+  for (const p of readPending()) {
+    const r = await post('delete', { key: p.key, number: p.number ?? null }, options)
+    if (retryable(r)) left.push(p)
+  }
+  writePending(left)
+  return left.length
+}
+
+let retryTimer = null
+/** On start (App.jsx): now, when the device comes back online, and every 10 minutes while some wait. */
+export function startPendingCloudDeletes() {
+  if (retryTimer || typeof window === 'undefined') return
+  const run = () => { if (readPending().length) retryPendingCloudDeletes().catch(() => {}) }
+  window.addEventListener('online', run)
+  retryTimer = setInterval(run, 10 * 60 * 1000)
+  run()
 }
 
 /**

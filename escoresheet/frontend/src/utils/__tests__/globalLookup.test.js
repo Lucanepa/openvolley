@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('../backendConfig', () => ({ getCloudApiUrl: (path) => `https://api.test${path}` }))
 
-import { wrapKey, unwrapKey, registerLookup, findByNumber, numberInUse, deleteFromCloud, lookupNumber, waitLabel } from '../globalLookup'
+import { wrapKey, unwrapKey, registerLookup, findByNumber, numberInUse, deleteFromCloud, lookupNumber, waitLabel, retryPendingCloudDeletes, PENDING_DELETES_KEY } from '../globalLookup'
 import { uploadGuestRosterByNumber, guestNumberOf } from '../guestRoster'
 
 const KEY = 'AbCdEfGhIjKlMnOpQrStUv'
@@ -57,5 +57,31 @@ describe('global lookup client', () => {
     expect(JSON.parse(fetchImpl.mock.calls[2][1].body)).toEqual({ gameNumber: '990777', team: 'home', pin: '123456', roster: { players: [] } })
     expect(guestNumberOf('test match')).toBeNull()
     expect(lookupNumber('990 777')).toBeNull()
+  })
+
+  it('a delete made offline waits on the device and is sent again, for at most 7 days', async () => {
+    localStorage.removeItem(PENDING_DELETES_KEY)
+    const KEY2 = 'ZyXwVuTsRqPoNmLkJiHgFe'
+    fetchImpl.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const r = await deleteFromCloud({ globalKey: KEY, gameN: 990321 }, { fetchImpl })
+    expect(r.pending).toBe(true)
+    expect(JSON.parse(localStorage.getItem(PENDING_DELETES_KEY))).toMatchObject([{ key: KEY, number: '990321' }])
+    // still offline: kept; a busy server: kept
+    fetchImpl.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    expect(await retryPendingCloudDeletes({ fetchImpl })).toBe(1)
+    fetchImpl.mockResolvedValueOnce(json(503, { error: { code: 'busy' } }))
+    expect(await retryPendingCloudDeletes({ fetchImpl })).toBe(1)
+    // back online: sent with the key as proof, then gone
+    fetchImpl.mockResolvedValueOnce(json(200, { data: { deleted: true }, error: null }))
+    expect(await retryPendingCloudDeletes({ fetchImpl })).toBe(0)
+    expect(JSON.parse(fetchImpl.mock.calls.at(-1)[1].body)).toEqual({ key: KEY, number: '990321' })
+    expect(localStorage.getItem(PENDING_DELETES_KEY)).toBeNull()
+    // a refusal (4xx) is not retried; one older than 7 days is dropped unsent
+    fetchImpl.mockResolvedValueOnce(json(400, { error: { code: 'bad' } }))
+    expect((await deleteFromCloud({ globalKey: KEY2 }, { fetchImpl })).pending).toBeUndefined()
+    localStorage.setItem(PENDING_DELETES_KEY, JSON.stringify([{ key: KEY2, number: null, at: Date.now() - 8 * 86400_000 }]))
+    const calls = fetchImpl.mock.calls.length
+    expect(await retryPendingCloudDeletes({ fetchImpl })).toBe(0)
+    expect(fetchImpl.mock.calls.length).toBe(calls)
   })
 })

@@ -236,6 +236,8 @@ export default function App() {
   useEffect(() => {
     setErrorView(!matchId ? 'home' : showCoinToss ? 'coinToss' : showMatchSetup ? 'matchSetup' : showManualAdjustments ? 'manualAdjustments' : showMatchEnd ? 'matchEnd' : 'scoreboard')
   }, [matchId, showCoinToss, showMatchSetup, showManualAdjustments, showMatchEnd])
+  // Deletes of matches without an account the server did not get yet (offline at "Delete match")
+  useEffect(() => { import('./utils/globalLookup').then((m) => m.startPendingCloudDeletes()).catch(() => {}) }, [])
   // utils/manageNav: the user menu opens the console; sync notices and
   // MatchSetup open "restore a match" with the game number filled in (join
   // an official game with its game PIN). The console never opens over a
