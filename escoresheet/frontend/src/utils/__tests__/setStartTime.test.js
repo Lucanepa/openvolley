@@ -12,15 +12,18 @@ describe('defaultSetStartTime (owner 2026-11-15)', () => {
       .toBe('2026-10-05T18:06:00.000Z')
   })
 
-  it('set 2 is the end of set 1 + 3 minutes, whatever the clock says now', () => {
+  it('set 2 is the end of set 1 + 3 minutes, but never later than now', () => {
     const sets = [{ index: 1, endTime: '2026-10-05T18:34:50Z' }, { index: 2 }]
-    expect(defaultSetStartTime({ setIndex: 2, sets, now: at('2026-10-05T18:36:00Z') })).toBe('2026-10-05T18:37:00.000Z')
     expect(defaultSetStartTime({ setIndex: 2, sets, now: at('2026-10-05T18:41:30Z') })).toBe('2026-10-05T18:37:00.000Z')
+    // 1 minute after the end: not the end + 3 in the future (R2: blocked approval "starts at ... but ends at ...")
+    expect(defaultSetStartTime({ setIndex: 2, sets, now: at('2026-10-05T18:36:00Z') })).toBe('2026-10-05T18:36:00.000Z')
+    // the same second as the end: not before the end
+    expect(defaultSetStartTime({ setIndex: 2, sets, now: at('2026-10-05T18:34:50Z') })).toBe('2026-10-05T18:34:00.000Z')
   })
 
   it('the deciding set (index 5) follows the last set played + 3', () => {
     const sets = [{ index: 1, endTime: '2026-10-05T18:20:00Z' }, { index: 2, endTime: '2026-10-05T18:45:30Z' }, { index: 5 }]
-    expect(defaultSetStartTime({ setIndex: 5, sets, now: at('2026-10-05T18:44:00Z') })).toBe('2026-10-05T18:48:00.000Z')
+    expect(defaultSetStartTime({ setIndex: 5, sets, now: at('2026-10-05T18:50:00Z') })).toBe('2026-10-05T18:48:00.000Z')
   })
 
   it('ignores later sets and unparseable end times (falls back to now)', () => {
@@ -299,7 +302,7 @@ describe('set 1 is always proposed at the scheduled time (owner 2026-11-17)', ()
     ]
     process.env.TZ = 'Europe/London'
     expect(defaultSetStartTime({ setIndex: 2, sets: sets.slice(0, 1), now: new Date('2026-11-17T20:40:00.000Z'), scheduledAt: scheduled21 })).toBe('2026-11-17T20:34:00.000Z')
-    expect(defaultSetStartTime({ setIndex: 3, sets: sets.slice(0, 2), now: new Date('2026-11-17T21:01:00.000Z'), scheduledAt: scheduled21 })).toBe('2026-11-17T21:03:00.000Z')
+    expect(defaultSetStartTime({ setIndex: 3, sets: sets.slice(0, 2), now: new Date('2026-11-17T21:10:00.000Z'), scheduledAt: scheduled21 })).toBe('2026-11-17T21:03:00.000Z')
     const set4 = defaultSetStartTime({ setIndex: 4, sets, now: new Date('2026-11-17T23:05:00.000Z'), scheduledAt: scheduled21 })
     expect(set4).toBe('2026-11-17T23:01:00.000Z')
     expect(zurichClock(set4)).toBe('00:01') // the next day on the hall's clock

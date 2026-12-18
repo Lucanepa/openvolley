@@ -7111,10 +7111,14 @@
     "step2": "Enter this backup code. The app then asks for the referee PIN.",
     "step3": "This device keeps scoring until then. Once the other device has the match, this one stops and shows that the match runs there."
   },
+  "offlineNotice": {"text": "No connection. Keep scoring: the match is safe on this device and is sent when the connection is back."},
+  "rosterLeave": {"title": "Discard the changes?", "message": "The players you added or changed are not saved yet. Only “Confirm” saves them.", "discard": "Discard", "stay": "Stay"},
   "scorerMoved": {
     "otherDeviceUnsent_one": "The other device had {{count}} action this device never got.",
     "otherDeviceUnsent_other": "The other device had {{count}} actions this device never got.",
     "deletedElsewhere": "This match was deleted on the other device.",
+    "deletedTitle": "Match deleted",
+    "deletedClose": "Back to home",
     "title": "Scored on another device",
     "body": "This match is now scored on another device ({{platform}}, {{time}}). This device no longer scores it.",
     "bodyUnknown": "This match is now scored on another device. This device no longer scores it.",

@@ -1,5 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, memo } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
+import { askConfirm } from '../utils/askConfirm.js'
+import { pushBackHandler } from '../utils/appLifecycle'
 import { cloudTabletBase } from './QRCodeModal'
 import { LicenceInfo } from './rosters/LicenceInfo.jsx'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -1849,6 +1851,30 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     setAwayRoster(o.awayRoster)
     setBenchAway(o.benchAway)
   }
+
+  // Leaving a roster editor without Confirm drops what was typed: ask first
+  // when something changed (the Back button and Android's Back).
+  const leaveRoster = async (side) => {
+    const o = side === 'home' ? originalHomeTeamRef.current : originalAwayTeamRef.current
+    const now = side === 'home' ? [homeRoster, benchHome] : [awayRoster, benchAway]
+    const was = o && (side === 'home' ? [o.homeRoster, o.benchHome] : [o.awayRoster, o.benchAway])
+    if (was && JSON.stringify(now) !== JSON.stringify(was)) {
+      const discard = await askConfirm({
+        title: t('rosterLeave.title'), message: t('rosterLeave.message'),
+        confirmLabel: t('rosterLeave.discard'), cancelLabel: t('rosterLeave.stay'), tone: 'danger'
+      })
+      if (!discard) return
+    }
+    if (side === 'home') restoreHomeTeam(); else restoreAwayTeam()
+    restoreSideSignatures(side)
+    setCurrentView('main')
+  }
+  const leaveRosterRef = useRef(leaveRoster)
+  leaveRosterRef.current = leaveRoster
+  useEffect(() => {
+    if (currentView !== 'home' && currentView !== 'away') return undefined
+    return pushBackHandler(() => { leaveRosterRef.current(currentView); return true })
+  }, [currentView])
 
   // The form's fields from the stored match, once per match: later changes
   // of the stored match never overwrite the scorer's edits. Preloaded, in
@@ -5319,7 +5345,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       <MatchSetupHomeTeamView kitScale={kitScale}>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
           <div>
-            <Button variant="ghost" size="xl" className="bg-white" data-testid="roster-back-home" onClick={() => { restoreHomeTeam(); restoreSideSignatures('home'); setCurrentView('main') }}>← {t('common.back')}</Button>
+            <Button variant="ghost" size="xl" className="bg-white" data-testid="roster-back-home" onClick={() => leaveRoster('home')}>← {t('common.back')}</Button>
           </div>
           {/* a long team name wraps, never widens the page */}
           <h2 title={home || undefined} className="m-0 min-w-0 line-clamp-2 text-center text-base font-semibold text-stone-700 [overflow-wrap:anywhere]">{home || t('matchSetup.homeTeam')}</h2>
@@ -6233,7 +6259,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       <MatchSetupAwayTeamView kitScale={kitScale}>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
           <div>
-            <Button variant="ghost" size="xl" className="bg-white" data-testid="roster-back-away" onClick={() => { restoreAwayTeam(); restoreSideSignatures('away'); setCurrentView('main') }}>← {t('common.back')}</Button>
+            <Button variant="ghost" size="xl" className="bg-white" data-testid="roster-back-away" onClick={() => leaveRoster('away')}>← {t('common.back')}</Button>
           </div>
           {/* a long team name wraps, never widens the page */}
           <h2 title={away || undefined} className="m-0 min-w-0 line-clamp-2 text-center text-base font-semibold text-stone-700 [overflow-wrap:anywhere]">{away || t('matchSetup.awayTeam')}</h2>

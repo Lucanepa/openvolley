@@ -515,12 +515,24 @@ function closeOpenDialog(win) {
   return true
 }
 
+// Screens with unsaved work take Android's Back before the exit question
+// (the roster editor asks "Discard?" or goes back); the newest one answers.
+const backHandlers = []
+/** @param {() => (boolean|void|Promise<unknown>)} handler false = not handled
+ *  @returns {() => void} remove */
+export function pushBackHandler(handler) {
+  backHandlers.push(handler)
+  return () => { const i = backHandlers.lastIndexOf(handler); if (i >= 0) backHandlers.splice(i, 1) }
+}
+
 function installAndroid(win, ask) {
   let open = false
   // MainActivity: Back with no page to go back to. Returns true when handled
   // (the app then neither exits nor goes to the background by itself).
   win.__ovAndroidBack = () => {
     if (closeOpenDialog(win)) return true
+    const screen = backHandlers[backHandlers.length - 1]
+    if (screen && screen() !== false) return true
     if (open) return true // a second Back while it asks: keep asking
     open = true
     Promise.resolve(ask(exitQuestion({ live })))
