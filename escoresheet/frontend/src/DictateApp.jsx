@@ -25,7 +25,7 @@ const LOGO = '/openvolley_logo.png'
 // from Cloudflare's edge cache (max-age 1 day)
 const MEDIA = 'https://openvolley-media.openvolley.app/dictate'
 // Bump when the media on R2 are replaced: Cloudflare keeps the old files a day under the same URL
-const MEDIA_V = '?v=20261217'
+const MEDIA_V = '?v=20261217b'
 
 // The dictation's teams, named as the test match names them: VBC Musterau
 // (MUS, home) and VC Beispielstadt (BSP, away). Videos, step lists, print PDFs,
