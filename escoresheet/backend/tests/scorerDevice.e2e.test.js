@@ -196,6 +196,44 @@ describe('scoring-device handover end to end', { skip: SKIP }, () => {
     assert.equal((await restore(60_000)).status, 200)
   })
 
+  it('a restore with fewer actions than the server has is refused unless the scorer confirmed losing at least that much (R1 re-test 18.12)', async () => {
+    const m = await newMatch(users.anna, PC)
+    for (let n = 1; n <= 5; n++) assert.equal((await event(m, n, PC)).status, 200)
+    const live = async () => (await sql.query('SELECT count(*)::int AS n FROM public.events WHERE match_id = $1 AND voided_at IS NULL', [m.id])).rows[0].n
+    const ev = (n, type = 'point') => ({ external_id: `${m.ext}:r:${n}`, set_index: 1, type, seq: n, payload: {} })
+    const restore = (events, extra = {}, ext = m.ext) => api(srv.base, '/api/match/restore', {
+      token: users.anna.token,
+      body: { match: { external_id: ext, status: 'live' }, sets: [], events, liveState: null, device: PC, ...extra }
+    })
+    // the one-tap restore of an older copy (an app before this check): refused, nothing changed
+    const older = await restore([ev(1), ev(2, 'lineup')])
+    expectCode(older, 409, 'OV_RESTORE_OLDER')
+    assert.equal(older.json.error.message, 'The server has a newer state of this match. Update the app to restore an older copy.')
+    assert.deepEqual([older.json.error.older.server.actions, older.json.error.older.restore.actions, older.json.error.older.more], [5, 1, 4])
+    assert.equal(await live(), 5, 'nothing changed')
+    // a confirmation of another state (made before the server got more) is refused too
+    expectCode(await restore([ev(1)], { confirmOlder: { more: 3 } }), 409, 'OV_RESTORE_OLDER')
+    expectCode(await restore([ev(1)], { confirmOlder: true }), 409, 'OV_RESTORE_OLDER')
+    assert.equal(await live(), 5)
+    // as many or more actions: as before
+    assert.equal((await restore([1, 2, 3, 4, 5].map((n) => ev(n)))).status, 200)
+    assert.equal((await restore([1, 2, 3, 4, 5, 6].map((n) => ev(n)))).status, 200)
+    assert.equal(await live(), 6)
+    // the warned choice, for exactly what the scorer saw (6 on the server, 1 restored)
+    const ok = await restore([ev(1)], { confirmOlder: { more: 5 } })
+    assert.equal(ok.status, 200, ok.text)
+    assert.equal(await live(), 1)
+    // ... or for more than the server holds: the in-match restore of a device with unsent
+    // actions (it counted its own 4 over the backup's 1, the server got 3 of them)
+    assert.equal((await restore([1, 2, 3].map((n) => ev(n)))).status, 200)
+    const unsent = await restore([ev(1)], { confirmOlder: { more: 3 } })
+    assert.equal(unsent.status, 200, unsent.text)
+    assert.equal(await live(), 1)
+    // a match the server does not have: restored as before
+    const fresh = await restore([], {}, `match_${Date.now()}_new`)
+    assert.equal(fresh.status, 200, fresh.text)
+  })
+
   it('test and closed matches are not checked; a closed match cannot be claimed', async () => {
     const t = await newMatch(users.anna, PC, { test: true })
     assert.equal(await holder(t), null)

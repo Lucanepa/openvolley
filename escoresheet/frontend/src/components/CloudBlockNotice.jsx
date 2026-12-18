@@ -52,6 +52,8 @@ export function cloudBlockMessage(block, match, t) {
     // writes (useSyncQueue recordRestoreRefused): which game, and what to do.
     // Parts only where the refusal is about its size (block.parts)
     case RESTORE_REFUSED: {
+      // the server has a newer state than the copy restored here (OV_RESTORE_OLDER): said plainly
+      if (block.reason === 'OV_RESTORE_OLDER') return { key: 'cloudBlock.restoreOlder', params: {}, join: false }
       const reason = block.reason || '–'
       const parts = block.parts === true
       return game !== ''

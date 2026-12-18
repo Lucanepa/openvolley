@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileText, MonitorSmartphone } from 'lucide-react'
 import Modal from './Modal'
@@ -44,8 +44,19 @@ export default function ScorerMovedModal({ scorer, closed = false, guest = false
   // the actions this device holds the server does not (unsent: set when the
   // device found itself moved; a guest copy finds them at the preview)
   const [previewUnsent, setPreviewUnsent] = useState(null)
-  const shownUnsent = previewUnsent || unsent
+  // the larger of the two: the server may also have lost actions this device sent
+  // (an older copy stored a bare count)
+  const stored = typeof unsent === 'number' ? { count: unsent, last: [] } : unsent
+  const shownUnsent = (previewUnsent?.count || 0) >= (stored?.count || 0) ? (previewUnsent || stored) : stored
   const unsentCount = shownUnsent?.count || 0
+  // At once, without the claim: what the server has now (another device may
+  // have restored an older copy, and the actions this device sent are gone)
+  useEffect(() => {
+    if (!onPreview || closed) return
+    let live = true
+    Promise.resolve().then(onPreview).then((r) => { if (live && r && !r.error && r.unsent?.count > 0) setPreviewUnsent(r.unsent) }).catch(() => {})
+    return () => { live = false }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const platformKey = PLATFORM_KEYS[scorer?.platform] || null
   const platform = platformKey ? t(`scorerMoved.platforms.${platformKey}`) : null
   const time = formatTakeOver(scorer?.at, i18n.language)
@@ -83,11 +94,11 @@ export default function ScorerMovedModal({ scorer, closed = false, guest = false
         </div>
         {!closed && unsentCount > 0 && (
           <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3" data-testid="scorer-moved-unsent">
-            <p className="m-0 text-sm font-medium text-amber-900">{t('scorerMoved.unsentTitle', { count: unsentCount })}</p>
+            <p className="m-0 text-sm font-medium text-amber-900">{t(shownUnsent.olderCopy ? 'scorerMoved.olderCopyTitle' : 'scorerMoved.unsentTitle', { count: unsentCount })}</p>
             <ul className="mt-1 mb-0 list-disc pl-5 text-xs text-amber-900">
-              {shownUnsent.last.map((a, i) => <li key={i}>{unsentLabel(t, a)}</li>)}
+              {(shownUnsent.last || []).map((a, i) => <li key={i}>{unsentLabel(t, a)}</li>)}
             </ul>
-            <p className="mt-1 mb-0 text-xs font-medium text-amber-900">{t('scorerMoved.unsentTell')}</p>
+            <p className="mt-1 mb-0 text-xs font-medium text-amber-900">{t(shownUnsent.olderCopy ? 'scorerMoved.olderCopyTell' : 'scorerMoved.unsentTell')}</p>
           </div>
         )}
         {!closed && !preview && <p className="mt-2 text-xs text-stone-500">{t(guest ? 'scorerMoved.guestTakeBackHint' : 'scorerMoved.takeBackHint')}</p>}

@@ -762,12 +762,12 @@ ok "page: OpenBeach's desktop part once its .deb is published; each app its own 
 page "$T/bPackages" "$T/index-both.json"
 if grep -q '@[A-Z_]*@' "$T/index.html"; then bad "page: placeholders left"; fi
 if grep -q 'lucanepa/tap/openbeach' "$T/index.html"; then bad "page: OpenBeach macOS part without its .dmg"; fi
-if grep -q 'this SHA-256' "$T/index.html"; then bad "page: a SHA-256 line without GitHub's digest"; fi
+if grep -q 'this SHA-256:</span>' "$T/index.html"; then bad "page: a SHA-256 line without GitHub's digest"; fi
 ok "page: both apps, every placeholder filled"
 SHA_TAGS="desktop-v2.2.1 beach-desktop-v2.0.1" MAC_TAGS="desktop-v2.2.1 beach-desktop-v2.0.1"
 page "$T/bPackages" "$T/index-both.json"
 e64=$(printf 'e%.0s' {1..64}) d64=$(printf 'd%.0s' {1..64})
-[[ "$(grep -c "SHA-256: <code>$e64</code>" "$T/index.html")" == 2 && "$(grep -c "SHA-256: <code>$d64</code>" "$T/index.html")" == 2 ]] ||
+[[ "$(grep -c "</span> <code>$e64</code>" "$T/index.html")" == 2 && "$(grep -c "</span> <code>$d64</code>" "$T/index.html")" == 2 ]] ||
   bad "page: the SHA-256 of each Windows installer and disk image"
 if grep -q '@[A-Z_]*@' "$T/index.html"; then bad "page: placeholders left with digests"; fi
 SHA_TAGS='' MAC_TAGS="desktop-v2.2.1"

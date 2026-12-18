@@ -44,11 +44,11 @@ export const HELP_SECTIONS = [
     q('home', 'backgroundHome'),
     q('home', 'matchStates'),
     q('home', 'deleteMatch', 'home-delete-button'),
-    q('home', 'cleanUp'),
     q('home', 'restoreMatch', 'home-restore-button'),
     q('home', 'settings'),
     q('home', 'tool'),
     q('home', 'login'),
+    q('home', 'dictation'),
     q('home', 'support')
   ]),
   section('setup', [
@@ -110,6 +110,7 @@ export const HELP_SECTIONS = [
     q('scoring', 'replay'),
     q('scoring', 'scoreDisplay'),
     q('scoring', 'matchMenu'),
+    q('scoring', 'screenSize'),
     q('home', 'tapHints')
   ]),
   section('subs-timeouts', [
@@ -157,6 +158,7 @@ export const HELP_SECTIONS = [
     q('matchEnd', 'finalMail'),
     q('matchEnd', 'remarksSignature'),
     q('matchEnd', 'technicalRemarks'),
+    q('matchEnd', 'sharing'),
     q('matchEnd', 'downloadLogs')
   ]),
   section('corrections', [
@@ -246,6 +248,7 @@ export const HELP_SECTIONS = [
     q('handover', 'gamePin'),
     q('handover', 'oldDevice'),
     q('handover', 'takeBack'),
+    q('handover', 'guestMatch'),
     q('handover', 'backups'),
     q('handover', 'restoreFile'),
     q('handover', 'restoreRefused'),

@@ -45,6 +45,7 @@ import { resolveBestOf } from './matchFormat'
 import { isClosingSyncJob, serverRowClosed } from './matchReopen'
 import { randomUuid } from './deviceId'
 import { isLocalOnly } from '../domain/matchKind'
+import { actionCount, isAction } from './restoreCompare'
 
 export const SCORER_MOVED = 'OV_SCORER_MOVED'
 export const SCORER_CLAIM_ACTION = 'scorer'
@@ -366,7 +367,9 @@ export async function takeBackScoring(database, matchId, { fetchCloud, importClo
   // The game PIN names the game: never load another match over this one
   if (cloud.match.external_id && cloud.match.external_id !== match.seed_key) return { ok: false, reason: 'otherMatch' }
   if (keepLocal && !serverRowClosed(cloud.match)) {
-    const local = await keepLocal(matchId)
+    // the scorer compared the server's score before choosing: its actions go with
+    // the restore, or a server ahead of this device refuses it (OV_RESTORE_OLDER)
+    const local = await keepLocal(matchId, { serverActions: Array.isArray(cloud.events) ? actionCount(cloud.events) : null })
     if (!local) return { ok: false, reason: 'failed' }
     console.log(`[Handover] ${match.seed_key}: scoring taken back on this device with its own score`)
     return { ok: true, matchId, cloud: local }
@@ -409,7 +412,31 @@ export async function serverScoreForTakeBack(database, matchId, { lookup, online
   }
   if (!data?.match) return { ok: false, reason: 'notFound' }
   if (data.match.external_id && data.match.external_id !== match.seed_key) return { ok: false, reason: 'otherMatch' }
-  return { ok: true, score: setScore(data.sets || [], resolveBestOf(data.match)), closed: ['approved', 'final'].includes(data.match.status) }
+  const lost = Array.isArray(data.events) ? lostToServerOf(await database.events.where('matchId').equals(matchId).toArray(), data.events) : null
+  return { ok: true, score: setScore(data.sets || [], resolveBestOf(data.match)), closed: ['approved', 'final'].includes(data.match.status), lost }
+}
+
+/**
+ * The actions this device holds beyond the server's copy, sent or not (R1
+ * re-test 18.12: another device restored an older backup and the server lost
+ * points this device had sent, so nothing was "unsent"). By count: a restore
+ * writes the rows under new ids. `last`: this device's newest of them, in
+ * unsentActionsOf's shape; olderCopy marks the cause. null when none.
+ */
+export function lostToServerOf(localEvents, serverEvents, { limit = 3 } = {}) {
+  const count = actionCount(localEvents) - actionCount(serverEvents)
+  if (count <= 0) return null
+  const newest = (localEvents || []).filter(isAction).sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0)).slice(0, Math.min(count, limit))
+  return {
+    count,
+    olderCopy: true,
+    last: newest.map((e) => ({
+      type: e.type ?? null,
+      set: e.setIndex ?? null,
+      scoreA: e.payload?.score?.home ?? null,
+      scoreB: e.payload?.score?.away ?? null
+    }))
+  }
 }
 
 /**

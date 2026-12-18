@@ -3,7 +3,8 @@ import {
   retireSupersededMatches, retireIfSuperseded, retireStaleGameCopies, takeBackScoring, serverScoreForTakeBack,
   noteScorerMoved, scorerClaimJob, isScorerMoved, SCORER_MOVED, markScorerMoved, setAsideMovedJobs,
   hasUnsentClaim, closeMovedMatches, setAsideClosedJobs, setAsideClosedCopies, requeueClosedJobs, MATCH_CLOSED, SERVER_CLOSED_BY,
-  unsentActionsOf
+  unsentActionsOf,
+  lostToServerOf
 } from '../matchHandover'
 
 // A Dexie table stand-in: what utils/matchHandover uses of it
@@ -210,7 +211,7 @@ describe('the scoring device', () => {
       { index: 3, home_points: 14, away_points: 12, finished: false }
     ]
     const r = await serverScoreForTakeBack(db, 2, { lookup: async (gameN, pin) => { looked.push([gameN, pin]); return { data: { match: { external_id: PCS, status: 'live' }, sets } } } })
-    expect(r).toEqual({ ok: true, score: { set: 3, home: 14, away: 12, setsHome: 1, setsAway: 1 }, closed: false })
+    expect(r).toEqual({ ok: true, score: { set: 3, home: 14, away: 12, setsHome: 1, setsAway: 1 }, closed: false, lost: null })
     expect(looked).toEqual([[406970, '583920']])
     expect(db.matches.map.get(2).cloudBlock).toEqual({ code: SCORER_MOVED })
   })
@@ -424,3 +425,13 @@ describe('the actions a device holds that the server does not have', () => {
   })
 })
 
+describe('actions the server lost (R1 18.12: another device restored an older copy)', () => {
+  it('by count, this device\'s newest; none when the server has as many or more', () => {
+    const local = [{ type: 'coin_toss', seq: 1 }, ...[2, 3, 4, 5, 6].map((seq) => ({ type: 'point', seq, setIndex: 1, payload: { score: { home: seq - 1, away: 0 } } })), { type: 'lineup', seq: 7 }]
+    const server = [{ type: 'coin_toss', seq: 1 }, { type: 'point', seq: 2 }]
+    expect(lostToServerOf(local, server)).toEqual({ count: 4, olderCopy: true, last: [
+      { type: 'point', set: 1, scoreA: 5, scoreB: 0 }, { type: 'point', set: 1, scoreA: 4, scoreB: 0 }, { type: 'point', set: 1, scoreA: 3, scoreB: 0 }
+    ] })
+    expect(lostToServerOf(server, local)).toBeNull()
+  })
+})

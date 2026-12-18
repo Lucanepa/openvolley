@@ -58,4 +58,16 @@ describe('MainHeader startCollapsed (phone scoring layout)', () => {
     fireEvent.click(target)
     expect(foldedBar(container)).toBeFalsy()
   })
+
+  // Retest R1 18.12.2026: after the phone layout (folded) the window went back
+  // to 1280x800 and the header stayed a 16 px strip, Menu off-screen
+  it('opens again when the layout leaves the phone layout', () => {
+    const view = render(<ScaleProvider><MainHeader collapsible startCollapsed matchId={1} /></ScaleProvider>)
+    expect(foldedBar(view.container)).toBeTruthy()
+    view.rerender(<ScaleProvider><MainHeader collapsible startCollapsed={false} matchId={1} /></ScaleProvider>)
+    expect(foldedBar(view.container)).toBeFalsy()
+    // and folds again on the next phone layout
+    view.rerender(<ScaleProvider><MainHeader collapsible startCollapsed matchId={1} /></ScaleProvider>)
+    expect(foldedBar(view.container)).toBeTruthy()
+  })
 })
