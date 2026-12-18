@@ -3078,6 +3078,7 @@
     "experimental": "Experimental",
     "gameNumber": "Game number",
     "hallIntro": "Tablets join the same Wi-Fi as this computer.",
+    "hallTrust": "Use this computer's own hotspot or a Wi-Fi you trust: on an open or shared Wi-Fi others could read the PINs.",
     "hotspotChecking": "Checking this computer’s Wi-Fi…",
     "hotspotClients": "{{count}} of {{max}} devices joined",
     "hotspotDesktopOnly": "The OpenVolley desktop app (Windows, Linux) can create its own Wi-Fi for the tablets, with no router and no internet.",

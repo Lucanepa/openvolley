@@ -156,6 +156,10 @@ export function HallPanel({ served, loading, interfaces, selectedIp, onSelectIp,
             : t('connectTablets.hallIntro', 'Tablets join the same Wi-Fi as this computer.')}
         </span>
       </p>
+      {/* the hall link is plain http/ws: anyone on the same Wi-Fi could read the PINs (audit M2) */}
+      <p className="mt-1 text-xs text-stone-600" data-testid="hall-trust">
+        {t('connectTablets.hallTrust', "Use this computer's own hotspot or a Wi-Fi you trust: on an open or shared Wi-Fi others could read the PINs.")}
+      </p>
       {interfaces.length > 1 ? (
         <div className="mt-2">
           <Select

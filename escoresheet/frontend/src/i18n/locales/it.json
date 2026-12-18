@@ -3077,6 +3077,7 @@
     "experimental": "Sperimentale",
     "gameNumber": "Numero partita",
     "hallIntro": "I tablet si collegano allo stesso Wi-Fi di questo computer.",
+    "hallTrust": "Usa l'hotspot di questo computer o un Wi-Fi di cui ti fidi: su un Wi-Fi aperto o condiviso altri potrebbero leggere i PIN.",
     "hotspotChecking": "Controllo del Wi-Fi di questo computer…",
     "hotspotClients": "{{count}} di {{max}} dispositivi collegati",
     "hotspotDesktopOnly": "L’app desktop OpenVolley (Windows, Linux) può creare un proprio Wi-Fi per i tablet, senza router e senza internet.",

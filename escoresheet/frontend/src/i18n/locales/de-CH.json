@@ -3072,6 +3072,7 @@
     "experimental": "Experimentell",
     "gameNumber": "Spiilnummere",
     "hallIntro": "D Tablets sind im gliiche WLAN wie dä Computer.",
+    "hallTrust": "Bruuch de eigeti Hotspot vo däm Computer oder es WLAN, wo du vertrausch: Imene offene oder teilte WLAN chönnted anderi d PINs mitläse.",
     "hotspotChecking": "WLAN vo däm Computer wird prüeft…",
     "hotspotClients": "{{count}} vo {{max}} Grät verbunde",
     "hotspotDesktopOnly": "D OpenVolley-Desktop-App (Windows, Linux) cha es eigets WLAN für d Tablets mache, ohni Router und ohni Internet.",
