@@ -41,7 +41,7 @@ import HomeOptionsModal from './components/options/HomeOptionsModal'
 import ConnectTabletsModal from './components/connect/ConnectTabletsModal'
 import { useSyncQueue, useUserMatchLink, checkScorerMoved, askScoringDevice, matchEndUpdateNeeded, isClosedHere, hasStoredSessionToken, noteMatchClosedOnServer } from './hooks/useSyncQueue'
 import { isScorerMoved, takeBackScoring, relaySyncDevice, serverScoreForTakeBack } from './utils/matchHandover'
-import { GUEST_MOVED, handoverOf, lockForClaim, takeBackGuestScoring, markHandoverPending } from './utils/guestHandover'
+import { GUEST_MOVED, handoverOf, lockForClaim, takeBackGuestScoring, markHandoverPending, previewGuestCopy } from './utils/guestHandover'
 import GuestHandoverModal from './components/GuestHandoverModal'
 import ScorerMovedModal from './components/ScorerMovedModal'
 import ClosedOnServerModal from './components/ClosedOnServerModal'
@@ -2167,15 +2167,19 @@ export default function App() {
   // now, to compare with the scoreboard in its confirmation. A lookup with
   // the game PIN, no claim; online only, as the take-back itself, which then
   // loads the server's copy first as before (loadOfficialVersion)
+  // (its unsent actions come from the match's cloudBlock, markScorerMoved)
   const previewTakeBack = async (id) => {
     const online = typeof navigator === 'undefined' || navigator.onLine !== false
     const r = await serverScoreForTakeBack(db, id, { lookup: (gameN, pin) => apiMatchRestoreByPin(gameN, pin), online })
     if (!r.ok) return { error: r.reason }
-    // this device's points the server never got (set aside on the move):
-    // the confirmation offers to keep them
-    const local = await db.matches.get(id)
-    const unsent = unsentOfMatch(await db.sync_queue.toArray(), local?.seed_key).events
-    return { score: r.score, unsent }
+    return { score: r.score }
+  }
+  // A guest or Global copy: the key store's copy (ScorerMovedModal's compare step)
+  const previewGuestTakeBack = async (id) => {
+    const online = typeof navigator === 'undefined' || navigator.onLine !== false
+    if (!online) return { error: 'offline' }
+    const r = await previewGuestCopy(await db.matches.get(id)).catch(() => null)
+    return r ? { score: r.score, unsent: r.unsent } : { error: 'failed' }
   }
 
   // Home's Clean up (SelfCheckNotice), after one question: the copies of a
@@ -4459,6 +4463,7 @@ export default function App() {
                 scorer={openMatchBlock?.scorer || null}
                 closed={openMatchBlock?.closed === true}
                 guest={openMatchBlock?.guest === true}
+                unsent={openMatchBlock?.unsent || null}
                 // The other device's score from the cloud first, then the claim.
                 // A guest or Global copy has no cloud score: the take-back is
                 // the handover itself (utils/guestHandover), then this device's sync
@@ -4466,9 +4471,11 @@ export default function App() {
                   ? () => takeBackGuestScoring(matchId).then(() => relaySyncRef.current?.())
                   : () => loadOfficialVersion(matchId)}
                 // ... or this device's own score, its unsent points included
-                onKeepLocal={openMatchBlock?.guest ? null : () => loadOfficialVersion(matchId, { keepLocal: true })}
+                onKeepLocal={openMatchBlock?.guest
+                  ? () => takeBackGuestScoring(matchId, { keepLocal: true }).then(() => relaySyncRef.current?.())
+                  : () => loadOfficialVersion(matchId, { keepLocal: true })}
                 // the server's score to compare, before the take-back
-                onPreview={openMatchBlock?.guest ? null : () => previewTakeBack(matchId)}
+                onPreview={openMatchBlock?.guest ? () => previewGuestTakeBack(matchId) : () => previewTakeBack(matchId)}
                 onScoresheet={() => openCopyScoresheet(matchId)}
                 onClose={goHome}
               />

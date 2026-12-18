@@ -7034,7 +7034,11 @@
     "serverScore": "Jetzt auf dem Server",
     "compareHint": "Vergleiche ihn mit der Anzeige auf diesem Gerät. Beim Übernehmen wird dieser Spielstand hier geladen, und das andere Gerät hört auf.",
     "confirmTakeBack": "Ja, hier wieder übernehmen",
-    "unsentHere": "Dieses Gerät hat {{count}} Punkt(e), die der Server nie erhalten hat. Zurückholen lädt den Stand des Servers, und sie gehen verloren. «Stand dieses Geräts behalten» sendet stattdessen den Stand dieses Geräts an den Server.",
+    "unsentTitle_one": "Dieses Gerät hat {{count}} Aktion aufgezeichnet, die das andere Gerät nicht hat:",
+    "unsentTitle_other": "Dieses Gerät hat {{count}} Aktionen aufgezeichnet, die das andere Gerät nicht hat:",
+    "unsentPoint": "Punkt im Satz {{set}}, Stand {{score}}",
+    "unsentOther": "Andere Aktion im Satz {{set}}",
+    "unsentTell": "Sag es der scorenden Person. Übernehmen lädt den Stand des anderen Geräts, und diese Aktionen gehen verloren.",
     "keepLocal": "Stand dieses Geräts behalten"
   },
   "preMatchSignatures": {

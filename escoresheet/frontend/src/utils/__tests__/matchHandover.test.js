@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import {
   retireSupersededMatches, retireIfSuperseded, retireStaleGameCopies, takeBackScoring, serverScoreForTakeBack,
   noteScorerMoved, scorerClaimJob, isScorerMoved, SCORER_MOVED, markScorerMoved, setAsideMovedJobs,
-  hasUnsentClaim, closeMovedMatches, setAsideClosedJobs, setAsideClosedCopies, requeueClosedJobs, MATCH_CLOSED, SERVER_CLOSED_BY
+  hasUnsentClaim, closeMovedMatches, setAsideClosedJobs, setAsideClosedCopies, requeueClosedJobs, MATCH_CLOSED, SERVER_CLOSED_BY,
+  unsentActionsOf
 } from '../matchHandover'
 
 // A Dexie table stand-in: what utils/matchHandover uses of it
@@ -138,6 +139,15 @@ describe('the scoring device', () => {
     expect(await setAsideMovedJobs(db, PCS)).toBe(0)
   })
 
+  it('the block names the actions this device holds the server does not (the notice at once)', async () => {
+    db.sync_queue.map.set(5, { id: 5, resource: 'set', action: 'update', status: 'failed', last_error: { code: SCORER_MOVED }, payload: { external_id: `${PCS}:s:5`, home_points: 11, away_points: 8 } })
+    db.sync_queue.map.set(7, { id: 7, resource: 'event', action: 'insert', status: 'sending', payload: { external_id: `${PCS}:e:2`, match_id: PCS, type: 'point', set_index: 1, seq: 2, score_a: 11, score_b: 7 } })
+    await markScorerMoved(db, db.matches.map.get(2), { scorer: { platform: 'android', at: 'T' }, now: 5 })
+    // (the fixture's own superseded event job is counted too: the newest first)
+    expect(db.matches.map.get(2).cloudBlock.unsent).toEqual(unsentActionsOf(Array.from(db.sync_queue.map.values()), PCS))
+    expect(db.matches.map.get(2).cloudBlock.unsent.last[0]).toEqual({ type: 'point', set: 1, scoreA: 11, scoreB: 7 })
+  })
+
   it('closed on the other device: the local copy is final, the notice stays (no stale scoreboard comes back)', async () => {
     db.matches.map.get(2).cloudBlock = { code: SCORER_MOVED, scorer: { platform: 'android', at: 'T' }, at: 5 }
     await markScorerMoved(db, db.matches.map.get(2), { closed: true, now: 9 })
@@ -257,7 +267,7 @@ describe('the scoring device', () => {
     expect(await noteScorerMoved(db, PCS, { check: never })).toBe(false)
     db.sync_queue.map.delete(9)
     expect(await noteScorerMoved(db, PCS, { check: async () => ({ data: { mine: false, scorer: { platform: 'android', at: 'T' } } }), now: 5 })).toBe(true)
-    expect(db.matches.map.get(2).cloudBlock).toEqual({ code: SCORER_MOVED, claim: null, scorer: { platform: 'android', at: 'T' }, at: 5 })
+    expect(db.matches.map.get(2).cloudBlock).toEqual({ code: SCORER_MOVED, claim: null, scorer: { platform: 'android', at: 'T' }, at: 5, unsent: expect.any(Object) })
     // and its unsent writes are set aside
     expect(db.sync_queue.map.get(3).status).toBe('superseded')
   })
@@ -362,3 +372,45 @@ describe('a match closed on the server', () => {
     expect(db.sync_queue.map.get(2).status).toBe('superseded')
   })
 })
+
+describe('the actions a device holds that the server does not have', () => {
+  const ev = (id, ext, extra = {}) => ({ id, resource: 'event', status: 'queued', payload: { external_id: ext, match_id: PCS, ...extra }, ...extra.job })
+  it('one per event: an insert and its later correction are one action, newest first', () => {
+    const jobs = [
+      ev(1, `${PCS}:e:1`, { type: 'point', set_index: 1, seq: 1, score_a: 10, score_b: 7 }),
+      { ...ev(2, `${PCS}:e:1`), action: 'update' },
+      ev(3, `${PCS}:e:2`, { type: 'point', set_index: 1, seq: 2, score_a: 11, score_b: 7 })
+    ]
+    jobs[0].action = 'insert'
+    jobs[2].action = 'insert'
+    expect(unsentActionsOf(jobs, PCS)).toEqual({
+      count: 2,
+      last: [
+        { type: 'point', set: 1, scoreA: 11, scoreB: 7 },
+        { type: 'point', set: 1, scoreA: 10, scoreB: 7 }
+      ]
+    })
+  })
+
+  it('a correction alone is still one action; sent, deleted or other matches\' jobs are not counted', () => {
+    const jobs = [
+      { ...ev(1, `${PCS}:e:4`), action: 'void', status: 'superseded', superseded_by: 'scorer-moved' },
+      { ...ev(2, `${PCS}:e:5`), action: 'insert', status: 'sent' },
+      { ...ev(3, `${PCS}:e:6`), action: 'delete' },
+      { ...ev(4, 'other:e:1'), action: 'insert', payload: { external_id: 'other:e:1', match_id: 'other' } }
+    ]
+    expect(unsentActionsOf(jobs, PCS)).toEqual({ count: 1, last: [{ type: null, set: null, scoreA: null, scoreB: null }] })
+    expect(unsentActionsOf([], PCS).count).toBe(0)
+    expect(unsentActionsOf(jobs, null).count).toBe(0)
+  })
+
+  it('a point with its correction counts once in the take-back\'s count too (unsentOfMatch)', async () => {
+    const { unsentOfMatch } = await import('../deviceSelfCheck')
+    const jobs = [
+      { ...ev(1, `${PCS}:e:1`), action: 'insert', status: 'failed', payload: { external_id: `${PCS}:e:1`, match_id: PCS, type: 'point' } },
+      { ...ev(2, `${PCS}:e:1`), action: 'update', status: 'queued' }
+    ]
+    expect(unsentOfMatch(jobs, PCS).events).toBe(1)
+  })
+})
+

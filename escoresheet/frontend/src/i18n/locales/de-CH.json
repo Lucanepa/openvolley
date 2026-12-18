@@ -7046,7 +7046,11 @@
     "serverScore": "Jetzt uf em Server",
     "compareHint": "Vergliich ihn mit de Aazeig uf däm Grät. Bim Übernäh wird dä Spielstand da glade, und s ander Grät hört uf.",
     "confirmTakeBack": "Ja, da wieder übernäh",
-    "unsentHere": "Dieses Gerät hat {{count}} Punkt(e), die der Server nie erhalten hat. Zurückholen lädt den Stand des Servers, und sie gehen verloren. «Stand dieses Geräts behalten» sendet stattdessen den Stand dieses Geräts an den Server.",
+    "unsentTitle_one": "Das Grät hät {{count}} Aktion ufgno, wo s ander Grät nid hät:",
+    "unsentTitle_other": "Das Grät hät {{count}} Aktione ufgno, wo s ander Grät nid hät:",
+    "unsentPoint": "Punkt im Satz {{set}}, Stand {{score}}",
+    "unsentOther": "Anderi Aktion im Satz {{set}}",
+    "unsentTell": "Sag s dr scorende Person. Übernäh lad dr Stand vom andere Grät, und die Aktione sind verlore.",
     "keepLocal": "Stand vo däm Grät bhalte"
   },
   "preMatchSignatures": {

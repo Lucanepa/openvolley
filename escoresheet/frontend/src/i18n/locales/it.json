@@ -7051,7 +7051,11 @@
     "serverScore": "Ora sul server",
     "compareHint": "Confrontalo con il tabellone di questo dispositivo. Riprendendola, questo punteggio viene caricato qui e l'altro dispositivo si ferma.",
     "confirmTakeBack": "Sì, riprendi la partita qui",
-    "unsentHere": "Questo dispositivo ha {{count}} punto/i che il server non ha mai ricevuto. Riprendere carica il punteggio del server e vanno persi. «Mantieni il punteggio di questo dispositivo» invia invece al server il punteggio di questo dispositivo.",
+    "unsentTitle_one": "Questo dispositivo ha registrato {{count}} azione che l'altro dispositivo non ha:",
+    "unsentTitle_other": "Questo dispositivo ha registrato {{count}} azioni che l'altro dispositivo non ha:",
+    "unsentPoint": "Punto nel set {{set}}, punteggio {{score}}",
+    "unsentOther": "Altra azione nel set {{set}}",
+    "unsentTell": "Avvisa chi segna. Riprendere carica il punteggio dell'altro dispositivo, e queste azioni vanno perse.",
     "keepLocal": "Mantieni il punteggio di questo dispositivo"
   },
   "preMatchSignatures": {

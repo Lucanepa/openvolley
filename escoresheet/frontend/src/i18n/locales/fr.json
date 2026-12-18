@@ -7045,7 +7045,11 @@
     "serverScore": "Sur le serveur maintenant",
     "compareHint": "Compare-le avec le tableau de cet appareil. Reprendre le match charge ce score ici, et l'autre appareil s'arrête.",
     "confirmTakeBack": "Oui, reprendre le match ici",
-    "unsentHere": "Cet appareil a {{count}} point(s) que le serveur n'a jamais reçu(s). Reprendre charge le score du serveur, et ils sont perdus. « Garder le score de cet appareil » envoie plutôt le score de cet appareil au serveur.",
+    "unsentTitle_one": "Cet appareil a enregistré {{count}} action que l'autre appareil n'a pas :",
+    "unsentTitle_other": "Cet appareil a enregistré {{count}} actions que l'autre appareil n'a pas :",
+    "unsentPoint": "Point du set {{set}}, score {{score}}",
+    "unsentOther": "Autre action du set {{set}}",
+    "unsentTell": "Préviens la personne qui score. Reprendre charge le score de l'autre appareil, et ces actions sont perdues.",
     "keepLocal": "Garder le score de cet appareil"
   },
   "preMatchSignatures": {

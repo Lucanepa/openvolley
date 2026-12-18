@@ -35,14 +35,17 @@ const PLATFORM_KEYS = {
  *   onTakeBack: () => Promise<{ok?: boolean, error?: string}|void>|void, onClose: () => void,
  *   onPreview?: () => Promise<{score?: object, error?: string}>, onScoresheet?: () => void }} props
  */
-export default function ScorerMovedModal({ scorer, closed = false, guest = false, onTakeBack, onClose, onPreview = null, onScoresheet = null, onKeepLocal = null }) {
+export default function ScorerMovedModal({ scorer, closed = false, guest = false, unsent = null, onTakeBack, onClose, onPreview = null, onScoresheet = null, onKeepLocal = null }) {
   const { t, i18n } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   // the server's score, shown before the take-back (onPreview)
   const [preview, setPreview] = useState(null)
-  // this device's points the server never got (onPreview): offered to keep
-  const [unsent, setUnsent] = useState(0)
+  // the actions this device holds the server does not (unsent: set when the
+  // device found itself moved; a guest copy finds them at the preview)
+  const [previewUnsent, setPreviewUnsent] = useState(null)
+  const shownUnsent = previewUnsent || unsent
+  const unsentCount = shownUnsent?.count || 0
   const platformKey = PLATFORM_KEYS[scorer?.platform] || null
   const platform = platformKey ? t(`scorerMoved.platforms.${platformKey}`) : null
   const time = formatTakeOver(scorer?.at, i18n.language)
@@ -68,7 +71,7 @@ export default function ScorerMovedModal({ scorer, closed = false, guest = false
   }
   // the final result of a closed match needs no comparison
   const takeBack = () => (onPreview && !closed && !preview
-    ? run(onPreview, (r) => { setPreview(r?.score || {}); setUnsent(r?.unsent || 0) })
+    ? run(onPreview, (r) => { setPreview(r?.score || {}); setPreviewUnsent(r?.unsent || null) })
     : run(onTakeBack))
 
   return (
@@ -78,15 +81,21 @@ export default function ScorerMovedModal({ scorer, closed = false, guest = false
           <MonitorSmartphone size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-amber-700" />
           <p className="m-0">{body}</p>
         </div>
+        {!closed && unsentCount > 0 && (
+          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3" data-testid="scorer-moved-unsent">
+            <p className="m-0 text-sm font-medium text-amber-900">{t('scorerMoved.unsentTitle', { count: unsentCount })}</p>
+            <ul className="mt-1 mb-0 list-disc pl-5 text-xs text-amber-900">
+              {shownUnsent.last.map((a, i) => <li key={i}>{unsentLabel(t, a)}</li>)}
+            </ul>
+            <p className="mt-1 mb-0 text-xs font-medium text-amber-900">{t('scorerMoved.unsentTell')}</p>
+          </div>
+        )}
         {!closed && !preview && <p className="mt-2 text-xs text-stone-500">{t(guest ? 'scorerMoved.guestTakeBackHint' : 'scorerMoved.takeBackHint')}</p>}
         {preview && (
           <div data-testid="scorer-moved-preview" className="mt-3 rounded-xl border border-stone-200/70 bg-stone-50/60 px-4 py-3">
             <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">{t('scorerMoved.serverScore')}</div>
             <div className="mt-0.5 text-lg font-bold tabular-nums text-stone-900">{scoreText(t, preview)}</div>
             <p className="mt-1 mb-0 text-xs text-stone-600">{t('scorerMoved.compareHint')}</p>
-            {unsent > 0 && onKeepLocal && (
-              <p className="mt-1 mb-0 text-xs font-medium text-amber-800" data-testid="scorer-moved-unsent">{t('scorerMoved.unsentHere', { count: unsent })}</p>
-            )}
           </div>
         )}
         {error && (
@@ -111,7 +120,7 @@ export default function ScorerMovedModal({ scorer, closed = false, guest = false
               )}
             </>
           )}
-          {preview && unsent > 0 && onKeepLocal && (
+          {preview && unsentCount > 0 && onKeepLocal && (
             <Button variant="secondary" size="lg" onClick={() => run(onKeepLocal)} disabled={busy}>
               {t('scorerMoved.keepLocal')}
             </Button>
@@ -123,6 +132,13 @@ export default function ScorerMovedModal({ scorer, closed = false, guest = false
       </div>
     </Modal>
   )
+}
+
+// One action the device holds and the server does not (unsentActionsOf)
+export function unsentLabel(t, a) {
+  const set = a.set ?? '–'
+  if (a.type === 'point' && a.scoreA != null && a.scoreB != null) return t('scorerMoved.unsentPoint', { set, score: `${a.scoreA}:${a.scoreB}` })
+  return t('scorerMoved.unsentOther', { set })
 }
 
 // takeBackScoring's reasons (utils/matchHandover) with a message

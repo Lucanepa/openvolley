@@ -56,6 +56,10 @@ export const MATCH_CLOSED = 'OV_MATCH_CLOSED'
 export const SERVER_CLOSED_BY = 'server-closed'
 // Jobs not sent yet (a retry would send them)
 const OPEN_JOB = ['queued', 'error', 'failed']
+// Jobs not sent yet (or in flight)
+export const UNSENT_JOB = ['queued', 'sending', 'error', 'failed']
+// Writes set aside when the server closed the match or another device scores it
+export const SET_ASIDE_BY = [SERVER_CLOSED_BY, SCORER_MOVED_BY]
 
 /** The match is scored on another device now (the server said so). */
 export const isScorerMoved = (match) => match?.cloudBlock?.code === SCORER_MOVED
@@ -284,9 +288,43 @@ export async function requeueClosedJobs(database, seedKey, { since = null } = {}
 export async function markScorerMoved(database, local, { scorer = null, closed = false, now = Date.now() } = {}) {
   if (!local?.id) return 0
   const prev = isScorerMoved(local) ? local.cloudBlock : null
-  const block = { code: SCORER_MOVED, claim: null, scorer: scorer || prev?.scorer || null, at: prev?.at || now, ...(closed || prev?.closed ? { closed: true } : {}) }
+  const setAside = await setAsideMovedJobs(database, local.seed_key)
+  // the actions this device holds the other one does not: shown at once (ScorerMovedModal)
+  const unsent = unsentActionsOf(await database.sync_queue.toArray(), local.seed_key)
+  const block = { code: SCORER_MOVED, claim: null, scorer: scorer || prev?.scorer || null, at: prev?.at || now, unsent, ...(closed || prev?.closed ? { closed: true } : {}) }
   await database.matches.update(local.id, { cloudBlock: block, ...(block.closed && local.status !== 'final' ? { status: 'final' } : {}) })
-  return setAsideMovedJobs(database, local.seed_key)
+  return setAside
+}
+
+/**
+ * The actions this device holds that the server does not have (not sent,
+ * or set aside when another device took the match over): one per event, since
+ * an event's insert and its later corrections are one action. `last` is the
+ * newest few, newest first, with what the scorer needs to tell them apart.
+ * @param {object[]} jobs all rows of sync_queue
+ * @returns {{ count: number, last: Array<{ type: string|null, set: number|null, scoreA: number|null, scoreB: number|null }> }}
+ */
+export function unsentActionsOf(jobs, seedKey, { limit = 3 } = {}) {
+  if (!seedKey) return { count: 0, last: [] }
+  const mine = (jobs || []).filter(j => j.resource === 'event' && j.action !== 'delete' && jobMatchKey(j) === seedKey &&
+    (UNSENT_JOB.includes(j.status) || SET_ASIDE_BY.includes(j.superseded_by)))
+  const byEvent = new Map()
+  for (const j of mine) {
+    const id = j.payload?.external_id ?? `job-${j.id}`
+    const seen = byEvent.get(id)
+    // the insert carries the action itself; a correction alone does not
+    if (!seen || (j.action === 'insert' && seen.action !== 'insert')) byEvent.set(id, j)
+  }
+  const actions = [...byEvent.values()].sort((a, b) => (b.payload?.seq ?? 0) - (a.payload?.seq ?? 0))
+  return {
+    count: actions.length,
+    last: actions.slice(0, limit).map(j => ({
+      type: j.payload?.type ?? null,
+      set: j.payload?.set_index ?? null,
+      scoreA: j.payload?.score_a ?? null,
+      scoreB: j.payload?.score_b ?? null
+    }))
+  }
 }
 
 /**
