@@ -3621,6 +3621,8 @@ function relayStats() {
   return {
     connections: { role: connections.size, live: realtimeHub ? realtimeHub.stats().sockets : 0 },
     activeRooms: rooms.size,
+    // guest handover claims held (lib/guestClaims.js, bounded)
+    guestClaims: guestClaims.size,
     // what the transport refused since the start (transportRefusals)
     transport: { ...transportRefusals },
     // the cloud over plain http since the start (SEC-61, plainHttpStats)
