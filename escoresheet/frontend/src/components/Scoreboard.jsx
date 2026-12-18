@@ -21777,7 +21777,13 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                             title={refused.why}
                             data-refused-sub={refused.number}
                             className="border-stone-200 bg-stone-50 text-stone-400 hover:bg-stone-50"
-                            onClick={() => showAlert(refused.why, 'warning')}
+                            onClick={() => {
+                              // the menu closes with the warning (final human test 18.12.2026)
+                              setPlayerActionMenu(null)
+                              setCourtSubExpanded(false)
+                              setCourtSanctionExpanded(false)
+                              showAlert(refused.why, 'warning')
+                            }}
                           >
                             {refused.number}
                           </SbMenuItem>
@@ -23173,6 +23179,17 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 {sanctionConfirmModal.sanctionType === 'expulsion' && t('scoreboard.sanctions.expulsion')}
                 {sanctionConfirmModal.sanctionType === 'disqualification' && t('scoreboard.sanctions.disqualification')}
               </p>
+              {/* a penalty gives the point, as the delay penalty's dialog says
+                  (final human test 18.12.2026) */}
+              {sanctionConfirmModal.sanctionType === 'penalty' && (() => {
+                const oppKey = sanctionConfirmModal.team === 'home' ? 'away' : 'home'
+                const oppName = (oppKey === 'home' ? data?.homeTeam?.name : data?.awayTeam?.name) || (oppKey === 'home' ? t('common.homeTeam') : t('common.awayTeam'))
+                return (
+                  <p data-testid="player-penalty-point" style={{ marginBottom: '16px', fontSize: '13px', color: 'var(--muted)', fontStyle: 'italic' }}>
+                    {t('scoreboard.teamSanctionConfirm.pointToOpponent', { opponent: `${oppKey === teamAKey ? 'A' : 'B'} (${oppName})` })}
+                  </p>
+                )
+              })()}
               <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
                 <SbButton variant="positive"
                   onClick={confirmPlayerSanction}

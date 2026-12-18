@@ -126,6 +126,19 @@ describe('time-out request (owner report: "this set?" and the 1st/2nd flash)', (
     }
   })
 
+  // Final human test 18.12.2026
+  it('the player penalty confirm says point and service to the opponent, as the delay penalty does', () => {
+    const dialog = between('{sanctionConfirmModal && (() => {', '</Modal>')
+    expect(dialog).toContain("sanctionConfirmModal.sanctionType === 'penalty' && (() => {")
+    expect(dialog).toContain("t('scoreboard.teamSanctionConfirm.pointToOpponent'")
+  })
+
+  it('a refused substitute closes the player menu with its warning', () => {
+    const at = sb.indexOf('data-refused-sub={refused.number}')
+    const click = sb.slice(at, sb.indexOf("showAlert(refused.why, 'warning')", at))
+    expect(click).toContain('setPlayerActionMenu(null)')
+  })
+
   it('the sanction dialog shows and records the resolved sanction', () => {
     const open = between('const openTeamSanctionConfirm = useCallback(', '\n  }, [')
     expect(open).toContain('resolveSanction(requestedType')
