@@ -1,0 +1,7 @@
+OpenVolley 26.12.7
+- Nuova correzione «Set perso (fallo constatato dopo)»: un set passa a posteriori all'altra squadra
+- Il risultato sul foglio di gara elenca solo i set giocati
+- Partite senza account: il tuo numero partita, da ritrovare con numero e PIN partita; backup subito dopo ogni azione
+- «Ripristina» mostra prima lo stato sul server e avvisa prima di una copia più vecchia
+- L'app parte nella lingua del tuo dispositivo
+- Terzo timeout: solo un avviso, niente viene registrato da solo

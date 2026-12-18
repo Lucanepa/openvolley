@@ -1,0 +1,7 @@
+OpenVolley 26.12.7
+- Nouvelle correction « Set perdu (faute constatée plus tard) » : un set passe après coup à l'autre équipe
+- Le résultat sur la feuille de match ne liste que les sets joués
+- Matchs sans compte : ton propre numéro de match, à retrouver avec le numéro et le PIN ; sauvegardes juste après chaque action
+- « Restaurer » montre d'abord l'état du serveur et avertit avant une copie plus ancienne
+- L'app démarre dans la langue de ton appareil
+- Troisième temps-mort : un simple avis
