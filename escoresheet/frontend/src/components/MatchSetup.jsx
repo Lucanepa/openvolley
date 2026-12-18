@@ -1296,7 +1296,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     let cancelled = false
     let timer = null
     const attempt = async (n) => {
-      const r = await registerGuestRosterPins(guestRosterKeys.seedKey, guestRosterKeys.scorerKey, { upload_home: match.homeTeamUploadPin, upload_away: match.awayTeamUploadPin, gamePin: match.gamePin })
+      const r = await registerGuestRosterPins(guestRosterKeys.seedKey, guestRosterKeys.scorerKey, { upload_home: match.homeTeamUploadPin, upload_away: match.awayTeamUploadPin, gamePin: match.gamePin, gameNumber: match.gameN ?? match.game_n ?? match.gameNumber })
       if (cancelled) return
       if (r.ok) { setGuestRosterRefusal(null); return }
       const notYet = r.error?.reason === 'no-relay-room' || r.status === 0
@@ -1305,7 +1305,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     }
     attempt(1)
     return () => { cancelled = true; if (timer) clearTimeout(timer) }
-  }, [guestRosterKeys?.seedKey, guestRosterKeys?.scorerKey, match?.homeTeamUploadPin, match?.awayTeamUploadPin, match?.gamePin]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [guestRosterKeys?.seedKey, guestRosterKeys?.scorerKey, match?.homeTeamUploadPin, match?.awayTeamUploadPin, match?.gamePin, match?.gameN, match?.game_n]) // eslint-disable-line react-hooks/exhaustive-deps
   const officialGameImport = !!match && !isLocalOnly(match) && !!(match.game_n || match.gameNumber || gameN)
   const importModeOf = (side) => {
     const picked = importModeBySide[side]
@@ -2665,6 +2665,22 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         if (!claim.mine) setOfficialClaim(claim)
       } else if (claim === false) {
         setOfficialClaim(null)
+      }
+    }
+
+    // A match without an account whose number another device has live or in
+    // the cloud (A5-F2: a second match at 0:0 with a new PIN, silently): continue
+    // that one here (Restore: number + game PIN) or knowingly start a new one
+    if (gameChanged && usesKeyStore(match) && gameN?.trim()) {
+      const { numberInUse } = await import('../utils/globalLookup')
+      if (await numberInUse(gameN).catch(() => false)) {
+        const continueThere = await confirmDialog({
+          title: t('matchSetup.numberInUseTitle', { game: gameN }),
+          message: t('matchSetup.numberInUseBody', { game: gameN }),
+          confirmLabel: t('matchSetup.numberInUseContinue'),
+          cancelLabel: t('matchSetup.numberInUseNew')
+        })
+        if (continueThere) { openRestore({ gameN }); return }
       }
     }
 

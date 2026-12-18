@@ -40,7 +40,7 @@ async function post(path, body, { fetchImpl = fetch } = {}) {
  * @returns {Promise<{ok: boolean, status?: number, error?: object}>}
  */
 export const registerGuestRosterPins = (seedKey, scorerKey, pins, options) =>
-  post('/api/guest/roster-pins', { seedKey, scorerKey, gamePin: pins?.gamePin, pins: { upload_home: pins?.upload_home, upload_away: pins?.upload_away } }, options)
+  post('/api/guest/roster-pins', { seedKey, scorerKey, gamePin: pins?.gamePin, ...(pins?.gameNumber != null && pins.gameNumber !== '' ? { gameNumber: String(pins.gameNumber) } : {}), pins: { upload_home: pins?.upload_home, upload_away: pins?.upload_away } }, options)
 
 /**
  * A coach's upload to a guest match, with the team's upload PIN.
@@ -49,6 +49,20 @@ export const registerGuestRosterPins = (seedKey, scorerKey, pins, options) =>
  */
 export const uploadGuestRoster = (seedKey, team, pin, roster, options) =>
   post('/api/guest/roster', { seedKey, team, pin: String(pin ?? '').trim(), roster }, options)
+
+/**
+ * A coach's upload by MATCH NUMBER and the team's upload PIN (owner
+ * 18.12.2026, D2: the coach never sees the internal code). Several guest
+ * matches may share a number: the server lets the PIN decide.
+ */
+export const uploadGuestRosterByNumber = (gameNumber, team, pin, roster, options) =>
+  post('/api/guest/roster', { gameNumber: String(gameNumber).trim(), team, pin: String(pin ?? '').trim(), roster }, options)
+
+/** A typed match number as the server takes it, else null. */
+export function guestNumberOf(raw) {
+  const s = typeof raw === 'string' ? raw.trim() : ''
+  return /^[0-9A-Za-z._-]{1,20}$/.test(s) ? s : null
+}
 
 /**
  * The pending roster of `team` (the scorer's read): { roster, at } or null.
