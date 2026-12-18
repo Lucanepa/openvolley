@@ -101,7 +101,8 @@ export const forgetGlobalMatchIds = () => globalIds.clear()
  */
 async function globalBackupText(matchId, backupData) {
   const [{ backupFileText }, { isEncryptedBackup }] = await Promise.all([import('./backupFile'), import('./backupCrypto/envelope')])
-  const text = await backupFileText(matchId ?? backupData?.match?.id, backupData, new Date(), { keepConnectionPins: true })
+  // hideReadable: the code alone shows no teams or scores before the PIN (A2-F9)
+  const text = await backupFileText(matchId ?? backupData?.match?.id, backupData, new Date(), { keepConnectionPins: true, hideReadable: true })
   // a match with no PIN gets a plain file (names, birth dates in the clear):
   // the Global store keeps only an encrypted one (backend lib/globalStore.js)
   let sealed = false
@@ -153,6 +154,14 @@ export async function uploadGlobalBackup(backupData, matchId = null) {
   }
   const r = await saveGlobal(m.globalKey, 'backup', text, 'application/json')
   if (!r.ok && r.reason !== 'offline') console.warn('[Global] Backup not stored:', r.reason)
+  // its lookup entry: a new device finds it by match number + game PIN
+  // (utils/globalLookup; at most once a day per key, number and PIN), not awaited
+  if (r.ok) {
+    import('./globalLookup')
+      .then(({ registerLookup }) => registerLookup({ ...m, ...(row ? { gameN: row.gameN ?? row.game_n ?? m.gameN, gamePin: row.gamePin ?? m.gamePin } : {}) }))
+      .then((x) => { if (x && !x.ok && x.reason !== 'incomplete') console.warn('[Global] Lookup entry not stored:', x.reason) })
+      .catch(() => {})
+  }
   // "Save in the cloud" on: the readable copy too (utils/globalCloudDb), not awaited
   saveCloudCopy(backupData, matchId)
   return r.ok ? `global/${m.globalKey}/backup` : null

@@ -302,6 +302,10 @@
     "typeToSearch": "Type a name to find more referees."
   },
   "matchSetup": {
+    "numberInUseTitle": "Match {{game}} already exists",
+    "numberInUseBody": "Another device has a match with the number {{game}}. Continue that match on this device? You need its game PIN.",
+    "numberInUseContinue": "Continue it here (game PIN)",
+    "numberInUseNew": "Start a new match with this number",
     "guestFinalSheetHint": "At the end of the match you download the scoresheet (PDF) and the match data to this device.",
     "downloadFailed": "The file could not be saved: {{error}}",
     "downloadMatchInfoHint": "Saves the game number, teams and date as a text file on this device. An account can mail it to you instead.",
@@ -1513,7 +1517,7 @@
     "backToScorer": "Back to scorer",
     "scorer": "Scorer"
   },
-  "restoreGlobal": {"title": "Restore from the online backup", "desc": "Enter the backup code of the match (Match Setup, Backups). The app then asks for its referee PIN.", "titleCode": "Restore with the backup code", "descGuest": "A match without an account (New match while signed out): enter its backup code (Match Setup, Backups). The app then asks for its referee PIN.", "code": "Backup code", "notFound": "No backup found for this code.", "notGlobal": "This code holds no Global match and no match without an account.", "button": "Find backup"},
+  "restoreGlobal": {"byNumberNotFound": "Nothing found with this number and PIN. Check both, or restore with the backup code below.", "byNumberLocked": "Too many wrong PINs from this network. Try again in {{time}}.", "title": "Restore from the online backup", "desc": "Enter the backup code of the match (Match Setup, Backups). The app then asks for its referee PIN.", "titleCode": "Restore with the backup code", "descGuest": "A match without an account (New match while signed out): enter its backup code (Match Setup, Backups). The app then asks for its referee PIN.", "code": "Backup code", "notFound": "No backup found for this code.", "notGlobal": "This code holds no Global match and no match without an account.", "button": "Find backup"},
   "toolChooser": {"title": "How do you use OpenVolley?", "swissBody": "Swiss league games: official schedule, Einsatzliste and rosters, no account needed. Signed in, you also get your club's games, club rosters and the cloud.", "globalBody": "Any tournament or friendly: no sign-in, rosters and games from Excel. Teams and players stay on this device.", "later": "You can change this later in Options, as long as no match is on this device."},
   "idMode": {"title": "Next to each name", "dob": "Use birthdates", "number": "Use an ID number", "text": "Use text", "label": {"dob": "Date of birth", "number": "ID number", "text": "Info", "licence": "Licence"}, "hint": {"licence": "or date of birth (dd.mm.yyyy)"}, "placeholder": {"licence": "Licence/DoB"}, "info": {"label": "What goes in the licence column", "licence": "The Swiss Volley licence number identifies the player on the scoresheet. Dates of birth are no longer used (data protection). For someone without a licence, type the date of birth with dots (dd.mm.yyyy)."}},
   "globalImport": {"templateGames": "Games template (Excel)", "templateRosters": "Rosters template (Excel)", "gamesTitle": "Import games", "rostersTitle": "Import rosters", "gamesHint": "An Excel or CSV file with one row per game: game, date, time, hall, city, league, home, away, best of, referees. Nothing is stored: the file is read on this device.", "rostersHint": "An Excel or CSV file with one row per person: team, number, first name, last name, role (player, libero, captain, coach...), date of birth. Nothing is stored: the file is read on this device.", "choose": "Choose file", "template": "Template", "errFile": "The file could not be read.", "errEmpty": "The file has no rows.", "errColumns": "The columns were not found. Use the template.", "noTeamName": "(no team name)", "counts": "{{players}} players, {{staff}} staff", "warnings": "{{count}} rows were not clean: {{list}}", "applied": "{{count}} players added", "gamesButton": "Import games (Excel)", "rostersButton": "Import rosters (Excel)"},
@@ -2440,6 +2444,9 @@
     "failedToSaveRoster": "Failed to save roster"
   },
   "uploadRoster": {
+    "matchNumber": "Match number",
+    "matchNumberHint": "The number on the scorer's match setup. Then pick your team and type its upload PIN.",
+    "matchNumberInvalid": "Type the match number (digits or letters, no spaces).",
     "matchCode": "Match code (match without an account)",
     "matchCodeInvalid": "This is no match code. Copy it from the scorer (Edit roster › Remote).",
     "matchCodeGo": "Open",
@@ -2489,6 +2496,14 @@
     "back": "Switch to real games"
   },
   "benchDashboard": {
+    "step1Number": "Match number",
+    "step1NumberHint": "The number of the match on the scorer's screen or on the match sheet.",
+    "continue": "Continue",
+    "enterNumber": "Type the match number first.",
+    "lockedFor": "Too many wrong PINs from this network. Try again in {{time}}. Ask the scorer to show your team's PIN.",
+    "notEnabledYet": "The PIN is right, but the scorer has not switched your tablet on yet. This tablet tries again by itself.",
+    "matchEnded": "This match has ended.",
+    "wrongPinHint": "Wrong match number or PIN. The scorer finds your team's PIN under Menu › Connect tablets.",
     "scorerAway": "The scorer's device is not connected: the score may be out of date and requests wait. Tell the scorer.",
     "title": "Team dashboard",
     "selectGame": "Select game",
@@ -2522,6 +2537,10 @@
     "connectionDisabled": "The scorer switched this bench's connection off. Ask the scorer to switch it on, then connect again."
   },
   "refereeDashboard": {
+    "step1Number": "1. Match number",
+    "step1NumberHint": "The number of the match on the scorer's screen or on the match sheet.",
+    "step2Pin": "2. Referee PIN",
+    "noActiveGameHint": "Your match is not in a list? Type its match number, then the referee PIN. The scorer finds both under Menu › Connect tablets › Referee.",
     "scorerAway": "The scorer's device is not connected: the score may be out of date. Check that it is on and online.",
     "recorded": {
       "title": "Recorded by the scorer",
@@ -2559,6 +2578,10 @@
     "testMode": "TEST MODE",
     "refresh": "Refresh",
     "errors": {
+      "enterNumber": "Type the match number first.",
+      "lockedFor": "Too many wrong PINs from this network. Try again in {{time}}. Ask the scorer to show the referee PIN.",
+      "notEnabledYet": "The PIN is right, but the scorer has not switched your tablet on yet. This tablet tries again by itself.",
+      "wrongPinHint": "Wrong match number or PIN. The scorer finds the referee PIN under Menu › Connect tablets › Referee.",
       "enterPin": "Please enter a 6-digit PIN code",
       "invalidPin": "Invalid PIN code. Please check and try again.",
       "connectionLost": "Connection lost. Please reconnect.",
@@ -6988,6 +7011,9 @@
     "step3": "This device keeps scoring until then. Once the other device has the match, this one stops and shows that the match runs there."
   },
   "scorerMoved": {
+    "otherDeviceUnsent_one": "The other device had {{count}} action this device never got.",
+    "otherDeviceUnsent_other": "The other device had {{count}} actions this device never got.",
+    "deletedElsewhere": "This match was deleted on the other device.",
     "title": "Scored on another device",
     "body": "This match is now scored on another device ({{platform}}, {{time}}). This device no longer scores it.",
     "bodyUnknown": "This match is now scored on another device. This device no longer scores it.",
