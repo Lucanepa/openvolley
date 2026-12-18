@@ -205,13 +205,11 @@ export default function BenchApp() {
   const wakeLockRef = useRef(null)
   const noSleepVideoRef = useRef(null)
   const [wakeLockActive, setWakeLockActive] = useState(false)
-  const [testModeClicks, setTestModeClicks] = useState(0)
   // D1/D2: the match by its NUMBER (a guest match is in no list), then team and PIN
   const [typedNumber, setTypedNumber] = useState('')
   const enabledRetryRef = useRef(null)
   const pinFormRef = useRef(null)
   useEffect(() => () => clearTimeout(enabledRetryRef.current), [])
-  const testModeTimeoutRef = useRef(null)
   const [connectionStatuses, setConnectionStatuses] = useState({
     server: 'disconnected',
     websocket: 'disconnected',
@@ -794,37 +792,6 @@ export default function BenchApp() {
     }
   }
 
-  // Hidden test mode - 6 clicks on "No active game found"
-  const handleTestModeClick = useCallback(() => {
-    if (testModeTimeoutRef.current) {
-      clearTimeout(testModeTimeoutRef.current)
-    }
-
-    setTestModeClicks(prev => {
-      const newCount = prev + 1
-      if (newCount >= 6) {
-        // Create mock test match data
-        const testMatch = {
-          id: -1,
-          gameNumber: 999,
-          homeTeamName: 'Test Home',
-          awayTeamName: 'Test Away',
-          status: 'live'
-        }
-        setSelectedMatch(testMatch)
-        setMatchId(-1)
-        setMatch(testMatch)
-        setSelectedTeam('home')
-        return 0
-      }
-      return newCount
-    })
-
-    // Reset clicks after 2 seconds of no clicking
-    testModeTimeoutRef.current = setTimeout(() => {
-      setTestModeClicks(0)
-    }, 2000)
-  }, [])
 
   // Handle connection mode change
   const handleConnectionModeChange = useCallback((mode) => {
@@ -1109,7 +1076,7 @@ export default function BenchApp() {
               : <ListLoading first className="py-8" label={t('benchDashboard.loadingGames')} />}
           </div>
         ) : availableMatches.length === 0 ? (
-          <div onClick={handleTestModeClick} className="cursor-default select-none">
+          <div>
             <EmptyState
               icon={CalendarX2}
               className="py-6"

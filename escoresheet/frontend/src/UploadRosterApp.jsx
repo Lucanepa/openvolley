@@ -141,8 +141,6 @@ export default function UploadRosterApp() {
   const [wakeLockActive, setWakeLockActive] = useState(false)
 
   // Test mode state
-  const [testModeClicks, setTestModeClicks] = useState(0)
-  const testModeTimeoutRef = useRef(null)
 
   // Request wake lock to prevent screen from sleeping
   useEffect(() => {
@@ -563,9 +561,6 @@ export default function UploadRosterApp() {
     if (selectedMatch && (activeConnection === 'supabase' || selectedMatch.guest)) {
       return
     }
-    // Test mode's mock game (id -1) is on no server: looking it up would
-    // throw it away again half a second later
-    if (selectedMatch?.id === -1) return
 
     const timeoutId = setTimeout(() => {
       if (gameNumber) {
@@ -1038,43 +1033,6 @@ export default function UploadRosterApp() {
     setActiveConnection(null)
   }, [])
 
-  // Handle test mode activation (6 clicks on "No active games found")
-  const handleTestModeClick = useCallback(() => {
-    if (testModeTimeoutRef.current) {
-      clearTimeout(testModeTimeoutRef.current)
-    }
-
-    setTestModeClicks(prev => {
-      const newCount = prev + 1
-      if (newCount >= 6) {
-        // Activate test mode with mock data
-        const testMatch = {
-          id: -1,
-          gameNumber: 999,
-          status: 'setup',
-          homeTeamName: 'Test Home',
-          awayTeamName: 'Test Away',
-          homeTeamUploadPin: '123456',
-          awayTeamUploadPin: '654321'
-        }
-        setSelectedMatch(testMatch)
-        setGameNumber('999')
-        setMatch(testMatch)
-        setMatchId(-1)
-        setHomeTeam({ name: 'Test Home', color: '#ef4444' })
-        setAwayTeam({ name: 'Test Away', color: '#3b82f6' })
-        setMatchStatusCheck('valid')
-        setValidationError('')
-        console.log('[Test Mode] Activated with mock data')
-        return 0
-      }
-      return newCount
-    })
-
-    testModeTimeoutRef.current = setTimeout(() => {
-      setTestModeClicks(0)
-    }, 2000)
-  }, [])
 
   return (
     <div style={{
@@ -1135,7 +1093,7 @@ export default function UploadRosterApp() {
                 ))}
               </RowList>
             ) : (
-              <div onClick={handleTestModeClick} className="cursor-default select-none" data-testid="roster-no-games">
+              <div data-testid="roster-no-games">
                 <EmptyState icon={CalendarX2}>{t('uploadRoster.noActiveGames')}</EmptyState>
               </div>
             )}
