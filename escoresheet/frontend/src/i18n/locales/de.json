@@ -3787,6 +3787,15 @@
     },
     "officialSignatures": "Unterschriften der Offiziellen",
     "allSignaturesCollected": "Alle Unterschriften gesammelt",
+    "missingSignatures": {
+      "text": "Noch offen: Unterschrift {{list}}",
+      "captainA": "Kapitän A",
+      "captainB": "Kapitän B",
+      "asstScorer": "Schreiberassistent",
+      "scorer": "Schreiber",
+      "ref2": "2. SR",
+      "ref1": "1. SR"
+    },
     "closeMatch": "Spiel abschliessen",
     "downloading": "Wird heruntergeladen...",
     "approveParams": "Matchblatt bestätigen",

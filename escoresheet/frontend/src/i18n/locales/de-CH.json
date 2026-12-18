@@ -2066,6 +2066,15 @@
     "referee2": "2. Schiri",
     "referee1": "1. Schiri",
     "allSignaturesCollected": "Alli Underschrifte gsammlet",
+    "missingSignatures": {
+      "text": "No offe: Underschrift {{list}}",
+      "captainA": "Kapitän A",
+      "captainB": "Kapitän B",
+      "asstScorer": "Schreiberassistent",
+      "scorer": "Schriiber",
+      "ref2": "2. Schiri",
+      "ref1": "1. Schiri"
+    },
     "scoresheet": "eScoresheet",
     "preview": "Vorschau",
     "print": "Drucke",

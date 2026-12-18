@@ -386,6 +386,23 @@ const matchEndKey = (matchId) => `matchEnd:${matchId}`
  */
 export const preloadMatchEnd = (matchId) => preload(matchEndKey(matchId), () => readMatchEnd(matchId))
 
+/**
+ * After a signature, the slot that signs next scrolls into view (final human
+ * test 18.12.2026: the officials' slots appeared below the fold once both
+ * captains had signed). Not on opening the page: only when the step moves on.
+ */
+function ScrollToNextSignature({ step }) {
+  const prev = useRef(step)
+  useEffect(() => {
+    if (prev.current === step) return
+    prev.current = step
+    if (step === 'complete' || step === 'captains') return
+    const el = typeof document !== 'undefined' ? document.querySelector(`[data-testid="signature-slot-${step}"]`) : null
+    el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  }, [step])
+  return null
+}
+
 export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualAdjustments }) {
   const cLogger = useComponentLogging('MatchEnd')
   const { vmin } = useScaledLayout()
@@ -821,6 +838,16 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
   }
   const currentStep = getCurrentStep()
   const allSignaturesDone = currentStep === 'complete'
+  // What the approval still waits for, named beside the disabled button
+  // (final human test 18.12.2026: disabled with no hint)
+  const missingSignatures = [
+    !captainASigned && 'captainA',
+    !captainBSigned && 'captainB',
+    !asstScorerSigned && 'asstScorer',
+    !scorerSigned && 'scorer',
+    !ref2Signed && 'ref2',
+    !ref1Signed && 'ref1'
+  ].filter(Boolean)
 
   // The match field of a slot (A / B follow the coin toss)
   const signatureFieldOf = (role) => ({
@@ -2110,6 +2137,9 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
         </div>
       )}
 
+      {/* the next open signature comes into view when one is signed */}
+      {!isApproved && <ScrollToNextSignature step={currentStep} />}
+
       {/* Other Signatures - At the bottom */}
       {!isApproved && captainsDone && match?.easy !== true && (
         <div className="card" style={{ marginBottom: '16px' }}>
@@ -2230,6 +2260,14 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
             >
               {isSaving ? t('matchEnd.downloading', 'Downloading...') : t('matchEnd.approveParams', 'Confirm and approve')}
             </Button>
+            {(!match.test || match.global === true) && !allSignaturesDone && (
+              <p className="m-0 self-center text-sm font-medium text-stone-600" data-testid="matchend-missing-signatures" style={{ flexBasis: '100%', order: 9 }}>
+                {t('matchEnd.missingSignatures.text', {
+                  list: missingSignatures.map(k => t(`matchEnd.missingSignatures.${k}`)).join(', '),
+                  defaultValue: 'Still to sign: {{list}}'
+                })}
+              </p>
+            )}
             <Button
               variant="danger-soft"
               size="xl"

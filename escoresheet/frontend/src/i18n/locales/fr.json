@@ -2065,6 +2065,15 @@
     "referee2": "Second arbitre",
     "referee1": "Premier arbitre",
     "allSignaturesCollected": "Toutes signatures collectées",
+    "missingSignatures": {
+      "text": "Signatures manquantes : {{list}}",
+      "captainA": "capitaine A",
+      "captainB": "capitaine B",
+      "asstScorer": "marqueur adjoint",
+      "scorer": "marqueur",
+      "ref2": "second arbitre",
+      "ref1": "premier arbitre"
+    },
     "scoresheet": "eScoresheet",
     "preview": "Aperçu",
     "print": "Imprimer",

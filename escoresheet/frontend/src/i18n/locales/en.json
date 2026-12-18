@@ -2067,6 +2067,15 @@
     "referee2": "2nd referee",
     "referee1": "1st referee",
     "allSignaturesCollected": "All signatures collected",
+    "missingSignatures": {
+      "text": "Still to sign: {{list}}",
+      "captainA": "captain A",
+      "captainB": "captain B",
+      "asstScorer": "assistant scorer",
+      "scorer": "scorer",
+      "ref2": "2nd referee",
+      "ref1": "1st referee"
+    },
     "scoresheet": "Scoresheet",
     "preview": "Preview",
     "print": "Print",
