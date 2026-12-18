@@ -2203,7 +2203,7 @@
     },
     "resultIssues": {
       "title": "This result cannot be approved:",
-      "hint": "Correct it in Corrections first, then approve.",
+      "hint": "Correct it in the corrections first, then approve.",
       "blocked": "The result has a set or a match end that is not possible. Correct it in Corrections first."
     },
     "signedSheetChange": {
