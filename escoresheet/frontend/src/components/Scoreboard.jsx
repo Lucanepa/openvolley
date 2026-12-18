@@ -11976,7 +11976,11 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     const r = plan.rectification || {}
     await runAction('rectify', async () => {
       deferUi(() => setShowRectify(false))
+      // The courts changed at 8 stay until the change back is asked and
+      // confirmed, as Undo asks (A1-F7): the plan would clear the flag silently
+      const switchedBefore = !!(await db.matches.get(matchId))?.set5CourtSwitched
       await applyCorrectionPlan(plan, { matchId, db, mode: 'live' })
+      if (switchedBefore) await db.matches.update(matchId, { set5CourtSwitched: true })
       const set = await db.sets.where({ matchId }).and(s => s.index === (r.setIndex ?? data.set.index)).first()
       if (set && !set.finished) {
         await afterPointScored({ set, homePoints: set.homePoints || 0, awayPoints: set.awayPoints || 0, teamKey: r.penaltyTo || null })
