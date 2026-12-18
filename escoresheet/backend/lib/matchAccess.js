@@ -165,7 +165,17 @@ export function connectionPinType (sport, type) {
  * type is locked by the PIN failure budget: it proves nothing then).
  * @returns {Promise<{ ok: boolean, row?: object|null }>} ok false: the database failed
  */
-export async function findMatchByConnectionPin ({ runQuery, pins, sport, cfg, pin, matchExternalId = null, maxRows, skip = null }) {
+const OPEN_STATUSES = ['setup', 'live']
+const ENDED_STATUSES = ['final', 'ended', 'completed', 'finished', 'approved']
+/**
+ * `gameNumber`: only matches of that game number (a tablet that typed the
+ * number, owner 18.12.2026). `reportClosed`: when no open match takes the PIN
+ * but one has it with its connection off or over, `closed` says which
+ * ('not-enabled' | 'ended'), so the tablet is told why (A2-F5).
+ */
+export async function findMatchByConnectionPin ({ runQuery, pins, sport, cfg, pin, matchExternalId = null, gameNumber = null, reportClosed = false, maxRows, skip = null }) {
+  const gameN = gameNumber === null ? null : (/^\d{1,9}$/.test(String(gameNumber)) ? Number(gameNumber) : NaN)
+  if (Number.isNaN(gameN)) return { ok: true, row: null }
   const isBeach = sport === 'beach'
   const pinStr = pinText(pin)
   const found = new Map()
@@ -180,12 +190,13 @@ export async function findMatchByConnectionPin ({ runQuery, pins, sport, cfg, pi
           ? 'id, external_id, game_n, status, scheduled_at, team1_data, team2_data, connections, connection_pins'
           : 'id, external_id, game_n, status, scheduled_at, home_team, away_team, connections, connection_pins',
         filters: [
-          { type: 'in', column: 'status', value: ['setup', 'live'] },
+          { type: 'in', column: 'status', value: reportClosed ? [...OPEN_STATUSES, ...ENDED_STATUSES] : OPEN_STATUSES },
           { type: 'eq', column: 'sport_type', value: isBeach ? 'beach' : 'indoor' },
           { type: 'in', column: `connection_pins->>${key}`, value: stored },
           // Optional: the match the caller is about to write to (roster
           // upload). The PIN must then belong to THAT match, not any.
-          ...(matchExternalId !== null ? [{ type: 'eq', column: 'external_id', value: matchExternalId }] : [])
+          ...(matchExternalId !== null ? [{ type: 'eq', column: 'external_id', value: matchExternalId }] : []),
+          ...(gameN !== null ? [{ type: 'eq', column: 'game_n', value: gameN }] : [])
         ],
         order: [{ column: 'scheduled_at', ascending: false, nullsFirst: false }]
       }
@@ -203,14 +214,17 @@ export async function findMatchByConnectionPin ({ runQuery, pins, sport, cfg, pi
   // under its connection_pins key): the typed PIN's hash is computed
   // once per key
   const pinMatchers = cfg.pinKeys.map((k) => [k, pins.matcher(k, pinStr)])
+  const pinOf = (m) => pinMatchers.some(([k, matches]) => matches((m.connection_pins || {})[k]))
   const row = data.find(m => {
-    const stored = m.connection_pins || {}
     const conns = m.connections || {}
+    if (!OPEN_STATUSES.includes(m.status)) return false
     if (cfg.enabledKey && !conns[cfg.enabledKey]) return false
     if (skip && skip(m)) return false
-    return pinMatchers.some(([k, matches]) => matches(stored[k]))
+    return pinOf(m)
   })
-  return { ok: true, row: row || null }
+  if (row || !reportClosed) return { ok: true, row: row || null }
+  const closedRow = data.find((m) => !(skip && skip(m)) && pinOf(m))
+  return { ok: true, row: null, closed: closedRow ? (ENDED_STATUSES.includes(closedRow.status) ? 'ended' : 'not-enabled') : null }
 }
 
 /**
