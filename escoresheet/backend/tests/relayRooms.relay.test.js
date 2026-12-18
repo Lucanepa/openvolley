@@ -723,20 +723,36 @@ describe('relay claims in DATABASE_URL mode', { skip: SKIP }, () => {
   // be-server-ws-5 (review): any key the database does not know was accepted
   // as a new room, so a few addresses filled the 500 rooms and an official
   // match's scorer got 'room-limit'
-  it('rooms the database did not prove leave room for official matches', { timeout: 120_000 }, async () => {
-    const keepers = []
-    const scorers = []
-    for (let a = 0; a < 5; a++) {
-      const ip = `192.0.2.${101 + a}`
+  // chaos test 2026-12-18 F2: five IPv4 addresses took the whole share and
+  // every guest, Global and test match was refused; now 32 per /24 or /48,
+  // and past two thirds of the share a network holding 4 waits
+  it('rooms the database did not prove: a share per network, the rest for the networks holding few, and room for official matches', { timeout: 180_000 }, async () => {
+    const all = []
+    const fill = async (ip, n, tag) => {
       const pair = [await open(ip), await open(ip)]
-      const kept = [await open('192.0.2.120'), await open('192.0.2.120')]
-      await syncKept(pair, kept, Array.from({ length: 60 }, (_, i) => `anon-${a}-${i}-${hex()}`))
-      scorers.push(...pair)
-      keepers.push(...kept)
+      const kept = []
+      for (let k = 0; k < Math.ceil(n / 32); k++) kept.push(await open('192.0.2.120'))
+      await syncKept(pair, kept, Array.from({ length: n }, (_, i) => `${tag}-${i}-${hex()}`))
+      all.push(...pair, ...kept)
+      return n - pair.flatMap(errorsOf).filter((e) => e.code === 'room-limit').length
     }
-    // (the earlier test left one room the database does not know)
-    assert.ok(scorers.flatMap(errorsOf).every((e) => e.code === 'room-limit'))
-    const anon = await open('192.0.2.110')
+    // one /24 (two addresses in it) gets 32
+    assert.equal(await fill('198.18.0.1', 20, 'net0a') + await fill('198.18.0.2', 20, 'net0b'), 32)
+    // six more /24s: the share fills to two thirds, then each holds its rooms
+    for (let n = 1; n <= 6; n++) await fill(`198.18.${n}.1`, 32, `net${n}`)
+    const big = await open('198.18.1.1')
+    big.send(syncMessage(`net1-more-${hex()}`))
+    await settle(big)
+    assert.equal(lastError(big)?.code, 'room-limit', 'a network holding many waits while the share is busy')
+    // networks that hold few still get rooms, until the whole share is taken
+    let got = 0
+    for (let n = 10; n < 60 && got < 140; n++) {
+      const g = await fill(`198.18.${n}.1`, 4, `few${n}`)
+      got += g
+      if (g === 0) break
+    }
+    assert.ok(got >= 90, `fresh networks got ${got} rooms`)
+    const anon = await open('198.18.200.1')
     anon.send(syncMessage(`anon-x-${hex()}`, { pins: { gamePin: '454545' } }))
     await settle(anon)
     assert.equal(lastError(anon)?.code, 'room-limit', 'the share of rooms the database did not prove is full')
@@ -747,6 +763,6 @@ describe('relay claims in DATABASE_URL mode', { skip: SKIP }, () => {
     official.send(syncMessage(ext, { pins: { ...PINS, gamePin: '565656' } }))
     await settle(official)
     assert.deepEqual(errorsOf(official), [], 'an official match still gets a room')
-    for (const c of [...scorers, ...keepers, anon, official]) c.ws.close()
+    for (const c of [...all, big, anon, official]) c.ws.close()
   })
 })

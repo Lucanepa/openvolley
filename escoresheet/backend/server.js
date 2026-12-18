@@ -2226,6 +2226,15 @@ const MAX_ROOMS_PER_ADDRESS = MAX_OWNED_PER_IP
 // bundles may take RELAY_ANON_SHARE of the relay memory: the rest is kept for
 // official matches.
 const MAX_ANON_ROOMS = Math.floor(MAX_ROOMS * RELAY_ANON_SHARE)
+// ... and per wide network (IPv6 /48, IPv4 /24, wideNetOf) at most this many
+// of them; once they hold ANON_ROOMS_BUSY together, a network that holds
+// ANON_ROOMS_BUSY_PER_NET already gets no more, so the rest stays for the
+// networks that hold few (chaos test 2026-12-18 F2: five IPv4 addresses took
+// all MAX_ANON_ROOMS and every guest, Global and test match was refused).
+// A room of a socket still connected is never ended for it (endIdleRoom).
+const ANON_ROOMS_PER_NET = 32
+const ANON_ROOMS_BUSY = Math.floor(MAX_ANON_ROOMS * 2 / 3)
+const ANON_ROOMS_BUSY_PER_NET = 4
 // Rooms one socket is in or waits for (subscribe-match): the relay livescore
 // follows up to 32 matches on one socket (frontend utils/relayLivescore.js).
 // A 33rd leaves the oldest. Joining a match the relay does not hold creates
@@ -9118,12 +9127,26 @@ function roomLimitRefusal(clientInfo, dbProved) {
   const caps = []
   if (address !== null) caps.push([MAX_ROOMS_PER_ADDRESS, (e) => e.relayAddress === address])
   if (IS_CLOUD && !dbProved && net !== null && net !== address) caps.push([MAX_ROOMS_PER_ADDRESS, (e) => e.relayNet === net && unproved(e)])
+  const wide = DB_MODE && !dbProved && address !== null ? wideNetOf(address) : null
+  const ofWide = (e) => unproved(e) && e.relayAddress != null && wideNetOf(e.relayAddress) === wide
+  if (wide !== null) caps.push([ANON_ROOMS_PER_NET, ofWide])
   if (DB_MODE && !dbProved) caps.push([MAX_ANON_ROOMS, unproved])
   caps.push([MAX_ROOMS, () => true])
   for (const [max, inCap] of caps) {
     let n = 0
     for (const entry of activeMatches.values()) if (inCap(entry)) n++
     if (n >= max && !endIdleRoom(inCap)) return 'room-limit'
+  }
+  // a busy share: a network that holds several already waits, the others go on
+  if (DB_MODE && wide !== null) {
+    let all = 0
+    let mine = 0
+    for (const entry of activeMatches.values()) {
+      if (!unproved(entry)) continue
+      all++
+      if (ofWide(entry)) mine++
+    }
+    if (all >= ANON_ROOMS_BUSY && mine >= ANON_ROOMS_BUSY_PER_NET && !endIdleRoom(ofWide)) return 'room-limit'
   }
   return null
 }
