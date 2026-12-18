@@ -983,18 +983,22 @@ export function createMatchRestore (db, options = {}) {
    * the warning). Not for a match the server does not have or has closed.
    * Actions: events not voided, no line-up rows, no local-only marks.
    */
-  async function olderThanStored (client, cat, externalId, eventRows, setRows, confirm) {
+  async function olderThanStored (client, cat, externalId, eventRows, setRows, confirm, wholeActions = null) {
     const ev = cat.tables.get(cfg.eventsTable)
     if (!ev || !ev.columns.has('type') || !ev.columns.has('voided_at') || !ev.columns.has(cfg.childFk)) return null
     const q = (t) => `${quote(db.config.schema || 'public')}.${quote(t)}`
     const fk = quote(cfg.childFk)
     const { rows: [m] } = await client.query(
-      `SELECT ${quote(cfg.matchId)} AS id, status FROM ${q(cfg.matchTable)} WHERE ${quote(cfg.matchKey)} = $1`, [externalId])
-    if (!m || cfg.closingStatuses.includes(m.status)) return null
+      `SELECT ${quote(cfg.matchId)} AS id, to_jsonb(x) ->> 'status' AS status, (to_jsonb(x) ->> 'test') = 'true' AS test
+         FROM ${q(cfg.matchTable)} x WHERE ${quote(cfg.matchKey)} = $1`, [externalId])
+    // nothing on the server, a closed match (refused elsewhere) or a test match: as before
+    if (!m || m.test || cfg.closingStatuses.includes(m.status)) return null
     const { rows: [c] } = await client.query(
       `SELECT count(*)::int AS n FROM ${q(cfg.eventsTable)} WHERE ${fk} = $1 AND voided_at IS NULL AND NOT (type = ANY($2::text[]))`,
       [m.id, NOT_ACTION_TYPES])
-    const mine = eventRows.filter((r) => r.voided_at == null && !NOT_ACTION_TYPES.includes(r.type)).length
+    // the first part of a restore in parts (the app's utils/refusedRestore) names the actions of all its parts
+    const sent = eventRows.filter((r) => r.voided_at == null && !NOT_ACTION_TYPES.includes(r.type)).length
+    const mine = Number.isInteger(wholeActions) && wholeActions > sent ? wholeActions : sent
     const more = c.n - mine
     if (more <= 0) return null
     const confirmed = isPlainObject(confirm) && confirm.more === more
@@ -1096,7 +1100,7 @@ export function createMatchRestore (db, options = {}) {
         const refused = scorerCheck ? await scorerCheck(client, match[cfg.matchKey]) : null
         if (refused) return { refused }
         // a re-key renames rows in place and deletes nothing: never older
-        const older = rekey ? null : await olderThanStored(client, cat, match[cfg.matchKey], eventRows, setRows, payload.confirmOlder)
+        const older = rekey ? null : await olderThanStored(client, cat, match[cfg.matchKey], eventRows, setRows, payload.confirmOlder, payload.wholeActions)
         if (older) return { refused: older }
         const run = async (step, request, extra = {}) => {
           const r = await db.runQuery(request, { client, proto, collectChanges: true, ...(matchOwner ? { matchOwner } : {}), ...extra })

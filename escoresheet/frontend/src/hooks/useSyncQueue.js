@@ -1551,7 +1551,7 @@ async function processJobInner(job, ctx) {
     // events and live state). Nothing half-restored is ever left behind; a
     // failure rolls back and the job is retried (local IndexedDB stays the source).
     if (job.resource === 'match' && job.action === 'restore') {
-      const { match, sets, events, liveState, rekey, confirmOlder } = job.payload
+      const { match, sets, events, liveState, rekey, confirmOlder, wholeActions } = job.payload
 
       // SAFETY CHECK: external_id is required - identifies THIS specific match
       if (!match?.external_id) {
@@ -1578,7 +1578,8 @@ async function processJobInner(job, ctx) {
           ...(rekey ? { rekey } : {}),
           // the scorer chose an older copy after the warning (App restore): the
           // number of newer actions it saw, for the server to compare (OV_RESTORE_OLDER)
-          ...(confirmOlder ? { confirmOlder } : {})
+          ...(confirmOlder ? { confirmOlder } : {}),
+          ...(Number.isInteger(wholeActions) ? { wholeActions } : {})
         })
         if (error) {
           safeLog.error('[SyncQueue] Restore failed:', error.code || error.status, error.message, error.details || '')
