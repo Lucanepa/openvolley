@@ -370,6 +370,8 @@
     "uploadPin": "Upload-PIN",
     "guestMatchCode": "Spielcode",
     "guestMatchCodeHint": "Mit diesem Code und dem Upload-PIN lädt das Team sein Kader hoch. Es bleibt höchstens 6 Stunden im Speicher des Servers, nie in der Datenbank.",
+    "guestRosterNotOnServer": "Fern-Upload noch nicht bereit: Das Spiel ist noch nicht auf dem Server. Lass diese Ansicht online offen, es wird erneut versucht.",
+    "guestRosterRefused": "Fern-Upload ist für dieses Spiel aus: Der Server hat die Upload-PINs abgelehnt ({{reason}}). Erfasse oder importiere das Kader auf diesem Gerät.",
     "uploadPdf": "PDF ufelade",
     "noSupabaseConnection": "Kei Datebankverbindig verfüegbar. Bitte überprüef dini Verbindigsiistellige.",
     "noRosterFound": "Kei usstehends Kader für das Spiil gfunde.",

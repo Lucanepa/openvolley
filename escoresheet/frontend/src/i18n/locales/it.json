@@ -370,6 +370,8 @@
     "uploadPin": "PIN per upload",
     "guestMatchCode": "Codice partita",
     "guestMatchCodeHint": "La squadra carica la rosa con questo codice e il PIN di upload. Resta al massimo 6 ore nella memoria del server, mai nel database.",
+    "guestRosterNotOnServer": "Il caricamento remoto non è ancora pronto: la partita non è ancora sul server. Tieni aperta questa schermata online, si riprova.",
+    "guestRosterRefused": "Il caricamento remoto è disattivato per questa partita: il server ha rifiutato i PIN di upload ({{reason}}). Inserisci o importa la rosa su questo dispositivo.",
     "uploadPdf": "Carica PDF",
     "noSupabaseConnection": "Nessuna connessione al database disponibile. Controlla le impostazioni di connessione.",
     "noRosterFound": "Nessuna rosa in attesa trovata per questa partita.",

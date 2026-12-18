@@ -18,19 +18,26 @@ describe('guest roster client', () => {
 
   it('posts the pins with the scorer key to the registration route', async () => {
     fetchImpl.mockResolvedValue(json(200, { success: true }))
-    const r = await registerGuestRosterPins(SEED, KEY, { upload_home: '123456', upload_away: '654321', referee: 'x' }, { fetchImpl })
+    const r = await registerGuestRosterPins(SEED, KEY, { upload_home: '123456', upload_away: '654321', gamePin: '777888', referee: 'x' }, { fetchImpl })
     expect(r.ok).toBe(true)
     const [url, init] = fetchImpl.mock.calls[0]
     expect(url).toBe('https://api.test/api/guest/roster-pins')
     const body = JSON.parse(init.body)
-    expect(body).toEqual({ seedKey: SEED, scorerKey: KEY, pins: { upload_home: '123456', upload_away: '654321' } })
+    expect(body).toEqual({ seedKey: SEED, scorerKey: KEY, gamePin: '777888', pins: { upload_home: '123456', upload_away: '654321' } })
+  })
+
+  it('a refused registration carries the server\'s reason code', async () => {
+    fetchImpl.mockResolvedValue(json(409, { success: false, code: 'no-relay-room', error: 'The match is not on the server right now.' }))
+    const r = await registerGuestRosterPins(SEED, KEY, { upload_home: '123456', upload_away: '654321', gamePin: '777888' }, { fetchImpl })
+    expect(r.ok).toBe(false)
+    expect(r.error.reason).toBe('no-relay-room')
   })
 
   it('the coach upload trims the PIN and reports a refusal with its message', async () => {
     fetchImpl.mockResolvedValue(json(403, { success: false, error: 'Invalid upload PIN' }))
     const r = await uploadGuestRoster(SEED, 'home', ' 123456 ', { players: [] }, { fetchImpl })
     expect(JSON.parse(fetchImpl.mock.calls[0][1].body).pin).toBe('123456')
-    expect(r).toEqual({ ok: false, status: 403, error: { code: 'refused', message: 'Invalid upload PIN' } })
+    expect(r).toEqual({ ok: false, status: 403, error: { code: 'refused', reason: null, message: 'Invalid upload PIN' } })
   })
 
   it('takeGuestRoster returns the roster in the shape the check expects', async () => {

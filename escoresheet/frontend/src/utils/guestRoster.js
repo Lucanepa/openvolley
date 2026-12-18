@@ -23,7 +23,7 @@ async function post(path, body, { fetchImpl = fetch } = {}) {
     let json = null
     try { json = await res.json() } catch { /* not JSON */ }
     if (!res.ok || !json?.success) {
-      return { ok: false, status: res.status, error: { code: 'refused', message: json?.error || `HTTP ${res.status}` } }
+      return { ok: false, status: res.status, error: { code: 'refused', reason: typeof json?.code === 'string' ? json.code : null, message: json?.error || `HTTP ${res.status}` } }
     }
     return { ok: true, status: res.status, data: json }
   } catch (err) {
@@ -33,11 +33,14 @@ async function post(path, body, { fetchImpl = fetch } = {}) {
 
 /**
  * The scorer's device registers the upload PINs of its guest match (after they
- * are shown). `pins`: { upload_home, upload_away }.
+ * are shown). `pins`: { upload_home, upload_away, gamePin }. The server takes
+ * them only while the relay holds the match and the game PIN proves it is
+ * the match's scorer (a refusal's `error.reason`: 'no-relay-room' while the
+ * match is not on the relay yet, else 'wrong-game-pin', 'busy', 'full', ...).
  * @returns {Promise<{ok: boolean, status?: number, error?: object}>}
  */
 export const registerGuestRosterPins = (seedKey, scorerKey, pins, options) =>
-  post('/api/guest/roster-pins', { seedKey, scorerKey, pins: { upload_home: pins?.upload_home, upload_away: pins?.upload_away } }, options)
+  post('/api/guest/roster-pins', { seedKey, scorerKey, gamePin: pins?.gamePin, pins: { upload_home: pins?.upload_home, upload_away: pins?.upload_away } }, options)
 
 /**
  * A coach's upload to a guest match, with the team's upload PIN.
