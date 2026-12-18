@@ -511,3 +511,17 @@ describe('no-account backup debounce', () => {
     expect(getBackupData).toHaveBeenCalledTimes(1)
   })
 })
+
+// Security audit 18.12.2026 (L5): uploaded console lines hold no PINs,
+// birth dates or licences printed as object fields (e-mails were already masked)
+describe('cleanLogLine: secrets printed as fields', () => {
+  it('masks PIN, dob and licence values, keeps the rest', async () => {
+    const { cleanLogLine } = await import('../logger')
+    const line = cleanLogLine('[x] match {"gameN":"7","gamePin":"123456","referee_pin":"654321","dob":"01.02.2003","licenceNumber":"317644","name":"Muster","playerIn":"4"} a@b.ch')
+    expect(line).not.toMatch(/123456|654321|01\.02\.2003|317644|a@b\.ch/)
+    expect(line).toContain('"gameN":"7"')
+    expect(line).toContain('"name":"Muster"')
+    expect(line).toContain('"playerIn":"4"')
+    expect(line).toContain('"gamePin":"[redacted]"')
+  })
+})

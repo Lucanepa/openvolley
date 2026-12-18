@@ -130,9 +130,14 @@ const EMAIL_RE = /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,6
 const DATA_URL_RE = /data:[a-z]+\/[a-z0-9.+-]+(?:;[a-z0-9=.+-]+)*,[A-Za-z0-9+/=%._-]*/gi
 
 /** A console line as the buffer keeps it: no email address or data URL, at most MESSAGE_MAX_CHARS. */
+// a PIN, birth date, licence, password or token printed as a JSON field (an
+// object handed to console.*): its value goes (security audit L5, 18.12.2026)
+const SECRET_FIELD_RE = /"(\w*(?:[Pp]in|PIN)|dob|birth\w*|licen[cs]e\w*|password|token|access_token|refresh_token)"\s*:\s*"[^"]*"/g
+
 export function cleanLogLine(text) {
   let s = String(text).replace(DATA_URL_RE, '[data URL]')
   if (s.includes('@')) s = s.replace(EMAIL_RE, '[email]')
+  if (s.includes('":')) s = s.replace(SECRET_FIELD_RE, '"$1":"[redacted]"')
   return s.length > MESSAGE_MAX_CHARS ? `${s.slice(0, MESSAGE_MAX_CHARS)} [${s.length - MESSAGE_MAX_CHARS} characters cut]` : s
 }
 
