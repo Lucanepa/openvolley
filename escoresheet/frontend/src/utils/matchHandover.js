@@ -367,7 +367,9 @@ export async function takeBackScoring(database, matchId, { fetchCloud, importClo
   // The game PIN names the game: never load another match over this one
   if (cloud.match.external_id && cloud.match.external_id !== match.seed_key) return { ok: false, reason: 'otherMatch' }
   if (keepLocal && !serverRowClosed(cloud.match)) {
-    const local = await keepLocal(matchId)
+    // the scorer compared the server's score before choosing: its actions go with
+    // the restore, or a server ahead of this device refuses it (OV_RESTORE_OLDER)
+    const local = await keepLocal(matchId, { serverActions: Array.isArray(cloud.events) ? actionCount(cloud.events) : null })
     if (!local) return { ok: false, reason: 'failed' }
     console.log(`[Handover] ${match.seed_key}: scoring taken back on this device with its own score`)
     return { ok: true, matchId, cloud: local }

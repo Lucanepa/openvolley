@@ -111,6 +111,23 @@ describe('in-place restore of a file without a key (fe-backup-5)', () => {
   })
 })
 
+describe('in-place restore of an older backup tells the server what the scorer agreed to lose (OV_RESTORE_OLDER, R1 18.12)', () => {
+  const restoreJob = async () => (await db.sync_queue.toArray()).find(j => j.action === 'restore')
+
+  it('after the loss question: the actions this device held over the backup go with the restore job', async () => {
+    const id = await localMatch({ events: 10 })
+    await expect(restoreMatchInPlace(id, file({ events: 3 }), offline)).rejects.toMatchObject({ code: RESTORE_LOSES_LOCAL })
+    await restoreMatchInPlace(id, file({ events: 3 }), { ...offline, replaceNewer: true })
+    expect((await restoreJob()).payload.confirmOlder).toEqual({ more: 7 })
+  })
+
+  it('a backup with every action of this device: no confirmation (the server keeps a newer state of another device)', async () => {
+    const id = await localMatch({ events: 3 })
+    await restoreMatchInPlace(id, file({ events: 3 }), offline)
+    expect((await restoreJob()).payload.confirmOlder).toBeUndefined()
+  })
+})
+
 describe('the shape and size of a backup file (fe-backup-8)', () => {
   it.each([
     ['a string as the match', { version: 1, match: 'hello', sets: [], events: [] }],
@@ -162,6 +179,17 @@ describe('"Take back scoring here" keeping this device\'s score (fe-connect-devi
     expect(await db.events.where('matchId').equals(id).count()).toBe(15)
     const restore = (await db.sync_queue.toArray()).find(j => j.action === 'restore' && j.status === 'queued')
     expect(restore.payload.events).toHaveLength(15)
+    // the server holds fewer actions than this device: nothing to confirm
+    expect(restore.payload.confirmOlder).toBeUndefined()
+  })
+  it('a server ahead of this device: the restore says what the scorer chose to drop (OV_RESTORE_OLDER, R1 18.12)', async () => {
+    const id = await localMatch({ events: 15 })
+    await markScorerMoved(db, await db.matches.get(id), { scorer: { platform: 'web' } })
+    const fetchCloud = vi.fn(async () => ({ match: { external_id: seed, status: 'live' }, sets: [], events: [...ev(20), { type: 'lineup', seq: 21 }, { type: 'point', seq: 22, voided_at: '2026-11-01T10:00:00.000Z' }] }))
+    const r = await takeBackScoring(db, id, { fetchCloud, importCloud: vi.fn(), online: true, keepLocal: continueWithLocalCopy })
+    expect(r.ok).toBe(true)
+    const restore = (await db.sync_queue.toArray()).find(j => j.action === 'restore' && j.status === 'queued')
+    expect(restore.payload.confirmOlder).toEqual({ more: 5 })
   })
   it('the set-aside points go in the restore and are no longer counted as unsent', async () => {
     const id = await localMatch({ events: 15 })

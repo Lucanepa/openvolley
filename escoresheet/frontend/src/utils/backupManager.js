@@ -33,6 +33,7 @@ import { queueEventSync } from './eventSync'
 import { officialsToArray } from '../domain/officials'
 import { notCountedSetIndexes } from '../domain/matchEnd'
 import { unsentOfMatch } from './deviceSelfCheck'
+import { actionCount } from './restoreCompare'
 import { isLocalOnly, usesKeyStore } from '../domain/matchKind'
 import { keepFieldsFromEvents } from '../domain/gameCaptainKeep'
 
@@ -1043,13 +1044,13 @@ export async function restoreMatchFromJson(jsonData, { checkServer = serverClose
  * is lifted.
  * @returns {Promise<object>} the copy, in exportMatchData's shape
  */
-export async function continueWithLocalCopy(matchId, { checkServer = serverClosedState } = {}) {
+export async function continueWithLocalCopy(matchId, { checkServer = serverClosedState, serverActions = null } = {}) {
   const data = await exportMatchData(matchId)
   const key = localMatchKey(data.match)
   data.match = { ...data.match, cloudBlock: null }
   // The restore first: it refuses a match closed on the server, and then the
   // block stays and nothing set aside goes again. It lifts the block itself.
-  await restoreMatchInPlace(matchId, data, { replaceNewer: true, checkServer })
+  await restoreMatchInPlace(matchId, data, { replaceNewer: true, checkServer, serverActions })
   const setAside = (await db.sync_queue.where('status').equals('superseded').toArray())
     .filter(j => j.superseded_by === SCORER_MOVED_BY && jobMatchKey(j) === key)
   const isMatchWrite = (j) => j.resource === 'match' && (j.action === 'insert' || j.action === 'update')
@@ -1070,7 +1071,7 @@ const UNDELIVERED_JOB_STATUSES = ['queued', 'sending', 'error', 'failed']
  * IMPORTANT: Queues sync job to update match_live_state in Supabase
  * Refused like restoreMatchFromJson for a match closed on the server.
  */
-export async function restoreMatchInPlace(matchId, jsonData, { checkServer = serverClosedState, replaceNewer = false } = {}) {
+export async function restoreMatchInPlace(matchId, jsonData, { checkServer = serverClosedState, replaceNewer = false, serverActions = null } = {}) {
   jsonData = matchBackupFromFile(jsonData)
   refuseLocked(jsonData)
   checkBackupShape(jsonData)
@@ -1100,6 +1101,14 @@ export async function restoreMatchInPlace(matchId, jsonData, { checkServer = ser
     await refuseIfClosedOnServer(externalId, match, currentMatch ? [currentMatch] : [], checkServer)
   }
   await refuseIfLosesLocal(externalId, events, replaceNewer)
+  // The scorer answered the loss question (replaceNewer), or compared the
+  // server's score before keeping this device's (serverActions): the actions
+  // held over the backup go with the restore, or the server keeps its newer
+  // state and refuses the older copy (OV_RESTORE_OLDER, R1 18.12)
+  const olderBy = Math.max(
+    replaceNewer ? actionCount(await db.events.where('matchId').equals(matchId).toArray()) : 0,
+    Number.isInteger(serverActions) ? serverActions : 0
+  ) - actionCount(events)
 
   await db.transaction('rw', db.matches, db.sets, db.events, db.sync_queue, async () => {
     // Update match data (keep same ID). The backup is merged over the current
@@ -1268,7 +1277,8 @@ export async function restoreMatchInPlace(matchId, jsonData, { checkServer = ser
           match: filterMatchPayload(matchPayload),
           sets: setsPayload,
           events: eventsPayload,
-          liveState: liveStatePayload
+          liveState: liveStatePayload,
+          ...(olderBy > 0 ? { confirmOlder: { more: olderBy } } : {})
         },
         ts: new Date().toISOString(),
         status: 'queued'

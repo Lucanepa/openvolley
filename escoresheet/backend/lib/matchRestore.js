@@ -978,9 +978,10 @@ export function createMatchRestore (db, options = {}) {
    * Would the restore leave fewer scorer actions on the server than it has now
    * (R1 re-test 18.12.2026: a backup a few seconds old rolled a live match
    * back)? Then 409 OV_RESTORE_OLDER with both counts and scores, unless the
-   * request carries the app's confirmation for exactly this state
+   * request carries the app's confirmation covering this state
    * (`confirmOlder: { more }`, the number of newer actions the scorer saw in
-   * the warning). Not for a match the server does not have or has closed.
+   * the warning: at least the server's). Not for a match the server does not
+   * have or has closed.
    * Actions: events not voided, no line-up rows, no local-only marks.
    */
   async function olderThanStored (client, cat, externalId, eventRows, setRows, confirm, wholeActions = null) {
@@ -1001,7 +1002,9 @@ export function createMatchRestore (db, options = {}) {
     const mine = Number.isInteger(wholeActions) && wholeActions > sent ? wholeActions : sent
     const more = c.n - mine
     if (more <= 0) return null
-    const confirmed = isPlainObject(confirm) && confirm.more === more
+    // the scorer agreed to lose `confirm.more` actions: enough while the server holds no more
+    // than those (a device with unsent actions counts more than the server has)
+    const confirmed = isPlainObject(confirm) && Number.isInteger(confirm.more) && confirm.more >= more
     if (confirmed) return null
     const latest = (rows) => {
       const last = [...rows].sort((a, b) => (Number(a.index) || 0) - (Number(b.index) || 0)).pop()

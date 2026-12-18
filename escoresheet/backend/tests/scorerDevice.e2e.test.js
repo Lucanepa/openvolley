@@ -196,7 +196,7 @@ describe('scoring-device handover end to end', { skip: SKIP }, () => {
     assert.equal((await restore(60_000)).status, 200)
   })
 
-  it('a restore with fewer actions than the server has is refused unless confirmed for exactly this state (R1 re-test 18.12)', async () => {
+  it('a restore with fewer actions than the server has is refused unless the scorer confirmed losing at least that much (R1 re-test 18.12)', async () => {
     const m = await newMatch(users.anna, PC)
     for (let n = 1; n <= 5; n++) assert.equal((await event(m, n, PC)).status, 200)
     const live = async () => (await sql.query('SELECT count(*)::int AS n FROM public.events WHERE match_id = $1 AND voided_at IS NULL', [m.id])).rows[0].n
@@ -222,6 +222,12 @@ describe('scoring-device handover end to end', { skip: SKIP }, () => {
     // the warned choice, for exactly what the scorer saw (6 on the server, 1 restored)
     const ok = await restore([ev(1)], { confirmOlder: { more: 5 } })
     assert.equal(ok.status, 200, ok.text)
+    assert.equal(await live(), 1)
+    // ... or for more than the server holds: the in-match restore of a device with unsent
+    // actions (it counted its own 4 over the backup's 1, the server got 3 of them)
+    assert.equal((await restore([1, 2, 3].map((n) => ev(n)))).status, 200)
+    const unsent = await restore([ev(1)], { confirmOlder: { more: 3 } })
+    assert.equal(unsent.status, 200, unsent.text)
     assert.equal(await live(), 1)
     // a match the server does not have: restored as before
     const fresh = await restore([], {}, `match_${Date.now()}_new`)
