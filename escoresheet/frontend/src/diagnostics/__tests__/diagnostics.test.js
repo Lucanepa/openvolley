@@ -48,12 +48,14 @@ describe('diagnostics switch', () => {
     expect(diagnosticsSwitch({ win: winAt('http://localhost:5173/', { __OV_DIAGNOSTICS__: 'env' }), local, session })).toEqual({ on: true, source: 'env' })
   })
 
-  it('?diag=1 switches this tab on until ?diag=0, which wins over everything', () => {
-    expect(diagnosticsSwitch({ win: winAt('http://x/?match=3&diag=1'), local, session })).toEqual({ on: true, source: 'url' })
-    expect(session.getItem(DIAG_SESSION_KEY)).toBe('1')
+  // Security audit 18.12.2026 (L6): a link only asks; Options switches it on
+  it('?diag=1 only marks it as asked (this tab); it stays off, and ?diag=0 still wins', () => {
+    expect(diagnosticsSwitch({ win: winAt('http://x/?match=3&diag=1'), local, session })).toEqual({ on: false, source: null, asked: true })
     // a reload without the parameter (this tab)
-    expect(diagnosticsSwitch({ win: winAt('http://x/'), local, session })).toEqual({ on: true, source: 'url' })
+    expect(diagnosticsSwitch({ win: winAt('http://x/'), local, session })).toEqual({ on: false, source: null, asked: true })
+    // the user switches it on in Options
     setDiagnosticsOption(true, local)
+    expect(diagnosticsSwitch({ win: winAt('http://x/'), local, session })).toEqual({ on: true, source: 'options' })
     const off = diagnosticsSwitch({ win: winAt('http://x/?diag=0', { __OV_DIAGNOSTICS__: 'env' }), local, session })
     expect(off).toEqual({ on: false, source: 'url' })
     expect(session.getItem(DIAG_SESSION_KEY)).toBe(null)
@@ -61,7 +63,7 @@ describe('diagnostics switch', () => {
 
   it('never throws on blocked storage', () => {
     const blocked = { getItem: () => { throw new Error('denied') }, setItem: () => { throw new Error('denied') }, removeItem: () => { throw new Error('denied') } }
-    expect(diagnosticsSwitch({ win: winAt('http://x/?diag=1'), local: blocked, session: blocked })).toEqual({ on: true, source: 'url' })
+    expect(diagnosticsSwitch({ win: winAt('http://x/?diag=1'), local: blocked, session: blocked })).toEqual({ on: false, source: null })
     expect(() => setDiagnosticsOption(true, blocked)).not.toThrow()
   })
 })

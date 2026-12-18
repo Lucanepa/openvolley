@@ -79,6 +79,12 @@ export default function DiagnosticsSection({ showAlert, testIdPrefix = 'options'
               {t(state.source === 'env' ? 'options.diagnosticsOnByEnv' : 'options.diagnosticsOnByLink')}
             </p>
           )}
+          {/* a support link (?diag=1) only asks: the user switches it on (audit L6) */}
+          {state.asked && !state.on && (
+            <p className="mt-1 text-xs font-medium text-amber-700" data-testid={id('diagnostics-asked')}>
+              {t('options.diagnosticsAskedByLink', 'A support link asks for diagnostics mode. Switch it on only if support asked you to.')}
+            </p>
+          )}
           <p className="mt-1 text-xs text-stone-500">{t('options.technicalLog')}</p>
         </div>
         <Switch

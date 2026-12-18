@@ -2044,6 +2044,7 @@
     "diagnosticsMode": "Mode diagnostic",
     "diagnosticsModeInfo": "Pour diagnostiquer un problème d’affichage : enregistre les tailles de la fenêtre et de la mise en page, les dialogues, les rechargements et les temps. Désactivé par défaut. Les PIN, mots de passe et saisies ne sont jamais enregistrés. Application de bureau : fichiers de diagnostic dans le dossier des journaux ; ailleurs conservés sur cet appareil jusqu’à l’export.",
     "diagnosticsOnByLink": "Activé par le lien (?diag=1) pour cet onglet.",
+    "diagnosticsAskedByLink": "Un lien du support demande le mode diagnostic. Active-le seulement si le support te l'a demandé.",
     "diagnosticsOnByEnv": "Activé par OPENVOLLEY_DIAGNOSTICS=1 pour ce démarrage.",
     "exportDiagnostics": "Exporter le diagnostic (.jsonl)",
     "diagnosticsEmpty": "Rien n’a encore été enregistré.",

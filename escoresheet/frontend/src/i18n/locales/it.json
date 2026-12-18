@@ -2045,6 +2045,7 @@
     "diagnosticsMode": "Modalità diagnostica",
     "diagnosticsModeInfo": "Per diagnosticare un problema di visualizzazione: registra le dimensioni della finestra e del layout, i dialoghi, i ricaricamenti e i tempi. Disattivata per impostazione predefinita. PIN, password e testo digitato non vengono mai registrati. App desktop: file diagnostici nella cartella dei registri; altrove conservati su questo dispositivo fino all’esportazione.",
     "diagnosticsOnByLink": "Attivata dal link (?diag=1) per questa scheda.",
+    "diagnosticsAskedByLink": "Un link del supporto chiede la modalità diagnostica. Attivala solo se il supporto te lo ha chiesto.",
     "diagnosticsOnByEnv": "Attivata da OPENVOLLEY_DIAGNOSTICS=1 per questo avvio.",
     "exportDiagnostics": "Esporta la diagnostica (.jsonl)",
     "diagnosticsEmpty": "Ancora nulla di registrato.",

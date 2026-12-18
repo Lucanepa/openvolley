@@ -2045,6 +2045,7 @@
     "diagnosticsMode": "Diagnosemodus",
     "diagnosticsModeInfo": "Für d Fählersuechi bi Aazeigeproblem: zeichnet Fänschter- und Layoutgrösse, Dialög, Neulade und Ziitabläuf uf. Standardmässig us. PINs, Passwörter und Iigabe werded nie ufzeichnet. Desktop-App: Diagnosedateie im Protokollordner; susch uf däm Grät gspeicheret, bis si exportiert werded.",
     "diagnosticsOnByLink": "Für dä Tab dur de Link (?diag=1) iigschalte.",
+    "diagnosticsAskedByLink": "En Support-Link fragt nach em Diagnosemodus. Schalt en nur ii, wänn de Support dich drum bätte hät.",
     "diagnosticsOnByEnv": "Für dä Start dur OPENVOLLEY_DIAGNOSTICS=1 iigschalte.",
     "exportDiagnostics": "Diagnose exportiere (.jsonl)",
     "diagnosticsEmpty": "No nüüt ufzeichnet.",

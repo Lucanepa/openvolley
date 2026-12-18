@@ -3,7 +3,7 @@
  *
  * Debug output: production builds keep console.log/console.debug out of the
  * browser console unless debug logging is on (dev server, localStorage
- * `ov_debug` = '1', `?ov_debug=1` in the URL, or window.ovSetDebug(true) in
+ * `ov_debug` = '1' (Options), or window.ovSetDebug(true) in
  * the browser console). Warnings, errors and console.info always reach the
  * console. Plain console.log lines stay in the in-memory buffer as
  * breadcrumbs for the log upload, except the per-rally debug traces
@@ -55,9 +55,7 @@ function readDebugFlag() {
   try {
     if (typeof localStorage !== 'undefined' && localStorage.getItem(DEBUG_STORAGE_KEY) === '1') return true
   } catch { /* storage blocked */ }
-  try {
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location?.search || '').get(DEBUG_STORAGE_KEY) === '1') return true
-  } catch { /* no location */ }
+  // a link (?ov_debug=1) no longer switches it on (security audit L6)
   return false
 }
 
