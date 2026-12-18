@@ -6,7 +6,7 @@
 // (OpenVolley 26.12.3, 09.12.2026); do not edit by hand. Plain data: node reads it too.
 
 export const HELP_VIDEOS = {
-  home: { title: { en: 'Home', de: 'Startseite', fr: 'Accueil', it: 'Home' }, durationSec: 65.2, width: 1280, height: 872, languages: ['en', 'de', 'fr', 'it'] },
+  home: { title: { en: 'Home', de: 'Startseite', fr: 'Accueil', it: 'Home' }, durationSec: 72.3, width: 1280, height: 872, languages: ['en', 'de', 'fr', 'it'] },
   setup: { title: { en: 'Match setup', de: 'Spiel einrichten', fr: 'Préparer le match', it: 'Preparare la partita' }, durationSec: 65, width: 1280, height: 872, languages: ['en', 'de', 'fr', 'it'] },
   'coin-toss': { title: { en: 'Coin toss and line-ups', de: 'Auslosung und Aufstellung', fr: 'Tirage au sort et formations de départ', it: 'Sorteggio e formazioni' }, durationSec: 85, width: 1280, height: 872, languages: ['en', 'de', 'fr', 'it'] },
   scoring: { title: { en: 'Scoring', de: 'Punkte erfassen', fr: 'Marquer les points', it: 'Segnare i punti' }, durationSec: 49.6, width: 1280, height: 872, languages: ['en', 'de', 'fr', 'it'] },
