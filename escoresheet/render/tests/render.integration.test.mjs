@@ -76,18 +76,19 @@ test('the fixture match prints as a vector PDF with the sheet as text', { skip, 
   }
 })
 
-test('a set not counted (the app\'s "Set lost"): struck in the RESULT table, RESULT and WINNER without it', { skip, timeout: 120_000 }, async () => {
+test('a set not counted (the app\'s "Set lost"): left out of the RESULT table without a label, RESULT and WINNER without it', { skip, timeout: 120_000 }, async () => {
   const renderer = createRenderer({ distDir: DIST, launch: () => chromium.launch({ executablePath: exe, args: LAUNCH_ARGS }) })
   try {
     const out = await renderer.render({ record: fixtureRecord({ notCounted: true }), withText: true })
     const text = (out.info.sheetText || '').toLowerCase()
-    assert.ok(text.includes('not counted'), 'the set is marked not counted')
+    // owner 18.12.2026: no "not counted" on the sheet (this fixture has no remark that says it)
+    assert.ok(!text.includes('not counted'), 'no "not counted" label on the sheet')
     if (has('pdftotext')) {
       const dir = mkdtempSync(join(tmpdir(), 'ov-vector-'))
       const file = join(dir, 'sheet.pdf')
       writeFileSync(file, out.pdf)
       const pdf = execFileSync('pdftotext', ['-raw', file, '-']).toString().toLowerCase()
-      assert.ok(pdf.includes('not counted'), '"not counted" as text in the PDF')
+      assert.ok(!pdf.includes('not counted'), 'no "not counted" in the PDF')
       assert.ok(pdf.includes('away volley club'), 'the winner')
     }
   } finally {

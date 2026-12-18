@@ -267,7 +267,7 @@ const SetIntervalCountdown: React.FC<{ endTime?: string; duration?: string }> = 
 const ResultsView: React.FC<ResultsProps> = ({
   teamAName = '',
   teamBName = '',
-  setResults = [],
+  setResults: allSetResults = [],
   matchStart = '',
   matchEnd = '',
   matchDuration = '',
@@ -279,6 +279,9 @@ const ResultsView: React.FC<ResultsProps> = ({
 ,
   flush = false
 }) => {
+    // A set that no longer counts (played after a corrected set decided the match) is
+    // left out like a set never played: no label, no grey row (owner 2026-12-18); the remark explains it
+    const setResults = allSetResults.filter(r => r.notCounted !== true)
     // The rows of sets never played stay blank, not struck off (owner 2026-10-20).
     // Always the sheet's five rows, cells about square (owner 2026-11-15): best
     // of 3 fills rows 1, 2 and 3 (the decider, stored at index 5, in the third
@@ -342,9 +345,7 @@ const ResultsView: React.FC<ResultsProps> = ({
                     const finishedA = setData && setData.teamATimeouts !== null;
                     const finishedB = setData && setData.teamBTimeouts !== null;
                     const rule = idx < displaySets.length - 1 ? 'border-b ss-rule' : '';
-                    // not counted (played after a corrected set decided the match): struck through, grey
-                    const notCounted = setData?.notCounted === true;
-                    const num = `flex items-center justify-center text-[9px] font-bold leading-none min-w-0${notCounted ? ' line-through text-gray-400' : ''}`;
+                    const num = 'flex items-center justify-center text-[9px] font-bold leading-none min-w-0';
                     return (
                         <React.Fragment key={set}>
                             <div className={`grid grid-cols-4 bg-white min-h-0 ${rule}`} data-testid="result-team-row" data-team="A" data-set={set} data-row={idx + 1}>
@@ -355,8 +356,8 @@ const ResultsView: React.FC<ResultsProps> = ({
                             </div>
                             <div className={`grid bg-white min-h-0 ${rule}`} style={{ gridTemplateColumns: '1fr 2fr' }} data-testid="result-row" data-set={set} data-row={idx + 1}>
                                 <div className={`border-r border-black ${num}`} data-testid="result-row-label">{rowLabel(set)}</div>
-                                <div className={notCounted ? 'flex items-center justify-center text-[7px] font-bold leading-none min-w-0' : num} data-testid={notCounted ? 'result-not-counted' : undefined}>
-                                    {notCounted ? 'not counted' : <SetIntervalCountdown endTime={setData?.endTime} duration={setData?.duration} />}
+                                <div className={num}>
+                                    <SetIntervalCountdown endTime={setData?.endTime} duration={setData?.duration} />
                                 </div>
                             </div>
                             <div className={`grid grid-cols-4 bg-white min-h-0 ${rule}`} data-testid="result-team-row" data-team="B" data-set={set} data-row={idx + 1}>
