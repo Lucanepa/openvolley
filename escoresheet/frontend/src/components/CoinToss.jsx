@@ -2340,7 +2340,6 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                 <input
                   aria-label={t('roster.lastName')}
                   type="text"
-                  className="capitalize"
                   value={last}
                   onChange={e => currentTeam === 'home' ? setHomeLast(e.target.value) : setAwayLast(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
@@ -2352,7 +2351,6 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                 <input
                   aria-label={t('roster.firstName')}
                   type="text"
-                  className="capitalize"
                   value={first}
                   onChange={e => currentTeam === 'home' ? setHomeFirst(e.target.value) : setAwayFirst(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
