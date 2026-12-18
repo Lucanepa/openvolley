@@ -43,8 +43,9 @@ Massgebend ist die englische Fassung.
   Schreibergeräte eines Anlasses ein, geht zusätzlich der Spielstand jedes
   ihrer Spiele (Teamnamen, Punkte und Sätze, keine Spielerinnen und Spieler)
   an den Server; er liegt nur im Arbeitsspeicher und ist für alle sichtbar,
-  die den Live-Bildschirm-Code haben. Spiele ohne Konto (Global- und Gastspiele)
-  sind nicht auf livescore.openvolley.app gelistet (Abschnitt 7).
+  die den Live-Bildschirm-Code haben, bei Global- und Gastspielen (ohne Konto)
+  auch für alle auf livescore.openvolley.app, ausser es ist ausgeschaltet
+  (Abschnitt 7).
 - Ein elektronischer Spielbericht enthält Daten von Spielerinnen und Spielern,
   Betreuungspersonen und Offiziellen: Namen, Rückennummern, Lizenznummern und
   Unterschriften. Ein Geburtsdatum steht nur auf dem Spielbericht eines Spiels,
@@ -654,7 +655,7 @@ darin nicht zur Verfügung, auch wenn sich später jemand auf dem Gerät anmelde
 Ihre Live-Zusammenfassung kann auf livescore.openvolley.app unter dem
 Live-Bildschirm-Schalter (unten) erscheinen.
 
-**Spiel mit Spielnummer und Spiel-PIN wiederfinden:** Ein Spiel ohne Konto lässt sich auf einem neuen Gerät auch ohne Sicherungscode finden. Dafür behält der Server pro Spiel einen Nachschlageeintrag: die Spielnummer, einen langsamen Hashwert aus Spielnummer und Spiel-PIN (geprüft mit einem Geheimwert des Servers) und den Sicherungsschlüssel, auf dem Gerät verpackt (verschlüsselt) mit einem Schlüssel aus der Spiel-PIN. Sonst nichts: keine Teamnamen, Spielerinnen, Resultate oder IP-Adressen. Ein neues Gerät schickt Spielnummer und Spiel-PIN; der Server prüft die PIN und gibt den verpackten Schlüssel heraus, den das Gerät mit der Spiel-PIN auspackt und damit die Sicherung wie bisher öffnet. Der Sicherungscode funktioniert weiterhin. Falsche PINs sind pro Netz begrenzt: Nach 20 falschen PINs aus einem Netz werden Abfragen dieser Spielnummer 10 Minuten lang abgelehnt. Mit PIN oder Adresse wird nichts protokolliert. Der Nachschlageeintrag bleibt so lange wie die Sicherung (180 Tage nach der letzten Änderung; jede neue Sicherung erneuert ihn). Wer ein Spiel ohne Konto in der App löscht, löscht damit sofort auch seine Sicherung in der Cloud und den Nachschlageeintrag.
+**Spiel mit Spielnummer und Spiel-PIN wiederfinden:** Ein Spiel ohne Konto lässt sich auf einem neuen Gerät auch ohne Sicherungscode finden. Dafür behält der Server pro Spiel einen Nachschlageeintrag: die Spielnummer, einen langsamen Hashwert aus Spielnummer und Spiel-PIN (geprüft mit einem Geheimwert des Servers) und den Sicherungsschlüssel, auf dem Gerät verpackt (verschlüsselt) mit einem Schlüssel aus der Spiel-PIN. Sonst nichts: keine Teamnamen, Spielerinnen, Resultate oder IP-Adressen. Ein neues Gerät schickt Spielnummer und Spiel-PIN; der Server prüft die PIN und gibt den verpackten Schlüssel heraus, den das Gerät mit der Spiel-PIN auspackt; mit der Spiel-PIN öffnet es dann die Sicherung. Der Sicherungscode funktioniert weiterhin. Falsche PINs sind pro Netz begrenzt: Nach 20 falschen PINs von einer Adresse (einer IPv4-Adresse oder einem IPv6-/64) oder 40 aus einem IPv4-/24 oder IPv6-/48 innerhalb von 10 Minuten werden Abfragen dieser Spielnummer aus diesem Netz 10 Minuten lang abgelehnt. Mit PIN oder Adresse wird nichts protokolliert. Der Nachschlageeintrag bleibt so lange wie die Sicherung (180 Tage nach der letzten Änderung; jede neue Sicherung erneuert ihn). Wer ein Spiel ohne Konto in der App löscht, löscht damit sofort auch seine Sicherung in der Cloud und den Nachschlageeintrag.
 
 **Das Risiko dieses Nachschlagens, klar gesagt:** Wer eine Kopie der Festplatte des Servers hat, könnte alle 900 000 möglichen Spiel-PINs eines Spiels offline ausprobieren. Mit dem verwendeten Verfahren dauert das in der Grössenordnung einen Tag Rechenzeit pro Spiel (etwa 14 bis 28 CPU-Stunden, auf einer grossen Maschine etwa eine Stunde). Danach lässt sich die Sicherung dieses Spiels lesen: Namen, Rückennummern, Aufstellungen und Spielereignisse. Der Sicherungscode allein (128 zufällige Bits) lässt sich nicht erraten. Das ist der Preis dafür, dass sich ein Spiel mit dem wiederherstellen lässt, was auf dem Spielbericht steht.
 
@@ -720,11 +721,16 @@ eigenen Netz. Die Bildschirme sind kein offizielles Dokument: Eine
 Zusammenfassung, die den Server nur über die Desktop-App oder ein
 Hallen-Relais erreicht, von OpenBeach bis 3.1.1 oder OpenVolley bis 26.11.5,
 kann überschreiben, wer den Code und die öffentliche Kennung des Spiels kennt.
-Spiele ohne Konto (Global- und Gastspiele, also ein neues Spiel ohne Konto und
-ein offizielles Spiel aus dem Spielplan, das ohne Konto gewählt wurde) sind nicht
-auf livescore.openvolley.app gelistet; ihre Zusammenfassung erreicht nur die
-Bildschirme mit dem Live-Bildschirm-Code. Meisterschaftsspiele sind ohnehin im
-Livescore; Test- und Einfach-Spiele werden nie gelistet.
+Ein Schreibergerät mit Live-Bildschirm-Code listet die
+Zusammenfassungen seiner Global- und Gastspiele (neues Spiel ohne Konto sowie
+ein offizielles Spiel aus dem Spielplan, das ohne Konto gewählt wurde) zudem auf
+livescore.openvolley.app, für alle und ohne den Code, ausser «Global-Spiele auf
+livescore.openvolley.app zeigen» ist auf ihm in Optionen, Live-Bildschirm
+ausgeschaltet (standardmässig ist es eingeschaltet). Die Zusammenfassung eines
+Gastspiels enthält dieselben Daten wie oben. Ein Code mit einer Zusammenfassung auf dieser Liste
+zeigt nur seine gelisteten Zusammenfassungen, auch auf den TVs; ein Spiel, das
+nicht gelistet werden soll, braucht einen eigenen Code. Meisterschaftsspiele
+sind ohnehin im Livescore; Test- und Einfach-Spiele werden nie gelistet.
 Schalte den Live-Bildschirm in den Optionen aus, um das Senden zu beenden.
 
 **Unterschreiben auf dem Telefon (OpenVolley ab Version 2.4.0):** Statt auf
@@ -775,8 +781,7 @@ Ohne Anmeldung und ohne PIN sind sichtbar:
 - **Livescore** (`livescore.openvolley.app`, `livescore-beach.openvolley.app`)
   und Live-Verbindungen: Teamnamen, Kurznamen und Farben, Spielstand, Sätze,
   Aufschlag, Aufstellung, Wechsel und Sanktionen **nur mit Rückennummern**,
-  Auszeiten, Liga, Halle, Spielnummer. Spiele ohne Konto sind hier nicht gelistet.
-  **Bei Beachvolleyball bestehen die
+  Auszeiten, Liga, Halle, Spielnummer. **Bei Beachvolleyball bestehen die
   Teamnamen meist aus den Nachnamen der Spielerinnen und Spieler; diese sind
   damit öffentlich.**
 - **LED-Anzeigen** in der Halle: Teamnamen und Spielstand.
@@ -800,7 +805,7 @@ Teilen-Link oder Turniercode (Abschnitt 7).
 
 **Tablets für Schiedsrichter und Teambank** (`referee.`, `bench.`,
 `referee-beach.openvolley.app`) verbinden sich mit einem PIN mit dem Spiel. Ein
-Spiel ohne Konto findest du über Spielnummer und PIN.
+Spiel ohne Konto findest du über Spielnummer und PIN: Es steht nicht mehr in der Liste, aus der die Tablets ein Spiel wählen (die Liste des Live-Bildschirms auf livescore.openvolley.app, die man einschalten kann, bleibt wie bisher).
 Das Schiedsrichter-Tablet erhält beide Kaderlisten mit Namen und Nummern, den
 Spielstand und die Bemerkungen, ein Bank-Tablet die Kaderliste des eigenen
 Teams und nur die Rückennummern des anderen Teams. Keines erhält

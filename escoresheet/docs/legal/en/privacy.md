@@ -37,8 +37,9 @@ version is binding.
 - Live screen (optional, in OpenVolley and OpenBeach): if the scorer devices
   of an event switch it on, the score of each of their matches (team names,
   points and sets, no players) also goes to the server, is kept in memory only
-  and can be seen by anyone who has the live screen code. Matches without an
-  account are not listed on livescore.openvolley.app (section 7).
+  and can be seen by anyone who has the live screen code; that of Global
+  matches and of guest matches (no account) also by anyone on
+  livescore.openvolley.app, unless it is switched off (section 7).
 - An electronic scoresheet contains data about players, team staff and
   officials: names, shirt numbers, licence numbers and signatures. A date of
   birth is on a match's own scoresheet only where the scorer types one (in the
@@ -585,9 +586,11 @@ number and the game PIN (checked with a secret of the server), and the backup's
 key, wrapped on the device with a key derived from the game PIN. Nothing else:
 no team names, players, scores or IP addresses. A new device sends the number
 and the game PIN; the server checks the PIN and hands over the wrapped key, which
-the device unwraps with the game PIN and then opens the backup as before. The
+the device unwraps with the game PIN and then opens the backup with the game PIN. The
 backup code keeps working. Wrong PINs are limited per network: after 20 wrong
-PINs from one network, lookups of that number are refused for 10 minutes. Nothing
+PINs from one address (an IPv4 address or an IPv6 /64), or 40 from one IPv4 /24
+or IPv6 /48, within 10 minutes, lookups of that number from that network are
+refused for 10 minutes. Nothing
 is logged with the PIN or the address. The lookup entry is kept as long as the
 backup (deleted 180 days after the last change; each new backup refreshes it).
 Deleting a match without an account in the app now deletes its cloud backup and
@@ -651,11 +654,18 @@ livescore.openvolley.app or read them from the server's interface; a venue
 relay shows them on its own network too. The screens are no official record:
 a summary that reaches the server only through the desktop app or a venue
 relay, from OpenBeach up to 3.1.1 or OpenVolley up to 26.11.5, can be
-overwritten by someone who knows the code and the match's public id. Matches without an account (Global matches and guest matches, such as a New
-match signed out) are not listed on livescore.openvolley.app: their summary
-reaches only the screens that have the live screen code. League matches are on
-the livescore anyway; test and Easy matches are never listed. Switch the live
-screen off in Options to stop sending.
+overwritten by someone who knows the code and the match's public id. A scorer
+device with a live screen
+code also lists the summaries of its Global matches and of its guest matches
+(New match without an account, and an official schedule game picked without an
+account) on livescore.openvolley.app, for anyone and without the code, unless
+"Show Global matches on livescore.openvolley.app" is switched off on it in
+Options, Live screen (it is on by default). The summary of a guest match holds
+the same data as above. A code with a summary on that list shows only
+its listed summaries, on the TVs too; a match that is not to be listed needs a
+code of its own. League matches are on the livescore anyway; test and Easy
+matches are never listed. Switch the live screen off in Options to stop
+sending.
 
 **Signing on a phone (OpenVolley from version 2.4.0):** instead of on the
 scorer's device, a person can sign on their own phone. The device shows a QR
@@ -699,8 +709,7 @@ Without an account and without a PIN, the following is visible:
 - **Livescore** (`livescore.openvolley.app`, `livescore-beach.openvolley.app`)
   and live connections: team names, short names and colours, score, sets,
   serve, line-up, substitutions and sanctions **by shirt number only**,
-  time-outs, league, hall, game number. Matches without an account are not
-  listed. **In beach volleyball the team names
+  time-outs, league, hall, game number. **In beach volleyball the team names
   are usually the players' surnames, so these are public.**
 - **LED boards** in the hall: team names and score.
 - **Match assignments** (section 11): match data with the names of referees
@@ -722,7 +731,8 @@ or tournament code (section 7).
 
 **Referee and bench tablets** (`referee.`, `bench.`,
 `referee-beach.openvolley.app`) connect to the match with a PIN; a match without an account is found by its
-match number and PIN. The referee
+match number and PIN: it is no longer in the list tablets pick a match from (the
+opt-in live screen list on livescore.openvolley.app is unchanged). The referee
 tablet receives both rosters with names and numbers, the score and the
 remarks; a bench tablet its own team's roster and the other team's shirt
 numbers only. None of them receives dates of birth, signatures or details of

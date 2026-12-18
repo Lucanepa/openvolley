@@ -40,8 +40,10 @@ version anglaise fait foi.
   appareils de marque d'un événement l'activent, le score de chacun de leurs
   matchs (noms des équipes, points et sets, aucun joueur) est aussi envoyé au
   serveur ; il est gardé uniquement en mémoire et visible par toute personne
-  qui a le code de l'écran en direct. Les matchs sans compte ne sont pas listés
-  sur livescore.openvolley.app (section 7).
+  qui a le code de l'écran en direct, et pour les matchs Global et les matchs
+  sans compte aussi par tout le monde sur livescore.openvolley.app, sauf si
+  c'est désactivé
+  (section 7).
 - Une feuille de match électronique contient des données sur les joueuses et
   joueurs, l'encadrement et les officiels : noms, numéros de maillot, numéros
   de licence et signatures. Une date de naissance ne figure sur la feuille
@@ -670,7 +672,7 @@ répertoire des arbitres n'y sont pas disponibles, même si quelqu'un se connect
 plus tard sur l'appareil. Ses résumés en direct peuvent figurer sur
 livescore.openvolley.app sous l'interrupteur de l'écran en direct (ci-dessous).
 
-**Retrouver la sauvegarde par numéro de match et NIP :** un match sans compte peut être retrouvé sur un nouvel appareil sans son code de sauvegarde. Pour cela, le serveur garde une entrée de recherche par match : le numéro du match, un hachage lent du numéro et du NIP du match (vérifié avec un secret du serveur) et la clé de la sauvegarde, enveloppée sur l'appareil avec une clé dérivée du NIP du match. Rien d'autre : ni noms d'équipes, ni joueuses ou joueurs, ni scores, ni adresses IP. Un nouvel appareil envoie le numéro et le NIP ; le serveur vérifie le NIP et remet la clé enveloppée, que l'appareil déballe avec le NIP du match, puis ouvre la sauvegarde comme avant. Le code de sauvegarde reste valable. Les mauvais NIP sont limités par réseau : après 20 mauvais NIP venant d'un même réseau, les recherches de ce numéro sont refusées pendant 10 minutes. Rien n'est journalisé avec le NIP ou l'adresse. L'entrée de recherche est conservée aussi longtemps que la sauvegarde (supprimée 180 jours après la dernière modification ; chaque nouvelle sauvegarde la renouvelle). Supprimer un match sans compte dans l'application supprime désormais aussi tout de suite sa sauvegarde dans le cloud et son entrée de recherche.
+**Retrouver la sauvegarde par numéro de match et NIP :** un match sans compte peut être retrouvé sur un nouvel appareil sans son code de sauvegarde. Pour cela, le serveur garde une entrée de recherche par match : le numéro du match, un hachage lent du numéro et du NIP du match (vérifié avec un secret du serveur) et la clé de la sauvegarde, enveloppée sur l'appareil avec une clé dérivée du NIP du match. Rien d'autre : ni noms d'équipes, ni joueuses ou joueurs, ni scores, ni adresses IP. Un nouvel appareil envoie le numéro et le NIP ; le serveur vérifie le NIP et remet la clé enveloppée, que l'appareil déballe avec le NIP du match, puis ouvre la sauvegarde comme avant. Le code de sauvegarde reste valable. Les mauvais NIP sont limités par réseau : après 20 mauvais NIP venant d'une même adresse (une adresse IPv4 ou un /64 IPv6), ou 40 d'un même /24 IPv4 ou /48 IPv6, en 10 minutes, les recherches de ce numéro depuis ce réseau sont refusées pendant 10 minutes. Rien n'est journalisé avec le NIP ou l'adresse. L'entrée de recherche est conservée aussi longtemps que la sauvegarde (supprimée 180 jours après la dernière modification ; chaque nouvelle sauvegarde la renouvelle). Supprimer un match sans compte dans l'application supprime désormais aussi tout de suite sa sauvegarde dans le cloud et son entrée de recherche.
 
 **Le risque de cette recherche, dit clairement :** qui obtient une copie du disque du serveur pourrait essayer hors ligne les 900 000 NIP possibles d'un match. Avec la dérivation de clé utilisée, cela prend de l'ordre d'un jour de calcul par match (environ 14 à 28 heures de processeur, environ une heure sur une grosse machine). Il peut alors lire la sauvegarde de ce match : noms, numéros de maillot, compositions et événements du match. Le code de sauvegarde seul (128 bits aléatoires) ne peut pas être deviné. C'est le prix à payer pour pouvoir restaurer un match avec ce qui figure sur la feuille de match.
 
@@ -732,10 +734,16 @@ lire via l'interface du serveur ; un relais de salle les montre aussi sur son
 propre réseau. Les écrans ne sont pas un document officiel : un résumé qui
 n'arrive au serveur que par l'application de bureau ou un relais de salle,
 d'OpenBeach jusqu'à 3.1.1 ou d'OpenVolley jusqu'à 26.11.5, peut être écrasé
-par quelqu'un qui connaît le code et l'identifiant public du match. Les matchs sans compte ne sont pas listés sur livescore.openvolley.app : leur
-résumé n'atteint que les écrans qui ont le code de l'écran en direct. Les matchs de
-championnat figurent de toute façon dans le livescore ; les matchs de test et
-simples n'y sont jamais listés. Désactive l'écran en direct dans les Options pour arrêter l'envoi.
+par quelqu'un qui connaît le code et l'identifiant public du match. Un
+appareil de marque qui a un code d'écran en direct liste en
+outre les résumés de ses matchs Global et sans compte sur livescore.openvolley.app, pour tout
+le monde et sans le code, sauf si « Afficher les matchs Global sur
+livescore.openvolley.app » est désactivé sur cet appareil dans Options, Écran
+en direct (c'est activé par défaut). Un code qui a un résumé sur cette liste
+n'affiche que ses résumés listés, aussi sur les TV ; un match qui ne doit pas
+être listé a besoin de son propre code. Les matchs de championnat figurent de
+toute façon dans le livescore ; les matchs de test et simples n'y sont jamais
+listés. Le résumé d'un match sans compte contient les mêmes données que ci-dessus. Désactive l'écran en direct dans les Options pour arrêter l'envoi.
 
 **Signer sur un téléphone (OpenVolley à partir de la version 2.4.0) :** au
 lieu de signer sur l'appareil du marqueur, une personne peut signer sur son
@@ -782,8 +790,7 @@ Sans compte et sans NIP, sont visibles :
 - **Livescore** (`livescore.openvolley.app`, `livescore-beach.openvolley.app`)
   et connexions en direct : noms, noms courts et couleurs des équipes, score,
   sets, service, composition, remplacements et sanctions **uniquement par
-  numéro de maillot**, temps morts, ligue, salle, numéro du match. Les matchs sans
-  compte ne sont pas listés. **En
+  numéro de maillot**, temps morts, ligue, salle, numéro du match. **En
   beach-volley, les noms des équipes sont en général les noms de famille des
   joueuses et joueurs ; ils sont donc publics.**
 - **Panneaux LED** dans la salle : noms des équipes et score.
@@ -809,7 +816,7 @@ enregistré dans le cloud, son lien de partage ou son code du tournoi
 
 **Les tablettes d'arbitre et de banc** (`referee.`, `bench.`,
 `referee-beach.openvolley.app`) se connectent au match avec un NIP ; un match sans compte se retrouve par son numéro
-et son NIP. La
+et son NIP : il n'est plus dans la liste où les tablettes choisissent un match (la liste de l'écran en direct sur livescore.openvolley.app, à activer, reste inchangée). La
 tablette d'arbitre reçoit les deux listes d'équipe avec noms et numéros, le
 score et les remarques ; une tablette de banc la liste de sa propre équipe et
 seulement les numéros de maillot de l'autre équipe. Aucune ne reçoit de dates
