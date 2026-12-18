@@ -54,7 +54,8 @@ export function Switch({ checked, onCheckedChange, size = 'md', tone = 'brand', 
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onCheckedChange?.(!checked)}
-      className={cn(TRACK[size], checked ? ON[tone] : OFF, FOCUS_RING, 'disabled:opacity-50', className)}
+      // a 44 px tap area around the small track (final tests 18.12.2026, A5-F17)
+      className={cn(TRACK[size], checked ? ON[tone] : OFF, FOCUS_RING, 'disabled:opacity-50', "before:absolute before:-inset-x-1 before:-inset-y-3 before:content-['']", className)}
       {...rest}
     >
       <span className={cn(THUMB[size], checked ? THUMB_ON[size] : 'translate-x-0.5')} />

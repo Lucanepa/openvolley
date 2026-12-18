@@ -30,7 +30,9 @@ export function InfoDot({ title, label, className, ...rest }) {
           // box-border, border-0, p-0, bg-transparent: outside the kit's
           // dialogs the app's legacy `button {}` rule (the scoring green, its
           // padding) would draw a green pill (Match setup)
-          'box-border inline-flex h-5 w-5 items-center justify-center rounded-full border-0 p-0 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/50',
+          'relative box-border inline-flex h-5 w-5 items-center justify-center rounded-full border-0 p-0 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/50',
+          // a 44 px tap area around the 20 px dot (final tests 18.12.2026, A5-F17)
+          "before:absolute before:-inset-3 before:content-['']",
           open ? 'bg-sky-50 text-sky-700' : 'bg-transparent text-stone-400 hover:bg-sky-50 hover:text-sky-700'
         )}
       >
