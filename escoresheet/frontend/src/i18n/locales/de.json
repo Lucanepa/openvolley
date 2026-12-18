@@ -7661,5 +7661,17 @@
     "pinWarning": "Diese Datei enthält die Spiel-PIN. Bewahre sie auf wie die PIN selbst.",
     "notAvailable": "–",
     "toBeDecided": "offen"
+  },
+  "svrzMatchblatt": {
+    "button": "SVRZ-Matchblatt E-Scoring",
+    "title": "Matchblatt E-Scoring (SVRZ)",
+    "description": "Das Papierblatt der SVRZ, das in der Testphase neben der App geführt wird. Die Spieldaten sind eingetragen: Prüfe die Namen und ändere sie wenn nötig. Resultate, Bemerkungen und Unterschriften kommen von Hand dazu.",
+    "scorer": "Schreiber/in",
+    "captainHome": "Captain Heim",
+    "captainAway": "Captain Gast",
+    "referee1": "1. Schiedsrichter/in",
+    "referee2": "2. Schiedsrichter/in",
+    "download": "PDF speichern",
+    "failed": "Das Blatt konnte nicht erstellt werden: {{error}}"
   }
 }

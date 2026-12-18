@@ -7679,5 +7679,17 @@
     "pinWarning": "This file contains the game PIN. Keep it like the PIN itself.",
     "notAvailable": "N/A",
     "toBeDecided": "TBD"
+  },
+  "svrzMatchblatt": {
+    "button": "SVRZ paper sheet (E-Scoring)",
+    "title": "Matchblatt E-Scoring (SVRZ)",
+    "description": "SVRZ's paper sheet, kept next to the app in the test season. The game details are filled in: check the names and change them if needed. Results, remarks and signatures are written by hand.",
+    "scorer": "Scorer",
+    "captainHome": "Home captain",
+    "captainAway": "Away captain",
+    "referee1": "1st referee",
+    "referee2": "2nd referee",
+    "download": "Save PDF",
+    "failed": "The sheet could not be made: {{error}}"
   }
 }

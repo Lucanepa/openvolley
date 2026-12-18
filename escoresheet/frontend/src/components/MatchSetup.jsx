@@ -89,6 +89,8 @@ import { timeLabel } from '../ui/format'
 import { sameUpload, sentRosterFingerprint, takenAfter, uploadIsNewVersion } from '../domain/rosterVersions'
 import RosterCheckStatus from './RosterCheckStatus'
 import SentRosterCard from './SentRosterCard'
+import SvrzMatchblattButton from './SvrzMatchblattButton'
+import { hasSvrzMatchblatt, matchblattValues, personName } from '../domain/svrzMatchblatt'
 import BackupTargetsPanel from './BackupTargetsPanel'
 import GlobalCloudPanel from './GlobalCloudPanel'
 import ClubPlayerPickerModal from './ClubPlayerPickerModal'
@@ -7673,6 +7675,19 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               </Button>
             )}
           </div>
+          )}
+          {/* SVRZ's paper sheet kept next to the app (domain/svrzMatchblatt.js), also after the coin toss */}
+          {matchInfoConfirmed && hasSvrzMatchblatt({ region, championshipType, type1, league }) && (
+            <div className="mt-2 flex justify-end">
+              <SvrzMatchblattButton
+                size="xl"
+                className="max-sm:w-full"
+                values={matchblattValues({
+                  league, date, time, gameN, type1, championshipType, type2, home, away, hall, city, homeRoster, awayRoster,
+                  scorer: personName(scorerFirst, scorerLast), ref1: personName(ref1First, ref1Last), ref2: personName(ref2First, ref2Last)
+                })}
+              />
+            </div>
           )}
         </div>
       </div>

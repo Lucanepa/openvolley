@@ -95,6 +95,8 @@ database_export_*.json
 *.tsv
 *.pdf
 !/escoresheet/docs/**/*.pdf
+# SVRZ's blank Matchblatt E-Scoring form (no personal data; scripts/make-svrz-matchblatt.mjs)
+!/escoresheet/frontend/src/assets/svrz/matchblatt-e-scoring.pdf
 # Test fixtures stay trackable: tests/fixtures, __tests__/fixtures and
 # __fixtures__ only (any other folder named like "fixtures", e.g. a league's
 # match schedule, is not a test tree). Negated by extension, so the key and
