@@ -35,7 +35,7 @@ export const HEADER_BAR = 'bg-white border-b border-stone-200/70'
 export const HEADER_BAR_HEIGHT = 'shrink-0 h-[max(44px,2.75rem)] max-h-[max(44px,2.75rem)] sm:h-[max(40px,2.5rem)] sm:max-h-[max(40px,2.5rem)]'
 
 /** Small header button (?, menu, fullscreen, match info). 32 px: the bar is 40 px. */
-export const HEADER_BTN = `inline-flex shrink-0 items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg border border-stone-200 bg-white text-xs font-medium tracking-normal text-stone-600 hover:bg-stone-100 transition-colors cursor-pointer ${FOCUS_RING}`
+export const HEADER_BTN = `relative inline-flex shrink-0 items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg border border-stone-200 bg-white text-xs font-medium tracking-normal text-stone-600 hover:bg-stone-100 transition-colors cursor-pointer before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-[''] ${FOCUS_RING}`
 
 /**
  * Hit slop for a HEADER_BTN on the referee / bench / livescore bars: the
@@ -51,7 +51,7 @@ export const HEADER_HIT = "relative before:absolute before:-inset-x-1.5 before:-
 export const HEADER_BTN_ON = 'border-slate-900 bg-slate-900 text-white hover:bg-slate-800'
 
 /** The Online / Offline switch in the bar: the header button face holding a word and a switch track. */
-export const HEADER_SWITCH = `inline-flex shrink-0 items-center gap-2 h-8 pl-2.5 pr-1.5 rounded-lg border border-stone-200 bg-white text-xs font-medium tracking-normal whitespace-nowrap text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer ${FOCUS_RING}`
+export const HEADER_SWITCH = `relative inline-flex shrink-0 items-center gap-2 h-8 pl-2.5 pr-1.5 rounded-lg border border-stone-200 bg-white text-xs font-medium tracking-normal whitespace-nowrap text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-[''] ${FOCUS_RING}`
 
 /** Header title / section name beside the menu (svrz app title). */
 export const HEADER_TITLE = 'truncate text-sm font-semibold tracking-normal text-stone-900'

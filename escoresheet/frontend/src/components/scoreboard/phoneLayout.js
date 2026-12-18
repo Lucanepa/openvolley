@@ -127,9 +127,45 @@ export function isPhoneScreen(screenSize = (typeof window !== 'undefined' ? wind
  * @param {{ width: number, height: number }} size the viewport (CSS px)
  * @param {{ width?: number, height?: number }} [screenSize] window.screen
  */
-export function phoneLayoutKept(displayMode, size, screenSize) {
-  if (phoneLayoutActive(displayMode, size)) return true
-  return (displayMode || 'auto') === 'auto' && isPhoneScreen(screenSize)
+export function phoneLayoutKept(displayMode, size, screenSize, uaMobile) {
+  const layout = scorerScreenLayout({ displayMode, viewport: size, phone: isPhoneDevice(screenSize, uaMobile) })
+  return layout === 'phone' || layout === 'phone-sideways'
+}
+
+/**
+ * Is the device a phone? Where the browser says (navigator.userAgentData.mobile:
+ * true for phones, false for tablets and computers, and the same at any browser
+ * zoom), that answer; elsewhere the screen's short side (isPhoneScreen). The
+ * screen alone is not enough: at 150 % zoom a 1280x800 tablet read as a
+ * 853x533 screen, a phone (owner test 18.12).
+ * @param {{ width?: number, height?: number }} [screenSize] window.screen
+ * @param {boolean} [uaMobile] navigator.userAgentData.mobile, when there is one
+ */
+export function isPhoneDevice(screenSize, uaMobile) {
+  if (typeof uaMobile === 'boolean') return uaMobile
+  return isPhoneScreen(screenSize)
+}
+
+/**
+ * THE orientation rule of the scoring screen: which layout the viewport gets.
+ * - 'phone': the phone layout. The Phone mode always; in the automatic mode a
+ *   narrow portrait viewport (a phone, or a tablet zoomed in).
+ * - 'phone-sideways': a phone in the automatic mode turned sideways keeps the
+ *   phone layout under a notice to hold it upright (countdowns and dialogs stay up).
+ * - 'rotate': a tablet or computer held upright: asked to turn it sideways.
+ * - 'normal': the landscape scoring layout.
+ * Zoom only changes the viewport, so it is no input: a tablet at 150 % gets
+ * the same answer as at 100 % for the same viewport shape.
+ * @param {{ displayMode?: string|null, viewport: { width: number, height: number }, phone: boolean }} s
+ * @returns {'phone'|'phone-sideways'|'rotate'|'normal'}
+ */
+export function scorerScreenLayout({ displayMode, viewport, phone }) {
+  const mode = displayMode || 'auto'
+  const upright = viewport.height > viewport.width
+  if (mode === 'phone') return 'phone' // the Phone mode shows its layout itself, turned or not (no notice)
+  if (mode === 'desktop' || mode === 'tablet') return upright ? 'rotate' : 'normal'
+  if (upright) return viewport.width < PHONE_MAX_WIDTH || phone ? 'phone' : 'rotate'
+  return phone ? 'phone-sideways' : 'normal'
 }
 
 /**
@@ -139,8 +175,8 @@ export function phoneLayoutKept(displayMode, size, screenSize) {
  * @param {{ width: number, height: number }} size the viewport (CSS px)
  * @param {{ width?: number, height?: number }} [screenSize] window.screen
  */
-export function phoneHeldSideways(displayMode, size, screenSize) {
-  return !phoneLayoutActive(displayMode, size) && phoneLayoutKept(displayMode, size, screenSize)
+export function phoneHeldSideways(displayMode, size, screenSize, uaMobile) {
+  return scorerScreenLayout({ displayMode, viewport: size, phone: isPhoneDevice(screenSize, uaMobile) }) === 'phone-sideways'
 }
 
 /**

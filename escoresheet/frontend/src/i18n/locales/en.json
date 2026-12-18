@@ -144,7 +144,7 @@
       "offlineNotChecked": "Offline mode: not checked"
     },
     "runningChecks": "Running connection checks...",
-    "checksIssues": "Some checks reported issues",
+    "checksIssues": "The other tablets cannot connect right now. You can keep scoring normally.",
     "checksWarnings": "Checks completed with warnings",
     "checksOk": "All checks passed",
     "checksOffline": "Offline mode: the cloud was not checked",
@@ -270,6 +270,7 @@
     "title": "Signature",
     "clear": "Clear",
     "save": "Save",
+    "saveNeedsInk": "Draw the signature in the box first. A tap or a dot does not count.",
     "cancel": "Cancel",
     "close": "Close",
     "resign": "Re-sign",
@@ -1036,8 +1037,8 @@
     "duplicateTabMessage": "This match scoresheet is already open in another tab or browser window. Score it in one tab only, to avoid data conflicts: close this tab, or press “Score in this tab” to move scoring here (the other tab then stops scoring).",
     "closeThisTab": "Close this tab",
     "scoreInThisTab": "Score in this tab",
-    "rotateDeviceTitle": "Please rotate your device",
-    "rotateDeviceMessage": "The scoreboard works best in landscape mode. Please rotate your device horizontally to continue.",
+    "rotateDeviceTitle": "Turn the tablet sideways",
+    "rotateDeviceMessage": "Nothing happens? Turn off rotation lock in the quick settings.",
     "rotateDeviceTip": "Tip: For auto-backup features, use Chrome or Edge on a desktop/laptop computer.",
     "enterFullscreen": "Enter fullscreen",
     "injuredOnBench": "Injured on bench",
@@ -1259,8 +1260,8 @@
       "onCourt": "on court",
       "injured": "injured",
       "redesignate": "Redesignate libero",
-      "sidewaysTitle": "Hold the phone upright",
-      "sidewaysBody": "The scoring screen on a phone is made for portrait. Turn the phone back: the match, its dialogs and countdowns are kept.",
+      "sidewaysTitle": "Hold the device upright, or zoom out.",
+      "sidewaysBody": "The scoring screen on a phone is made for portrait. Turn the device back: the match, its dialogs and countdowns are kept.",
       "sanctionOnePlayer": "Or one player",
       "lineupOptional": "{{team}} · optional"
     },
@@ -1537,7 +1538,7 @@
     "scorer": "Scorer"
   },
   "restoreGlobal": {"title": "Restore from the online backup", "desc": "Enter the backup code of the match (Match Setup, Backups). The app then asks for its referee PIN.", "titleCode": "Restore with the backup code", "descGuest": "A match without an account (New match while signed out): enter its backup code (Match Setup, Backups). The app then asks for its referee PIN.", "code": "Backup code", "notFound": "No backup found for this code.", "notGlobal": "This code holds no Global match and no match without an account.", "button": "Find backup"},
-  "toolChooser": {"title": "How do you use OpenVolley?", "swissBody": "Swiss league games: official schedule, Einsatzliste and rosters, no account needed. Signed in, you also get your club's games, club rosters and the cloud.", "globalBody": "Any tournament or friendly: no sign-in, rosters and games from Excel. Teams and players stay on this device.", "later": "You can change this later in Options, as long as no match is on this device."},
+  "toolChooser": {"title": "How do you use OpenVolley?", "swissBody": "Swiss league games: official schedule, Einsatzliste (team sheet) and rosters, no account needed. Signed in, you also get your club's games, club rosters and the cloud.", "globalBody": "Any tournament or friendly: no sign-in, rosters and games from Excel. Teams and players stay on this device.", "later": "You can change this later in Options, as long as no match is on this device."},
   "idMode": {"title": "Next to each name", "dob": "Use birthdates", "number": "Use an ID number", "text": "Use text", "label": {"dob": "Date of birth", "number": "ID number", "text": "Info", "licence": "Licence"}, "hint": {"licence": "or date of birth (dd.mm.yyyy)"}, "placeholder": {"licence": "Licence/DoB"}, "info": {"label": "What goes in the licence column", "licence": "The Swiss Volley licence number identifies the player on the scoresheet. Dates of birth are no longer used (data protection). For someone without a licence, type the date of birth with dots (dd.mm.yyyy)."}},
   "globalImport": {"templateGames": "Games template (Excel)", "templateRosters": "Rosters template (Excel)", "gamesTitle": "Import games", "rostersTitle": "Import rosters", "gamesHint": "An Excel or CSV file with one row per game: game, date, time, hall, city, league, home, away, best of, referees. Nothing is stored: the file is read on this device.", "rostersHint": "An Excel or CSV file with one row per person: team, number, first name, last name, role (player, libero, captain, coach...), date of birth. Nothing is stored: the file is read on this device.", "choose": "Choose file", "template": "Template", "errFile": "The file could not be read.", "errEmpty": "The file has no rows.", "errColumns": "The columns were not found. Use the template.", "noTeamName": "(no team name)", "counts": "{{players}} players, {{staff}} staff", "warnings": "{{count}} rows were not clean: {{list}}", "applied": "{{count}} players added", "gamesButton": "Import games (Excel)", "rostersButton": "Import rosters (Excel)"},
   "home": {
@@ -1748,7 +1749,7 @@
       "cores_other": "{{count}} cores",
       "memory": "{{gb}} GB memory"
     },
-    "tool": {"title": "Tool", "locked": "A match is on this device. Delete it to change the tool.", "swissNote": "Swiss league games: sign-in, game list, Einsatzliste, club rosters and the cloud."},
+    "tool": {"title": "Tool", "locked": "A match is on this device. Delete it to change the tool.", "swissNote": "Swiss league games: sign-in, game list, Einsatzliste (team sheet), club rosters and the cloud."},
     "title": "Options",
     "close": "Close",
     "checkAccidentalRallyStart": "Check accidental rally start",

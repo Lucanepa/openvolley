@@ -455,6 +455,7 @@ export default function ScoreboardOptionsModal({
       open={true}
       onClose={onClose}
       width={900}
+      closeOnEscape
       hideCloseButton={true}
     >
       <div className="ov-kit">

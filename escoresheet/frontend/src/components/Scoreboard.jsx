@@ -130,7 +130,7 @@ import { useLook } from '../utils/lookSettings'
 import PhoneScoreboard from './scoreboard/PhoneScoreboard.jsx'
 import SubstitutionDialog from './scoreboard/SubstitutionPicker.jsx'
 import SubstitutionList from './scoreboard/SubstitutionList.jsx'
-import { PHONE_RECENT_MAX_LINES, detectDisplayMode, dialogsCentred, isPhoneScreen, officialsAsRoles, phoneHeldSideways, recentActions } from './scoreboard/phoneLayout'
+import { PHONE_RECENT_MAX_LINES, detectDisplayMode, dialogsCentred, isPhoneDevice, isPhoneScreen, officialsAsRoles, recentActions, scorerScreenLayout } from './scoreboard/phoneLayout'
 import { setSummaryFit } from './scoreboard/setSummaryFit'
 import { BENCH_FIT_BOX, BENCH_FIT_GRID, watchBenchFit } from './scoreboard/benchFit'
 import { dragPointer } from './scoreboard/dragPointer'
@@ -1000,7 +1000,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   }
   const [viewportWidth, setViewportWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1366)
   const [viewportHeight, setViewportHeight] = useState(() => typeof window !== 'undefined' ? window.innerHeight : 768)
-  const isLandscape = viewportWidth >= viewportHeight
   // These responsive modes are no longer automatic — always use full desktop layout.
   // Compact/tablet view is available via the display mode option.
   const isCompactMode = false
@@ -1411,7 +1410,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   // upright it gets the phone layout (PhoneScoreboard); turned sideways it
   // keeps it, under a notice to hold it upright. Tablets and computers are
   // locked as before.
-  const keepOrientationFree = displayMode === 'phone' || (displayMode === 'auto' && isPhoneScreen())
+  const keepOrientationFree = displayMode === 'phone' || (displayMode === 'auto' && isPhoneDevice(undefined, navigator.userAgentData?.mobile))
 
   // Auto-lock orientation to landscape for scoreboard on mount. The Android
   // app rotates freely everywhere else, so it locks natively here and unlocks
@@ -1457,8 +1456,19 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   // A phone in the automatic mode keeps it when turned sideways (the screen
   // stays mounted, dialogs and countdowns included), under a notice to hold
   // it upright, rather than falling back to the landscape layout.
-  const isPhoneSideways = phoneHeldSideways(displayMode, { width: viewportWidth, height: viewportHeight })
-  const isPhoneView = activeDisplayMode === 'phone' || isPhoneSideways
+  // One rule for the viewport (phoneLayout.js scorerScreenLayout): the phone
+  // layout, a phone turned sideways (kept, under a notice), a tablet or computer
+  // held upright (asked to turn sideways), or the landscape layout.
+  const scorerLayout = scorerScreenLayout({
+    displayMode,
+    viewport: { width: viewportWidth, height: viewportHeight },
+    phone: isPhoneDevice(undefined, navigator.userAgentData?.mobile)
+  })
+  const isPhoneSideways = scorerLayout === 'phone-sideways'
+  const isPhoneView = scorerLayout === 'phone' || isPhoneSideways
+  // Leaving the phone layout brings the header back open (A5-F11: it stayed
+  // folded behind a 16 px chevron after a turn of the device).
+  useEffect(() => { if (!isPhoneView) setHeaderCollapsed(false) }, [isPhoneView])
   // Phones and small tablets get the court-anchored dialogs and menus centred
   // (styles.css .centre-dialogs; the libero dialogs below): anchored next to
   // the court side, they ran off the screen there. A large screen keeps them
@@ -15525,7 +15535,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       )}
       {/* Portrait mode warning overlay for devices that don't support orientation lock (iOS).
           Not over the phone layout, which is made for portrait. */}
-      {!isLandscape && !isPhoneView && (
+      {scorerLayout === 'rotate' && (
         <div style={{
           position: 'fixed',
           top: 0,
@@ -20876,6 +20886,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           open={true}
           onClose={() => setShowPinsModal(false)}
           width={500}
+          closeOnEscape
         >
           <div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -25203,7 +25214,7 @@ function ToolbarChevron({ collapsed, onToggle }) {
       title={label}
       aria-label={label}
       aria-expanded={!collapsed}
-      className={`relative inline-flex items-center justify-center rounded-md border-0 bg-transparent text-stone-400 hover:bg-stone-200/70 hover:text-stone-600 transition-colors cursor-pointer before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] ${FOCUS_RING}`}
+      className={`relative inline-flex items-center justify-center rounded-md border-0 bg-transparent text-stone-400 hover:bg-stone-200/70 hover:text-stone-600 transition-colors cursor-pointer before:absolute before:-inset-x-4 before:-inset-y-3.5 before:content-[''] ${FOCUS_RING}`}
       style={collapsed
         ? { boxSizing: 'border-box', height: '16px', padding: '0 4px', fontSize: '10px', fontWeight: 700, lineHeight: 1 }
         : { boxSizing: 'border-box', height: '2.5cqw', padding: '0 0.5cqw', fontSize: 'calc(0.85cqw * var(--cqf, 1))', fontWeight: 700, lineHeight: 1 }}
