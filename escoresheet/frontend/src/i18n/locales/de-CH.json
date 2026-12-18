@@ -220,6 +220,8 @@
     "emptyRosterMessage": "{{team}} hät dänn kei Spiiler. Ohni Spiiler gits kei Uslosig.",
     "thinRosterTitle": "Nur {{count}} Spiiler mit Nummere speichere?",
     "thinRosterMessage": "Für d Uslosig bruucht’s mindestens 6 Spiiler mit Nummere, ohni Libero. Du chasch spöter ergänze.",
+    "unnumberedPlayers_one": "1 Spieler/in hät no kei Trikotnummere.",
+    "unnumberedPlayers_other": "{{count}} Spieler/inne händ no kei Trikotnummere.",
     "saveAnyway": "Trotzdem speichere",
     "signaturesCleared": "De Kader isch nach em Underschriibe gänderet worde: D Underschrifte sind entfernt, Trainer und Kapitän underschriibed en neu.",
     "januaryDob_one": "Geburtsdatum am 1. Januar: {{list}}. Das isch oft en Platzhalter oder en Importfehler. Prüef s.",

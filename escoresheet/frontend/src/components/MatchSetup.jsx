@@ -61,7 +61,7 @@ import LongIntervalSwitch from './LongIntervalSwitch'
 import { useSponsorsOption } from '../hooks/useSponsorsOption'
 import SavedTeamPickerModal, { confirmReplaceRoster } from './SavedTeamPickerModal'
 import { focusLeaves, sortedByNumber, displayOrder, readRosterSort, saveRosterSort } from '../utils/rosterOrder'
-import { isShirtNumber, typedShirtNumber, shirtNumberProblem, thinRosterCount, recordNumbersMissingFrom } from '../domain/roster'
+import { isShirtNumber, typedShirtNumber, shirtNumberProblem, rosterSaveWarning, recordNumbersMissingFrom } from '../domain/roster'
 import { liberoChoices, liberoValueOf, newPlayerLibero, withLoneLiberoAsL1 } from '../domain/liberoChoices'
 import { playersWithoutNumber } from '../domain/coinTossChecks'
 import { checkUploadedRoster, takesUploadedRoster, uploadedSignaturesKept, uploadedSignaturesToTake } from '../domain/uploadedRoster'
@@ -655,6 +655,17 @@ export function formatDobForSync(dob) {
 
 export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenOptions, onOpenCoinToss, offlineMode = false, lfpTrackingEnabled = false, initialOfficialGame = null, onInitialOfficialGameUsed, onReady, backup = null }) {
   const { t, i18n } = useTranslation()
+  // A roster about to be saved that cannot start a coin toss: the scorer
+  // confirms (default: stay in the editor). Empty, or fewer than six numbered
+  // players, saying how many have no shirt number yet (domain/roster)
+  const confirmRosterSave = async (roster, teamName) => {
+    const w = rosterSaveWarning(roster)
+    if (!w) return true
+    const unnumbered = w.kind === 'thin' && w.unnumbered > 0 ? ` ${t('roster.unnumberedPlayers', { count: w.unnumbered })}` : ''
+    return confirmDialog(w.kind === 'empty'
+      ? { title: t('roster.emptyRosterTitle'), message: t('roster.emptyRosterMessage', { team: teamName }), confirmLabel: t('roster.saveAnyway'), cancelLabel: t('common.cancel') }
+      : { title: t('roster.thinRosterTitle', { count: w.numbered }), message: `${t('roster.thinRosterMessage')}${unnumbered}`, confirmLabel: t('roster.saveAnyway'), cancelLabel: t('common.cancel') })
+  }
   const { showAlert } = useAlert()
   const { user, profile, getCachedProfile, access } = useAuth()
   const { scaleFactor: baseScaleFactor } = useScaledLayout()
@@ -5809,6 +5820,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
 
             // If no changes, just go back to main view
             if (!hasChanges && !pendingSentRef.current.home && !acceptedInVisitRef.current.home) {
+              // an empty roster is confirmed even unchanged (A5-F6): asked once, default stay
+              if (homeRoster.length === 0 && !(await confirmRosterSave(homeRoster, home || t('common.homeTeam')))) return
               console.log('[MatchSetup] No home roster changes, skipping sync')
               setCurrentView('main')
               return
@@ -5858,14 +5871,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             }
 
             // Warn, do not block: an empty roster, or one below the six numbered players
-            const thin = thinRosterCount(homeRoster)
-            if (thin !== null) {
-              const teamName = home || t('common.homeTeam')
-              const ok = await confirmDialog(thin === 0
-                ? { title: t('roster.emptyRosterTitle'), message: t('roster.emptyRosterMessage', { team: teamName }), confirmLabel: t('roster.saveAnyway'), cancelLabel: t('common.cancel') }
-                : { title: t('roster.thinRosterTitle', { count: thin }), message: t('roster.thinRosterMessage'), confirmLabel: t('roster.saveAnyway'), cancelLabel: t('common.cancel') })
-              if (!ok) return
-            }
+            if (!(await confirmRosterSave(homeRoster, home || t('common.homeTeam')))) return
 
             console.log('[MatchSetup] Home roster validation passed, saving...')
 
@@ -6733,6 +6739,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
 
             // If no changes, just go back to main view
             if (!hasChanges && !pendingSentRef.current.away && !acceptedInVisitRef.current.away) {
+              // an empty roster is confirmed even unchanged (A5-F6): asked once, default stay
+              if (awayRoster.length === 0 && !(await confirmRosterSave(awayRoster, away || t('common.awayTeam')))) return
               console.log('[MatchSetup] No away roster changes, skipping sync')
               setCurrentView('main')
               return
@@ -6782,14 +6790,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             }
 
             // Warn, do not block: an empty roster, or one below the six numbered players
-            const thin = thinRosterCount(awayRoster)
-            if (thin !== null) {
-              const teamName = away || t('common.awayTeam')
-              const ok = await confirmDialog(thin === 0
-                ? { title: t('roster.emptyRosterTitle'), message: t('roster.emptyRosterMessage', { team: teamName }), confirmLabel: t('roster.saveAnyway'), cancelLabel: t('common.cancel') }
-                : { title: t('roster.thinRosterTitle', { count: thin }), message: t('roster.thinRosterMessage'), confirmLabel: t('roster.saveAnyway'), cancelLabel: t('common.cancel') })
-              if (!ok) return
-            }
+            if (!(await confirmRosterSave(awayRoster, away || t('common.awayTeam')))) return
 
             console.log('[MatchSetup] Away roster validation passed, saving...')
 

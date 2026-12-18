@@ -220,6 +220,8 @@
     "emptyRosterMessage": "{{team}} will have no players. Without players there is no coin toss.",
     "thinRosterTitle": "Save with only {{count}} numbered players?",
     "thinRosterMessage": "The coin toss needs at least 6 numbered players, not counting liberos. You can add more later.",
+    "unnumberedPlayers_one": "1 player has no shirt number yet.",
+    "unnumberedPlayers_other": "{{count}} players have no shirt number yet.",
     "saveAnyway": "Save anyway",
     "signaturesCleared": "The roster changed after it was signed: its signatures were removed, and the coach and captain sign it again.",
     "januaryDob_one": "Date of birth on 1 January: {{list}}. It is often a placeholder or an import error. Check it.",

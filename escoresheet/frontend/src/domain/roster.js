@@ -48,14 +48,19 @@ export function shirtNumberProblem(value) {
 }
 
 /**
- * Warning (not a block) for a roster about to be saved: empty, or fewer than the
- * 6 numbered non-libero players the rules need. Returns the count, or null.
+ * Warning (not a block) for a roster about to be saved, or null:
+ *  - { kind: 'empty' }: no players at all;
+ *  - { kind: 'thin', players, numbered, unnumbered }: fewer than the 6
+ *    numbered non-libero players the rules need. `unnumbered`: players with
+ *    no shirt number yet (a coach's upload often has none; retest R1
+ *    18.12.2026: 10 such players were called "no players").
  */
-export function thinRosterCount(roster) {
+export function rosterSaveWarning(roster) {
   const list = Array.isArray(roster) ? roster : []
-  if (list.length === 0) return 0
+  if (list.length === 0) return { kind: 'empty' }
   const numbered = list.filter(p => !p.libero && isShirtNumber(p.number)).length
-  return numbered < 6 ? numbered : null
+  if (numbered >= 6) return null
+  return { kind: 'thin', players: list.length, numbered, unnumbered: list.filter(p => !isShirtNumber(p.number)).length }
 }
 
 // Where an event of a team holds one of its players' numbers, beside a

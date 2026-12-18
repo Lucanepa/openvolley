@@ -541,6 +541,30 @@ describe('MatchSetup smoke render', () => {
     expect(store.tables.players.get(201)).toBeTruthy()
   })
 
+  // Retest R1 18.12.2026: Confirm on a roster that was empty already (nothing
+  // changed) closed without a word; ten players without numbers were called
+  // "no players"
+  it('Confirm on an unchanged empty roster asks once (default: stay in the editor)', async () => {
+    store.tables.matches = new Map([[1, {
+      id: 1, status: 'setup', seed_key: 'match_1_empty', matchInfoConfirmedAt: '2026-10-06T10:00:00Z',
+      homeTeamId: 11, awayTeamId: 12, game_n: 991409, ...PINS
+    }]])
+    store.tables.teams = new Map([[11, { id: 11, name: 'Home V' }], [12, { id: 12, name: 'Away V' }]])
+    store.tables.players = new Map([
+      ...Array.from({ length: 10 }, (_, i) => [300 + i, { id: 300 + i, teamId: 12, number: null, lastName: `Away${i}`, firstName: 'X' }])
+    ])
+    render(<Setup matchId={1} />)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'matchSetup.editRoster' }))[0])
+    await screen.findByTestId('roster-confirm-home')
+    confirmAnswer.ok = false
+    confirmAnswer.calls = []
+    fireEvent.click(screen.getByTestId('roster-confirm-home'))
+    await waitFor(() => expect(confirmAnswer.calls).toHaveLength(1))
+    expect(confirmAnswer.calls[0].title).toBe('roster.emptyRosterTitle')
+    // declined: still in the editor
+    expect(screen.getByTestId('roster-confirm-home')).toBeTruthy()
+  })
+
   // Edit roster > Choose players > Use 3 of 5, then Back: the card showed 5
   // again, but the stored players were already the 3 (a reload, Continue
   // match and the coin toss read them)

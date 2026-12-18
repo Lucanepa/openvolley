@@ -217,6 +217,8 @@
     "emptyRosterMessage": "{{team}} hat dann keine Spieler. Ohne Spieler gibt es keine Auslosung.",
     "thinRosterTitle": "Nur {{count}} Spieler mit Nummer speichern?",
     "thinRosterMessage": "Für die Auslosung braucht es mindestens 6 Spieler mit Nummer, ohne Libero. Du kannst später ergänzen.",
+    "unnumberedPlayers_one": "1 Spieler/in hat noch keine Trikotnummer.",
+    "unnumberedPlayers_other": "{{count}} Spieler/innen haben noch keine Trikotnummer.",
     "saveAnyway": "Trotzdem speichern",
     "signaturesCleared": "Der Kader wurde nach dem Unterschreiben geändert: Die Unterschriften wurden entfernt, Trainer und Kapitän unterschreiben ihn neu.",
     "januaryDob_one": "Geburtsdatum am 1. Januar: {{list}}. Das ist oft ein Platzhalter oder ein Importfehler. Prüfe es.",
