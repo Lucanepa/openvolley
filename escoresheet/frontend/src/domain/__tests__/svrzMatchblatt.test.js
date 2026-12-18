@@ -48,4 +48,12 @@ describe('fillSvrzMatchblatt', () => {
     const on = (n) => form.getCheckBox(n).isChecked()
     expect([on('meisterschaft'), on('cup'), on('national'), on('regional'), on('frauen'), on('maenner')]).toEqual([true, false, false, true, false, true])
   })
+  it('keeps the form size for a short value and shrinks a long one to fit its box', async () => {
+    const values = matchblattValues({ ref1: 'Ann Lee', ref2: 'Maximiliane Vonderwaldhausen-Testowy' })
+    const form = (await PDFDocument.load(await fillSvrzMatchblatt(values))).getForm()
+    const size = (n) => Number(/([\d.]+)\s+Tf/.exec(form.getTextField(n).acroField.getDefaultAppearance())[1])
+    expect(size('sr1')).toBe(10)
+    expect(size('sr2')).toBeLessThan(10)
+    expect(size('sr2')).toBeGreaterThanOrEqual(6)
+  })
 })

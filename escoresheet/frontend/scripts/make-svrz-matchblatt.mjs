@@ -18,33 +18,33 @@ const { PDFDocument, StandardFonts } = lib
 
 const OUT = new URL('../src/assets/svrz/matchblatt-e-scoring.pdf', import.meta.url)
 
-// [name, x0, top, x1, bottom, fontSize]
+// [name, x0, top, x1, bottom, fontSize]: the app shrinks a value too long for its box (domain/svrzMatchblatt.js)
 const TEXT = [
-  ['liga', 60, 160, 143, 175, 9],
-  ['datum', 200, 160, 278, 175, 9],
-  ['zeit', 318, 160, 383, 175, 9],
-  ['spiel_nr', 456, 160, 571, 175, 9],
-  ['mannschaft_heim', 122, 212, 318, 226, 9],
-  ['mannschaft_gast', 334, 212, 571, 226, 9],
-  ['halle_ort', 96, 236, 571, 250, 9],
-  ['heim', 84, 265, 287, 290, 10],
-  ['gast', 366, 265, 570, 290, 10],
-  ['schreiber', 125, 362, 236, 386, 8],
-  ['captain_heim', 125, 388, 236, 412, 8],
-  ['captain_gast', 125, 414, 236, 437, 8],
-  ['sr1', 125, 439, 236, 463, 8],
-  ['sr2', 125, 465, 236, 489, 8],
+  ['liga', 60, 160, 143, 175, 11],
+  ['datum', 200, 160, 278, 175, 11],
+  ['zeit', 318, 160, 383, 175, 11],
+  ['spiel_nr', 456, 160, 571, 175, 11],
+  ['mannschaft_heim', 122, 212, 318, 226, 11],
+  ['mannschaft_gast', 334, 212, 571, 226, 11],
+  ['halle_ort', 96, 236, 571, 250, 11],
+  ['heim', 84, 265, 287, 290, 12],
+  ['gast', 366, 265, 570, 290, 12],
+  ['schreiber', 125, 362, 236, 386, 10],
+  ['captain_heim', 125, 388, 236, 412, 10],
+  ['captain_gast', 125, 414, 236, 437, 10],
+  ['sr1', 125, 439, 236, 463, 10],
+  ['sr2', 125, 465, 236, 489, 10],
   ...[1, 2, 3, 4, 5].flatMap((n, i) => {
     const top = [362, 388, 414, 439, 465][i]
-    return [[`satz${n}_heim`, 417, top, 465, top + 24, 11], [`satz${n}_gast`, 469, top, 517, top + 24, 11], [`satz${n}_dauer`, 521, top, 570, top + 24, 11]]
+    return [[`satz${n}_heim`, 417, top, 465, top + 24, 12], [`satz${n}_gast`, 469, top, 517, top + 24, 12], [`satz${n}_dauer`, 521, top, 570, top + 24, 12]]
   }),
-  ['total_heim', 417, 492, 465, 517, 11],
-  ['total_gast', 469, 492, 517, 517, 11],
-  ['total_dauer', 521, 492, 570, 517, 11],
+  ['total_heim', 417, 492, 465, 517, 12],
+  ['total_gast', 469, 492, 517, 517, 12],
+  ['total_dauer', 521, 492, 570, 517, 12],
   // one field per printed line (the first two end at the Resultat table)
   ...[533, 546.5, 560, 574.5, 588, 602, 616, 630, 644.5, 658, 672.5].map((bottom, i) =>
-    [`bemerkungen_${i + 1}`, 31, bottom - 13, i < 2 ? 352 : 571, bottom - 0.5, 9]),
-  ['gewinner', 135, 692, 503, 712, 11],
+    [`bemerkungen_${i + 1}`, 31, bottom - 13, i < 2 ? 352 : 571, bottom - 0.5, 10]),
+  ['gewinner', 135, 692, 503, 712, 12],
   ['gewinner_saetze', 541, 692, 568, 712, 14]
 ]
 

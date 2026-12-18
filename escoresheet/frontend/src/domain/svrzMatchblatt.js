@@ -103,7 +103,12 @@ export async function fillSvrzMatchblatt(values, { template } = {}) {
     sr1: values.sr1, sr2: values.sr2
   }
   const font = await doc.embedFont(lib.StandardFonts.Helvetica)
-  for (const [field, value] of Object.entries(text)) form.getTextField(field).setText(printable(font, value))
+  for (const [field, value] of Object.entries(text)) {
+    const f = form.getTextField(field)
+    const v = printable(font, value)
+    f.setFontSize(fittingSize(font, v, f))
+    f.setText(v)
+  }
   const ticked = {
     meisterschaft: !values.cup, cup: !!values.cup,
     national: !!values.national, regional: !values.national,
@@ -117,6 +122,17 @@ export async function fillSvrzMatchblatt(values, { template } = {}) {
   }
   form.updateFieldAppearances(font)
   return doc.save()
+}
+
+/**
+ * The field's size from the form (its /DA), smaller when the value is too
+ * long for the box (2 pt padding each side, never under 6 pt).
+ */
+export function fittingSize(font, value, field) {
+  const size = Number(/([\d.]+)\s+Tf/.exec(field.acroField.getDefaultAppearance() || '')?.[1]) || 10
+  const width = field.acroField.getWidgets()[0].getRectangle().width - 4
+  const at1 = font.widthOfTextAtSize(value, 1)
+  return at1 > 0 ? Math.max(6, Math.min(size, Math.floor((width / at1) * 10) / 10)) : size
 }
 
 /**
