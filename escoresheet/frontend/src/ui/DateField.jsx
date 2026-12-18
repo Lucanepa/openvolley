@@ -173,7 +173,7 @@ function usePopover(inputRef, buttonRef) {
  * @param {string} [props.wrapperClassName]
  */
 export function DateField({
-  value, defaultValue, onChange, min, max, size = 'md', calendar = true, invalid, disabled, readOnly,
+  value, defaultValue, onChange, onStatus, min, max, size = 'md', calendar = true, invalid, disabled, readOnly,
   className, wrapperClassName, style, placeholder, inputRef: inputRefProp, onBlur, onFocus, onKeyDown, ...rest
 }) {
   const { t } = useTranslation();
@@ -196,6 +196,7 @@ export function DateField({
   });
 
   const status = parseDateText(field.text, range).status;
+  useEffect(() => { onStatus?.(status); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
   const message = status === 'invalid' || status === 'incomplete'
     ? t('picker.invalidDate', 'Enter a date as DD.MM.YYYY.')
     : status === 'min'
@@ -276,7 +277,7 @@ export function DateField({
  * @param {boolean} [props.picker]  show the clock button (default true)
  */
 export function TimeField({
-  value, defaultValue, onChange, step = 5, min, max, size = 'md', picker = true, invalid, disabled, readOnly,
+  value, defaultValue, onChange, onStatus, step = 5, min, max, size = 'md', picker = true, invalid, disabled, readOnly,
   className, wrapperClassName, style, placeholder, inputRef: inputRefProp, onBlur, onFocus, onKeyDown, ...rest
 }) {
   const { t } = useTranslation();
@@ -297,6 +298,7 @@ export function TimeField({
   });
 
   const status = parseTimeText(field.text, range).status;
+  useEffect(() => { onStatus?.(status); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
   const message = status === 'invalid' || status === 'incomplete'
     ? t('picker.invalidTime', 'Enter a time as HH:MM.')
     : status === 'min'

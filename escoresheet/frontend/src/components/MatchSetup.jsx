@@ -806,10 +806,11 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     const missing = []
     if (!home?.trim()) missing.push(t('matchSetup.homeTeamName') || 'Home team')
     if (!away?.trim()) missing.push(t('matchSetup.awayTeamName') || 'Away team')
-    if (!date?.trim()) missing.push(t('matchSetup.date') || 'Date')
-    else if (dateError) missing.push(`${t('matchSetup.date')}: ${dateError}`)
-    if (!time?.trim()) missing.push(t('matchSetup.time') || 'Time')
-    else if (timeError) missing.push(`${t('matchSetup.time')}: ${timeError}`)
+    // an impossible date or time reads as empty: its reason is the one named
+    if (dateError) missing.push(`${t('matchSetup.date')}: ${dateError}`)
+    else if (!date?.trim()) missing.push(t('matchSetup.date') || 'Date')
+    if (timeError) missing.push(`${t('matchSetup.time')}: ${timeError}`)
+    else if (!time?.trim()) missing.push(t('matchSetup.time') || 'Time')
     if (!gameN?.trim()) missing.push(t('matchSetup.gameNumber') || 'Game #')
     else if (gameNError) missing.push(`${t('matchSetup.gameNumber')}: ${gameNError}`)
     if (!league?.trim()) missing.push(t('matchSetup.league') || 'League')
@@ -2525,6 +2526,11 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   function customColourKey(isHome) {
     return teamCustomColourKey(isHome ? home : away, isHome ? 'home' : 'away')
   }
+
+  // What the typed date or time says: an impossible one reads as '' through
+  // onChange, so the picker's status says why (ui/DateField onStatus)
+  const dateStatusText = (st) => st === 'invalid' ? t('matchSetup.validation.invalidDate') : st === 'incomplete' ? t('picker.invalidDate', 'Enter a date as DD.MM.YYYY.') : ''
+  const timeStatusText = (st) => st === 'invalid' || st === 'incomplete' ? t('matchSetup.validation.timeFormat') : ''
 
   // Validate and set date with immediate feedback
   function handleDateChange(value) {
@@ -4633,6 +4639,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   aria-label={t('matchSetup.date')}
                   value={date}
                   onChange={handleDateChange}
+                  onStatus={st => setDateError(dateStatusText(st))}
                   invalid={!!dateError}
                 />
               </Field>
@@ -4641,6 +4648,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   aria-label={t('matchSetup.time')}
                   value={time}
                   onChange={handleTimeChange}
+                  onStatus={st => setTimeError(timeStatusText(st))}
                   placeholder={t('matchSetup.placeholders.hhMm')}
                   invalid={!!timeError}
                 />
