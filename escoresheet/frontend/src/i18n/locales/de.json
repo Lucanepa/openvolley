@@ -2289,6 +2289,7 @@
       "matchEnded": "Das Spiel ist beendet.",
       "connectionDisabled": "Die Verbindung wurde deaktiviert.",
       "accessLost": "Der Schreiber hat die PIN geändert oder diese Verbindung ausgeschaltet. Gib die neue PIN ein.",
+      "matchDeleted": "Der Schreiber hat dieses Spiel gelöscht.",
       "serverUnreachable": "Keine Verbindung zum Server. Bitte WLAN prüfen und erneut versuchen.",
       "reconnecting": "Keine Verbindung zum Server. Das Schiedsrichter-Dashboard verbindet sich wieder mit seinem Spiel, sobald er zurück ist.",
       "waitingForScoresheet": "Der Server ist wieder da. Das Schiedsrichter-Dashboard verbindet sich wieder mit seinem Spiel, sobald das Matchblatt wieder verbunden ist.",

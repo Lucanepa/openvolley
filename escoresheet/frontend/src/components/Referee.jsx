@@ -857,8 +857,9 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
   // Handle match deletion - navigate back to home
   const handleMatchDeleted = useCallback(() => {
     console.log('[Referee] Match deleted, navigating to home')
+    sheetBundleRef.current = { bundle: null, at: null }
     if (onExit) {
-      onExit()
+      onExit('match_deleted')
     }
   }, [onExit])
 

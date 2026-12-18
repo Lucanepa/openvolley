@@ -631,6 +631,8 @@ export default function RefereeApp() {
 
     if (reason === 'heartbeat_failure') {
       setError(t('refereeDashboard.errors.connectionLost'))
+    } else if (reason === 'match_deleted') {
+      setError(t('refereeDashboard.errors.matchDeleted', 'The scorer deleted this match.'))
     } else if (reason === 'access_lost') {
       setError(t('refereeDashboard.errors.accessLost', 'The scorer changed the PIN or switched this connection off. Enter the new PIN.'))
     } else {
