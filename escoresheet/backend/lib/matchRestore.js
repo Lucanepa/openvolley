@@ -294,6 +294,12 @@ export function createAttemptLimiter ({ max = 5, windowMs = 600000, maxKeys = 50
       if (e && e.count > 0) e.count--
     },
     reset (key) { hits.delete(key) },
+    /** How long `key` still waits (ms): 0 unless it is over max in its window. */
+    waitMs (key) {
+      const e = hits.get(key)
+      if (!e || e.count < max) return 0
+      return Math.max(0, windowMs - (Date.now() - e.start))
+    },
     get size () { return hits.size }
   }
 }
@@ -742,6 +748,25 @@ export function createPinFailureBudget ({
       return kinds.filter((kind) => !refusing(matches, matchGroup(match), String(kind), levels, t))
     },
     locked (match, kind, ipKey) { return refusing(matches, matchGroup(match), String(kind), levelsOf(ipKey), now()) },
+    /**
+     * The seconds until `ipKey` may try `scope` again (its window, or its
+     * range's lock), at least 1: the real time for the lock-out message
+     * (chaos test 2026-12-18 A5-F4: "einige Minuten").
+     */
+    retryAfterSec (ipKey, scope, { kinds, across } = {}) {
+      const t = now()
+      let ms = Math.max(scoped.waitMs(scopeKey(ipKey, scope)), total.waitMs(ipKey))
+      const counters = acrossOf(scope, kinds, across)
+      if (counters) {
+        for (const [group, kind] of counters.pairs) {
+          for (const { range } of levelsOf(ipKey)) {
+            const e = counters.fam.ranges.get(group, kind, range, t)
+            if (e?.until) ms = Math.max(ms, e.until - t)
+          }
+        }
+      }
+      return Math.max(1, Math.ceil(ms / 1000))
+    },
     pinChanged (match, kinds) {
       const list = kinds.map(String)
       matches.ranges.forget(matchGroup(match), list)

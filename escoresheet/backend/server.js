@@ -71,6 +71,7 @@ import { admissionHeapPressure, approxHeapBytes, createFrameBudget, frameTooLarg
 import { checkUploadedRoster, signaturesAfterUpload, uploadedRosterProblemText, withPendingRostersCleared } from './lib/uploadedRoster.js'
 import { createGuestRosterStore } from './lib/guestRoster.js'
 import { createGuestClaims } from './lib/guestClaims.js'
+import { normalizeNumber as normalizeLookupNumber } from './lib/globalLookup.js'
 import { DISPLAY_DEVICE, displaySettingsUrl, displayPresenceMessage, displayStateOf, displayStateKey } from './lib/displayPresence.js'
 
 const PORT = process.env.PORT || 8080
@@ -617,7 +618,19 @@ function getGlobalStore() {
 // last change) also when nobody uses the Global tool any more: a sweep soon
 // after start and then hourly (the store's maybeSweep runs at most hourly
 // whoever asks), only where the store has files
+// The lookup entries by match number and game PIN (lib/globalLookup.js):
+// beside the Global store, the same retention
+let globalLookupPromise = null
+function getGlobalLookup() {
+  globalLookupPromise ||= import('./lib/globalLookup.js').then((m) => m.createGlobalLookup({ root: STORAGE_ROOT, pepper: process.env.OV_PIN_SECRET || '' }))
+  globalLookupPromise.catch(() => { globalLookupPromise = null })
+  return globalLookupPromise
+}
 function sweepGlobalStore() {
+  if (existsSync(join(STORAGE_ROOT, 'global-lookup'))) {
+    getGlobalLookup().then((l) => l.maybeSweep()).then((n) => { if (n) console.log(`[Global] retention: ${n} lookup entr${n === 1 ? 'y' : 'ies'} deleted`) })
+      .catch((err) => console.warn('[Global] lookup retention sweep failed:', String(err?.message || err).slice(0, 200)))
+  }
   if (!existsSync(join(STORAGE_ROOT, 'global'))) return
   getGlobalStore()
     .then((store) => store.maybeSweep())
@@ -626,6 +639,75 @@ function sweepGlobalStore() {
 }
 setTimeout(sweepGlobalStore, 2000).unref()
 setInterval(sweepGlobalStore, 60 * 60 * 1000).unref()
+
+/**
+ * POST /api/global/{lookup-save,lookup,delete,known} (lib/globalLookup.js):
+ * a guest or Global match found by its match number and game PIN.
+ *   - lookup: the PIN budget of every PIN check, scope "global:<number>"
+ *     (per guessing range: 20 wrong in 10 minutes lock that range for the
+ *     number, Retry-After the real wait; the right PIN is refunded); an
+ *     unknown number and a wrong PIN answer the same (an empty list);
+ *   - known: whether a match with that number lives on the relay or has an
+ *     entry (the New match duplicate check; no PIN, nothing else said);
+ *   - delete: the key proves it is the match's: its files and entry go.
+ */
+function handleGlobalLookup(req, res, action) {
+  const ipKey = ipBucketKey(getClientIp(req))
+  ;(async () => {
+    try {
+      await runGlobalGated(action === 'lookup' || action === 'known' ? 'load' : 'save', ipKey, async () => {
+        let body
+        try {
+          body = await readJsonBody(req, GLOBAL_LOAD_BODY_MAX, { idleMs: RESTORE_BODY_IDLE_MS, totalMs: RESTORE_BODY_TOTAL_MS })
+        } catch (err) {
+          sendBodyError(res, err)
+          return
+        }
+        const lookup = await getGlobalLookup()
+        const headers = { 'Cache-Control': 'no-store' }
+        if (action === 'lookup-save') {
+          const r = await lookup.save(body)
+          sendJson(res, r.status, r.body, headers)
+          return
+        }
+        if (action === 'delete') {
+          const store = await getGlobalStore()
+          const r = await store.handle('delete', body)
+          if (r.status === 200) await lookup.remove(body)
+          sendJson(res, r.status, r.body, headers)
+          return
+        }
+        if (action === 'known') {
+          const number = normalizeLookupNumber(body?.number)
+          if (!number) { sendJson(res, 400, { data: null, error: { message: 'Invalid request', code: 'OV_GLOBAL_INVALID' } }, headers); return }
+          const onRelay = guestRoomsByNumber(number).length > 0
+          sendJson(res, 200, { data: { exists: onRelay || await lookup.known(number) }, error: null }, headers)
+          return
+        }
+        // lookup: the PIN budget first, the slow hash only within it
+        const number = normalizeLookupNumber(body?.number)
+        const scope = pinScope.match(`global:${number ?? ''}`, 'game')
+        if (number && pinFailureLimiter.isLimited(ipKey, scope)) {
+          const wait = pinFailureLimiter.retryAfterSec(ipKey, scope)
+          sendJson(res, 429, { data: null, error: { message: 'Too many wrong PINs', code: 'OV_TOO_MANY_ATTEMPTS', retryAfter: wait } }, { ...headers, 'Retry-After': String(wait) })
+          return
+        }
+        const r = await lookup.find(body)
+        if (number && (r.found || r.status !== 200)) pinFailureLimiter.refund(ipKey, scope)
+        sendJson(res, r.status, r.body, headers)
+      }, { abandoned: () => req.destroyed })
+    } catch (err) {
+      if (err?.code === 'AUTH_BUSY') {
+        req.resume()
+        sendJson(res, 503, { data: null, error: { message: 'Server busy, retry shortly', code: 'OV_BUSY', retryable: true } }, { 'Retry-After': '5', Connection: 'close' })
+        return
+      }
+      if (err?.code === 'GATE_ABANDONED') return
+      console.error('[Global lookup] failed:', String(err?.code || 'error').slice(0, 40))
+      if (!res.headersSent) sendJson(res, 503, { data: null, error: { message: 'Storage unavailable', code: 'OV_GLOBAL_UNAVAILABLE' } }, { 'Retry-After': '5' })
+    }
+  })()
+}
 // The opt-in cloud copies of Global matches (db/046, lib/globalMatches.js):
 // DATABASE_URL mode only, the store made on first use
 let globalMatchesPromise = null
@@ -2086,6 +2168,25 @@ function setGuestClaim(clientInfo, matchId, deviceId, proof, ownersBefore = []) 
  * (chaos test 2026-12-18 F9: any socket learnt the scorer's device id). A
  * room without a game PIN (an app before 17.12) is open to anyone anyway.
  */
+/**
+ * The guest and Global rooms the relay holds under a match number (owner
+ * 18.12.2026, D2: people find a guest match by its number and a PIN, never by
+ * its internal key): [[roomKey, entry], ...]. Several may share a number
+ * (typed, or auto 99xxxx): the PIN decides.
+ */
+function guestRoomsByNumber(number) {
+  const want = String(number ?? '').trim()
+  if (!want) return []
+  const out = []
+  for (const [key, entry] of activeMatches) {
+    const m = entry?.match
+    if (!m || (m.guest !== true && m.global !== true)) continue
+    const n = entry.gameNumber ?? m.gameNumber ?? m.gameN ?? m.game_n
+    if (n != null && String(n).trim() === want) out.push([key, entry])
+  }
+  return out
+}
+
 function sendGuestClaimRefusal(clientInfo, matchId, match, claim) {
   const full = () => clientInfo.ws.send(JSON.stringify(guestClaimOut(matchId, claim)))
   const refuse = (code) => clientInfo.ws.send(JSON.stringify({ type: 'error', code, message: CLAIM_ERRORS[code], matchId }))
@@ -6868,9 +6969,17 @@ Generated by eScoresheet
       return
     }
     const action = url.pathname.slice('/api/global/'.length)
-    if (action !== 'save' && action !== 'load') {
+    // save/load: the backup files by key (lib/globalStore.js); delete: those
+    // files and the match's lookup entry; lookup-save/lookup/known: the entry
+    // by match number and game PIN (lib/globalLookup.js, owner 18.12.2026)
+    const GATE_OF = { save: 'save', load: 'load', delete: 'save', 'lookup-save': 'save', lookup: 'load', known: 'load' }
+    if (!Object.hasOwn(GATE_OF, action)) {
       req.resume()
       sendJson(res, 404, { data: null, error: { message: 'Not found', code: 'OV_NOT_FOUND' } })
+      return
+    }
+    if (action === 'lookup-save' || action === 'lookup' || action === 'delete' || action === 'known') {
+      handleGlobalLookup(req, res, action)
       return
     }
     ;(async () => {
