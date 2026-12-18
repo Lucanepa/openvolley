@@ -71,7 +71,7 @@ import { queueEventSync, queueSetScoreSync, queueSetReopenSync, queueSetDeletes,
 import { uploadBackupToCloud, uploadLogsToCloud, triggerContinuousBackup } from '../utils/logger'
 import { sendsCloudBackup } from '../utils/globalCloud'
 import { splitLocalDateTime, parseLocalDateTimeToISO, roundToMinute } from '../utils/timeUtils'
-import { defaultSetStartTime, actualStartRemark, startsFromSchedule, startScheduleOf, typedStartNear } from '../utils/setStartTime'
+import { defaultSetStartTime, actualStartRemark, startsFromSchedule, startScheduleOf } from '../utils/setStartTime'
 import { breakSecondsAfter, hasLongIntervalAfterSet2, isLongInterval, retimedBreakLength } from '../domain/setInterval'
 import { isWalkthroughMatch } from './walkthrough/walkthroughStore'
 import { isMatchFinished as isMatchFinishedUtil, getNextSetIndex } from '../utils/matchFormat'
@@ -120,6 +120,7 @@ import { liveStateNeedsFreshSnapshot, correctionAfter } from '../utils/livescore
 import { displaySetNumber, setsWonWithFinishedSet, finishedSetMissingFromSnapshot } from '../utils/matchFormat'
 import { livePublicFields, liveSetCounters } from '../domain/livePublicFields'
 import { TimeInput24 } from './TimeInput24'
+import SetStartTimeModal from './scoreboard/SetStartTimeModal'
 import { uploadScoresheetAsync } from '../utils/scoresheetUploader'
 import { lockLandscape, unlockOrientation } from '../utils/nativeOrientation'
 import { isNativeApp } from '../utils/backendConfig'
@@ -26041,100 +26042,6 @@ function LineupModal({ team, teamData, players, matchId, setIndex, mode = 'initi
           </SbButton>
           <SbButton variant="secondary" onClick={onClose}>
             {t('scoreboard.lineupModal.close', 'Close')}
-          </SbButton>
-        </div>
-      </div>
-    </Modal>
-  )
-}
-
-function SetStartTimeModal({ setIndex, defaultTime, fromSchedule = false, onConfirm, onCancel }) {
-  const { t } = useTranslation()
-  const [time, setTime] = useState(() => {
-    // Extract local time from UTC ISO string
-    const { time: localTime } = splitLocalDateTime(defaultTime)
-    return localTime
-  })
-  const [reason, setReason] = useState('')
-  // Set 1 proposed from the schedule: another time goes to the remarks, with
-  // the reason (owner 2026-11-17: a change must be explained)
-  const scheduledClock = fromSchedule ? splitLocalDateTime(defaultTime).time : null
-  const changedFromSchedule = fromSchedule && !!time && time !== scheduledClock
-  const reasonMissing = changedFromSchedule && !reason.trim()
-
-  const handleConfirm = () => {
-    if (reasonMissing) return
-    // The entered time on the day nearest to the proposed time (a 00:12
-    // typed under a proposed 23:30 of the day before is today)
-    const { date } = splitLocalDateTime(defaultTime)
-    const isoString = typedStartNear(defaultTime, time) ?? parseLocalDateTimeToISO(date, time)
-    onConfirm(isoString, changedFromSchedule ? reason.trim() : '')
-  }
-
-  return (
-    <Modal
-      title={t('scoreboard.dialogs.setStartTime', { defaultValue: 'Set {{set}} start time', set: setIndex })}
-      open={true}
-      onClose={onCancel}
-      width={400}
-      hideCloseButton={true}
-    >
-      <div style={{ padding: '4px 0', textAlign: 'center' }}>
-        <p className="text-sm text-stone-600" style={{ marginBottom: '16px' }}>
-          {t('scoreboard.confirmStartTimeForSet', { set: t('common.setIndex', { index: setIndex }) })}
-        </p>
-        <div
-          style={{
-            fontSize: '18px',
-            fontWeight: 600,
-            textAlign: 'center',
-            color: 'var(--text)',
-            marginBottom: '24px',
-          }}
-        >
-          <TimeInput24 value={time} onChange={setTime} style={{ fontSize: '18px', fontWeight: 600 }} />
-        </div>
-        {fromSchedule && (
-          <p className="text-sm text-stone-600" style={{ marginTop: '-12px', marginBottom: changedFromSchedule ? '12px' : '20px' }} aria-live="polite">
-            {changedFromSchedule
-              ? t('scoreboard.actualStartRemarkHint', { label: t('scoreboard.actualStartTime'), time, scheduled: scheduledClock })
-              : t('scoreboard.scheduledStartHint')}
-          </p>
-        )}
-        {changedFromSchedule && (
-          <div style={{ textAlign: 'left', marginBottom: '20px' }}>
-            <label htmlFor="set-start-reason" className="text-sm font-medium" style={{ display: 'block', marginBottom: '6px' }}>
-              {t('scoreboard.actualStartReasonLabel')}
-            </label>
-            <input
-              id="set-start-reason"
-              type="text"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleConfirm() }}
-              placeholder={t('scoreboard.actualStartReasonPlaceholder')}
-              maxLength={200}
-              aria-required="true"
-              aria-invalid={reasonMissing}
-              autoComplete="off"
-              style={{ width: '100%', minHeight: '44px', padding: '8px 10px', borderRadius: '8px', border: `1px solid ${reasonMissing ? 'var(--ov-danger-text)' : 'var(--border)'}`, background: 'var(--ov-card)', color: 'var(--text)', fontSize: '16px' }}
-            />
-            {reasonMissing && (
-              <p className="text-xs text-stone-500" style={{ marginTop: '4px' }}>{t('scoreboard.actualStartReasonRequired')}</p>
-            )}
-          </div>
-        )}
-        {!fromSchedule && setIndex === 1 && (
-          <p className="text-sm text-stone-600" style={{ marginTop: '-12px', marginBottom: '20px' }}>
-            {t('scoreboard.noScheduledStartHint')}
-          </p>
-        )}
-        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-          <SbButton variant="positive" onClick={handleConfirm} disabled={reasonMissing}>
-            {t('common.confirm')}
-          </SbButton>
-          <SbButton onClick={onCancel}>
-            {t('common.cancel')}
           </SbButton>
         </div>
       </div>

@@ -1052,6 +1052,11 @@
     "scheduledStartHint": "Geplante Zeit. Hat das Spiel zu einer anderen Zeit begonnen, gib diese Zeit ein und sag, warum.",
     "actualStartRemarkHint": "{{label}}: {{time}} statt der geplanten {{scheduled}}. Kommt mit deiner Begründung in die Bemerkungen.",
     "actualStartReasonLabel": "Warum hat das Spiel zu einer anderen Zeit begonnen?",
+    "startChoiceScheduled": "Geplant {{time}}",
+    "startChoiceNow": "Jetzt {{time}}",
+    "startChoiceHintLater": "Das Spiel ist auf {{scheduled}} angesetzt, jetzt ist {{now}}. Wann hat Satz 1 begonnen?",
+    "startChoiceHint": "Das Spiel war auf {{scheduled}} angesetzt, jetzt ist {{now}}. Wann hat Satz 1 begonnen?",
+    "startInFuture": "{{time}} ist noch nicht vorbei (jetzt ist {{now}}): Ein Satz kann nicht später als jetzt beginnen. Wähle die Zeit des ersten Aufschlagpfiffs.",
     "actualStartReasonPlaceholder": "Z. B. Teambus verspätet, Halle nicht frei",
     "actualStartReasonRequired": "Gib die Begründung ein, um zu bestätigen.",
     "noScheduledStartHint": "Dieses Spiel hat keine geplante Zeit, darum wird die aktuelle Zeit vorgeschlagen.",
@@ -6725,7 +6730,8 @@
       "setScoreInvalid": "Satz {{set}} endete {{score}}: kein möglicher Endstand.",
       "setWinnerChanged": "Satz {{set}} gewinnt jetzt {{team}} ({{score}}).",
       "matchNotDecided": "Das Spiel ist beendet, aber keine Mannschaft hat {{n}} Sätze gewonnen ({{result}}).",
-      "setsAfterMatchWon": "Satz {{set}} wurde gespielt, nachdem das Spiel bereits gewonnen war ({{result}})."
+      "setsAfterMatchWon": "Satz {{set}} wurde gespielt, nachdem das Spiel bereits gewonnen war ({{result}}).",
+      "setStartAfterEnd": "Satz {{set}} beginnt um {{start}}, endet aber um {{end}}: Korrigiere die Satzzeiten (Korrekturen › Satzzeiten)."
     }
   },
   "correctionBoard": {

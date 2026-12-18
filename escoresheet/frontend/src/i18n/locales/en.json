@@ -1060,6 +1060,11 @@
     "scheduledStartHint": "Scheduled time. If the match started at another time, enter that time and say why.",
     "actualStartRemarkHint": "{{label}}: {{time}} instead of the scheduled {{scheduled}}. It goes to the remarks with your reason.",
     "actualStartReasonLabel": "Why did the match start at another time?",
+    "startChoiceScheduled": "Scheduled {{time}}",
+    "startChoiceNow": "Now {{time}}",
+    "startChoiceHintLater": "The match is scheduled for {{scheduled}}, it is {{now}} now. When did set 1 start?",
+    "startChoiceHint": "The match was scheduled for {{scheduled}}, it is {{now}} now. When did set 1 start?",
+    "startInFuture": "{{time}} has not come yet (it is {{now}}): a set cannot start later than now. Choose the time the first serve was whistled.",
     "actualStartReasonPlaceholder": "E.g. team bus late, hall not free",
     "actualStartReasonRequired": "Enter the reason to confirm.",
     "noScheduledStartHint": "This match has no scheduled time, so the current time is proposed.",
@@ -2178,7 +2183,7 @@
     },
     "resultIssues": {
       "title": "This result cannot be approved:",
-      "hint": "Correct the set score first, then approve.",
+      "hint": "Correct it in Corrections first, then approve.",
       "blocked": "The result has a set or a match end that is not possible. Correct it in Corrections first."
     },
     "signedSheetChange": {
@@ -6743,7 +6748,8 @@
       "setScoreInvalid": "Set {{set}} ended {{score}}: not a possible final score.",
       "setWinnerChanged": "Set {{set}} is now won by {{team}} ({{score}}).",
       "matchNotDecided": "The match is over but no team has won {{n}} sets ({{result}}).",
-      "setsAfterMatchWon": "Set {{set}} is played after the match was already won ({{result}})."
+      "setsAfterMatchWon": "Set {{set}} is played after the match was already won ({{result}}).",
+      "setStartAfterEnd": "Set {{set}} starts at {{start}} but ends at {{end}}: correct the set times (Corrections › Set times)."
     }
   },
   "correctionBoard": {

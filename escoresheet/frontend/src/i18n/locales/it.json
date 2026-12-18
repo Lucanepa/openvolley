@@ -1059,6 +1059,11 @@
     "scheduledStartHint": "Orario previsto. Se la partita è iniziata a un altro orario, inserisci quell'orario e di' perché.",
     "actualStartRemarkHint": "{{label}}: {{time}} invece delle {{scheduled}} previste. Viene aggiunta alle note con il tuo motivo.",
     "actualStartReasonLabel": "Perché la partita è iniziata a un altro orario?",
+    "startChoiceScheduled": "Previsto {{time}}",
+    "startChoiceNow": "Adesso {{time}}",
+    "startChoiceHintLater": "La partita è prevista alle {{scheduled}}, ora sono le {{now}}. Quando è iniziato il set 1?",
+    "startChoiceHint": "La partita era prevista alle {{scheduled}}, ora sono le {{now}}. Quando è iniziato il set 1?",
+    "startInFuture": "Le {{time}} non sono ancora passate (sono le {{now}}): un set non può iniziare più tardi di adesso. Scegli l'ora del fischio del primo servizio.",
     "actualStartReasonPlaceholder": "Ad es. bus della squadra in ritardo, palestra non libera",
     "actualStartReasonRequired": "Inserisci il motivo per confermare.",
     "noScheduledStartHint": "Questa partita non ha un orario previsto, quindi viene proposta l'ora attuale.",
@@ -6742,7 +6747,8 @@
       "setScoreInvalid": "Il set {{set}} è finito {{score}}: non è un punteggio finale possibile.",
       "setWinnerChanged": "Il set {{set}} ora è vinto da {{team}} ({{score}}).",
       "matchNotDecided": "La partita è finita ma nessuna squadra ha vinto {{n}} set ({{result}}).",
-      "setsAfterMatchWon": "Il set {{set}} è giocato dopo che la partita era già vinta ({{result}})."
+      "setsAfterMatchWon": "Il set {{set}} è giocato dopo che la partita era già vinta ({{result}}).",
+      "setStartAfterEnd": "Il set {{set}} inizia alle {{start}} ma finisce alle {{end}}: correggi gli orari del set (Correzioni › Orari del set)."
     }
   },
   "correctionBoard": {

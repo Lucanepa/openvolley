@@ -1059,6 +1059,11 @@
     "scheduledStartHint": "Gplanti Ziit. Hät s Spiil zu ere andere Ziit aagfange, gib die Ziit ii und säg, wieso.",
     "actualStartRemarkHint": "{{label}}: {{time}} statt de gplante {{scheduled}}. Chunnt mit dinere Begründig i d Bemerkige.",
     "actualStartReasonLabel": "Wieso hät s Spiil zu ere andere Ziit aagfange?",
+    "startChoiceScheduled": "Planet {{time}}",
+    "startChoiceNow": "Jetzt {{time}}",
+    "startChoiceHintLater": "S Spiil isch uf {{scheduled}} agsetzt, jetzt isch {{now}}. Wänn hät de Satz 1 agfange?",
+    "startChoiceHint": "S Spiil isch uf {{scheduled}} agsetzt gsi, jetzt isch {{now}}. Wänn hät de Satz 1 agfange?",
+    "startInFuture": "{{time}} isch no nöd verbii (jetzt isch {{now}}): En Satz cha nöd spöter als jetzt afange. Wähl d Ziit vom erschte Ufschlagpfiff.",
     "actualStartReasonPlaceholder": "Z. B. Teambus z spaat, Halle nöd frei",
     "actualStartReasonRequired": "Gib d Begründig ii, zum bestätige.",
     "noScheduledStartHint": "Das Spiil hät kei gplanti Ziit, drum wird di aktuell Ziit vorgschlage.",
@@ -6737,7 +6742,8 @@
       "setScoreInvalid": "Satz {{set}} hät {{score}} gändet: kein mögliche Endstand.",
       "setWinnerChanged": "Satz {{set}} gwünnt jetzt {{team}} ({{score}}).",
       "matchNotDecided": "S Spiil isch fertig, aber kei Team hät {{n}} Sätz gwunne ({{result}}).",
-      "setsAfterMatchWon": "Satz {{set}} isch gspielt worde, nachdem s Spiil scho gwunne gsi isch ({{result}})."
+      "setsAfterMatchWon": "Satz {{set}} isch gspielt worde, nachdem s Spiil scho gwunne gsi isch ({{result}}).",
+      "setStartAfterEnd": "Satz {{set}} fangt am {{start}} a, hört aber am {{end}} uf: Korrigier d Satzziite (Korrekture › Satzziite)."
     }
   },
   "correctionBoard": {
