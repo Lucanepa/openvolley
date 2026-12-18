@@ -313,6 +313,9 @@ describe('auth against Postgres', { skip: PG_TEST_URL ? false : 'PG_TEST_URL not
   const dbName = `ov_auth_test_${process.pid}_${Date.now()}`
   let ipSeq = 0
   const nextIp = () => `10.0.${Math.floor(++ipSeq / 250)}.${ipSeq % 250}`
+  // a fresh /24 each time (the sign-up budget per network, signUpNet)
+  let netSeq = 0
+  const nextNet = () => `10.${100 + Math.floor(++netSeq / 250)}.${netSeq % 250}.1`
 
   // The global sign-in bucket (5/s) is off by default here because tests sign
   // in back to back; one test below checks it explicitly.
@@ -844,25 +847,25 @@ describe('auth against Postgres', { skip: PG_TEST_URL ? false : 'PG_TEST_URL not
 
       const capped = makeAuth({ limits: { signUpIp: false, signUpGlobal: { max: 2, windowMs: 60_000 } } })
       for (let i = 0; i < 2; i++) {
-        assert.equal((await capped.handleAuthRequest('sign-up', { email: `global${i}@example.ch`, password: 'pw12345678' }, { ip: nextIp() })).status, 200)
+        assert.equal((await capped.handleAuthRequest('sign-up', { email: `global${i}@example.ch`, password: 'pw12345678' }, { ip: nextNet() })).status, 200)
       }
-      assert.equal((await capped.handleAuthRequest('sign-up', { email: 'global2@example.ch', password: 'pw12345678' }, { ip: nextIp() })).status, 429)
+      assert.equal((await capped.handleAuthRequest('sign-up', { email: 'global2@example.ch', password: 'pw12345678' }, { ip: nextNet() })).status, 429)
       // An invalid request does not use up the global budget
       const fresh = makeAuth({ limits: { signUpIp: false, signUpGlobal: { max: 1, windowMs: 60_000 } } })
-      assert.equal((await fresh.handleAuthRequest('sign-up', { email: 'not-an-email', password: 'pw12345678' }, { ip: nextIp() })).status, 422)
-      assert.equal((await fresh.handleAuthRequest('sign-up', { email: 'global3@example.ch', password: 'pw12345678' }, { ip: nextIp() })).status, 200)
+      assert.equal((await fresh.handleAuthRequest('sign-up', { email: 'not-an-email', password: 'pw12345678' }, { ip: nextNet() })).status, 422)
+      assert.equal((await fresh.handleAuthRequest('sign-up', { email: 'global3@example.ch', password: 'pw12345678' }, { ip: nextNet() })).status, 200)
     })
 
     it('the global sign-up budget counts created accounts only; plus-tags share the per-address bucket', async () => {
       // Requests for existing addresses cannot use up everyone's budget
       const capped = makeAuth({ limits: { signUpIp: false, signUpEmail: false, signUpGlobal: { max: 1, windowMs: 60_000 } } })
-      assert.equal((await capped.handleAuthRequest('sign-up', { email: 'budget0@example.ch', password: 'pw12345678' }, { ip: nextIp() })).status, 200)
+      assert.equal((await capped.handleAuthRequest('sign-up', { email: 'budget0@example.ch', password: 'pw12345678' }, { ip: nextNet() })).status, 200)
       const capped2 = makeAuth({ limits: { signUpIp: false, signUpEmail: false, signUpGlobal: { max: 1, windowMs: 60_000 } } })
       for (let i = 0; i < 5; i++) {
-        assert.equal((await capped2.handleAuthRequest('sign-up', { email: 'budget0@example.ch', password: 'pw12345678' }, { ip: nextIp() })).status, 422)
+        assert.equal((await capped2.handleAuthRequest('sign-up', { email: 'budget0@example.ch', password: 'pw12345678' }, { ip: nextNet() })).status, 422)
       }
-      assert.equal((await capped2.handleAuthRequest('sign-up', { email: 'budget1@example.ch', password: 'pw12345678' }, { ip: nextIp() })).status, 200)
-      assert.equal((await capped2.handleAuthRequest('sign-up', { email: 'budget2@example.ch', password: 'pw12345678' }, { ip: nextIp() })).status, 429)
+      assert.equal((await capped2.handleAuthRequest('sign-up', { email: 'budget1@example.ch', password: 'pw12345678' }, { ip: nextNet() })).status, 200)
+      assert.equal((await capped2.handleAuthRequest('sign-up', { email: 'budget2@example.ch', password: 'pw12345678' }, { ip: nextNet() })).status, 429)
 
       const auth = makeAuth({ limits: { signUpIp: false } })
       const statuses = []
@@ -870,6 +873,27 @@ describe('auth against Postgres', { skip: PG_TEST_URL ? false : 'PG_TEST_URL not
         statuses.push((await auth.handleAuthRequest('sign-up', { email, password: 'pw12345678' }, { ip: nextIp() })).status)
       }
       assert.deepEqual(statuses, [200, 200, 200, 429])
+    })
+
+    // chaos test 2026-12-18 F6: 62 IPv4 addresses used up the whole hour
+    it('limits sign-ups per /24 or /48, and keeps half the hour for networks that signed up none', async () => {
+      const up = (auth, ip) => auth.handleAuthRequest('sign-up', { email: `net-${Math.random().toString(36).slice(2)}@example.ch`, password: 'pw12345678' }, { ip })
+      const perNet = makeAuth({ limits: { signUpIp: false, signUpEmail: false } })
+      for (let i = 1; i <= 15; i++) assert.equal((await up(perNet, `10.77.1.${i}`)).status, 200)
+      assert.equal((await up(perNet, '10.77.1.200')).status, 429, 'the /24 is used up')
+      assert.equal((await up(perNet, '2001:db8:77:1::1')).status, 200)
+      for (let i = 2; i <= 15; i++) assert.equal((await up(perNet, `2001:db8:77:${i}::1`)).status, 200, 'other /64s of the /48')
+      assert.equal((await up(perNet, '2001:db8:77:99::1')).status, 429, 'the /48 is used up')
+      assert.equal((await up(perNet, '10.77.2.1')).status, 200, 'another /24 goes on')
+
+      const reserve = makeAuth({ limits: { signUpIp: false, signUpEmail: false, signUpGlobal: { max: 10, windowMs: 60_000 } } })
+      for (let i = 1; i <= 5; i++) assert.equal((await up(reserve, `10.78.1.${i}`)).status, 200)
+      assert.equal((await up(reserve, '10.78.1.6')).status, 429, 'past half the budget a network that signed up waits')
+      for (let n = 2; n <= 6; n++) {
+        assert.equal((await up(reserve, `10.78.${n}.1`)).status, 200, 'a network\'s first account still goes')
+        assert.equal((await up(reserve, `10.78.${n}.2`)).status, 429)
+      }
+      assert.equal((await up(reserve, '10.78.9.1')).status, 429, 'the hour\'s budget is used up')
     })
 
     it('the per-email bucket caps attempts on one address from one source', async () => {
