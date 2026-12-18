@@ -46,8 +46,8 @@
     "retry": "Riprova",
     "retryAll": "Riprova tutto",
     "screenTooSmall": "Schermo troppo piccolo",
-    "screenTooSmallMessage": "Questa app richiede uno schermo largo almeno 357px. Usa un dispositivo con uno schermo più ampio o ruotalo in orizzontale.",
-    "screenTooShortMessage": "Il campo non entra in questo schermo. Ruota il dispositivo, esci dallo schermo diviso o usa uno schermo più grande.",
+    "screenTooSmallMessage": "Questo schermo è troppo stretto (almeno 357 px). Gira il dispositivo in orizzontale o usa uno schermo più grande. Non succede niente quando lo giri? Disattiva il blocco di rotazione nelle impostazioni rapide.",
+    "screenTooShortMessage": "Il campo non entra in questo schermo. Gira il tablet in orizzontale, esci dallo schermo diviso o usa uno schermo più grande. Non succede niente quando lo giri? Disattiva il blocco di rotazione nelle impostazioni rapide.",
     "screenTooSmallUpright": "Il campo non entra in questo schermo in verticale. Esci dallo schermo diviso o usa uno schermo più grande.",
     "tryFullscreen": "Prova a schermo intero",
     "fullscreenHint": "Lo schermo intero può fornire più spazio nascondendo l'interfaccia utente del browser.",
@@ -322,6 +322,10 @@
     "typeToSearch": "Digita un nome per trovare altri arbitri."
   },
   "matchSetup": {
+    "numberInUseTitle": "La partita {{game}} esiste già",
+    "numberInUseBody": "Un altro dispositivo ha una partita con il numero {{game}}. Continuarla su questo dispositivo? Ti serve il suo PIN della partita.",
+    "numberInUseContinue": "Continuala qui (PIN della partita)",
+    "numberInUseNew": "Nuova partita con questo numero",
     "guestFinalSheetHint": "Alla fine della partita scarichi il foglio di gara (PDF) e i dati della partita su questo dispositivo.",
     "downloadFailed": "Il file non è stato salvato: {{error}}",
     "downloadMatchInfoHint": "Salva numero di partita, squadre e data in un file di testo su questo dispositivo. Con un account può essere inviato per e-mail.",
@@ -1562,7 +1566,7 @@
     "backToScorer": "Torna al segnapunti",
     "scorer": "Segnapunti"
   },
-  "restoreGlobal": {"title": "Ripristina dal backup online", "desc": "Inserisci il codice di backup della partita (Preparazione partita, Backup). L'app chiede poi il suo PIN arbitro.", "titleCode": "Ripristina con il codice di backup", "descGuest": "Una partita senza account (Nuova partita senza accesso): inserisci il suo codice di backup (Preparazione partita, Backup). L'app chiede poi il suo PIN arbitro.", "code": "Codice di backup", "notFound": "Nessun backup trovato per questo codice.", "notGlobal": "Questo codice non contiene né una partita Global né una partita senza account.", "button": "Cerca backup"},
+  "restoreGlobal": {"byNumberNotFound": "Nessun risultato con questo numero e PIN. Controlla entrambi o ripristina con il codice di backup qui sotto.", "byNumberLocked": "Troppi PIN errati da questa rete. Riprova tra {{time}}.", "title": "Ripristina dal backup online", "desc": "Inserisci il codice di backup della partita (Preparazione partita, Backup). L'app chiede poi il suo PIN arbitro.", "titleCode": "Ripristina con il codice di backup", "descGuest": "Una partita senza account (Nuova partita senza accesso): inserisci il suo codice di backup (Preparazione partita, Backup). L'app chiede poi il suo PIN arbitro.", "code": "Codice di backup", "notFound": "Nessun backup trovato per questo codice.", "notGlobal": "Questo codice non contiene né una partita Global né una partita senza account.", "button": "Cerca backup"},
   "toolChooser": {"title": "Come usi OpenVolley?", "swissBody": "Partite di lega svizzere: calendario ufficiale, Einsatzliste e rose, senza account. Con l'accesso hai anche le partite del tuo club, le rose del club e il cloud.", "globalBody": "Qualsiasi torneo o amichevole: senza accesso, rose e partite da Excel. Squadre e giocatori restano su questo dispositivo.", "later": "Puoi cambiarlo più tardi in Opzioni, finché non c’è una partita su questo dispositivo."},
   "idMode": {"title": "Accanto a ogni nome", "dob": "Usa le date di nascita", "number": "Usa un numero di identificazione", "text": "Usa del testo", "label": {"dob": "Data di nascita", "number": "Numero di identificazione", "text": "Info", "licence": "Licenza"}, "hint": {"licence": "o data di nascita (gg.mm.aaaa)"}, "placeholder": {"licence": "Licenza/DDN"}, "info": {"label": "Cosa va nella colonna licenza", "licence": "Il numero di licenza Swiss Volley identifica la persona sul referto. Le date di nascita non si usano più (protezione dei dati). Per chi non ha una licenza, scrivi la data di nascita con i punti (gg.mm.aaaa)."}},
   "globalImport": {"templateGames": "Modello partite (Excel)", "templateRosters": "Modello rose (Excel)", "gamesTitle": "Importa partite", "rostersTitle": "Importa rose", "gamesHint": "Un file Excel o CSV con una riga per partita: partita, data, ora, palestra, città, lega, casa, ospite, best of, arbitri. Nulla viene salvato: il file è letto su questo dispositivo.", "rostersHint": "Un file Excel o CSV con una riga per persona: squadra, numero, nome, cognome, ruolo (giocatore, libero, capitano, allenatore...), data di nascita. Nulla viene salvato: il file è letto su questo dispositivo.", "choose": "Scegli file", "template": "Modello", "errFile": "Impossibile leggere il file.", "errEmpty": "Il file è vuoto.", "errColumns": "Colonne non trovate. Usa il modello.", "noTeamName": "(senza nome squadra)", "counts": "{{players}} giocatori, {{staff}} staff", "warnings": "{{count}} righe non pulite: {{list}}", "applied": "{{count}} giocatori aggiunti", "gamesButton": "Importa partite (Excel)", "rostersButton": "Importa rose (Excel)"},
@@ -2508,6 +2512,9 @@
     "failedToSaveRoster": "Salvataggio della lista fallito"
   },
   "uploadRoster": {
+    "matchNumber": "Numero della partita",
+    "matchNumberHint": "Il numero nella preparazione della partita del segnapunti. Poi scegli la tua squadra e inserisci il suo PIN di caricamento.",
+    "matchNumberInvalid": "Inserisci il numero della partita (cifre o lettere, senza spazi).",
     "matchCode": "Codice della partita (partita senza account)",
     "matchCodeInvalid": "Questo non è un codice partita. Copialo dal segnapunti (Modifica rosa › Remoto).",
     "matchCodeGo": "Apri",
@@ -2557,11 +2564,19 @@
     "back": "Passa alle partite reali"
   },
   "benchDashboard": {
+    "step1Number": "Numero della partita",
+    "step1NumberHint": "Il numero della partita sullo schermo del segnapunti o sul referto.",
+    "continue": "Continua",
+    "enterNumber": "Inserisci prima il numero della partita.",
+    "lockedFor": "Troppi PIN errati da questa rete. Riprova tra {{time}}. Chiedi al segnapunti il PIN della tua squadra.",
+    "notEnabledYet": "Il PIN è giusto, ma il segnapunti non ha ancora attivato il tuo tablet. Questo tablet riprova da solo.",
+    "matchEnded": "Questa partita è finita.",
+    "wrongPinHint": "Numero della partita o PIN errato. Il segnapunti trova il PIN della tua squadra in Menu › Collega tablet.",
     "scorerAway": "Il dispositivo del segnapunti non è collegato: il punteggio potrebbe non essere aggiornato e le richieste aspettano. Avvisa il segnapunti.",
     "title": "Dashboard squadra",
     "selectGame": "Seleziona partita",
     "loadingGames": "Caricamento partite...",
-    "noActiveGames": "Nessuna partita attiva trovata",
+    "noActiveGames": "Nessuna partita attiva trovata. Chiedi al segnapunti di attivare il tuo tablet (Menu › Collega tablet) o scansiona il codice sul suo schermo.",
     "game": "Partita",
     "vs": "vs",
     "selectTeam": "Seleziona la tua squadra",
@@ -2590,6 +2605,10 @@
     "connectionDisabled": "Il segnapunti ha disattivato la connessione di questa panchina. Chiedigli di attivarla, poi ricollegati."
   },
   "refereeDashboard": {
+    "step1Number": "1. Numero della partita",
+    "step1NumberHint": "Il numero della partita sullo schermo del segnapunti o sul referto.",
+    "step2Pin": "2. PIN dell'arbitro",
+    "noActiveGameHint": "La tua partita non è in nessun elenco? Inserisci il numero, poi il PIN dell'arbitro. Il segnapunti li trova in Menu › Collega tablet › Arbitro, lì attiva il tuo tablet e può mostrare un codice da scansionare.",
     "scorerAway": "Il dispositivo del segnapunti non è collegato: il punteggio potrebbe non essere aggiornato. Controlla che sia acceso e online.",
     "recorded": {
       "title": "Registrato dal segnapunti",
@@ -2627,6 +2646,10 @@
     "testMode": "MODALITÀ TEST",
     "refresh": "Aggiorna",
     "errors": {
+      "enterNumber": "Inserisci prima il numero della partita.",
+      "lockedFor": "Troppi PIN errati da questa rete. Riprova tra {{time}}. Chiedi al segnapunti il PIN dell'arbitro.",
+      "notEnabledYet": "Il PIN è giusto, ma il segnapunti non ha ancora attivato il tuo tablet. Questo tablet riprova da solo.",
+      "wrongPinHint": "Numero della partita o PIN errato. Il segnapunti trova il PIN dell'arbitro in Menu › Collega tablet › Arbitro.",
       "enterPin": "Inserisci un codice PIN a 6 cifre",
       "invalidPin": "Codice PIN non valido. Verifica e riprova.",
       "connectionLost": "Connessione persa. Riconnettiti.",
@@ -2773,7 +2796,9 @@
     "notAllowed": "Questo indirizzo non può essere usato. Inserisci l'indirizzo IP del server nella rete della palestra (ad esempio 192.168.1.42:5173), un nome che termina con .local oppure un indirizzo https:// su openvolley.app.",
     "notKept": "Questo browser non ha potuto conservare l'indirizzo del server. Consenti a questo sito di salvare dati, poi riprova.",
     "linkServerTitle": "Questo link si collega a un altro server",
+    "linkServerCompare": "Il portatile del tuo segnapunti mostra questo indirizzo in Collega tablet. Non è lo stesso indirizzo? Non collegarti.",
     "linkServerHint": "Continua solo se il segnapunti ti ha dato questo link. Questa pagina usa poi quel server finché la scheda resta aperta.",
+    "linkServerOpenTab": "Apri questa pagina in una scheda a parte per collegarti",
     "linkServerConnect": "Connetti a questo server",
     "linkServerDecline": "Scelgo io il server",
     "scanWithPhone": "Scansiona con il telefono o il tablet per connetterti direttamente",
@@ -7063,6 +7088,9 @@
     "step3": "Fino ad allora segni qui. Appena l’altro dispositivo ha la partita, questo si ferma e mostra che la partita si svolge là."
   },
   "scorerMoved": {
+    "otherDeviceUnsent_one": "L'altro dispositivo aveva {{count}} azione che questo dispositivo non ha mai ricevuto.",
+    "otherDeviceUnsent_other": "L'altro dispositivo aveva {{count}} azioni che questo dispositivo non ha mai ricevuto.",
+    "deletedElsewhere": "Questa partita è stata eliminata sull'altro dispositivo.",
     "title": "Tenuta su un altro dispositivo",
     "body": "Questa partita ora è tenuta su un altro dispositivo ({{platform}}, {{time}}). Questo dispositivo non la tiene più.",
     "bodyUnknown": "Questa partita ora è tenuta su un altro dispositivo. Questo dispositivo non la tiene più.",

@@ -46,8 +46,8 @@
     "retry": "Nomal probiere",
     "retryAll": "Alli nomal probiere",
     "screenTooSmall": "Bildschirm z chlii",
-    "screenTooSmallMessage": "Die App bruucht en Bildschirm, wo mindestens 357 Pixel breit isch. Bruuch bitte es Grät mit emne breitere Bildschirm oder dräi dis Grät is Querformat.",
-    "screenTooShortMessage": "S Fäld passt nöd uf dä Bildschirm. Bitte dräi dis Grät, beänd di teilti Aasicht oder bruuch en grössere Bildschirm.",
+    "screenTooSmallMessage": "Dä Bildschirm isch z schmal (mindestens 357 Pixel). Grät quer halte oder en grössere Bildschirm bruuche. Tuet sich bim Dräie nüt? In de Schnelleinstellige d Dräihsperr usschalte.",
+    "screenTooShortMessage": "S Fäld passt nöd uf dä Bildschirm. Tablet quer halte, di teilti Aasicht beände oder en grössere Bildschirm bruuche. Tuet sich bim Dräie nüt? In de Schnelleinstellige d Dräihsperr usschalte.",
     "screenTooSmallUpright": "S Fäld passt ufrächt nöd uf dä Bildschirm. Bitte beänd di teilti Aasicht oder bruuch en grössere Bildschirm.",
     "tryFullscreen": "Vollbild probiere",
     "fullscreenHint": "S Vollbild cha meh Platz gäh, will es d Browser-Oberflächi usbländet.",
@@ -322,6 +322,10 @@
     "typeToSearch": "Tipp en Name ii, dänn findsch meh Schiris."
   },
   "matchSetup": {
+    "numberInUseTitle": "Spiel {{game}} gits scho",
+    "numberInUseBody": "Es anders Grät hät es Spiel mit de Nummere {{game}}. Das Spiel uf däm Grät wiiterfüehre? Defür bruchsch sini Spiel-PIN.",
+    "numberInUseContinue": "Da wiiterfüehre (Spiel-PIN)",
+    "numberInUseNew": "Neus Spiel mit dere Nummere",
     "guestFinalSheetHint": "Lad am Änd vom Spiil s Spielblatt (PDF) und d Matchdate uf das Grät abe.",
     "downloadFailed": "D Datei het nid chönne gspeicheret werde: {{error}}",
     "downloadMatchInfoHint": "Spiichered Spielnummer, Teams und Datum als Textdatei uf däm Grät. Mit Konto chunnt si dir stattdesse per Mail.",
@@ -1562,7 +1566,7 @@
     "backToScorer": "Zrugg zum Schriiber",
     "scorer": "Schriiber"
   },
-  "restoreGlobal": {"title": "Aus der Online-Sicherung wiederherstellen", "desc": "Gib den Sicherungscode des Spiels ein (Spiel einrichten, Sicherungen). Danach fragt die App nach seiner Schiedsrichter-PIN.", "titleCode": "Mit em Sicherigscode widerherstelle", "descGuest": "Es Spiil ohni Konto (Neus Spiil ohni Aamäldig): Gib sin Sicherigscode ii (Spiil iirichte, Sicherige). Dänn fragt d App nach sinere Schiedsrichter-PIN.", "code": "Sicherungscode", "notFound": "Zu diesem Code wurde keine Sicherung gefunden.", "notGlobal": "Under däm Code isch weder es Global-Spiil no es Spiil ohni Konto.", "button": "Sicherung suchen"},
+  "restoreGlobal": {"byNumberNotFound": "Mit dere Nummere und PIN nüt gfunde. Beides prüefe oder unde mit em Backup-Code widerherstelle.", "byNumberLocked": "Z vill falschi PINs us däm Netzwerk. Wieder möglich i {{time}}.", "title": "Aus der Online-Sicherung wiederherstellen", "desc": "Gib den Sicherungscode des Spiels ein (Spiel einrichten, Sicherungen). Danach fragt die App nach seiner Schiedsrichter-PIN.", "titleCode": "Mit em Sicherigscode widerherstelle", "descGuest": "Es Spiil ohni Konto (Neus Spiil ohni Aamäldig): Gib sin Sicherigscode ii (Spiil iirichte, Sicherige). Dänn fragt d App nach sinere Schiedsrichter-PIN.", "code": "Sicherungscode", "notFound": "Zu diesem Code wurde keine Sicherung gefunden.", "notGlobal": "Under däm Code isch weder es Global-Spiil no es Spiil ohni Konto.", "button": "Sicherung suchen"},
   "toolChooser": {"title": "Wie nutzt du OpenVolley?", "swissBody": "Schweizer Ligaspiele: offizieller Spielplan, Einsatzliste und Kader, ohne Konto. Angemeldet bekommst du dazu die Spiele deines Clubs, die Club-Kader und die Cloud.", "globalBody": "Jedes Turnier oder Freundschaftsspiel: ohne Anmeldung, Kader und Spiele aus Excel. Mannschaften und Spieler bleiben auf diesem Gerät.", "later": "Du kannst das später in den Optionen ändern, solange kein Spiel auf diesem Gerät ist."},
   "idMode": {"title": "Neben jedem Namen", "dob": "Geburtsdaten verwenden", "number": "ID-Nummer verwenden", "text": "Text verwenden", "label": {"dob": "Geburtsdatum", "number": "ID-Nummer", "text": "Info", "licence": "Lizenz"}, "hint": {"licence": "oder Geburtsdatum (tt.mm.jjjj)"}, "placeholder": {"licence": "Lizenz/Geb."}, "info": {"label": "Was ghört i d Spalte Lizenz", "licence": "D Lizenznummere vo Swiss Volley bezeichnet d Person uf em Matchblatt. Geburtsdate wärded nüme brucht (Dateschutz). Hät öpper kei Lizenz, gib s Geburtsdatum mit Pünkt ii (tt.mm.jjjj)."}},
   "globalImport": {"templateGames": "Spiele-Vorlage (Excel)", "templateRosters": "Kader-Vorlage (Excel)", "gamesTitle": "Spiele importieren", "rostersTitle": "Kader importieren", "gamesHint": "Eine Excel- oder CSV-Datei mit einer Zeile pro Spiel: Spiel, Datum, Zeit, Halle, Ort, Liga, Heim, Gast, Best of, Schiedsrichter. Nichts wird gespeichert: Die Datei wird auf diesem Gerät gelesen.", "rostersHint": "Eine Excel- oder CSV-Datei mit einer Zeile pro Person: Mannschaft, Nummer, Vorname, Nachname, Rolle (Spieler, Libero, Kapitän, Trainer ...), Geburtsdatum. Nichts wird gespeichert: Die Datei wird auf diesem Gerät gelesen.", "choose": "Datei wählen", "template": "Vorlage", "errFile": "Die Datei konnte nicht gelesen werden.", "errEmpty": "Die Datei enthält keine Zeilen.", "errColumns": "Die Spalten wurden nicht gefunden. Nimm die Vorlage.", "noTeamName": "(ohne Mannschaftsname)", "counts": "{{players}} Spieler, {{staff}} Betreuer", "warnings": "{{count}} Zeilen waren nicht sauber: {{list}}", "applied": "{{count}} Spieler hinzugefügt", "gamesButton": "Spiele importieren (Excel)", "rostersButton": "Kader importieren (Excel)"},
@@ -2508,6 +2512,9 @@
     "failedToSaveRoster": "S Kader hät nöd chönne gspeicheret werde"
   },
   "uploadRoster": {
+    "matchNumber": "Spielnummere",
+    "matchNumberHint": "D Nummere us de Spielvorbereitig vom Schriiber. Dänn dis Team wähle und sini Upload-PIN iigäh.",
+    "matchNumberInvalid": "Spielnummere iigäh (Ziffere oder Buechstabe, ohni Läärzeiche).",
     "matchCode": "Match-Code (Match ohni Konto)",
     "matchCodeInvalid": "Das isch kein Match-Code. Nimm ihn vom Schriiber (Kader bearbeite › Remote).",
     "matchCodeGo": "Öffne",
@@ -2557,11 +2564,19 @@
     "back": "Zu echten Spielen wechseln"
   },
   "benchDashboard": {
+    "step1Number": "Spielnummere",
+    "step1NumberHint": "D Nummere vom Spiel uf em Bildschirm vom Schriiber oder uf em Matchblatt.",
+    "continue": "Wiiter",
+    "enterNumber": "Zerscht d Spielnummere iigäh.",
+    "lockedFor": "Z vill falschi PINs us däm Netzwerk. Wieder möglich i {{time}}. De Schriiber nach de PIN vo dim Team frage.",
+    "notEnabledYet": "D PIN stimmt, aber de Schriiber hät dis Tablet no nöd iigschaltet. Das Tablet probierts sälber nomal.",
+    "matchEnded": "Das Spiel isch fertig.",
+    "wrongPinHint": "Spielnummere oder PIN falsch. De Schriiber findet d PIN vo dim Team under Menü › Tablets verbinde.",
     "scorerAway": "S Grät vom Schriiber isch nöd verbunde: De Spielstand isch vilicht nöd aktuell, Aafrage warted. Säg s em Schriiber.",
     "title": "Team-Dashboard",
     "selectGame": "Spiil uswähle",
     "loadingGames": "Spiil werded glade...",
-    "noActiveGames": "Kei aktivi Spiil gfunde",
+    "noActiveGames": "Kei aktivi Spiil gfunde. Bitt de Schriiber, dis Tablet iizschalte (Menü › Tablets verbinde), oder scann de Code uf sim Bildschirm.",
     "game": "Spiil",
     "vs": "vs",
     "selectTeam": "Dis Team uswähle",
@@ -2590,6 +2605,10 @@
     "connectionDisabled": "De Schriiber hät d Verbindig vo dere Bank abgschaltet. Bitt en, sie iizschalte, und verbind dich dänn nomal."
   },
   "refereeDashboard": {
+    "step1Number": "1. Spielnummere",
+    "step1NumberHint": "D Nummere vom Spiel uf em Bildschirm vom Schriiber oder uf em Matchblatt.",
+    "step2Pin": "2. Schiri-PIN",
+    "noActiveGameHint": "Dis Spiel isch i kei Lischte? Spielnummere iigäh, dänn d Schiri-PIN. De Schriiber findet beides under Menü › Tablets verbinde › Schiedsrichter, schaltet det dis Tablet ii und cha en Code zum Scanne zeige.",
     "scorerAway": "S Grät vom Schriiber isch nöd verbunde: De Spielstand isch vilicht nöd aktuell. Prüef, öb s aa und online isch.",
     "recorded": {
       "title": "Vom Schriiber erfasst",
@@ -2627,6 +2646,10 @@
     "testMode": "TESTMODUS",
     "refresh": "Aktualisiere",
     "errors": {
+      "enterNumber": "Zerscht d Spielnummere iigäh.",
+      "lockedFor": "Z vill falschi PINs us däm Netzwerk. Wieder möglich i {{time}}. De Schriiber nach de Schiri-PIN frage.",
+      "notEnabledYet": "D PIN stimmt, aber de Schriiber hät dis Tablet no nöd iigschaltet. Das Tablet probierts sälber nomal.",
+      "wrongPinHint": "Spielnummere oder PIN falsch. De Schriiber findet d Schiri-PIN under Menü › Tablets verbinde › Schiedsrichter.",
       "enterPin": "Bitte gib en 6-stellige PIN-Code ii",
       "invalidPin": "Ungültigi PIN. Bitte prüef si und probier s nomal.",
       "connectionLost": "Verbindig verlore. Bitte neu verbinde.",
@@ -2757,7 +2780,9 @@
     "notAllowed": "Die Adrässe chan nöd bruucht werde. Gib d IP-Adresse vom Server im Hallenetz ii (zum Biispiel 192.168.1.42:5173), en Name, wo uf .local ändet, oder e https://-Adrässe uf openvolley.app.",
     "notKept": "De Browser hät d Serveradrässe nöd chöne speichere. Erlaub dere Websiite, Date z speichere, und probier nomal.",
     "linkServerTitle": "De Link verbindet mit emne andere Server",
+    "linkServerCompare": "De Laptop vo dim Schriiber zeigt die Adrässe under Tablets verbinde. Isch es nöd di glich Adrässe? Nöd verbinde.",
     "linkServerHint": "Mach nur wiiter, wänn du de Link vom Schriiber übercho häsch. Die Siite bruucht dänn dä Server, bis de Tab zue isch.",
+    "linkServerOpenTab": "Zum Verbinde die Siite imene eigete Tab uftue",
     "linkServerConnect": "Mit dem Server verbinde",
     "linkServerDecline": "Server sälber wähle",
     "scanWithPhone": "Mit de Kamera vom Handy oder Tablet scanne, zum diräkt verbinde",
@@ -7058,6 +7083,9 @@
     "step3": "Bis dahin scorsch du do witer. Sobald das andere Grät s’Spiil het, hört das uf und zeigt, dass s’Spiil dört lauft."
   },
   "scorerMoved": {
+    "otherDeviceUnsent_one": "Das ander Grät hät {{count}} Aktion gha, wo das Grät nie übercho hät.",
+    "otherDeviceUnsent_other": "Das ander Grät hät {{count}} Aktione gha, wo das Grät nie übercho hät.",
+    "deletedElsewhere": "Das Spiel isch uf em andere Grät glöscht worde.",
     "title": "Uf emne andere Grät gfüehrt",
     "body": "Das Spiil wird jetzt uf emne andere Grät gfüehrt ({{platform}}, {{time}}). Das Grät füehrt s nüme.",
     "bodyUnknown": "Das Spiil wird jetzt uf emne andere Grät gfüehrt. Das Grät füehrt s nüme.",

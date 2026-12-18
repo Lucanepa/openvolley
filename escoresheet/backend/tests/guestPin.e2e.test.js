@@ -169,11 +169,11 @@ describe('Sign on phone and pair a phone for a guest or Global match, cloud, no 
     assert.equal(db401.json.code, 'OV_AUTH_REQUIRED')
   })
 
-  it('the tablets find a guest room with no account: it is listed, and its referee PIN checks out', async () => {
+  it('the tablets find a guest room with no account by its link (it is not in the public list, D2), and its referee PIN checks out', async () => {
     const id = `guest_${randomBytes(4).toString('hex')}`
     await holdRoom(id)
     const list = await fetch(`${srv.base}/api/match/list`, { headers: { 'cf-connecting-ip': nextIp() } }).then((r) => r.json())
-    assert.ok(list.matches.some((m) => m.id === id), JSON.stringify(list).slice(0, 300))
+    assert.equal(list.matches.some((m) => m.id === id), false, JSON.stringify(list).slice(0, 300))
     const pin = await post('/api/match/validate-pin', { matchId: id, pin: '314159', type: 'referee' }, { 'cf-connecting-ip': nextIp() })
     assert.equal(pin.status, 200, JSON.stringify(pin.json))
   })

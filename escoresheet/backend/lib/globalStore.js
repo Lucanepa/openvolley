@@ -369,16 +369,37 @@ export function createGlobalStore({ root, logger = console, now = Date.now, stat
     }
   }
 
+  /**
+   * The match was deleted on its device (chaos test 2026-12-18 A2-F9: its
+   * backup stayed 180 days): every file under its key goes. The key is the
+   * only capability, as for save and load.
+   */
+  async function remove(body) {
+    const { key } = body || {}
+    if (typeof key !== 'string' || !KEY_RE.test(key)) return fail(400, 'OV_GLOBAL_INVALID', 'Invalid request')
+    await fsp.rm(dirOf(key), { recursive: true, force: true })
+    forgetKey(key)
+    counted = null
+    return ok({ deleted: true })
+  }
+
+  /** Does the store hold any file under `key` (a backup was saved)? */
+  async function holds(key) {
+    if (typeof key !== 'string' || !KEY_RE.test(key)) return false
+    return (await fsp.readdir(dirOf(key)).catch(() => [])).length > 0
+  }
+
   async function handle(action, body, ctx = {}) {
     // retention runs on any request, a load too (and on server.js's timer)
     maybeSweep().catch((e) => logger.warn?.('[Global] sweep failed:', e?.message))
     if (action === 'save') return save(body, ctx)
     if (action === 'load') return load(body)
+    if (action === 'delete') return remove(body)
     return fail(404, 'OV_NOT_FOUND', 'Not found')
   }
 
   /** What the keys a network created since the start hold (tests). */
   const createdBy = (ip) => { const h = holdings.get(creatorOf(ip)); return h ? { keys: h.keys.size, bytes: h.bytes } : { keys: 0, bytes: 0 } }
 
-  return { handle, sweep, maybeSweep, usage, budget, createdBy, maxBodyBytes: maxBodyBytesFor(o.maxFileBytes) }
+  return { handle, holds, sweep, maybeSweep, usage, budget, createdBy, maxBodyBytes: maxBodyBytesFor(o.maxFileBytes) }
 }

@@ -81,7 +81,8 @@ describe('the PIN checks name the match picked', () => {
       { cloud: { pin: '314159', type: 'referee', matchExternalId: SEED } },
       { cloud: { pin: '314159', type: 'referee', matchExternalId: OTHER } },
       { cloud: { pin: '314159', type: 'referee' } },
-      { cloud: { pin: '314159', type: 'referee' } }
+      // a number nobody listed goes as the number (the backend looks the match up by it, D1)
+      { cloud: { pin: '314159', type: 'referee', gameNumber: '99' } }
     ])
   })
 
@@ -94,7 +95,7 @@ describe('the PIN checks name the match picked', () => {
     await listAvailableMatchesForBenchSupabase()
     await validatePinSupabase('314159', 'bench_home', { gameNumber: 12 })
     expect(bodies).toEqual([
-      { cloud: { pin: '314159', type: 'bench_home' } },
+      { cloud: { pin: '314159', type: 'bench_home', gameNumber: '12' } },
       { cloud: { pin: '314159', type: 'bench_home', matchExternalId: SEED } }
     ])
   })
@@ -127,6 +128,6 @@ describe('the PIN checks name the match picked', () => {
     vi.setSystemTime(new Date('2026-11-23T10:16:00Z'))
     expect(listedMatchKey('cloud', 12)).toBeNull()
     await validatePinSupabase('314159', 'referee', { gameNumber: 12 })
-    expect(bodies).toEqual([{ cloud: { pin: '314159', type: 'referee' } }])
+    expect(bodies).toEqual([{ cloud: { pin: '314159', type: 'referee', gameNumber: '12' } }])
   })
 })

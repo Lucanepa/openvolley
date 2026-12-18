@@ -51,7 +51,7 @@ import { buildConnectionPins } from '../utils/connectionPins'
 import { coloursTooClose, DEFAULT_AWAY_COLOUR, DEFAULT_HOME_COLOUR, isCustomColour, isDefaultTeamColour, readableTextOn, teamBoxStyle } from '../utils/teamColours'
 import { deriveTeamShortLabel } from '../domain/teamIdentity'
 import { missingConnectionPins, connectionPinsSyncJob, fetchPendingRoster, clearPendingRosterJob, isKnownDob, cleanLicence, scorerIdentified } from '../utils/remoteRoster'
-import { registerGuestRosterPins, takeGuestRoster, clearGuestRoster } from '../utils/guestRoster'
+import { ensureGuestRosterPins, takeGuestRoster, clearGuestRoster } from '../utils/guestRoster'
 import { ClipboardIcon } from './icons'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import { Button, Checkbox, DateField, Field, Input, Select, TimeField, SegmentedControl, SectionHeader, KeyValue, CountBadge, Switch, ScreenLoading, IconButton, InfoDot, cn, FOCUS_RING, confirmDialog, toast } from '../ui'
@@ -1306,19 +1306,12 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   const [guestRosterRefusal, setGuestRosterRefusal] = useState(null)
   useEffect(() => {
     if (!guestRosterKeys || !match?.homeTeamUploadPin || !match?.awayTeamUploadPin) return undefined
-    let cancelled = false
-    let timer = null
-    const attempt = async (n) => {
-      const r = await registerGuestRosterPins(guestRosterKeys.seedKey, guestRosterKeys.scorerKey, { upload_home: match.homeTeamUploadPin, upload_away: match.awayTeamUploadPin, gamePin: match.gamePin })
-      if (cancelled) return
-      if (r.ok) { setGuestRosterRefusal(null); return }
-      const notYet = r.error?.reason === 'no-relay-room' || r.status === 0
-      setGuestRosterRefusal(notYet ? { kind: 'not-on-server' } : { kind: 'refused', reason: r.error?.reason || r.error?.code || `HTTP ${r.status}` })
-      if (notYet && n < 12) timer = setTimeout(() => attempt(n + 1), 5000)
-    }
-    attempt(1)
-    return () => { cancelled = true; if (timer) clearTimeout(timer) }
-  }, [guestRosterKeys?.seedKey, guestRosterKeys?.scorerKey, match?.homeTeamUploadPin, match?.awayTeamUploadPin, match?.gamePin]) // eslint-disable-line react-hooks/exhaustive-deps
+    // tried again in the background while the match is not on the relay yet,
+    // also after this screen closed (utils/guestRoster ensureGuestRosterPins)
+    return ensureGuestRosterPins(guestRosterKeys.seedKey, guestRosterKeys.scorerKey,
+      { upload_home: match.homeTeamUploadPin, upload_away: match.awayTeamUploadPin, gamePin: match.gamePin, gameNumber: match.gameN ?? match.game_n ?? match.gameNumber },
+      setGuestRosterRefusal)
+  }, [guestRosterKeys?.seedKey, guestRosterKeys?.scorerKey, match?.homeTeamUploadPin, match?.awayTeamUploadPin, match?.gamePin, match?.gameN, match?.game_n]) // eslint-disable-line react-hooks/exhaustive-deps
   const officialGameImport = !!match && !isLocalOnly(match) && !!(match.game_n || match.gameNumber || gameN)
   const importModeOf = (side) => {
     const picked = importModeBySide[side]
@@ -2683,6 +2676,22 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         if (!claim.mine) setOfficialClaim(claim)
       } else if (claim === false) {
         setOfficialClaim(null)
+      }
+    }
+
+    // A match without an account whose number another device has live or in
+    // the cloud (A5-F2: a second match at 0:0 with a new PIN, silently): continue
+    // that one here (Restore: number + game PIN) or knowingly start a new one
+    if (gameChanged && usesKeyStore(match) && gameN?.trim()) {
+      const { numberInUse } = await import('../utils/globalLookup')
+      if (await numberInUse(gameN).catch(() => false)) {
+        const continueThere = await confirmDialog({
+          title: t('matchSetup.numberInUseTitle', { game: gameN }),
+          message: t('matchSetup.numberInUseBody', { game: gameN }),
+          confirmLabel: t('matchSetup.numberInUseContinue'),
+          cancelLabel: t('matchSetup.numberInUseNew')
+        })
+        if (continueThere) { openRestore({ gameN }); return }
       }
     }
 

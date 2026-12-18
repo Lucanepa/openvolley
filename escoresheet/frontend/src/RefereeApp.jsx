@@ -14,18 +14,16 @@ import { loadMatchList } from './utils/matchListSource'
 import { applyServerParam, serverParamNeedsConfirm } from './utils/backendConfig'
 import { Whistle } from './ui/AppSpinner.jsx'
 import { db } from './db/db'
-import { Check, ChevronRight, CalendarX2, Loader2, RefreshCw } from 'lucide-react'
+import { Check, ChevronRight, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from './ui/Button.jsx'
 import { IconButton } from './ui/IconButton.jsx'
 import TestMatchesSwitch from './components/TestMatchesSwitch.jsx'
 import { Field, FormError } from './ui/Field.jsx'
-import { EmptyState, EmptyInset } from './ui/EmptyState.jsx'
+import { EmptyInset } from './ui/EmptyState.jsx'
 import { RowList } from './ui/Row.jsx'
 import { ListLoading, SkeletonRows } from './ui/Skeleton.jsx'
 import { EntryPage, EntryCard, PinInput, ListLabel, GameRow } from './components/dashboards/EntryKit.jsx'
-
-// Master PIN for testing without a match
-const MASTER_PIN = '123456'
+import { waitLabel } from './utils/waitLabel'
 
 // A failed check that never reached a server (offline, timeout, no backend),
 // as opposed to a server answering that the PIN is wrong.
@@ -33,7 +31,7 @@ const UNREACHABLE_RE = /failed to fetch|networkerror|load failed|timed out|not a
 const isUnreachable = (r) => !!r && (r.unreachable === true || UNREACHABLE_RE.test(String(r.error || '')))
 // A thrown check (the relay's validatePin throws on any refusal): 429 is a
 // refusal without comparing, too many wrong PINs from this address
-const failedCheck = (err) => ({ success: false, error: err?.message, unreachable: err?.name === 'TypeError', rateLimited: err?.status === 429, ambiguous: err?.status === 409 })
+const failedCheck = (err) => ({ success: false, error: err?.message, unreachable: err?.name === 'TypeError', rateLimited: err?.status === 429, ambiguous: err?.status === 409, code: err?.code, retryAfter: err?.retryAfter })
 
 // Stored credentials no server could check yet are checked again this often;
 // after such an outage a refusal is believed only after the grace (a backend
@@ -129,8 +127,14 @@ export async function validateRefereePin(pin, { checkCloud = validatePinSupabase
   } catch (err) { lan = failedCheck(err) }
   if (ok(lan) && ((matchExternalId && String(lan.match.id) !== String(matchExternalId)) || otherGame(lan))) lan = { success: false }
   if (ok(lan)) return { match: lan.match, source: 'websocket' }
-  if (cloud?.rateLimited || lan?.rateLimited) return { match: null, reason: 'rate-limited' }
-  if (lan?.ambiguous) return { match: null, reason: 'ambiguous' }
+  if (cloud?.rateLimited || lan?.rateLimited) {
+    const wait = Math.max(cloud?.retryAfter || 0, lan?.retryAfter || 0)
+    return { match: null, reason: 'rate-limited', ...(wait > 0 ? { retryAfter: wait } : {}) }
+  }
+  // the PIN is right: the scorer has not let this tablet in yet, or the match is over (A2-F5)
+  if (cloud?.code === 'not-enabled' || lan?.code === 'not-enabled') return { match: null, reason: 'not-enabled' }
+  if (cloud?.code === 'match-ended' || lan?.code === 'match-ended') return { match: null, reason: 'match-ended' }
+  if (lan?.ambiguous && lan?.code !== 'match-required') return { match: null, reason: 'ambiguous' }
   return { match: null, reason: isUnreachable(cloud) && isUnreachable(lan) ? 'unreachable' : 'invalid' }
 }
 
@@ -171,11 +175,17 @@ export default function RefereeApp() {
   const [foundMatch, setFoundMatch] = useState(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [serverConnected, setServerConnected] = useState(false)
-  const [isMasterMode, setIsMasterMode] = useState(false)
   const [wakeLockActive, setWakeLockActive] = useState(false)
-  const [testModeClicks, setTestModeClicks] = useState(0)
   const wakeLockRef = useRef(null)
-  const testModeTimeoutRef = useRef(null)
+  // the right PIN before the scorer let this tablet in: the form is sent again by itself (A2-F5)
+  const formRef = useRef(null)
+  const enabledRetryRef = useRef(null)
+  const stopEnabledRetry = () => { clearTimeout(enabledRetryRef.current); enabledRetryRef.current = null }
+  const scheduleEnabledRetry = () => {
+    stopEnabledRetry()
+    enabledRetryRef.current = setTimeout(() => formRef.current?.requestSubmit?.(), 5000)
+  }
+  useEffect(() => () => clearTimeout(enabledRetryRef.current), [])
   const stopRestoreRef = useRef(null) // ends the stored credentials' re-checks
 
   const [connectionStatuses, setConnectionStatuses] = useState({
@@ -291,9 +301,6 @@ export default function RefereeApp() {
     if (matchId && match) {
       statuses.match = match.status === 'live' ? 'live' : match.status === 'scheduled' ? 'scheduled' : 'final'
       debugInfo.match = { status: statuses.match, message: `Match status: ${statuses.match}` }
-    } else if (isMasterMode) {
-      statuses.match = 'test_mode'
-      debugInfo.match = { status: 'test_mode', message: 'Running in test mode with master PIN' }
     } else {
       statuses.match = 'no_match'
       debugInfo.match = { status: 'no_match', message: 'No match connected.' }
@@ -458,12 +465,9 @@ export default function RefereeApp() {
   // its match without a word.
   useEffect(() => {
     if (linkServerPending) return
-    const storedMasterMode = localStorage.getItem('refereeMasterMode')
-    if (storedMasterMode === 'true') {
-      setIsMasterMode(true)
-      setMatchId(-1) // Use -1 as a sentinel for master mode
-      return
-    }
+    // the demo PIN 123456 and its fake match are gone (A5-F5): a flag a
+    // version before kept is dropped
+    localStorage.removeItem('refereeMasterMode')
     let cancelled = false
     let retry = null
     let sawNoAnswer = false
@@ -533,7 +537,6 @@ export default function RefereeApp() {
       setMatchId(null)
       setMatch(null)
       setPinInput('')
-      setIsMasterMode(false)
       clearRefereeSession()
       localStorage.removeItem('refereeMasterMode')
       setError(t('refereeDashboard.errors.connectionDisabled'))
@@ -562,14 +565,6 @@ export default function RefereeApp() {
       return
     }
 
-    // Master PIN enters test mode, but only when no real match uses that PIN
-    // (it used to be checked first and shadowed a real match's referee PIN).
-    const enterMasterMode = () => {
-      setIsMasterMode(true)
-      setMatchId(-1) // Use -1 as sentinel for master/test mode
-      localStorage.setItem('refereeMasterMode', 'true')
-    }
-
     try {
       // Backend database check first, then the LAN relay; against the match
       // the page knows (its link, the game picked in the list), if any. A
@@ -577,9 +572,17 @@ export default function RefereeApp() {
       // match: the backend checks the PIN against every match, the relay
       // against those of that game number, and an answer for another game
       // number is refused.
-      const listed = availableMatches.filter(m => String(m.gameNumber) === selectedGameNumber)
+      const number = selectedGameNumber.trim()
+      const listed = availableMatches.filter(m => String(m.gameNumber) === number)
       const picked = linkedMatch?.id ?? (listed.length === 1 ? listed[0].id : null)
-      const gameNumber = linkedMatch?.gameNumber ?? (selectedGameNumber || null)
+      const gameNumber = linkedMatch?.gameNumber ?? (number || null)
+      // D1: the server only looks a PIN up within a match: its link, the game
+      // picked in the list, or the match number typed here
+      if (picked == null && !gameNumber) {
+        setError(t('refereeDashboard.errors.enterNumber'))
+        setIsLoading(false)
+        return
+      }
       const result = await validateRefereePin(pinInput.trim(), {
         matchExternalId: typeof picked === 'string' && picked ? picked : null,
         gameNumber
@@ -592,27 +595,29 @@ export default function RefereeApp() {
       } else if (result.match) {
         console.log(`[RefereeApp] PIN validated via ${result.source}`)
         openMatch(result.match, pinInput)
-      } else if (pinInput === MASTER_PIN) {
-        enterMasterMode()
       } else if (result.reason === 'rate-limited') {
         // Refused without comparing: the PIN may well be right, and a stored
-        // one stays for the next load
-        setError(t('refereeDashboard.errors.tooManyAttempts', 'Too many wrong PINs from this network. Wait a few minutes, then try again.'))
+        // one stays for the next load. The real wait (A5-F4)
+        setError(t('refereeDashboard.errors.lockedFor', { time: waitLabel(result.retryAfter || 600) }))
+      } else if (result.reason === 'not-enabled') {
+        // the right PIN, the scorer has not let this tablet in yet: tried again by itself (A2-F5)
+        setError(t('refereeDashboard.errors.notEnabledYet'))
+        scheduleEnabledRetry()
+      } else if (result.reason === 'match-ended') {
+        setError(t('refereeDashboard.errors.matchEnded'))
       } else if (result.reason === 'ambiguous') {
         // The relay holds more than one match with this PIN: the PIN stays typed
         setError(t('refereeDashboard.errors.pickGame', 'More than one match has this PIN. Pick your game in the list, then enter the PIN again.'))
       } else {
+        // a wrong PIN says where the right one is: the same words whatever was
+        // typed (no hint that tells a game PIN from any other wrong one)
         setError(result.reason === 'unreachable'
           ? t('refereeDashboard.errors.serverUnreachable', 'No connection to the server – check the Wi-Fi and try again.')
-          : t('refereeDashboard.errors.invalidPin'))
+          : t('refereeDashboard.errors.wrongPinHint'))
         setPinInput('')
         clearRefereeSession()
       }
     } catch (err) {
-      if (pinInput === MASTER_PIN) {
-        enterMasterMode()
-        return
-      }
       console.error('Error validating PIN:', err)
       setError(t('refereeDashboard.errors.invalidPin'))
       setPinInput('')
@@ -625,7 +630,6 @@ export default function RefereeApp() {
     setMatchId(null)
     setMatch(null)
     setPinInput('')
-    setIsMasterMode(false)
     clearRefereeSession()
     localStorage.removeItem('refereeMasterMode')
 
@@ -654,29 +658,6 @@ export default function RefereeApp() {
     }
   }, [match, t])
 
-  // Hidden test mode - 6 clicks on "No active game found"
-  const handleTestModeClick = useCallback(() => {
-    if (testModeTimeoutRef.current) {
-      clearTimeout(testModeTimeoutRef.current)
-    }
-
-    setTestModeClicks(prev => {
-      const newCount = prev + 1
-      if (newCount >= 6) {
-        // Trigger test/master mode
-        setIsMasterMode(true)
-        setMatchId(-1)
-        localStorage.setItem('refereeMasterMode', 'true')
-        return 0
-      }
-      return newCount
-    })
-
-    // Reset clicks after 2 seconds of no clicking
-    testModeTimeoutRef.current = setTimeout(() => {
-      setTestModeClicks(0)
-    }, 2000)
-  }, [])
 
   // Show server connection screen first (unless auto-connecting via URL params)
   if (!serverReady) {
@@ -685,7 +666,7 @@ export default function RefereeApp() {
 
   // Render Referee component if connected (either to match or in master mode)
   if (matchId) {
-    return <Referee matchId={matchId} onExit={handleExit} isMasterMode={isMasterMode} />
+    return <Referee matchId={matchId} onExit={handleExit} />
   }
 
   return (
@@ -732,28 +713,8 @@ export default function RefereeApp() {
           {/* Show "no active game" when server is connected but no games available */}
           {!matchesLoadedOnce && !linkedMatch ? (
             <ListLoading first className="py-8" label={t('refereeDashboard.loadingGames')} />
-          ) : serverConnected && availableMatches.length === 0 && !loadingMatches && !linkedMatch ? (
-            <div onClick={handleTestModeClick} className="cursor-default select-none">
-              <EmptyState
-                icon={CalendarX2}
-                className="py-6"
-                action={
-                  <Button
-                    variant="secondary"
-                    size="xl"
-                    icon={RefreshCw}
-                    onClick={() => { loadMatches(); checkConnectionStatuses() }}
-                    disabled={loadingMatches}
-                  >
-                    {loadingMatches ? t('common.loading', 'Loading...') : t('refereeDashboard.loadGames', 'Load games')}
-                  </Button>
-                }
-              >
-                {t('refereeDashboard.noActiveGame')}
-              </EmptyState>
-            </div>
           ) : (
-          <form onSubmit={handlePinSubmit} className="flex flex-col gap-4 text-left">
+          <form ref={formRef} onSubmit={handlePinSubmit} className="flex flex-col gap-4 text-left">
             {availableMatches.length > 0 && (
               <div className="flex flex-col gap-3">
                 <ListLabel
@@ -802,12 +763,35 @@ export default function RefereeApp() {
               </div>
             )}
 
-            {/* Only show PIN input when offline OR when a game has been selected */}
-            {(!serverConnected || linkedMatch || (availableMatches.length > 0 && selectedGameNumber)) && (
-              <Field label={t('refereeDashboard.connectionPin')} className="text-left">
+            {/* D1/D2: the match by its NUMBER (a guest match is in no list), then
+                its PIN; a link or a game picked in the list fills the number */}
+            {!linkedMatch && (
+              <Field label={t('refereeDashboard.step1Number')} hint={t('refereeDashboard.step1NumberHint')} className="text-left">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={selectedGameNumber}
+                  onChange={(e) => { stopEnabledRetry(); setFoundMatch(null); setError(''); setSelectedGameNumber(e.target.value.replace(/[^0-9A-Za-z._-]/g, '').slice(0, 20)) }}
+                  placeholder="990777"
+                  aria-label={t('refereeDashboard.step1Number')}
+                  data-testid="referee-match-number"
+                  disabled={isLoading}
+                  className="w-full h-14 px-3 rounded-xl border border-stone-300 bg-white text-center font-mono text-2xl font-bold tabular-nums text-stone-900 placeholder:text-stone-300 focus:outline-none focus:ring-2 focus:ring-red-700/20 focus:border-red-700/40"
+                />
+              </Field>
+            )}
+            {serverConnected && availableMatches.length === 0 && !loadingMatches && !linkedMatch && (
+              <p className="m-0 text-sm text-stone-500" data-testid="referee-no-list">{t('refereeDashboard.noActiveGameHint')}</p>
+            )}
+
+            {/* Then the PIN */}
+            {(
+              <Field label={linkedMatch ? t('refereeDashboard.connectionPin') : t('refereeDashboard.step2Pin')} className="text-left">
                 <PinInput
                   value={pinInput}
-                  onChange={(e) => { setFoundMatch(null); setPinInput(e.target.value.replace(/\D/g, '')) }}
+                  data-testid="referee-pin"
+                  onChange={(e) => { stopEnabledRetry(); setFoundMatch(null); setPinInput(e.target.value.replace(/\D/g, '')) }}
                   placeholder="000000"
                   aria-label={t('refereeDashboard.connectionPin')}
                   maxLength={6}
@@ -847,8 +831,8 @@ export default function RefereeApp() {
               )
             })()}
 
-            {!foundMatch && (!serverConnected || linkedMatch || (availableMatches.length > 0 && selectedGameNumber)) && (
-              <Button type="submit" size="xl" block disabled={isLoading} loading={isLoading}>
+            {!foundMatch && (
+              <Button type="submit" size="xl" block disabled={isLoading} loading={isLoading} data-testid="referee-enter">
                 {isLoading ? t('refereeDashboard.connecting') : t('refereeDashboard.enter')}
               </Button>
             )}

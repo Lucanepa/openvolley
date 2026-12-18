@@ -195,6 +195,39 @@ describe('regional admins end to end', { skip: SKIP }, () => {
     assert.ok(own.json.data.accounts.every((a) => a.id !== users.zh.id))
   })
 
+  // the escape of audit S1-2: a regional admin links an outsider to its club, then uses the link
+  it('a regional admin: no outsider, no admin and no super admin changed; its region\'s join request is handled', async () => {
+    expectCode(await call(users.ra, 'PUT', `/api/admin/accounts/${users.zh.id}/clubs`, { club_ids: [clubs.solothurn] }), 403, 'OV_NOT_YOUR_REGION')
+    expectCode(await call(users.ra, 'POST', `/api/admin/accounts/${users.zh.id}/roles`, { add: ['scorer'] }), 403, 'OV_NOT_YOUR_REGION')
+    const asked = await call(users.ra, 'PUT', `/api/admin/accounts/${users.asker.id}/clubs`, { club_ids: [clubs.lyss] })
+    assert.equal(asked.status, 200, asked.text)
+    assert.deepEqual(asked.json.data.clubs.map((c) => c.name), ['VBC Lyss'])
+    const sup = await account('super', ['super_admin'])
+    await sql.query('INSERT INTO public.account_clubs (user_id, club_id) VALUES ($1, $3), ($2, $3), ($4, $3) ON CONFLICT DO NOTHING', [users.admin.id, sup.id, clubs.solothurn, users.member.id])
+    expectCode(await call(users.ra, 'PUT', `/api/admin/accounts/${users.admin.id}/clubs`, { club_ids: [] }), 403, 'OV_NOT_YOUR_REGION')
+    expectCode(await call(users.ra, 'PUT', `/api/admin/accounts/${sup.id}/clubs`, { club_ids: [] }), 403, 'OV_NOT_YOUR_REGION')
+    expectCode(await call(users.ra, 'POST', `/api/admin/accounts/${users.admin.id}/roles`, { remove: ['scorer'] }), 403, 'OV_NOT_YOUR_REGION')
+    const adminPicked = await call(users.admin, 'PUT', `/api/admin/clubs/${clubs.solothurn}/managers`, { user_ids: [users.admin.id] })
+    assert.equal(adminPicked.status, 200, adminPicked.text)
+    // taking the admin off, or adding one to, the club's managers: an admin's only
+    expectCode(await call(users.ra, 'PUT', `/api/admin/clubs/${clubs.solothurn}/managers`, { user_ids: [users.member.id] }), 403, 'OV_FORBIDDEN')
+    const ownPick = await call(users.ra, 'PUT', `/api/admin/clubs/${clubs.solothurn}/managers`, { user_ids: [users.admin.id, users.member.id] })
+    assert.equal(ownPick.status, 200, ownPick.text)
+    expectCode(await call(users.ra, 'PUT', `/api/admin/clubs/${clubs.solothurn}/managers`, { user_ids: [users.member.id] }), 403, 'OV_FORBIDDEN')
+    expectCode(await call(users.ra, 'POST', `/api/admin/clubs/${clubs.solothurn}/manager-invites`, { email: users.zh.email }), 403, 'OV_NOT_YOUR_REGION')
+    // a new person (no account yet): the link makes them a member of this club of the region
+    const fresh = await call(users.ra, 'POST', `/api/admin/clubs/${clubs.solothurn}/manager-invites`, { email: 'nobody-yet@example.ch' })
+    assert.ok(fresh.status < 300, `invite of a new person: ${fresh.status}`)
+    expectCode(await call(users.ra, 'POST', `/api/admin/clubs/${clubs.solothurn}/manager-invites`, { email: users.admin.email }), 403, 'OV_FORBIDDEN')
+    const invite = await call(users.ra, 'POST', `/api/admin/clubs/${clubs.solothurn}/manager-invites`, { email: users.asker.email })
+    assert.equal(invite.status, 201, invite.text)
+    // the admins keep their rights
+    const back = await call(users.admin, 'PUT', `/api/admin/accounts/${users.admin.id}/clubs`, { club_ids: [clubs.solothurn], manager_club_ids: [clubs.solothurn] })
+    assert.equal(back.status, 200, back.text)
+    const removed = await call(users.admin, 'POST', `/api/admin/accounts/${users.zh.id}/roles`, { add: ['scorer'] })
+    assert.equal(removed.status, 200, removed.text)
+  })
+
   it('official games: at most 5000 in one answer, with the total the window holds', async () => {
     await sql.query(`INSERT INTO public.svrz_games (game_number, team_home, team_away, league, datetime, region)
       SELECT (980000 + i)::text, 'Home', 'Away', '4L', '2027-01-10T10:00:00', 'SVRV' FROM generate_series(1, 5001) i`)

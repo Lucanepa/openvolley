@@ -54,7 +54,10 @@ export async function lockForClaim(message, ownDeviceId) {
       continue
     }
     const at = Number.isFinite(message.at) ? new Date(message.at).toISOString() : null
-    await db.matches.update(m.id, { cloudBlock: { code: GUEST_MOVED, guest: true, scorer: { platform: null, at } }, handoverPending: false })
+    // unsent: how many of this copy's actions the other device never got (the
+    // relay counts them, A2-F2): for the take-back dialog
+    const unsent = Number.isInteger(message.unsent) && message.unsent >= 0 ? message.unsent : null
+    await db.matches.update(m.id, { cloudBlock: { code: GUEST_MOVED, guest: true, scorer: { platform: null, at }, ...(unsent !== null ? { unsent } : {}) }, handoverPending: false })
     locked.push(m.id)
   }
   return locked

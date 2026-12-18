@@ -46,8 +46,8 @@
     "retry": "Wiederholen",
     "retryAll": "Alle wiederholen",
     "screenTooSmall": "Bildschirm zu klein",
-    "screenTooSmallMessage": "Diese App erfordert eine Mindestbildschirmbreite von 357 Pixel. Bitte verwende ein Gerät mit einem breiteren Bildschirm oder drehe dein Gerät ins Querformat.",
-    "screenTooShortMessage": "Das Spielfeld passt nicht auf diesen Bildschirm. Bitte drehe dein Gerät, beende die geteilte Ansicht oder verwende einen grösseren Bildschirm.",
+    "screenTooSmallMessage": "Dieser Bildschirm ist zu schmal (mindestens 357 Pixel). Gerät quer halten oder einen grösseren Bildschirm verwenden. Tut sich beim Drehen nichts? In den Schnelleinstellungen die Drehsperre ausschalten.",
+    "screenTooShortMessage": "Das Spielfeld passt nicht auf diesen Bildschirm. Tablet quer halten, die geteilte Ansicht beenden oder einen grösseren Bildschirm verwenden. Tut sich beim Drehen nichts? In den Schnelleinstellungen die Drehsperre ausschalten.",
     "screenTooSmallUpright": "Das Spielfeld passt aufrecht nicht auf diesen Bildschirm. Bitte beende die geteilte Ansicht oder verwende einen grösseren Bildschirm.",
     "tryFullscreen": "Versuche den Vollbildmodus",
     "fullscreenHint": "Der Vollbildmodus kann mehr Platz bieten, indem er die Benutzeroberfläche des Browsers ausblendet.",
@@ -315,6 +315,10 @@
     "typeToSearch": "Tippe einen Namen ein, um weitere Schiedsrichter zu finden."
   },
   "matchSetup": {
+    "numberInUseTitle": "Spiel {{game}} gibt es schon",
+    "numberInUseBody": "Ein anderes Gerät hat ein Spiel mit der Nummer {{game}}. Dieses Spiel auf diesem Gerät weiterführen? Dafür brauchst du seine Spiel-PIN.",
+    "numberInUseContinue": "Hier weiterführen (Spiel-PIN)",
+    "numberInUseNew": "Neues Spiel mit dieser Nummer",
     "guestFinalSheetHint": "Am Ende des Spiels lädst du das Spielblatt (PDF) und die Matchdaten auf dieses Gerät herunter.",
     "downloadFailed": "Die Datei konnte nicht gespeichert werden: {{error}}",
     "downloadMatchInfoHint": "Speichert Spielnummer, Teams und Datum als Textdatei auf diesem Gerät. Mit Konto wird sie dir stattdessen gemailt.",
@@ -1555,7 +1559,7 @@
     "backToScorer": "Zurück zum Schreiber",
     "scorer": "Schreiber"
   },
-  "restoreGlobal": {"title": "Aus der Online-Sicherung wiederherstellen", "desc": "Gib den Sicherungscode des Spiels ein (Spiel einrichten, Sicherungen). Danach fragt die App nach seiner Schiedsrichter-PIN.", "titleCode": "Mit dem Sicherungscode wiederherstellen", "descGuest": "Ein Spiel ohne Konto (Neues Spiel ohne Anmeldung): Gib seinen Sicherungscode ein (Spiel einrichten, Sicherungen). Danach fragt die App nach seiner Schiedsrichter-PIN.", "code": "Sicherungscode", "notFound": "Zu diesem Code wurde keine Sicherung gefunden.", "notGlobal": "Unter diesem Code liegt weder ein Global-Spiel noch ein Spiel ohne Konto.", "button": "Sicherung suchen"},
+  "restoreGlobal": {"byNumberNotFound": "Mit dieser Nummer und PIN nichts gefunden. Beides prüfen oder unten mit dem Backup-Code wiederherstellen.", "byNumberLocked": "Zu viele falsche PINs aus diesem Netzwerk. Wieder möglich in {{time}}.", "title": "Aus der Online-Sicherung wiederherstellen", "desc": "Gib den Sicherungscode des Spiels ein (Spiel einrichten, Sicherungen). Danach fragt die App nach seiner Schiedsrichter-PIN.", "titleCode": "Mit dem Sicherungscode wiederherstellen", "descGuest": "Ein Spiel ohne Konto (Neues Spiel ohne Anmeldung): Gib seinen Sicherungscode ein (Spiel einrichten, Sicherungen). Danach fragt die App nach seiner Schiedsrichter-PIN.", "code": "Sicherungscode", "notFound": "Zu diesem Code wurde keine Sicherung gefunden.", "notGlobal": "Unter diesem Code liegt weder ein Global-Spiel noch ein Spiel ohne Konto.", "button": "Sicherung suchen"},
   "toolChooser": {"title": "Wie nutzt du OpenVolley?", "swissBody": "Schweizer Ligaspiele: offizieller Spielplan, Einsatzliste und Kader, ohne Konto. Angemeldet bekommst du dazu die Spiele deines Clubs, die Club-Kader und die Cloud.", "globalBody": "Jedes Turnier oder Freundschaftsspiel: ohne Anmeldung, Kader und Spiele aus Excel. Mannschaften und Spieler bleiben auf diesem Gerät.", "later": "Du kannst das später in den Optionen ändern, solange kein Spiel auf diesem Gerät ist."},
   "idMode": {"title": "Neben jedem Namen", "dob": "Geburtsdaten verwenden", "number": "ID-Nummer verwenden", "text": "Text verwenden", "label": {"dob": "Geburtsdatum", "number": "ID-Nummer", "text": "Info", "licence": "Lizenz"}, "hint": {"licence": "oder Geburtsdatum (tt.mm.jjjj)"}, "placeholder": {"licence": "Lizenz/Geb."}, "info": {"label": "Was gehört in die Spalte Lizenz", "licence": "Die Lizenznummer von Swiss Volley bezeichnet die Person auf dem Matchblatt. Geburtsdaten werden nicht mehr verwendet (Datenschutz). Hat jemand keine Lizenz, gib das Geburtsdatum mit Punkten ein (tt.mm.jjjj)."}},
   "globalImport": {"templateGames": "Spiele-Vorlage (Excel)", "templateRosters": "Kader-Vorlage (Excel)", "gamesTitle": "Spiele importieren", "rostersTitle": "Kader importieren", "gamesHint": "Eine Excel- oder CSV-Datei mit einer Zeile pro Spiel: Spiel, Datum, Zeit, Halle, Ort, Liga, Heim, Gast, Best of, Schiedsrichter. Nichts wird gespeichert: Die Datei wird auf diesem Gerät gelesen.", "rostersHint": "Eine Excel- oder CSV-Datei mit einer Zeile pro Person: Mannschaft, Nummer, Vorname, Nachname, Rolle (Spieler, Libero, Kapitän, Trainer ...), Geburtsdatum. Nichts wird gespeichert: Die Datei wird auf diesem Gerät gelesen.", "choose": "Datei wählen", "template": "Vorlage", "errFile": "Die Datei konnte nicht gelesen werden.", "errEmpty": "Die Datei enthält keine Zeilen.", "errColumns": "Die Spalten wurden nicht gefunden. Nimm die Vorlage.", "noTeamName": "(ohne Mannschaftsname)", "counts": "{{players}} Spieler, {{staff}} Betreuer", "warnings": "{{count}} Zeilen waren nicht sauber: {{list}}", "applied": "{{count}} Spieler hinzugefügt", "gamesButton": "Spiele importieren (Excel)", "rostersButton": "Kader importieren (Excel)"},
@@ -2215,6 +2219,9 @@
     "failedToSaveRoster": "Aufstellung konnte nicht gespeichert werden"
   },
   "uploadRoster": {
+    "matchNumber": "Spielnummer",
+    "matchNumberHint": "Die Nummer aus der Spielvorbereitung des Schreibers. Dann dein Team wählen und seine Upload-PIN eingeben.",
+    "matchNumberInvalid": "Spielnummer eingeben (Ziffern oder Buchstaben, ohne Leerzeichen).",
     "matchCode": "Match-Code (Match ohne Konto)",
     "matchCodeInvalid": "Das ist kein Match-Code. Übernimm ihn vom Schreiber (Kader bearbeiten › Remote).",
     "matchCodeGo": "Öffnen",
@@ -2264,11 +2271,19 @@
     "back": "Zu echten Spielen wechseln"
   },
   "benchDashboard": {
+    "step1Number": "Spielnummer",
+    "step1NumberHint": "Die Nummer des Spiels auf dem Bildschirm des Schreibers oder auf dem Matchblatt.",
+    "continue": "Weiter",
+    "enterNumber": "Zuerst die Spielnummer eingeben.",
+    "lockedFor": "Zu viele falsche PINs aus diesem Netzwerk. Wieder möglich in {{time}}. Den Schreiber nach der PIN deines Teams fragen.",
+    "notEnabledYet": "Die PIN stimmt, aber der Schreiber hat dein Tablet noch nicht eingeschaltet. Dieses Tablet versucht es selbst wieder.",
+    "matchEnded": "Dieses Spiel ist beendet.",
+    "wrongPinHint": "Spielnummer oder PIN falsch. Der Schreiber findet die PIN deines Teams unter Menü › Tablets verbinden.",
     "scorerAway": "Das Gerät des Schreibers ist nicht verbunden: Der Spielstand ist vielleicht nicht aktuell, Anfragen warten. Sag es dem Schreiber.",
     "title": "Team-Dashboard",
     "selectGame": "Spiel auswählen",
     "loadingGames": "Lade Spiele...",
-    "noActiveGames": "Keine aktiven Spiele gefunden",
+    "noActiveGames": "Keine aktiven Spiele gefunden. Bitte den Schreiber, dein Tablet einzuschalten (Menü › Tablets verbinden), oder scanne den Code auf seinem Bildschirm.",
     "game": "Spiel",
     "vs": "vs",
     "selectTeam": "Dein Team auswählen",
@@ -2297,6 +2312,10 @@
     "connectionDisabled": "Der Schreiber hat die Verbindung dieser Bank ausgeschaltet. Bitte ihn, sie einzuschalten, und verbinde dich dann erneut."
   },
   "refereeDashboard": {
+    "step1Number": "1. Spielnummer",
+    "step1NumberHint": "Die Nummer des Spiels auf dem Bildschirm des Schreibers oder auf dem Matchblatt.",
+    "step2Pin": "2. Schiedsrichter-PIN",
+    "noActiveGameHint": "Dein Spiel ist in keiner Liste? Spielnummer eingeben, dann die Schiedsrichter-PIN. Der Schreiber findet beides unter Menü › Tablets verbinden › Schiedsrichter, schaltet dort dein Tablet ein und kann einen Code zum Scannen zeigen.",
     "scorerAway": "Das Gerät des Schreibers ist nicht verbunden: Der Spielstand ist vielleicht nicht aktuell. Prüfe, ob es an und online ist.",
     "recorded": {
       "title": "Vom Schreiber erfasst",
@@ -2334,6 +2353,10 @@
     "testMode": "TESTMODUS",
     "refresh": "Aktualisieren",
     "errors": {
+      "enterNumber": "Zuerst die Spielnummer eingeben.",
+      "lockedFor": "Zu viele falsche PINs aus diesem Netzwerk. Wieder möglich in {{time}}. Den Schreiber nach der Schiedsrichter-PIN fragen.",
+      "notEnabledYet": "Die PIN stimmt, aber der Schreiber hat dein Tablet noch nicht eingeschaltet. Dieses Tablet versucht es selbst wieder.",
+      "wrongPinHint": "Spielnummer oder PIN falsch. Der Schreiber findet die Schiedsrichter-PIN unter Menü › Tablets verbinden › Schiedsrichter.",
       "enterPin": "Bitte gib einen 6-stelligen PIN-Code ein",
       "invalidPin": "Ungültiger PIN-Code. Bitte überprüfen und erneut versuchen.",
       "connectionLost": "Verbindung verloren. Bitte erneut verbinden.",
@@ -2464,7 +2487,9 @@
     "notAllowed": "Diese Adresse kann nicht verwendet werden. Gib die IP-Adresse des Servers im Hallennetz ein (zum Beispiel 192.168.1.42:5173), einen Namen, der auf .local endet, oder eine https://-Adresse auf openvolley.app.",
     "notKept": "Dieser Browser konnte die Serveradresse nicht speichern. Erlaube dieser Website, Daten zu speichern, und versuche es erneut.",
     "linkServerTitle": "Dieser Link verbindet mit einem anderen Server",
+    "linkServerCompare": "Der Laptop deines Schreibers zeigt diese Adresse unter Tablets verbinden. Ist es nicht dieselbe Adresse? Nicht verbinden.",
     "linkServerHint": "Fahre nur fort, wenn du diesen Link vom Schreiber erhalten hast. Diese Seite verwendet dann diesen Server, bis der Tab geschlossen wird.",
+    "linkServerOpenTab": "Zum Verbinden diese Seite in einem eigenen Tab öffnen",
     "linkServerConnect": "Mit diesem Server verbinden",
     "linkServerDecline": "Server selbst wählen",
     "scanWithPhone": "Mit der Kamera eines Smartphones oder Tablets scannen, um direkt zu verbinden",
@@ -7046,6 +7071,9 @@
     "step3": "Bis dahin scorst du hier weiter. Sobald das andere Gerät das Spiel hat, hört dieses auf und zeigt, dass das Spiel dort läuft."
   },
   "scorerMoved": {
+    "otherDeviceUnsent_one": "Das andere Gerät hatte {{count}} Aktion, die dieses Gerät nie bekommen hat.",
+    "otherDeviceUnsent_other": "Das andere Gerät hatte {{count}} Aktionen, die dieses Gerät nie bekommen hat.",
+    "deletedElsewhere": "Dieses Spiel wurde auf dem anderen Gerät gelöscht.",
     "title": "Auf einem anderen Gerät geführt",
     "body": "Dieses Spiel wird jetzt auf einem anderen Gerät geführt ({{platform}}, {{time}}). Dieses Gerät führt es nicht mehr.",
     "bodyUnknown": "Dieses Spiel wird jetzt auf einem anderen Gerät geführt. Dieses Gerät führt es nicht mehr.",

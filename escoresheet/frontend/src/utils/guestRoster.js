@@ -40,7 +40,36 @@ async function post(path, body, { fetchImpl = fetch } = {}) {
  * @returns {Promise<{ok: boolean, status?: number, error?: object}>}
  */
 export const registerGuestRosterPins = (seedKey, scorerKey, pins, options) =>
-  post('/api/guest/roster-pins', { seedKey, scorerKey, gamePin: pins?.gamePin, pins: { upload_home: pins?.upload_home, upload_away: pins?.upload_away } }, options)
+  post('/api/guest/roster-pins', { seedKey, scorerKey, gamePin: pins?.gamePin, ...(pins?.gameNumber != null && pins.gameNumber !== '' ? { gameNumber: String(pins.gameNumber) } : {}), pins: { upload_home: pins?.upload_home, upload_away: pins?.upload_away } }, options)
+
+/**
+ * Register the upload PINs and keep trying in the background while the
+ * server says the match is not on the relay yet ('no-relay-room', or no
+ * answer): every 5 s for a minute, also after Match setup closed (a scorer who
+ * moves on to the coin toss within seconds must not lose the coach's upload).
+ * A newer call for the same match replaces the pending one. `onState(null |
+ * { kind: 'not-on-server' } | { kind: 'refused', reason })` follows it while
+ * its caller listens; the returned function stops listening (not trying).
+ */
+const pendingRegistrations = new Map() // seedKey -> { timer, listener }
+export function ensureGuestRosterPins(seedKey, scorerKey, pins, onState = () => {}, { tries = 12, everyMs = 5000, register = registerGuestRosterPins } = {}) {
+  const prev = pendingRegistrations.get(seedKey)
+  if (prev) clearTimeout(prev.timer)
+  const job = { timer: null, listener: onState }
+  pendingRegistrations.set(seedKey, job)
+  const tell = (st) => { try { job.listener?.(st) } catch { /* unmounted */ } }
+  const attempt = async (n) => {
+    const r = await register(seedKey, scorerKey, pins)
+    if (pendingRegistrations.get(seedKey) !== job) return
+    if (r.ok) { pendingRegistrations.delete(seedKey); tell(null); return }
+    const notYet = r.error?.reason === 'no-relay-room' || r.status === 0
+    tell(notYet ? { kind: 'not-on-server' } : { kind: 'refused', reason: r.error?.reason || r.error?.code || `HTTP ${r.status}` })
+    if (notYet && n < tries) job.timer = setTimeout(() => attempt(n + 1), everyMs)
+    else pendingRegistrations.delete(seedKey)
+  }
+  attempt(1)
+  return () => { job.listener = null }
+}
 
 /**
  * A coach's upload to a guest match, with the team's upload PIN.
@@ -49,6 +78,20 @@ export const registerGuestRosterPins = (seedKey, scorerKey, pins, options) =>
  */
 export const uploadGuestRoster = (seedKey, team, pin, roster, options) =>
   post('/api/guest/roster', { seedKey, team, pin: String(pin ?? '').trim(), roster }, options)
+
+/**
+ * A coach's upload by MATCH NUMBER and the team's upload PIN (owner
+ * 18.12.2026, D2: the coach never sees the internal code). Several guest
+ * matches may share a number: the server lets the PIN decide.
+ */
+export const uploadGuestRosterByNumber = (gameNumber, team, pin, roster, options) =>
+  post('/api/guest/roster', { gameNumber: String(gameNumber).trim(), team, pin: String(pin ?? '').trim(), roster }, options)
+
+/** A typed match number as the server takes it, else null. */
+export function guestNumberOf(raw) {
+  const s = typeof raw === 'string' ? raw.trim() : ''
+  return /^[0-9A-Za-z._-]{1,20}$/.test(s) ? s : null
+}
 
 /**
  * The pending roster of `team` (the scorer's read): { roster, at } or null.

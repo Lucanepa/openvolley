@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('../backendConfig', () => ({ getCloudApiUrl: (path) => `https://api.test${path}` }))
 
 import {
-  registerGuestRosterPins, uploadGuestRoster, takeGuestRoster, clearGuestRoster, dropGuestRoster, isGuestRosterCode
+  registerGuestRosterPins, uploadGuestRoster, takeGuestRoster, clearGuestRoster, dropGuestRoster, isGuestRosterCode, ensureGuestRosterPins
 } from '../guestRoster'
 
 const SEED = 'test-match-default-abc123def456'
@@ -72,5 +72,19 @@ describe('guest roster client', () => {
     expect(isGuestRosterCode('test-match-default')).toBe(false)
     expect(isGuestRosterCode('406970')).toBe(false)
     expect(isGuestRosterCode(null)).toBe(false)
+  })
+
+  it('ensureGuestRosterPins keeps trying while the match is not on the relay, also after its screen stopped listening', async () => {
+    const register = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 409, error: { code: 'refused', reason: 'no-relay-room' } })
+      .mockResolvedValueOnce({ ok: false, status: 409, error: { code: 'refused', reason: 'no-relay-room' } })
+      .mockResolvedValueOnce({ ok: true, status: 200 })
+    const states = []
+    const stop = ensureGuestRosterPins(SEED, KEY, { upload_home: '1', upload_away: '2' }, (st) => states.push(st), { everyMs: 5, register })
+    await new Promise((r) => setTimeout(r, 2))
+    stop() // the screen closed
+    await new Promise((r) => setTimeout(r, 40))
+    expect(register).toHaveBeenCalledTimes(3)
+    expect(states).toEqual([{ kind: 'not-on-server' }])
   })
 })

@@ -117,7 +117,7 @@ import ToolModeChooser from './components/ToolModeChooser'
 import { newGlobalKey, loadGlobal, isGlobalKey, markGlobalMatch, globalRestoreData, upgradeGlobalMatches } from './utils/globalCloud'
 import { startGlobalPendingRetry } from './utils/globalPending'
 import { useToolMode, getToolMode, setToolMode, toolModeLocked, impliedToolMode, toolModeFromIp } from './utils/toolMode'
-import { Button, cn, FormError, Input, ScreenLoading } from './ui'
+import { Button, cn, FormError, Input, ScreenLoading, toast } from './ui'
 import { getBackendOverride, getCloudApiUrl, getLocalServerStatusUrl, isCloudBlockedOnThisPort, isNativeApp, isStaticHost } from './utils/backendConfig'
 // the Android app (Capacitor): its own plugin hides the system bars
 const isAndroidApp = () => isNativeApp() && window.Capacitor?.getPlatform?.() === 'android'
@@ -236,6 +236,8 @@ export default function App() {
   useEffect(() => {
     setErrorView(!matchId ? 'home' : showCoinToss ? 'coinToss' : showMatchSetup ? 'matchSetup' : showManualAdjustments ? 'manualAdjustments' : showMatchEnd ? 'matchEnd' : 'scoreboard')
   }, [matchId, showCoinToss, showMatchSetup, showManualAdjustments, showMatchEnd])
+  // Deletes of matches without an account the server did not get yet (offline at "Delete match")
+  useEffect(() => { import('./utils/globalLookup').then((m) => m.startPendingCloudDeletes()).catch(() => {}) }, [])
   // utils/manageNav: the user menu opens the console; sync notices and
   // MatchSetup open "restore a match" with the game number filled in (join
   // an official game with its game PIN). The console never opens over a
@@ -1860,6 +1862,15 @@ export default function App() {
           // Another device took a match over (db/019): the server says whether
           // it is this device's (ScorerMovedModal), the message names no device
           checkScorerMoved(message.matchId)
+        } else if (message.type === 'scorer-unsent') {
+          // The device this match left tried to send actions after the
+          // take-over (A2-F2): how many, for the scorer here. A window event
+          // (detail { matchId, count }) for the take-over dialogs, and a notice
+          window.dispatchEvent(new CustomEvent('ov-scorer-unsent', { detail: { matchId: message.matchId, count: message.count } }))
+          if (Number(message.count) > 0) toast.info(t('scorerMoved.otherDeviceUnsent', { count: Number(message.count) }))
+        } else if (message.type === 'error' && message.code === 'match-deleted' && message.matchId === relayKeyOfCurrent()) {
+          // This match was deleted on the other device: the relay keeps it so (#488 leftover)
+          toast.error(t('scorerMoved.deletedElsewhere'))
         } else if (isRelayErrorFor(message, [relayKeyOfCurrent()])) {
           // The relay refused or lost this match: the next sync carries the PINs
           scorerRelay.pins.reset()
@@ -2856,8 +2867,17 @@ export default function App() {
     // on the server or scored on another device (local only)
     const deletedRelayKey = otherCopy || localOnly ? null : relayMatchKey(matchToDelete)
     if (deletedRelayKey) {
-      scorerRelay.send({ type: 'delete-match', matchId: deletedRelayKey })
+      // deleted: true: the relay keeps it deleted for a device that comes back with a copy
+      scorerRelay.send({ type: 'delete-match', matchId: deletedRelayKey, deleted: true })
       if (publishedRelayKeyRef.current === deletedRelayKey) publishedRelayKeyRef.current = null
+      // A match without an account: its cloud backup and its lookup entry go
+      // too (A2-F9: they stayed 180 days); never for a copy another device scores
+      if (usesKeyStore(matchToDelete) && matchToDelete?.cloudBlock?.code !== GUEST_MOVED) {
+        import('./utils/globalLookup')
+          .then(({ deleteFromCloud }) => deleteFromCloud(matchToDelete))
+          .then((r) => { if (r && !r.ok) console.warn('[Delete Match] Cloud backup not deleted:', r.reason) })
+          .catch(() => {})
+      }
     }
 
     // Delete from Supabase if match hasn't ended (not 'final')
@@ -4673,10 +4693,11 @@ export default function App() {
                 panelStyle={{ display: 'flex', flexDirection: 'column' }}
               >
                 <div className="ov-kit flex flex-1 flex-col">
-                  {/* Restore by the match's backup code: the Global tool, and the Swiss tool's guest matches */}
-                  {!offlineMode && (globalTool || !signedInUser) && restoreByCodeSection()}
-                  {/* Restore from Cloud Backup */}
-                  {!offlineMode && !globalTool && (
+                  {/* Restore by the match's backup code: first in the Global tool; in the Swiss
+                      tool after match number + game PIN, which finds a guest match too (A5-F1) */}
+                  {!offlineMode && globalTool && restoreByCodeSection()}
+                  {/* Restore from Cloud Backup (Global tool: by number + game PIN only, no account lists) */}
+                  {!offlineMode && (
                     <div className="mb-6 flex flex-col">
                       <h3 className="shrink-0 text-sm font-semibold text-stone-800">
                         {t('settings.backup.restoreFromCloudBackup')}
@@ -4741,10 +4762,17 @@ export default function App() {
                             // Backups are per account: a replacement tablet signed in with another
                             // account lists none, but game number + game PIN still find the match
                             // (restore-by-pin; signed in, it also makes this account an editor).
-                            const [cloudResults, dbMatch] = await Promise.all([
-                              listCloudBackups(cloudBackupPin, gameN).catch(() => []),
-                              fetchMatchByPin(cloudBackupPin, gameN).catch(() => null)
+                            // ... and a match without an account by the same number and
+                            // game PIN (utils/globalLookup, A5-F1: grandma's dead tablet)
+                            const [cloudResults, dbMatch, guestFound] = await Promise.all([
+                              globalTool ? [] : listCloudBackups(cloudBackupPin, gameN).catch(() => []),
+                              globalTool ? null : fetchMatchByPin(cloudBackupPin, gameN).catch(() => null),
+                              import('./utils/globalLookup').then(({ restoreDataByNumber }) => restoreDataByNumber(cloudBackupGameN, cloudBackupPin)).catch(() => null)
                             ])
+                            if (guestFound?.data) {
+                              setRestorePreviewData({ data: guestFound.data, source: 'cloud', backupName: 'global' })
+                              return
+                            }
                             // Tag cloud results with source, and the match's best of
                             // (a best-of-3 decider is set 5 in the file names, shown as set 3)
                             const bestOf = dbMatch?.match ? resolveBestOf(dbMatch.match) : undefined
@@ -4772,7 +4800,10 @@ export default function App() {
                             })
                             setCloudBackups(merged)
                             if (merged.length === 0) {
-                              setCloudBackupError('No backups found for this game number')
+                              const { waitLabel } = await import('./utils/globalLookup')
+                              setCloudBackupError(guestFound?.locked
+                                ? t('restoreGlobal.byNumberLocked', { time: waitLabel(guestFound.retryAfter || 600) })
+                                : t('restoreGlobal.byNumberNotFound'))
                             }
                           } catch (err) {
                             setCloudBackupError(err.message || 'Failed to list backups')
@@ -4828,7 +4859,7 @@ export default function App() {
                   )}
 
                   {/* Signed in, the Swiss tool's restore by game PIN first; a guest match's backup code after it */}
-                  {!offlineMode && !globalTool && !!signedInUser && restoreByCodeSection()}
+                  {!offlineMode && !globalTool && restoreByCodeSection()}
 
                   {/* Divider before local backup (only after the cloud part) */}
                   {!offlineMode && (

@@ -284,7 +284,8 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     return r ? [r] : null
   }
   const clubOfRegion = (m, c, regions) => regionAdmins.clubInRegions(m[1], regions)
-  const accountOfRegion = (m, c, regions) => regionAdmins.accountInRegions(m[1], regions)
+  // an account of its regions (a member or an open join request), never an admin's
+  const accountOfRegion = async (m, c, regions) => (await regionAdmins.accountInRegions(m[1], regions)) && !(await regionAdmins.isAdminAccount(m[1]))
   const matchOfRegion = (m, c, regions) => regionAdmins.matchInRegions(m[1], regions)
 
   // POST /api/admin/matches/:id/reopen: an admin any match; a beach competition
@@ -387,7 +388,7 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     ['POST', new RegExp(`^/api/admin/accounts/${ID}/reject$`), 'admin', (m, c) => accounts.deleteAccount({ actor: { id: c.user.id, access: c.access }, userId: m[1], body: c.body, reject: true })],
     // db/018: clubs (lib/clubs.js); 404 on a server built without it
     // db/067: a regional admin changes the account's links to its regions' clubs only
-    ['PUT', new RegExp(`^/api/admin/accounts/${ID}/clubs$`), adminOr(anyRegion), (m, c) => (clubs ? clubs.setAccountClubs({ actorId: c.user.id, userId: m[1], body: c.body, regions: c.regions }) : notFound())],
+    ['PUT', new RegExp(`^/api/admin/accounts/${ID}/clubs$`), adminOr(accountOfRegion),(m, c) => (clubs ? clubs.setAccountClubs({ actorId: c.user.id, userId: m[1], body: c.body, regions: c.regions }) : notFound())],
     ['GET', /^\/api\/admin\/clubs$/, adminOr(anyRegion), (m, c) => (clubs ? clubs.list({ regions: c.regions }) : notFound())],
     ['POST', /^\/api\/admin\/clubs$/, 'admin', (m, c) => (clubs ? clubs.create({ actorId: c.user.id, body: c.body }) : notFound())],
     // db/067: a regional admin changes a club's contact address only (its name and teams are Swiss Volley's)
@@ -401,9 +402,9 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     ['GET', /^\/api\/admin\/sv-clubs$/, adminOr(anyRegion), (m, c) => (clubs ? clubs.svClubs({ q: q(c.query, 'q') ?? '' }) : notFound())],
     ['PUT', /^\/api\/admin\/club-rule$/, 'admin', (m, c) => (clubs ? clubs.setRule({ actorId: c.user.id, body: c.body }) : notFound())],
     // db/067: a regional admin picks the managers of its regions' clubs
-    ['PUT', new RegExp(`^/api/admin/clubs/${ID}/managers$`), adminOr(clubOfRegion), (m, c) => club((cl) => cl.setManagers({ actorId: c.user.id, id: m[1], body: c.body }))],
+    ['PUT', new RegExp(`^/api/admin/clubs/${ID}/managers$`), adminOr(clubOfRegion), (m, c) => club((cl) => cl.setManagers({ actorId: c.user.id, id: m[1], body: c.body, regions: c.regions }))],
     ['GET', new RegExp(`^/api/admin/clubs/${ID}/manager-candidates$`), adminOr(clubOfRegion), (m) => club((cl) => cl.managerCandidates({ id: m[1] }))],
-    ['POST', new RegExp(`^/api/admin/clubs/${ID}/manager-invites$`), adminOr(clubOfRegion), (m, c) => club((cl) => cl.inviteManager({ actorId: c.user.id, id: m[1], body: c.body, lang: c.lang }))],
+    ['POST', new RegExp(`^/api/admin/clubs/${ID}/manager-invites$`), adminOr(clubOfRegion), (m, c) => club((cl) => cl.inviteManager({ actorId: c.user.id, id: m[1], body: c.body, lang: c.lang, regions: c.regions }))],
     // db/025: an admin decides any part of a sign-up request
     ['POST', new RegExp(`^/api/admin/accounts/${ID}/requests$`), 'admin', (m, c) => req((r) => r.decide({ actorId: c.user.id, userId: m[1], body: c.body, scope: { admin: true } }))],
     // The app's switches (db/021): OpenVolley's admins and competition managers

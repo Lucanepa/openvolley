@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { findMatchByGameNumber, getMatchData, updateMatchData, listAvailableMatches, getWebSocketStatus, validateUploadPinSupabase, uploadRosterToCloud } from './utils/serverDataSync'
-import { uploadGuestRoster, isGuestRosterCode, rosterPickerRow } from './utils/guestRoster'
+import { uploadGuestRoster, uploadGuestRosterByNumber, guestNumberOf, isGuestRosterCode, rosterPickerRow } from './utils/guestRoster'
 import { rosterGoesToRelay } from './utils/remoteRoster'
 import { listRosterUploadMatches } from './utils/rosterUploadMatches'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -141,8 +141,6 @@ export default function UploadRosterApp() {
   const [wakeLockActive, setWakeLockActive] = useState(false)
 
   // Test mode state
-  const [testModeClicks, setTestModeClicks] = useState(0)
-  const testModeTimeoutRef = useRef(null)
 
   // Request wake lock to prevent screen from sleeping
   useEffect(() => {
@@ -563,9 +561,6 @@ export default function UploadRosterApp() {
     if (selectedMatch && (activeConnection === 'supabase' || selectedMatch.guest)) {
       return
     }
-    // Test mode's mock game (id -1) is on no server: looking it up would
-    // throw it away again half a second later
-    if (selectedMatch?.id === -1) return
 
     const timeoutId = setTimeout(() => {
       if (gameNumber) {
@@ -918,9 +913,13 @@ export default function UploadRosterApp() {
       // needed; only the match's scorer may write the match itself).
       // A guest match (its match code, no database row): the server keeps the
       // roster in memory for the scorer (utils/guestRoster, 6 hours at most)
-      const guestCode = match?.guest ? match.external_id : null
+      const guestNumber = match?.guest ? (match.guestNumber || null) : null
+      const guestCode = match?.guest ? (guestNumber || match.external_id) : null
       if (guestCode) {
-        const r = await uploadGuestRoster(guestCode, team, uploadPin, rosterData)
+        // by match number + upload PIN (D2), else by the code an old link carries
+        const r = guestNumber
+          ? await uploadGuestRosterByNumber(guestNumber, team, uploadPin, rosterData)
+          : await uploadGuestRoster(guestCode, team, uploadPin, rosterData)
         if (r.ok) saved = true
         else cloudError = { success: false, status: r.status, error: r.error?.message }
       } else if (activeConnection === 'supabase' && selectedMatch?.external_id) {
@@ -1034,43 +1033,6 @@ export default function UploadRosterApp() {
     setActiveConnection(null)
   }, [])
 
-  // Handle test mode activation (6 clicks on "No active games found")
-  const handleTestModeClick = useCallback(() => {
-    if (testModeTimeoutRef.current) {
-      clearTimeout(testModeTimeoutRef.current)
-    }
-
-    setTestModeClicks(prev => {
-      const newCount = prev + 1
-      if (newCount >= 6) {
-        // Activate test mode with mock data
-        const testMatch = {
-          id: -1,
-          gameNumber: 999,
-          status: 'setup',
-          homeTeamName: 'Test Home',
-          awayTeamName: 'Test Away',
-          homeTeamUploadPin: '123456',
-          awayTeamUploadPin: '654321'
-        }
-        setSelectedMatch(testMatch)
-        setGameNumber('999')
-        setMatch(testMatch)
-        setMatchId(-1)
-        setHomeTeam({ name: 'Test Home', color: '#ef4444' })
-        setAwayTeam({ name: 'Test Away', color: '#3b82f6' })
-        setMatchStatusCheck('valid')
-        setValidationError('')
-        console.log('[Test Mode] Activated with mock data')
-        return 0
-      }
-      return newCount
-    })
-
-    testModeTimeoutRef.current = setTimeout(() => {
-      setTestModeClicks(0)
-    }, 2000)
-  }, [])
 
   return (
     <div style={{
@@ -1131,23 +1093,27 @@ export default function UploadRosterApp() {
                 ))}
               </RowList>
             ) : (
-              <div onClick={handleTestModeClick} className="cursor-default select-none" data-testid="roster-no-games">
+              <div data-testid="roster-no-games">
                 <EmptyState icon={CalendarX2}>{t('uploadRoster.noActiveGames')}</EmptyState>
               </div>
             )}
-            {/* A match without an account is listed only near its scorer:
-                the coach types its match code instead */}
+            {/* A match without an account is in no list (D2): the coach types
+                its MATCH NUMBER (the scorer's Match setup shows it), then
+                the team's upload PIN. A number of a listed match opens that one. */}
             <form
               className="mt-5 flex items-end gap-2"
               onSubmit={(e) => {
                 e.preventDefault()
-                const code = typedCode.trim()
-                if (isGuestRosterCode(code)) handleMatchSelect(rosterPickerRow({ id: code, gameNumber: code, guest: true, status: 'scheduled' }))
-                else setValidationError(t('uploadRoster.matchCodeInvalid', 'This is no match code. Copy it from the scorer (Edit roster › Remote).'))
+                const typed = typedCode.trim()
+                const code = guestNumberOf(typed)
+                if (isGuestRosterCode(typed)) { handleMatchSelect(rosterPickerRow({ id: typed, gameNumber: typed, guest: true, status: 'scheduled' })); return }
+                if (!code) { setValidationError(t('uploadRoster.matchNumberInvalid')); return }
+                const listed = availableMatches.filter((m) => !m.guest && String(m.gameNumber) === code)
+                handleMatchSelect(listed.length === 1 ? listed[0] : { id: `guest-number:${code}`, gameNumber: code, guestNumber: code, guest: true, status: 'scheduled', external_id: null })
               }}
             >
-              <Field label={t('uploadRoster.matchCode', 'Match code (match without an account)')} className="min-w-0 flex-1">
-                <Input value={typedCode} onChange={(e) => setTypedCode(e.target.value)} placeholder="test-match-default-…" autoComplete="off" autoCapitalize="off" spellCheck={false} data-testid="roster-match-code" />
+              <Field label={t('uploadRoster.matchNumber')} hint={t('uploadRoster.matchNumberHint')} className="min-w-0 flex-1">
+                <Input value={typedCode} onChange={(e) => setTypedCode(e.target.value.slice(0, 64))} placeholder="990777" inputMode="numeric" autoComplete="off" autoCapitalize="off" spellCheck={false} data-testid="roster-match-code" />
               </Field>
               <Button type="submit" variant="secondary" disabled={!typedCode.trim()} data-testid="roster-match-code-go">{t('uploadRoster.matchCodeGo', 'Open')}</Button>
             </form>

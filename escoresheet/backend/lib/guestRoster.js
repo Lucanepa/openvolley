@@ -40,9 +40,10 @@ export const ROSTER_TTL_MS = 6 * 60 * 60 * 1000
 // a room nobody uploaded to yet (the scorer's next Match setup registers again)
 export const EMPTY_ROOM_TTL_MS = 2 * 60 * 60 * 1000
 export const GUEST_ROOMS_MAX = 500
-// rooms per registering address bucket (IPv6 /64, IPv4 address) and per wide network (IPv6 /48, IPv4 /24)
-export const GUEST_ROOMS_PER_ADDRESS = 8
-export const GUEST_ROOMS_PER_NET = 24
+// rooms per registering address bucket (IPv6 /64, IPv4 address: a hall behind one NAT
+// with a busy day of guest matches) and per wide network (IPv6 /48, IPv4 /24)
+export const GUEST_ROOMS_PER_ADDRESS = 24
+export const GUEST_ROOMS_PER_NET = 48
 const SEED_KEY_RE = /^[A-Za-z0-9_-]{4,128}$/
 const KEY_RE = /^[A-Za-z0-9_-]{22,64}$/
 const PIN_RE = /^\d{6}$/
@@ -90,7 +91,7 @@ export function createGuestRosterStore({
      * caller's address bucket and wide network, for their shares (null: none).
      * @returns {{ ok: true } | { ok: false, reason: 'invalid'|'full'|'busy' }}
      */
-    register(seedKey, scorerKey, pins, { address = null, net = null } = {}) {
+    register(seedKey, scorerKey, pins, { address = null, net = null, number = null } = {}) {
       if (typeof seedKey !== 'string' || !SEED_KEY_RE.test(seedKey) || typeof scorerKey !== 'string' || !KEY_RE.test(scorerKey)) return { ok: false, reason: 'invalid' }
       if (!pins || typeof pins !== 'object' || !PIN_RE.test(String(pins.upload_home ?? '')) || !PIN_RE.test(String(pins.upload_away ?? ''))) return { ok: false, reason: 'invalid' }
       sweep()
@@ -103,6 +104,8 @@ export function createGuestRosterStore({
         rooms.set(seedKey, room)
       }
       room.scorer = mac('scorer', scorerKey)
+      // the match number a coach types (owner 18.12.2026, D2): never the internal code
+      room.number = typeof number === 'string' && number.trim() ? number.trim().slice(0, 32) : null
       room.pins = { home: mac('upload_home', String(pins.upload_home)), away: mac('upload_away', String(pins.upload_away)) }
       room.expires = t + (room.uploaded ? ttlMs : emptyTtlMs)
       return { ok: true }
@@ -128,6 +131,24 @@ export function createGuestRosterStore({
       // a room with an upload lives the whole TTL
       if (!room.uploaded) { room.uploaded = true; room.expires = t + ttlMs }
       return { ok: true }
+    },
+
+    /**
+     * A coach's upload by MATCH NUMBER and the team's upload PIN: of the rooms
+     * with that number, the one whose PIN it is (the newest when several
+     * share it). An unknown number answers as a wrong PIN does.
+     * @returns {{ ok: true, seedKey: string } | { ok: false, reason: 'wrong-pin'|'invalid', problems?: string[] }}
+     */
+    submitByNumber(number, team, pin, roster) {
+      const want = typeof number === 'string' || typeof number === 'number' ? String(number).trim() : ''
+      if (!want || want.length > 32 || !TEAMS.includes(team) || !PIN_RE.test(String(pin ?? '').trim())) return { ok: false, reason: 'invalid' }
+      sweep()
+      const typed = mac(`upload_${team}`, String(pin).trim())
+      let hit = null
+      for (const [k, room] of rooms) if (room.number === want && same(room.pins[team], typed) && (!hit || room.expires > hit[1].expires)) hit = [k, room]
+      if (!hit) return { ok: false, reason: 'wrong-pin' }
+      const r = this.submit(hit[0], team, pin, roster)
+      return r.ok ? { ok: true, seedKey: hit[0] } : r
     },
 
     /** The pending roster of `team`, read by the scorer (its key): { roster, at } or null. */
