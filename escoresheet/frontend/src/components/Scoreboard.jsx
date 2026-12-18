@@ -4242,12 +4242,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       return
     }
     console.log(`[CaptainOnCourt] Asking for a game captain for ${teamKey} - playersOnCourt:`, playersOnCourt, `captain #${captainNumberStr}`, `last #${rememberedCourtCaptain ?? '-'}`)
-    // Never open the dialog without choices (A1-F3: the six just saved may not
-    // be in `data` yet, so the dialog showed an empty grid). The six this check
-    // used travel with the dialog.
-    const choices = playersOnCourt.filter(n => n != null && n !== '').map(String)
-    if (!choices.length) return
-    setCaptainOnCourtModal({ team: teamKey, onCourt: choices })
+    // The six this check used travel with the dialog (A1-F3: the six just saved
+    // may not be in `data` yet; the dialog shows nothing until it has choices)
+    setCaptainOnCourtModal({ team: teamKey, onCourt: playersOnCourt.filter(n => n != null && n !== '').map(String) })
   }, [localManageCaptainOnCourt, data, matchId, getTeamLineupState, syncLiveStateToSupabase, syncToReferee])
 
   // The kept game captain designated without asking: the same
