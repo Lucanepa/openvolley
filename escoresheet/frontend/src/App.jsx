@@ -121,6 +121,7 @@ import { Button, cn, FormError, Input, ScreenLoading, toast } from './ui'
 import { getBackendOverride, getCloudApiUrl, getLocalServerStatusUrl, isCloudBlockedOnThisPort, isNativeApp, isStaticHost } from './utils/backendConfig'
 // the Android app (Capacitor): its own plugin hides the system bars
 const isAndroidApp = () => isNativeApp() && window.Capacitor?.getPlatform?.() === 'android'
+import { logSizeGate } from './diagnostics/sizeGate'
 import { isViewportTooSmall } from './utils/formLayout'
 import { onPointHubBoard } from './utils/pointHubBoard'
 import { installAppLifecycle, liveOf, setLiveMatch } from './utils/appLifecycle'
@@ -3972,9 +3973,14 @@ export default function App() {
   // only makes the window short while a field is in use (the gate's blur below
   // would close the keyboard again).
   const sizeGateShown = !onPointHubBoard() && !isFullscreen && !systemBarsGoing && smallScreenBlocked && isViewportTooSmall(viewportSize.width, viewportSize.height)
-  // and no button under it keeps the focus: Enter or Space would press it
+  // and no button under it keeps the focus: Enter or Space would press it.
+  // One technical-log line per appearance, with the size at that moment
+  // (diagnostics/sizeGate.js): which tablets hit the minimum
   useEffect(() => {
-    if (sizeGateShown) document.activeElement?.blur?.()
+    if (!sizeGateShown) return
+    document.activeElement?.blur?.()
+    logSizeGate({ width: viewportSize.width, height: viewportSize.height, phoneOffer: gateOffersPhoneLayout, mode: storedDisplayMode })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per appearance, not per resize
   }, [sizeGateShown])
 
   // The self-check's notice, for what is still on the device: a closed copy
