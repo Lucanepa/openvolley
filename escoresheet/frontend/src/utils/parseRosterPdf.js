@@ -313,6 +313,7 @@ export function parseRosterContent(text, items = []) {
 // ---------------------------------------------------------------- columns
 const Y_TOLERANCE = 3 // same row: y within this (PDF units)
 const X_TOLERANCE = 2 // same column start
+const WRAP_LINE = 20 // a name's second line in its cell: one line (15 PDF units in an Einsatzliste) below the first
 const LFP_TOLERANCE = 15 // an "X" under the LFP header
 const LICENCE_RE = /^\d{5,6}$/
 const SHIRT_RE = /^\d{1,2}$/
@@ -398,12 +399,24 @@ export function playersFromColumns(items) {
   const parsed = { licence: [], shirt: [] }
   let nameHeaders = null
   let lfpX = null
+  // the last row that had a name cell: { row, entry } (entry: the player it made, null when none)
+  let last = null
   for (const row of rows) {
     nameHeaders = nameHeaderXs(row) ?? nameHeaders
     lfpX = lfpHeaderX(row) ?? lfpX
     const [key, ...rest] = row.items
     const kind = LICENCE_RE.test(key.str) ? 'licence' : SHIRT_RE.test(key.str) && Number(key.str) >= 1 ? 'shirt' : null
-    if (!kind) continue
+    if (!kind) {
+      // a name's second line (the cell wrapped: "Ramírez-Cortés" / "Delgado") joins the name above it, in its cell
+      const wrapped = last?.entry && row.items.every(it => HAS_LETTER.test(it.str) && !GENDER_RE.test(it.str) && !LEAGUE_RE.test(it.str) && it.str !== 'X')
+      const drop = wrapped ? last.row.y - row.y : 0
+      const sameCell = wrapped && last.entry.names.some(n => Math.abs(n.x - key.x) < X_TOLERANCE)
+      if (sameCell && drop >= Y_TOLERANCE && drop <= WRAP_LINE) {
+        last.entry.names.push(...row.items)
+        last.row = row
+      }
+      continue
+    }
     const names = []
     let i = 0
     while (i < rest.length && HAS_LETTER.test(rest[i].str) && !GENDER_RE.test(rest[i].str) && !LEAGUE_RE.test(rest[i].str) && rest[i].str !== 'X') names.push(rest[i++])
@@ -411,11 +424,15 @@ export function playersFromColumns(items) {
     if (i < rest.length && GENDER_RE.test(rest[i].str)) { gender = true; i++ }
     const date = DATE_IN_RE.exec(rest.slice(i).map(it => it.str).join(''))
     const dob = date ? birthDate(date[1], date[2], date[3]) : null
+    // (a row with a name but no date of birth: a wrapped line must not join the player above it)
+    if (names.length) last = { row, entry: null }
     if (!names.length || !dob) continue
-    parsed[kind].push({
+    const entry = {
       kind, key: key.str, names, gender, dob, nameHeaders,
       isLfp: lfpX != null && row.items.some(it => it.str === 'X' && Math.abs(it.x - lfpX) < LFP_TOLERANCE)
-    })
+    }
+    parsed[kind].push(entry)
+    last = { row, entry }
   }
   // One format per file: the one with more rows (as the text patterns)
   const list = parsed.licence.length >= parsed.shirt.length ? parsed.licence : parsed.shirt

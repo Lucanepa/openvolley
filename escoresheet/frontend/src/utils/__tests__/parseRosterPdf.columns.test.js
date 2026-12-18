@@ -49,6 +49,21 @@ describe('playersFromColumns: the cells by their x positions', () => {
     ])
   })
 
+  it('a last name that wraps in its cell: the second line joins it (the cells\' shirt number sits between the lines)', () => {
+    const wrapped = [
+      ...at(760, [[40, 'SV-Nr'], [100, 'Vorname'], [200, 'Name'], [330, 'G'], [360, 'Geburtsdatum']]),
+      ...at(740, [[40, '123456'], [100, 'Sofia'], [200, 'Garcia'], [237, 'Lopez'], [330, 'F'], [360, '14.03.2008']]),
+      ...at(720, [[40, '317644'], [100, 'Elena'], [200, 'Ramírez-Cortés'], [330, 'F'], [360, '14.12.2000']]),
+      ...at(711, [[40, '1']]),
+      ...at(705, [[200, 'Delgado']])
+    ]
+    const players = playersFromColumns(wrapped)
+    expect(players.map((p) => [p.licence, p.firstName, p.lastName, p.dob])).toEqual([
+      ['123456', 'Sofia', 'Garcia Lopez', '14/03/2008'],
+      ['317644', 'Elena', 'Ramírez-Cortés Delgado', '14/12/2000']
+    ])
+  })
+
   it('wins over the text patterns (which split by words)', () => {
     const r = parseRosterContent(text(einsatzliste), einsatzliste)
     expect(r.players.map((p) => [p.firstName, p.lastName, p.isLfp])).toEqual([
