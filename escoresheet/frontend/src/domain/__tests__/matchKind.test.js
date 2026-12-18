@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
-import { isLocalOnly, isGuestMatch, usesKeyStore } from '../matchKind'
+import { isLocalOnly, isGuestMatch, usesKeyStore, deletesOnServer } from '../matchKind'
 import { upgradeGlobalMatches } from '../../utils/globalCloud'
 
 describe('isLocalOnly (never in the cloud database)', () => {
@@ -54,5 +54,21 @@ describe('upgradeGlobalMatches', () => {
     expect(rows.map(r => r.test)).toEqual([false, true, false, false])
     expect(rows.every(r => r.global !== true || isLocalOnly(r))).toBe(true)
     database.close()
+  })
+})
+
+describe('deletesOnServer', () => {
+  const official = { seed_key: 'k1', status: 'live' }
+  it('a guest, Global or test match never queues a server delete (final human test 18.12.2026)', () => {
+    for (const kind of [{ guest: true }, { global: true }, { test: true }]) {
+      expect(deletesOnServer({ ...official, ...kind })).toBe(false)
+    }
+  })
+  it('an official match not finished does; a finished one, one without key or kept elsewhere does not', () => {
+    expect(deletesOnServer(official)).toBe(true)
+    expect(deletesOnServer({ ...official, status: 'final' })).toBe(false)
+    expect(deletesOnServer({ status: 'live' })).toBe(false)
+    expect(deletesOnServer(official, { keptElsewhere: true })).toBe(false)
+    expect(deletesOnServer(null)).toBe(false)
   })
 })

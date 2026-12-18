@@ -61,7 +61,7 @@ import { useBackupUnlock } from './hooks/useBackupUnlock'
 import { useDashboardServer } from './hooks/useDashboardServer'
 import { publishEndedLiveStates } from './utils/matchEndLiveState'
 import ballFallback from './ball_fallback.png'
-import { isLocalOnly, usesKeyStore } from './domain/matchKind'
+import { isLocalOnly, usesKeyStore, deletesOnServer } from './domain/matchKind'
 
 // The scoring screen renders on its own state, data and contexts only: App's
 // renders while scoring (its live queries, the sync status) stop here. Its
@@ -2762,7 +2762,7 @@ export default function App() {
     // So is a match an admin reopened (db/039: once closed, only an admin
     // deletes it on the server).
     const localOnly = !!matchToDelete && (wasClosedOnServer(matchToDelete) || isScorerMoved(matchToDelete))
-    const shouldDeleteFromSupabase = matchToDelete && matchToDelete.status !== 'final' && matchToDelete.seed_key && !localOnly && !otherCopy
+    const shouldDeleteFromSupabase = deletesOnServer(matchToDelete, { keptElsewhere: localOnly || otherCopy })
     console.log('[Delete Match] 🗑️ Preparing to delete match:', {
       matchId: matchIdToDelete,
       status: matchToDelete?.status,
@@ -2858,7 +2858,7 @@ export default function App() {
         console.error('[App] Error queuing Supabase match deletion:', err)
       }
     } else {
-      console.log('[Delete Match] ⏭️ Skipping Supabase delete (final status, no seed_key, closed on the server, scored on another device or another local copy)')
+      console.log('[Delete Match] ⏭️ Skipping Supabase delete (local-only match, final status, no seed_key, closed on the server, scored on another device or another local copy)')
     }
 
     setDeleteMatchModal(null)
