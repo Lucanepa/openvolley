@@ -3840,7 +3840,7 @@
       "q_appOrBrowser": "Browser or app?",
       "a_appOrBrowser": "app.openvolley.app works in a browser and keeps working offline once it has loaded. The desktop app (Windows, macOS, Linux) adds the tablet server for the hall and saves a backup file at every event. The Android app also saves every event.",
       "q_download": "Where do I get the apps?",
-      "a_download": "On get.openvolley.app (on Home: “Download OpenVolley”): the desktop app for Windows, macOS and Linux, and the Android app (with F-Droid or as an APK). Under the Windows and macOS buttons it shows the file's SHA-256, to check the download.",
+      "a_download": "On get.openvolley.app (on Home: “Download OpenVolley”): the desktop app for Windows, macOS and Linux, the Android app (with F-Droid or as an APK) and the iPhone and iPad app (in the App Store). Under the Windows and macOS buttons it shows the file's SHA-256, to check the download.",
       "q_windows": "Windows says “Windows protected your PC”?",
       "a_windows": "SmartScreen shows this for a new download. Tap “More info”, then “Run anyway”. The installer asks once for an administrator, so the tablets can get through the firewall.",
       "q_macos": "macOS does not open the app?",

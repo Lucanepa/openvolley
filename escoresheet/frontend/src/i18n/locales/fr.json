@@ -3833,7 +3833,7 @@
       "q_appOrBrowser": "Navigateur ou app ?",
       "a_appOrBrowser": "app.openvolley.app fonctionne dans un navigateur, et aussi hors ligne une fois chargée. L'app pour ordinateur (Windows, macOS, Linux) ajoute le serveur de tablettes pour la salle et enregistre un fichier de sauvegarde à chaque événement. L'app Android enregistre aussi chaque événement.",
       "q_download": "Où obtenir les apps ?",
-      "a_download": "Sur get.openvolley.app (à l'accueil : « Télécharger OpenVolley ») : l'app pour ordinateur pour Windows, macOS et Linux, et l'app Android (avec F-Droid ou en APK). Sous les boutons Windows et macOS, la page affiche le SHA-256 du fichier, pour vérifier le téléchargement.",
+      "a_download": "Sur get.openvolley.app (à l'accueil : « Télécharger OpenVolley ») : l'app pour ordinateur pour Windows, macOS et Linux, l'app Android (avec F-Droid ou en APK) et l'app pour iPhone et iPad (dans l'App Store). Sous les boutons Windows et macOS, la page affiche le SHA-256 du fichier, pour vérifier le téléchargement.",
       "q_windows": "Windows affiche « Windows a protégé votre ordinateur » ?",
       "a_windows": "SmartScreen affiche cela pour un nouveau téléchargement. Appuie sur « Informations complémentaires », puis sur « Exécuter quand même ». L'installateur demande une fois un administrateur, pour que les tablettes passent le pare-feu.",
       "q_macos": "macOS n'ouvre pas l'app ?",

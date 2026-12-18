@@ -3834,7 +3834,7 @@
       "q_appOrBrowser": "Browser oder App?",
       "a_appOrBrowser": "app.openvolley.app lauft im Browser und funktioniert au offline, sobald s eimal glade isch. D Desktop-App (Windows, macOS, Linux) bringt zuesätzlich de Tablet-Server für d Halle und speicheret bi jedem Ereignis e Backup-Datei. Au d Android-App speicheret jedes Ereignis.",
       "q_download": "Wo überchum ich d Apps?",
-      "a_download": "Uf get.openvolley.app (uf de Startsiite: «OpenVolley abelade»): d Desktop-App für Windows, macOS und Linux und d Android-App (mit F-Droid oder als APK). Under de Chnöpf für Windows und macOS staht de SHA-256 vo de Datei, zum de Download prüefe.",
+      "a_download": "Uf get.openvolley.app (uf de Startsiite: «OpenVolley abelade»): d Desktop-App für Windows, macOS und Linux, d Android-App (mit F-Droid oder als APK) und d App fürs iPhone und iPad (im App Store). Under de Chnöpf für Windows und macOS staht de SHA-256 vo de Datei, zum de Download prüefe.",
       "q_windows": "Windows meldet «Der Computer wurde durch Windows geschützt»?",
       "a_windows": "SmartScreen zeigt das bi emne neue Download. Tipp uf «Weitere Informationen», dänn uf «Trotzdem ausführen». S Installationsprogramm fröget eimal nach emne Administrator, damit d Tablets dur d Firewall chömed.",
       "q_macos": "macOS macht d App nöd uf?",

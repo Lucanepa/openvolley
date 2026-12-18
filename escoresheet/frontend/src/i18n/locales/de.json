@@ -3541,7 +3541,7 @@
       "q_appOrBrowser": "Browser oder App?",
       "a_appOrBrowser": "app.openvolley.app läuft im Browser und funktioniert auch offline, sobald es einmal geladen ist. Die Desktop-App (Windows, macOS, Linux) bringt zusätzlich den Tablet-Server für die Halle und speichert bei jedem Ereignis eine Backup-Datei. Auch die Android-App speichert jedes Ereignis.",
       "q_download": "Wo bekomme ich die Apps?",
-      "a_download": "Auf get.openvolley.app (auf der Startseite: «OpenVolley herunterladen»): die Desktop-App für Windows, macOS und Linux und die Android-App (mit F-Droid oder als APK). Unter den Schaltflächen für Windows und macOS steht der SHA-256-Wert der Datei, um den Download zu prüfen.",
+      "a_download": "Auf get.openvolley.app (auf der Startseite: «OpenVolley herunterladen»): die Desktop-App für Windows, macOS und Linux, die Android-App (mit F-Droid oder als APK) und die App für iPhone und iPad (im App Store). Unter den Schaltflächen für Windows und macOS steht der SHA-256-Wert der Datei, um den Download zu prüfen.",
       "q_windows": "Windows meldet «Der Computer wurde durch Windows geschützt»?",
       "a_windows": "SmartScreen zeigt das bei einem neuen Download. Tippe auf «Weitere Informationen», dann auf «Trotzdem ausführen». Das Installationsprogramm fragt einmal nach einem Administrator, damit die Tablets durch die Firewall kommen.",
       "q_macos": "macOS öffnet die App nicht?",
