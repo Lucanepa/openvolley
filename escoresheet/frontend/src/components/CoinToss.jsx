@@ -983,13 +983,16 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
       }
     })
 
-    // Create first set
-    const firstSetId = await db.sets.add({ matchId, index: 1, homePoints: 0, awayPoints: 0, finished: false })
+    // Create first set: once. The coin toss confirmed again (back from the
+    // scoreboard, the guided tour's chapter jump) added a second set-1 row
+    // (chaos monkey s102, 18.12.2026: "dup set rows 1,1")
+    const existingFirstSet = await db.sets.where('matchId').equals(matchId).and(s => s.index === 1).first()
+    const firstSetId = existingFirstSet ? existingFirstSet.id : await db.sets.add({ matchId, index: 1, homePoints: 0, awayPoints: 0, finished: false })
 
     const isTest = isLocalOnly(match)
 
-    // Add first set to sync queue (only for official matches)
-    if (!isTest && match?.seed_key) {
+    // Add first set to sync queue (only for official matches, only a new row)
+    if (!existingFirstSet && !isTest && match?.seed_key) {
       await db.sync_queue.add({
         resource: 'set',
         action: 'insert',
