@@ -1,6 +1,6 @@
 # Informativa sulla protezione dei dati
 
-**OpenVolley e OpenBeach** · Versione 1.36 · Aggiornata al 17 dicembre 2026
+**OpenVolley e OpenBeach** · Versione 1.37 · Aggiornata al 18 dicembre 2026
 
 Questa informativa esiste in tedesco, inglese, francese e italiano. Fa fede
 la versione inglese.
@@ -35,12 +35,13 @@ la versione inglese.
   sotto il suo codice di backup, e niente liste del club o elenco degli arbitri.
   Le squadre salvate di un ospite restano sul dispositivo e possono esservi
   usate.
+- Ritrovare una partita senza account: su un nuovo dispositivo il suo backup si ritrova con numero della partita e PIN della partita, come sul referto. Il server conserva per questo una voce di ricerca, cancellata con il backup (sezione 7).
 - Schermo live (facoltativo, in OpenVolley e OpenBeach): se i dispositivi
   segnapunti di un evento lo attivano, anche il punteggio di ognuna delle loro
   partite (nomi delle squadre, punti e set, nessun giocatore) va al server; è
   conservato solo in memoria ed è visibile a chiunque abbia il codice dello
-  schermo live, e per le partite Global e senza account anche a chiunque su
-  livescore.openvolley.app, a meno che sia disattivato (sezione 7).
+  schermo live. Le partite senza account non sono elencate su
+  livescore.openvolley.app (sezione 7).
 - Un referto elettronico contiene dati di giocatrici e giocatori, staff e
   ufficiali di gara: nomi, numeri di maglia, numeri di licenza e firme. Una
   data di nascita figura nel referto di una partita solo se il segnapunti ne
@@ -161,8 +162,8 @@ segnapunti le ha digitate), set, eventi della partita, elenchi di ufficiali di
 gara, impostazioni e i registri dell'app (vedi sotto). Le
 partite restano salvate finché non le cancelli o non cancelli i dati dell'app.
 Senza accesso, dal dispositivo escono solo la trasmissione in diretta e la rosa
-di una partita senza account (qui e nella sezione 10), l'accesso con il telefono
-e il passaggio a un altro dispositivo (sezione 7), oltre alle segnalazioni di
+di una partita senza account (qui e nella sezione 10), l'accesso con il telefono, il passaggio a un altro dispositivo e la ricerca di una
+partita per numero e PIN (sezione 7), oltre alle segnalazioni di
 errore (vedi sotto).
 
 **Trasmissione in diretta, anche senza accesso.** Appena una partita è
@@ -626,6 +627,10 @@ degli arbitri non sono disponibili, anche se qualcuno accede più tardi sul
 dispositivo. Le sue sintesi in diretta possono comparire su
 livescore.openvolley.app sotto l'interruttore dello schermo live (sotto).
 
+**Ritrovare il backup con numero della partita e PIN:** una partita senza account si può ritrovare su un nuovo dispositivo anche senza il suo codice di backup. Per questo il server conserva una voce di ricerca per partita: il numero della partita, un hash lento del numero e del PIN della partita (verificato con un segreto del server) e la chiave del backup, avvolta sul dispositivo con una chiave derivata dal PIN della partita. Nient'altro: nessun nome di squadra, giocatore, punteggio o indirizzo IP. Un nuovo dispositivo invia numero e PIN della partita; il server verifica il PIN e consegna la chiave avvolta, che il dispositivo apre con il PIN della partita e poi apre il backup come prima. Il codice di backup continua a funzionare. I PIN errati sono limitati per rete: dopo 20 PIN errati dalla stessa rete, le richieste per quel numero sono rifiutate per 10 minuti. Con il PIN o l'indirizzo non viene registrato nulla. La voce di ricerca resta finché il backup (cancellato 180 giorni dopo l'ultima modifica; ogni nuovo backup la rinnova). Cancellare nell'app una partita senza account ora cancella subito anche il suo backup nel cloud e la sua voce di ricerca.
+
+**Il rischio di questa ricerca, detto chiaramente:** chi ottiene una copia del disco del server potrebbe provare offline tutti i 900.000 PIN possibili di una partita. Con la derivazione della chiave usata servono circa un giorno di calcolo per partita (circa 14-28 ore di CPU; circa un'ora su una macchina grande). Poi può leggere il backup di quella partita: nomi, numeri di maglia, formazioni ed eventi. Il solo codice di backup (128 bit casuali) non si può indovinare. È il prezzo per poter ripristinare una partita con ciò che è stampato sul referto.
+
 **Salva nel cloud (strumento Global, facoltativo):** nella preparazione della
 partita il segnapunti può attivare «Salva nel cloud» per una partita Global;
 di default è disattivato. Allora la partita, oltre al backup e al PDF di cui
@@ -681,15 +686,10 @@ del server; un relay di palestra li mostra anche nella sua rete. Gli schermi
 non sono un documento ufficiale: un riepilogo che arriva al server solo
 tramite l'app desktop o un relay di palestra, da OpenBeach fino alla 3.1.1 o
 da OpenVolley fino alla 26.11.5, può essere sovrascritto da chi conosce il
-codice e l'identificativo pubblico della partita. Un
-dispositivo segnapunti con un codice dello schermo live elenca inoltre i
-riepiloghi delle sue partite Global e senza account su livescore.openvolley.app, per chiunque
-e senza il codice, a meno che «Mostra le partite Global su
-livescore.openvolley.app» sia disattivato su di esso in Opzioni, Schermo live
-(di default è attivo). Il riepilogo di una partita senza account contiene gli stessi dati di cui sopra. Un codice con un riepilogo in questa lista mostra solo
-i suoi riepiloghi elencati, anche sui TV; una partita che non deve essere
-elencata ha bisogno di un codice proprio. Le partite di campionato sono
-comunque nel livescore; le partite di prova e semplici non vi compaiono mai.
+codice e l'identificativo pubblico della partita. Le partite senza account (anche Global) non sono elencate su
+livescore.openvolley.app: il loro riepilogo raggiunge solo gli schermi con il codice
+dello schermo live. Le partite di campionato sono comunque nel livescore; le partite
+di prova e semplici non vi compaiono mai.
 Disattiva lo schermo live nelle Opzioni per interrompere l'invio.
 
 **Firmare sul telefono (OpenVolley dalla versione 2.4.0):** invece che sul
@@ -736,7 +736,8 @@ Senza account e senza PIN sono visibili:
 - **Livescore** (`livescore.openvolley.app`, `livescore-beach.openvolley.app`)
   e connessioni in diretta: nomi, nomi brevi e colori delle squadre,
   punteggio, set, servizio, formazione, sostituzioni e sanzioni **solo con i
-  numeri di maglia**, time-out, lega, palestra, numero della partita. **Nel
+  numeri di maglia**, time-out, lega, palestra, numero della partita. Le partite senza account non sono elencate.
+  **Nel
   beach volley i nomi delle squadre sono di solito i cognomi delle giocatrici
   e dei giocatori, che sono quindi pubblici.**
 - **Tabelloni LED** in palestra: nomi delle squadre e punteggio.
@@ -764,7 +765,7 @@ suo link di condivisione o codice torneo (sezione 7).
 Il tablet dell'arbitro riceve entrambe le liste squadra con nomi e numeri, il
 punteggio e le osservazioni; un tablet della panchina la lista della propria
 squadra e solo i numeri di maglia dell'altra. Nessuno riceve date di nascita,
-firme o dati sugli ufficiali di gara. Il tablet dell'arbitro
+firme o dati sugli ufficiali di gara. Una partita senza account si trova con il suo numero e il PIN. Il tablet dell'arbitro
 salva il PIN e il numero della partita nel browser; cancella i dati del
 browser se il tablet è usato da più persone.
 
@@ -844,7 +845,7 @@ refertazione la copia viene cancellata appena il server sa che è stato
 accettato, all'uscita e al più tardi 36 ore dopo la partita.
 
 **Rosa di una partita senza account:** in una partita avviata senza account, il
-allenatore di una squadra può caricare la rosa con il PIN di caricamento della
+allenatore di una squadra può caricare la rosa con il numero della partita e il PIN di caricamento della
 squadra. Arriva al mio server e resta solo nella memoria di lavoro, con le date
 di nascita e i numeri di licenza dei giocatori se la rosa li contiene, per al
 massimo 6 ore: finché il segnapunti non la accetta o la rifiuta, o finché la
@@ -1128,6 +1129,7 @@ ricevi una copia di queste garanzie.
 | Invio del referto finale (momento, numero di destinatari, senza indirizzi) | Con la partita |
 | Referto di una partita di prova per e-mail | Non conservato sul server |
 | Strumento Global: backup e referto PDF di una partita (sotto il codice di backup) | 180 giorni dopo l'ultima modifica |
+| Voce di ricerca di una partita senza account (numero della partita, verifica del PIN, chiave di backup avvolta con il PIN della partita) | 180 giorni dopo l'ultima modifica; cancellata subito con la partita nell'app |
 | Strumento Global, «Salva nel cloud»: copia leggibile di una partita, link di condivisione, codice torneo (come hash) | 180 giorni dopo l'ultimo salvataggio, o all'eliminazione dal cloud |
 | Schermo live: riepilogo del punteggio di una partita il cui dispositivo segnapunti lo ha attivato (nomi delle squadre, punti, set; nessun giocatore) | Solo nella memoria del server; rimosso 45 minuti dopo la fine della partita, dopo 3 ore senza aggiornamenti o al riavvio del server |
 | Copie di sicurezza caricate | 30 giorni |

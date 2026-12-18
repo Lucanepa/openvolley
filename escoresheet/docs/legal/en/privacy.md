@@ -1,6 +1,6 @@
 # Privacy policy
 
-**OpenVolley and OpenBeach** · Version 1.36 · As of 17 December 2026
+**OpenVolley and OpenBeach** · Version 1.37 · As of 18 December 2026
 
 This policy is available in German, English, French and Italian. The English
 version is binding.
@@ -31,12 +31,14 @@ version is binding.
   account, the match on your device, its backup and PDF under its backup
   code, and no club lists or referee directory. Saved teams of a guest stay on
   the device and can be used in it.
+- Finding a match without an account: on a new device its backup can be found
+  by match number and game PIN, as printed on the match sheet. The server keeps
+  a lookup entry for it, deleted with the backup (section 7).
 - Live screen (optional, in OpenVolley and OpenBeach): if the scorer devices
   of an event switch it on, the score of each of their matches (team names,
   points and sets, no players) also goes to the server, is kept in memory only
-  and can be seen by anyone who has the live screen code; that of Global
-  matches and of guest matches (no account) also by anyone on
-  livescore.openvolley.app, unless it is switched off (section 7).
+  and can be seen by anyone who has the live screen code. Matches without an
+  account are not listed on livescore.openvolley.app (section 7).
 - An electronic scoresheet contains data about players, team staff and
   officials: names, shirt numbers, licence numbers and signatures. A date of
   birth is on a match's own scoresheet only where the scorer types one (in the
@@ -147,8 +149,8 @@ licence numbers, and dates of birth where the scorer typed them), sets, match
 events, lists of officials, settings and the app's logs (see below). Matches
 stay stored until you delete them or clear the app data. Without signing in,
 only these leave the device: the live transfer and the guest roster described
-here and in section 10, phone signing and a handover to another device
-(section 7), and error reports (see below).
+here and in section 10, phone signing, a handover to another device and finding
+a match by its number and PIN (section 7), and error reports (see below).
 
 **Live transfer, also without signing in.** As soon as a match is created,
 the browser and Android apps send it (teams, rosters, score, events) to my
@@ -576,6 +578,29 @@ referee directory are not available in it, even if someone signs in on the
 device later. Its live summary can be listed on
 livescore.openvolley.app under the live screen switch (below).
 
+**Finding the backup again by match number and game PIN:** a match without an
+account can be found on a new device without its backup code. For that the
+server keeps one lookup entry per match: the match number, a slow hash of the
+number and the game PIN (checked with a secret of the server), and the backup's
+key, wrapped on the device with a key derived from the game PIN. Nothing else:
+no team names, players, scores or IP addresses. A new device sends the number
+and the game PIN; the server checks the PIN and hands over the wrapped key, which
+the device unwraps with the game PIN and then opens the backup as before. The
+backup code keeps working. Wrong PINs are limited per network: after 20 wrong
+PINs from one network, lookups of that number are refused for 10 minutes. Nothing
+is logged with the PIN or the address. The lookup entry is kept as long as the
+backup (deleted 180 days after the last change; each new backup refreshes it).
+Deleting a match without an account in the app now deletes its cloud backup and
+its lookup entry at once.
+
+**The risk of this lookup, stated plainly:** whoever obtains a copy of the
+server's disk could try all 900,000 possible game PINs of a match offline. With
+the key derivation used, that takes on the order of a day of computer time per
+match (about 14 to 28 CPU-hours, about an hour on a large machine). Then they can
+read that match's backup: names, shirt numbers, line-ups and match events. The
+backup code alone (128 random bits) cannot be guessed. This is the trade-off for
+being able to restore a match with what is printed on the match sheet.
+
 **Save in the cloud (Global tool, optional):** in Match Setup the scorer can
 switch on "Save in the cloud" for a Global match; it is off by default. Then,
 besides the backup and the PDF above, the match is also kept readable (not
@@ -626,18 +651,11 @@ livescore.openvolley.app or read them from the server's interface; a venue
 relay shows them on its own network too. The screens are no official record:
 a summary that reaches the server only through the desktop app or a venue
 relay, from OpenBeach up to 3.1.1 or OpenVolley up to 26.11.5, can be
-overwritten by someone who knows the code and the match's public id. A scorer
-device with a live screen
-code also lists the summaries of its Global matches and of its guest matches
-(New match without an account, and an official schedule game picked without an
-account) on livescore.openvolley.app, for anyone and without the code, unless
-"Show Global matches on livescore.openvolley.app" is switched off on it in
-Options, Live screen (it is on by default). The summary of a guest match holds
-the same data as above. A code with a summary on that list shows only
-its listed summaries, on the TVs too; a match that is not to be listed needs a
-code of its own. League matches are on the livescore anyway; test and Easy
-matches are never listed. Switch the live screen off in Options to stop
-sending.
+overwritten by someone who knows the code and the match's public id. Matches without an account (Global matches and guest matches, such as a New
+match signed out) are not listed on livescore.openvolley.app: their summary
+reaches only the screens that have the live screen code. League matches are on
+the livescore anyway; test and Easy matches are never listed. Switch the live
+screen off in Options to stop sending.
 
 **Signing on a phone (OpenVolley from version 2.4.0):** instead of on the
 scorer's device, a person can sign on their own phone. The device shows a QR
@@ -681,7 +699,8 @@ Without an account and without a PIN, the following is visible:
 - **Livescore** (`livescore.openvolley.app`, `livescore-beach.openvolley.app`)
   and live connections: team names, short names and colours, score, sets,
   serve, line-up, substitutions and sanctions **by shirt number only**,
-  time-outs, league, hall, game number. **In beach volleyball the team names
+  time-outs, league, hall, game number. Matches without an account are not
+  listed. **In beach volleyball the team names
   are usually the players' surnames, so these are public.**
 - **LED boards** in the hall: team names and score.
 - **Match assignments** (section 11): match data with the names of referees
@@ -702,7 +721,8 @@ or tournament code (section 7).
 ## 9. Tablets and venue mode (LAN)
 
 **Referee and bench tablets** (`referee.`, `bench.`,
-`referee-beach.openvolley.app`) connect to the match with a PIN. The referee
+`referee-beach.openvolley.app`) connect to the match with a PIN; a match without an account is found by its
+match number and PIN. The referee
 tablet receives both rosters with names and numbers, the score and the
 remarks; a bench tablet its own team's roster and the other team's shirt
 numbers only. None of them receives dates of birth, signatures or details of
@@ -782,7 +802,8 @@ device the copy is deleted once the server knows that it was accepted, when
 the account signs out, and at the latest 36 hours after the game.
 
 **Roster of a guest match:** in a match started without an account, a team's
-coach can upload the roster with the team's upload PIN. It goes to my server
+coach can upload the roster with the match number and the team's upload PIN.
+It goes to my server
 and is kept in memory only, with the players' dates of birth and licence
 numbers if the roster has them, for at most 6 hours: until the scorer accepts
 or rejects it, or the match is closed. Only hashes of the PINs are kept. The
@@ -1058,6 +1079,7 @@ copy of these safeguards.
 | Sending of the final scoresheet (time, number of recipients, no addresses) | With the match |
 | Scoresheet of a test match by email | Not stored on the server |
 | Global tool: backup and scoresheet PDF of a match (under the backup code) | 180 days after the last change |
+| Lookup entry of a match without an account (match number, PIN check, backup key wrapped with the game PIN) | 180 days after the last change; deleted at once with the match in the app |
 | Global tool, "Save in the cloud": readable copy of a match, share link, tournament code (as a hash) | 180 days after the last save, or when deleted from the cloud |
 | Live screen: score summary of a match whose scorer switched it on (team names, points, sets; no players) | In the server's memory only; removed 45 minutes after the end of the match, after 3 hours without an update or at a server restart |
 | Uploaded backup copies | 30 days |
