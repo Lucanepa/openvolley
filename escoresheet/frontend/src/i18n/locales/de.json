@@ -362,6 +362,8 @@
     "uploadPin": "Upload-PIN",
     "guestMatchCode": "Match-Code",
     "guestMatchCodeHint": "Das Team lädt sein Kader mit diesem Code und dem Upload-PIN hoch. Es bleibt höchstens 6 Stunden im Speicher des Servers, nie in der Datenbank.",
+    "guestRosterNotOnServer": "Fern-Upload noch nicht bereit: Das Spiel ist noch nicht auf dem Server. Lass diese Ansicht online offen, es wird erneut versucht.",
+    "guestRosterRefused": "Fern-Upload ist für dieses Spiel aus: Der Server hat die Upload-PINs abgelehnt ({{reason}}). Erfasse oder importiere das Kader auf diesem Gerät.",
     "roleLibero": "Libero",
     "uploadPdf": "PDF hochladen",
     "noSupabaseConnection": "Keine Datenbankverbindung verfügbar. Bitte überprüfe deine Verbindungseinstellungen.",

@@ -14,13 +14,21 @@
  *
  * scorerKey is the match's Global key (globalKey, 128 random bits kept on the
  * scorer's device and already the capability of its backup in the Global
- * store): the first registration of a seedKey keeps it, and only its holder
- * reads, clears or drops. Stored as an HMAC with a per-process secret, so a
- * memory dump holds no usable PIN or key.
+ * store): the registration keeps it, and only its holder reads, clears or
+ * drops. Stored as an HMAC with a per-process secret, so a memory dump holds
+ * no usable PIN or key.
  *
- * Guesses: a wrong upload PIN counts per room and team (GUEST_PIN_FAILURES);
- * the room answers 429 until the window passes. The route also keeps the
- * per-address budget of the other PIN checks (server.js).
+ * Who registers (chaos test 2026-12-18, A3 F4/F8): server.js lets a caller
+ * register only once it proved the game PIN of the guest room the relay holds
+ * under that seedKey, so the first caller no longer owns a key (a squatter
+ * did), and a proven caller always takes the registration over. The rooms a
+ * network registered count against its share (perAddress, perNet: one global
+ * cap let ten /64s fill the store for 6 hours), and a room without an upload
+ * expires after emptyTtlMs.
+ *
+ * Guesses: a wrong upload PIN is counted by server.js in the brute-force
+ * budget of every PIN check (the guessing address ranges are locked, not the
+ * room and team for everyone: a stranger's ten guesses locked the coach out).
  *
  * Pure: no database, no clock except the injected `now`. Node built-ins and
  * lib/uploadedRoster.js (the rules a roster must pass) only.
@@ -29,8 +37,12 @@ import crypto from 'node:crypto'
 import { checkUploadedRoster } from './uploadedRoster.js'
 
 export const ROSTER_TTL_MS = 6 * 60 * 60 * 1000
+// a room nobody uploaded to yet (the scorer's next Match setup registers again)
+export const EMPTY_ROOM_TTL_MS = 2 * 60 * 60 * 1000
 export const GUEST_ROOMS_MAX = 500
-export const GUEST_PIN_FAILURES = Object.freeze({ max: 10, windowMs: 10 * 60 * 1000 })
+// rooms per registering address bucket (IPv6 /64, IPv4 address) and per wide network (IPv6 /48, IPv4 /24)
+export const GUEST_ROOMS_PER_ADDRESS = 8
+export const GUEST_ROOMS_PER_NET = 24
 const SEED_KEY_RE = /^[A-Za-z0-9_-]{4,128}$/
 const KEY_RE = /^[A-Za-z0-9_-]{22,64}$/
 const PIN_RE = /^\d{6}$/
@@ -39,12 +51,13 @@ const TEAMS = ['home', 'away']
 export function createGuestRosterStore({
   now = Date.now,
   ttlMs = ROSTER_TTL_MS,
+  emptyTtlMs = EMPTY_ROOM_TTL_MS,
   maxRooms = GUEST_ROOMS_MAX,
-  failures = GUEST_PIN_FAILURES,
+  perAddress = GUEST_ROOMS_PER_ADDRESS,
+  perNet = GUEST_ROOMS_PER_NET,
   secret = crypto.randomBytes(32)
 } = {}) {
-  const rooms = new Map() // seedKey -> { scorer, pins: { home, away }, rosters: { home, away }, expires }
-  const fails = new Map() // seedKey|team -> { count, start }
+  const rooms = new Map() // seedKey -> { scorer, pins: { home, away }, rosters: { home, away }, expires, uploaded, address, net }
 
   const mac = (kind, value) => crypto.createHmac('sha256', secret).update(`${kind}:${value}`, 'utf8').digest('base64url')
   const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length &&
@@ -53,7 +66,11 @@ export function createGuestRosterStore({
   function sweep() {
     const t = now()
     for (const [k, room] of rooms) if (room.expires <= t) rooms.delete(k)
-    for (const [k, f] of fails) if (t - f.start > failures.windowMs) fails.delete(k)
+  }
+  const countOf = (field, value) => {
+    let n = 0
+    for (const room of rooms.values()) if (room[field] === value) n++
+    return n
   }
 
   /** The room of `seedKey` when it is live and its scorer holds `scorerKey`; else a reason. */
@@ -66,21 +83,28 @@ export function createGuestRosterStore({
   }
 
   return {
-    /** The scorer's device registers (or refreshes) the upload PINs of its guest match. */
-    register(seedKey, scorerKey, pins) {
+    /**
+     * The scorer's device registers (or refreshes) the upload PINs of its guest
+     * match. The caller proved it scores the match (server.js: the relay room's
+     * game PIN), so its key takes the room over. `address` / `net`: the
+     * caller's address bucket and wide network, for their shares (null: none).
+     * @returns {{ ok: true } | { ok: false, reason: 'invalid'|'full'|'busy' }}
+     */
+    register(seedKey, scorerKey, pins, { address = null, net = null } = {}) {
       if (typeof seedKey !== 'string' || !SEED_KEY_RE.test(seedKey) || typeof scorerKey !== 'string' || !KEY_RE.test(scorerKey)) return { ok: false, reason: 'invalid' }
       if (!pins || typeof pins !== 'object' || !PIN_RE.test(String(pins.upload_home ?? '')) || !PIN_RE.test(String(pins.upload_away ?? ''))) return { ok: false, reason: 'invalid' }
       sweep()
       const t = now()
       let room = rooms.get(seedKey)
-      if (room && !same(room.scorer, mac('scorer', scorerKey))) return { ok: false, reason: 'forbidden' }
       if (!room) {
+        if ((address != null && countOf('address', address) >= perAddress) || (net != null && countOf('net', net) >= perNet)) return { ok: false, reason: 'busy' }
         if (rooms.size >= maxRooms) return { ok: false, reason: 'full' }
-        room = { scorer: mac('scorer', scorerKey), pins: {}, rosters: { home: null, away: null }, expires: 0 }
+        room = { scorer: null, pins: {}, rosters: { home: null, away: null }, expires: 0, uploaded: false, address, net }
         rooms.set(seedKey, room)
       }
+      room.scorer = mac('scorer', scorerKey)
       room.pins = { home: mac('upload_home', String(pins.upload_home)), away: mac('upload_away', String(pins.upload_away)) }
-      room.expires = t + ttlMs
+      room.expires = t + (room.uploaded ? ttlMs : emptyTtlMs)
       return { ok: true }
     },
 
@@ -88,26 +112,21 @@ export function createGuestRosterStore({
      * A coach's upload with the team's PIN. `checked` is the roster after the
      * shared rules (lib/uploadedRoster checkUploadedRoster): a roster that
      * fails them is refused and nothing is kept.
-     * @returns {{ ok: true } | { ok: false, reason: 'no-room'|'locked'|'wrong-pin'|'invalid', problems?: string[] }}
+     * A wrong PIN is not counted here: server.js counts it in the PIN budget.
+     * @returns {{ ok: true } | { ok: false, reason: 'no-room'|'wrong-pin'|'invalid', problems?: string[] }}
      */
     submit(seedKey, team, pin, roster) {
       if (!TEAMS.includes(team) || !PIN_RE.test(String(pin ?? '').trim())) return { ok: false, reason: 'invalid' }
       const found = roomFor(seedKey)
       if (found.reason) return { ok: false, reason: found.reason }
       const { room } = found
-      const fkey = `${seedKey}|${team}`
-      const f = fails.get(fkey)
-      if (f && f.count >= failures.max) return { ok: false, reason: 'locked' }
-      if (!same(room.pins[team], mac(`upload_${team}`, String(pin).trim()))) {
-        const cur = fails.get(fkey)
-        if (!cur) fails.set(fkey, { count: 1, start: now() })
-        else cur.count++
-        return { ok: false, reason: 'wrong-pin' }
-      }
-      fails.delete(fkey)
+      if (!same(room.pins[team], mac(`upload_${team}`, String(pin).trim()))) return { ok: false, reason: 'wrong-pin' }
       const checked = checkUploadedRoster({ ...(roster || {}), coachSignature: null, captainSignature: null })
       if (!checked.ok) return { ok: false, reason: 'invalid', problems: checked.problems }
-      room.rosters[team] = { roster: checked.roster, at: new Date(now()).toISOString() }
+      const t = now()
+      room.rosters[team] = { roster: checked.roster, at: new Date(t).toISOString() }
+      // a room with an upload lives the whole TTL
+      if (!room.uploaded) { room.uploaded = true; room.expires = t + ttlMs }
       return { ok: true }
     },
 

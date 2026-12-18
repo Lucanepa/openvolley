@@ -4,7 +4,10 @@
  * memory. The routes answer on their own; the database-backed upload route
  * is not touched by them.
  *
- *   - the scorer registers the upload PINs with its match key; another key is refused
+ *   - only the match's scorer registers the upload PINs: the relay holds the
+ *     guest room and the caller proves its game PIN (a squatter cannot, the
+ *     scorer always takes the registration over: chaos test 2026-12-18 F8)
+ *   - wrong upload PINs lock the guessing range only, not the coach (F7)
  *   - a wrong PIN is refused, the right one stores the roster the scorer takes
  *   - a roster that fails the rules is refused and nothing is kept
  *   - clear and drop leave nothing behind
@@ -14,11 +17,12 @@
  */
 import { describe, it, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { bootServer, api } from './helpers/e2eServer.js'
+import { bootServer, api, openSocket, sleep } from './helpers/e2eServer.js'
 
 const SEED = 'test-match-default-e2e0a1b2c3d4'
 const KEY = 'CCCCCCCCCCCCCCCCCCCCCC-scorer_e2e'
 const PINS = { upload_home: '413579', upload_away: '975310' }
+const GAME_PIN = '582904'
 const player = (number, extra = {}) => ({ number, firstName: 'Anna', lastName: `Muster${number}`, dob: '14/03/2008', libero: '', isCaptain: false, ...extra })
 const roster = () => ({
   players: [player(4, { isCaptain: true }), player(9, { libero: 'libero1' })],
@@ -30,14 +34,38 @@ describe('guest roster: /api/guest/* without a database', () => {
   let srv
   let ipSeq = 1
   const ip = () => ({ 'cf-connecting-ip': `203.0.113.${ipSeq++}` })
-  before(async () => { srv = await bootServer({}) })
-  after(async () => { if (srv) await srv.stop() })
+  let scorer
+  before(async () => { srv = await bootServer({ TRUST_PROXY: 'cloudflare', TRUST_PROXY_FROM: '127.0.0.1/32,::1/128' }) })
+  after(async () => {
+    try { scorer?.ws.terminate() } catch { /* gone */ }
+    if (srv) await srv.stop()
+  })
+  const register = (body) => api(srv.base, '/api/guest/roster-pins', { headers: ip(), body: { seedKey: SEED, scorerKey: KEY, pins: PINS, ...body } })
 
-  it('the scorer registers the upload PINs; another key is refused', async () => {
-    const ok = await api(srv.base, '/api/guest/roster-pins', { headers: ip(), body: { seedKey: SEED, scorerKey: KEY, pins: PINS } })
+  it('no guest room on the relay: nobody registers', async () => {
+    const r = await register({ gamePin: GAME_PIN })
+    assert.equal(r.status, 409)
+    assert.equal(r.json.code, 'no-relay-room')
+  })
+
+  it('the scorer registers once its guest room is on the relay and it proves the game PIN; a squatter cannot, and the scorer always takes it over', async () => {
+    scorer = await openSocket(srv.wsUrl, { headers: { 'cf-connecting-ip': '198.51.100.10' } })
+    scorer.send({
+      type: 'sync-match-data', matchId: 1,
+      match: { id: 1, seed_key: SEED, guest: true, status: 'scheduled', gamePin: GAME_PIN },
+      homeTeam: { id: 1, name: 'VBC Musterdorf' }, awayTeam: { id: 2, name: 'Volley Beispiel' },
+      homePlayers: [], awayPlayers: [], sets: [], events: [], device: { id: '1a1a1a1a-1a1a-4a1a-8a1a-1a1a1a1a1a1a' }
+    })
+    await sleep(300)
+    const squat = await register({ scorerKey: 'DDDDDDDDDDDDDDDDDDDDDD-other', gamePin: '000001' })
+    assert.equal(squat.status, 403)
+    assert.equal(squat.json.code, 'wrong-game-pin')
+    const noPin = await register({ scorerKey: 'DDDDDDDDDDDDDDDDDDDDDD-other' })
+    assert.equal(noPin.status, 400)
+    const ok = await register({ gamePin: GAME_PIN })
     assert.equal(ok.status, 200)
     assert.deepEqual(ok.json, { success: true })
-    const other = await api(srv.base, '/api/guest/roster-pins', { headers: ip(), body: { seedKey: SEED, scorerKey: 'DDDDDDDDDDDDDDDDDDDDDD-other', pins: PINS } })
+    const other = await api(srv.base, '/api/guest/roster/take', { headers: ip(), body: { seedKey: SEED, scorerKey: 'DDDDDDDDDDDDDDDDDDDDDD-other', team: 'home' } })
     assert.equal(other.status, 403)
   })
 
@@ -75,6 +103,22 @@ describe('guest roster: /api/guest/* without a database', () => {
     assert.equal(dropped.status, 200)
     const up = await api(srv.base, '/api/guest/roster', { headers: ip(), body: { seedKey: SEED, team: 'home', pin: PINS.upload_home, roster: roster() } })
     assert.equal(up.status, 404)
+  })
+
+  it('wrong upload PINs from many addresses lock those addresses, not the coach (F7)', async () => {
+    // a fresh room: the earlier test dropped SEED's registration
+    assert.equal((await register({ gamePin: GAME_PIN })).status, 200)
+    for (let i = 0; i < 25; i++) {
+      const r = await api(srv.base, '/api/guest/roster', { headers: { 'cf-connecting-ip': `100.80.${i}.1` }, body: { seedKey: SEED, team: 'away', pin: String(100000 + i), roster: roster() } })
+      assert.equal(r.status, 403)
+    }
+    const coach = await api(srv.base, '/api/guest/roster', { headers: { 'cf-connecting-ip': '198.51.100.20' }, body: { seedKey: SEED, team: 'away', pin: PINS.upload_away, roster: roster() } })
+    assert.equal(coach.status, 200, 'the coach is not locked out')
+    const guesser = { 'cf-connecting-ip': '100.81.0.1' }
+    let last = null
+    for (let i = 0; i < 21; i++) last = await api(srv.base, '/api/guest/roster', { headers: guesser, body: { seedKey: SEED, team: 'away', pin: String(200000 + i), roster: roster() } })
+    assert.equal(last.status, 429, 'one guessing address is locked')
+    assert.equal(last.headers.get('retry-after'), '600')
   })
 
   it('an unknown room is 404 and a malformed body is 400', async () => {

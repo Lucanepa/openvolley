@@ -1285,13 +1285,27 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // and the scorer's key (globalKey, the same key its backup is stored under)
   const guestRosterKeys = guestMatch && match?.seedKey && match?.globalKey ? { seedKey: match.seedKey, scorerKey: match.globalKey } : null
   // The guest match's upload PINs go to the server once they exist (the
-  // coach's upload is checked there); a refusal is only logged, the panel
-  // keeps the PIN on screen
+  // coach's upload is checked there). The server takes them only while the
+  // relay holds the match (this screen publishes it) and its game PIN proves
+  // this device scores it: 'no-relay-room' is tried again for a minute, any
+  // refusal is said under the match code (it used to be only logged and the
+  // coach's upload then failed with no reason: chaos test 2026-12-18)
+  const [guestRosterRefusal, setGuestRosterRefusal] = useState(null)
   useEffect(() => {
-    if (!guestRosterKeys || !match?.homeTeamUploadPin || !match?.awayTeamUploadPin) return
-    registerGuestRosterPins(guestRosterKeys.seedKey, guestRosterKeys.scorerKey, { upload_home: match.homeTeamUploadPin, upload_away: match.awayTeamUploadPin })
-      .then((r) => { if (!r.ok) console.warn('[MatchSetup] Guest upload PINs not registered:', r.error?.code) })
-  }, [guestRosterKeys?.seedKey, guestRosterKeys?.scorerKey, match?.homeTeamUploadPin, match?.awayTeamUploadPin]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!guestRosterKeys || !match?.homeTeamUploadPin || !match?.awayTeamUploadPin) return undefined
+    let cancelled = false
+    let timer = null
+    const attempt = async (n) => {
+      const r = await registerGuestRosterPins(guestRosterKeys.seedKey, guestRosterKeys.scorerKey, { upload_home: match.homeTeamUploadPin, upload_away: match.awayTeamUploadPin, gamePin: match.gamePin })
+      if (cancelled) return
+      if (r.ok) { setGuestRosterRefusal(null); return }
+      const notYet = r.error?.reason === 'no-relay-room' || r.status === 0
+      setGuestRosterRefusal(notYet ? { kind: 'not-on-server' } : { kind: 'refused', reason: r.error?.reason || r.error?.code || `HTTP ${r.status}` })
+      if (notYet && n < 12) timer = setTimeout(() => attempt(n + 1), 5000)
+    }
+    attempt(1)
+    return () => { cancelled = true; if (timer) clearTimeout(timer) }
+  }, [guestRosterKeys?.seedKey, guestRosterKeys?.scorerKey, match?.homeTeamUploadPin, match?.awayTeamUploadPin, match?.gamePin]) // eslint-disable-line react-hooks/exhaustive-deps
   const officialGameImport = !!match && !isLocalOnly(match) && !!(match.game_n || match.gameNumber || gameN)
   const importModeOf = (side) => {
     const picked = importModeBySide[side]
@@ -4400,6 +4414,13 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                     <span className="break-all font-mono text-sm font-semibold text-stone-900" data-testid="guest-match-code">{guestRosterKeys.seedKey}</span>
                   </div>
                   <p className="m-0 text-xs text-stone-500">{t('matchSetup.guestMatchCodeHint')}</p>
+                  {guestRosterRefusal && (
+                    <p className="m-0 text-xs font-medium text-red-700" role="alert" data-testid="guest-roster-refused">
+                      {guestRosterRefusal.kind === 'not-on-server'
+                        ? t('matchSetup.guestRosterNotOnServer')
+                        : t('matchSetup.guestRosterRefused', { reason: guestRosterRefusal.reason })}
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">

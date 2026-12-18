@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url'
 import {
   admissionHeapPressure, approxHeapBytes, createFrameBudget, frameTooLarge, relayBundleProblem, relayMemoryBudget,
   MAX_RELAY_EVENTS, MAX_RELAY_SETS, MAX_RELAY_PLAYERS, MAX_RELAY_PIN_LENGTH, MAX_FRAME_VALUES, MAX_RELAY_BUNDLE_BYTES,
-  MAX_RELAY_CARRIED_PIN_BYTES, RELAY_HEAP_SHARE, NEW_ROOM_SHARE, RELAY_ANON_SHARE, FAST_PROPERTIES, relayRoomIsLocal } from '../lib/relayLimits.js'
+  MAX_RELAY_CARRIED_PIN_BYTES, RELAY_HEAP_SHARE, NEW_ROOM_SHARE, RELAY_ANON_SHARE, FAST_PROPERTIES, relayRoomIsLocal, wideNetOf
+} from '../lib/relayLimits.js'
 
 const HEAP_SHAPES = fileURLToPath(new URL('./helpers/heapShapes.js', import.meta.url))
 const PIN_FIELDS = ['refereePin', 'homeTeamPin', 'awayTeamPin', 'gamePin', 'game_pin', 'team1Pin', 'team2Pin']
@@ -478,5 +479,12 @@ describe('relayRoomIsLocal (a room whose match never reaches the database)', () 
     assert.equal(relayRoomIsLocal({ test: false, game_n: 1234 }), false)
     assert.equal(relayRoomIsLocal(null), false)
     assert.equal(relayRoomIsLocal(undefined), false)
+  })
+
+  it('wideNetOf: the IPv6 /48 or IPv4 /24 of an address bucket (chaos test 2026-12-18)', () => {
+    assert.equal(wideNetOf('2001:db8:5:1ab::/64'), '2001:db8:5::/48')
+    assert.equal(wideNetOf('198.51.100.7'), '198.51.100.0/24')
+    assert.equal(wideNetOf('unknown'), 'unknown')
+    assert.equal(wideNetOf(null), null)
   })
 })

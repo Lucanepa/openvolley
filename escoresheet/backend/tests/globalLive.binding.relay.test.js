@@ -97,8 +97,9 @@ describe('live screen courts the relay proved', () => {
     const real = (await page(code))[0].id
     const statuses = []
     for (let i = 0; i < 24; i++) statuses.push((await push(code, { court: randomBytes(16).toString('hex'), liveState: { team_a_name: `SPAM ${i}`, team_b_name: 'SPAM', points_a: 0, points_b: 0, match_status: 'live' } })).status)
-    assert.equal(statuses.filter((s) => s === 200).length, 23)
-    assert.equal(statuses.filter((s) => s === 503).length, 1)
+    // one address adds 12 courts to a code (chaos test 2026-12-18 F5), then 429
+    assert.equal(statuses.filter((s) => s === 200).length, 12)
+    assert.equal(statuses.filter((s) => s === 429).length, 12)
     assert.ok((await page(code)).some((c) => c.id === real), 'the real court is still there')
   })
 

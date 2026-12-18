@@ -370,6 +370,8 @@
     "uploadPin": "Upload PIN",
     "guestMatchCode": "Match code",
     "guestMatchCodeHint": "The team uploads its roster with this code and the upload PIN. It stays in the server's memory for up to 6 hours, never in the database.",
+    "guestRosterNotOnServer": "Remote upload is not ready: this match is not on the server yet. Keep this screen open while online; it is tried again.",
+    "guestRosterRefused": "Remote upload is off for this match: the server refused its upload PINs ({{reason}}). Enter or import the roster on this device.",
     "uploadPdf": "Upload PDF",
     "noSupabaseConnection": "No database connection available. Please check your connection settings.",
     "noRosterFound": "No pending roster found for this match.",

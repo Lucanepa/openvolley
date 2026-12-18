@@ -369,6 +369,8 @@
     "uploadPin": "Code PIN",
     "guestMatchCode": "Code du match",
     "guestMatchCodeHint": "L'équipe envoie son effectif avec ce code et le code PIN d'importation. Il reste au plus 6 heures dans la mémoire du serveur, jamais dans la base de données.",
+    "guestRosterNotOnServer": "L'envoi à distance n'est pas encore prêt : le match n'est pas encore sur le serveur. Garde cet écran ouvert en ligne, un nouvel essai suit.",
+    "guestRosterRefused": "L'envoi à distance est désactivé pour ce match : le serveur a refusé ses codes PIN d'importation ({{reason}}). Saisis ou importe l'effectif sur cet appareil.",
     "uploadPdf": "Importer PDF",
     "noSupabaseConnection": "Erreur de connexion à la base de données.",
     "noRosterFound": "Aucun effectif trouvé pour ce match.",
