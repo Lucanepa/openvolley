@@ -1122,8 +1122,14 @@ export default function App() {
       const matches = await db.matches.orderBy('createdAt').reverse().toArray()
       // The device's one local match: a test, easy or Global match
       // (domain/matchKind), whatever its setup status
-      const testMatch = matches.find(m => isLocalOnly(m) && m.status !== 'final')
-      return testMatch || null
+      // A match never created (match info not confirmed, no events) does not
+      // count: an empty leftover must not lock the Swiss/Global tool switch
+      for (const m of matches) {
+        if (!isLocalOnly(m) || m.status === 'final') continue
+        if (m.matchInfoConfirmedAt) return m
+        if (await db.events.where('matchId').equals(m.id).count() > 0) return m
+      }
+      return null
     } catch (error) {
       console.error('Unable to load test match', error)
       return null

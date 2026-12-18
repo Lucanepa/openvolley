@@ -46,24 +46,28 @@ describe('splitEarlierGames', () => {
       { gameN: 'tomorrow', dtstart: '2026-11-16T09:00:00' }
     ]
     const { upcoming, earlier } = splitEarlierGames(games, now)
-    expect(earlier.map(g => g.gameN)).toEqual(['past', 'this morning'])
+    // today's games stay upcoming even after their kick-off (A5-F14)
+    expect(earlier.map(g => g.gameN)).toEqual(['past'])
     // a game starting this very minute is still to come
-    expect(upcoming.map(g => g.gameN)).toEqual(['now', 'this evening', 'tomorrow'])
+    expect(upcoming.map(g => g.gameN)).toEqual(['this morning', 'now', 'this evening', 'tomorrow'])
   })
 
-  it('today before and after now, by the Zürich clock, not by UTC', () => {
-    // 12:00 Zürich = 11:00Z: earlier at 11:30Z; read as UTC (12:00Z) it would be upcoming
-    const { earlier } = splitEarlierGames([{ dtstart: '2026-11-15T12:00' }], now)
-    expect(earlier).toHaveLength(1)
-    // 12:45 Zürich = 11:45Z: still to come
-    expect(splitEarlierGames([{ dtstart: '2026-11-15T12:45' }], now).upcoming).toHaveLength(1)
+  it('a game from an earlier day is earlier; today stays upcoming after kick-off, by the Zürich clock', () => {
+    // 14.11 12:00 Zürich is yesterday: earlier
+    expect(splitEarlierGames([{ dtstart: '2026-11-14T12:00' }], now).earlier).toHaveLength(1)
+    // 15.11 10:00 Zürich, two hours before now: today, so still in the list
+    expect(splitEarlierGames([{ dtstart: '2026-11-15T10:00' }], now).upcoming).toHaveLength(1)
+    // 00:30 today Zürich (23:30Z the day before): today too, not earlier
+    expect(splitEarlierGames([{ dtstart: '2026-11-15T00:30' }], now).upcoming).toHaveLength(1)
   })
 
   it('across the summer-time change', () => {
-    // 29.03.2026 10:00 Zürich = 08:00Z (summer time)
-    const game = { dtstart: '2026-03-29T10:00' }
+    // 28.03.2026 10:00 Zürich = 09:00Z (winter time), the day before summer time
+    const game = { dtstart: '2026-03-28T10:00' }
     expect(splitEarlierGames([game], at('2026-03-29T08:30:00Z')).earlier).toEqual([game])
-    expect(splitEarlierGames([game], at('2026-03-29T07:30:00Z')).upcoming).toEqual([game])
+    // 29.03.2026 10:00 Zürich = 08:00Z (summer time): today, so upcoming even at 08:30Z
+    const today = { dtstart: '2026-03-29T10:00' }
+    expect(splitEarlierGames([today], at('2026-03-29T08:30:00Z')).upcoming).toEqual([today])
   })
 
   it('a game without a time is upcoming', () => {
@@ -72,7 +76,7 @@ describe('splitEarlierGames', () => {
   })
 
   it('takes a Date as now, and no games', () => {
-    expect(splitEarlierGames([{ dtstart: '2026-11-15T09:00' }], new Date(now)).earlier).toHaveLength(1)
+    expect(splitEarlierGames([{ dtstart: '2026-11-14T09:00' }], new Date(now)).earlier).toHaveLength(1)
     expect(splitEarlierGames(undefined, now)).toEqual({ upcoming: [], earlier: [] })
   })
 })
