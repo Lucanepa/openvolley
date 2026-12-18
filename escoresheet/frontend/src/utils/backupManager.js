@@ -748,7 +748,7 @@ export function restoreErrorText(err, t) {
  * @param {object} jsonData the backup
  * @param {{checkServer?: (externalId: string) => Promise<boolean|null>}} [options]
  */
-export async function restoreMatchFromJson(jsonData, { checkServer = serverClosedState, cloudLiveState = serverLiveState, replaceNewer = false } = {}) {
+export async function restoreMatchFromJson(jsonData, { checkServer = serverClosedState, cloudLiveState = serverLiveState, replaceNewer = false, confirmOlder = null } = {}) {
   // A whole-database export holds the match it was written for, a Match End
   // file the match in its own shape
   jsonData = matchBackupFromFile(jsonData)
@@ -1014,7 +1014,9 @@ export async function restoreMatchFromJson(jsonData, { checkServer = serverClose
           match: filterMatchPayload(matchPayload),
           sets: setsPayload,
           events: eventsPayload,
-          liveState: liveStatePayload
+          liveState: liveStatePayload,
+          // an older copy than the server's, chosen after the warning: { more } as shown
+          ...(confirmOlder ? { confirmOlder } : {})
         },
         ts: new Date().toISOString(),
         status: 'queued'

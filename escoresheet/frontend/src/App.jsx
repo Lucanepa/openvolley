@@ -2150,7 +2150,9 @@ export default function App() {
         cloudData = await fetchMatchToContinue(cloudData)
         newMatchId = await importMatchFromSupabase(cloudData, { replaceNewer: true })
       } else {
-        newMatchId = await restoreMatchFromJson(cloudData, { replaceNewer })
+        // an older copy than the server's: the server takes it only with the
+        // number of newer actions the scorer was warned about (OV_RESTORE_OLDER)
+        newMatchId = await restoreMatchFromJson(cloudData, { replaceNewer, ...(allowOlder && preview.serverAhead ? { confirmOlder: { more: preview.serverAhead.more } } : {}) })
         // A guest or Global match restored by its backup code: this device
         // scores it from now on, and its first sync claims it (utils/guestHandover)
         if (preview.backupName === 'global') await markHandoverPending(newMatchId)

@@ -80,5 +80,7 @@ describe('App: a backup older than the server\'s copy', () => {
     fireEvent.click(button(en.common.yes))
     await waitFor(() => expect(restoreMatchFromJson).toHaveBeenCalledTimes(1))
     expect(restoreMatchFromJson.mock.calls[0][0].sets).toEqual(backup.sets)
+    // the server takes it only with the count the scorer was warned about (OV_RESTORE_OLDER)
+    expect(restoreMatchFromJson.mock.calls[0][1]).toMatchObject({ confirmOlder: { more: 4 } })
   })
 })

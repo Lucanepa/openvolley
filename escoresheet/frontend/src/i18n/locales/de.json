@@ -5572,6 +5572,7 @@
     "removeMovedLocalOnly": "Nur die Kopie auf diesem Gerät wird gelöscht. Das Spiel bleibt auf dem Server und auf dem Gerät, das es führt.",
     "restoreRefused": "Dieses Spiel ist auf dem Server abgeschlossen, darum lässt sich dieses Backup nicht wiederherstellen. Lade die offizielle Version mit Spielnummer und Spiel-PIN.",
     "restoreNotSent": "Nicht synchronisiert: Der Server hat die Kopie von Spiel {{game}} abgelehnt, die dieses Gerät gesendet hat ({{reason}}), darum erreicht ihn nichts Neueres von diesem Spiel. Erfasse weiter: Das Spiel ist auf diesem Gerät sicher. Melde dich beim Support.",
+    "restoreOlder": "Nicht synchronisiert: Der Server hat einen neueren Stand dieses Spiels als die hier wiederhergestellte Kopie und hat ihn behalten. Stelle das Spiel nochmals wieder her: Die Wiederherstellung zeigt zuerst den Stand auf dem Server.",
     "restoreNotSentNoGame": "Nicht synchronisiert: Der Server hat die Kopie dieses Spiels abgelehnt, die dieses Gerät gesendet hat ({{reason}}), darum erreicht ihn nichts Neueres davon. Erfasse weiter: Das Spiel ist auf diesem Gerät sicher. Melde dich beim Support.",
     "restoreNotSentParts": "Der Support bittet dich vielleicht, es in Teilen zu senden.",
     "sendInParts": "In Teilen senden",

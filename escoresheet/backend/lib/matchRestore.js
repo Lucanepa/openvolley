@@ -808,6 +808,10 @@ class RestoreAbort extends Error {
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
+// Event types that are no scorer action of their own (the app's
+// utils/restoreCompare): a point's line-up row, the local-only marks
+const NOT_ACTION_TYPES = ['lineup', 'rally_start', 'replay']
+
 function errorBody (status, code, message, details) {
   const error = { message, code }
   if (details) error.details = details
@@ -971,6 +975,45 @@ export function createMatchRestore (db, options = {}) {
   }
 
   /**
+   * Would the restore leave fewer scorer actions on the server than it has now
+   * (R1 re-test 18.12.2026: a backup a few seconds old rolled a live match
+   * back)? Then 409 OV_RESTORE_OLDER with both counts and scores, unless the
+   * request carries the app's confirmation for exactly this state
+   * (`confirmOlder: { more }`, the number of newer actions the scorer saw in
+   * the warning). Not for a match the server does not have or has closed.
+   * Actions: events not voided, no line-up rows, no local-only marks.
+   */
+  async function olderThanStored (client, cat, externalId, eventRows, setRows, confirm) {
+    const ev = cat.tables.get(cfg.eventsTable)
+    if (!ev || !ev.columns.has('type') || !ev.columns.has('voided_at') || !ev.columns.has(cfg.childFk)) return null
+    const q = (t) => `${quote(db.config.schema || 'public')}.${quote(t)}`
+    const fk = quote(cfg.childFk)
+    const { rows: [m] } = await client.query(
+      `SELECT ${quote(cfg.matchId)} AS id, status FROM ${q(cfg.matchTable)} WHERE ${quote(cfg.matchKey)} = $1`, [externalId])
+    if (!m || cfg.closingStatuses.includes(m.status)) return null
+    const { rows: [c] } = await client.query(
+      `SELECT count(*)::int AS n FROM ${q(cfg.eventsTable)} WHERE ${fk} = $1 AND voided_at IS NULL AND NOT (type = ANY($2::text[]))`,
+      [m.id, NOT_ACTION_TYPES])
+    const mine = eventRows.filter((r) => r.voided_at == null && !NOT_ACTION_TYPES.includes(r.type)).length
+    const more = c.n - mine
+    if (more <= 0) return null
+    const confirmed = isPlainObject(confirm) && confirm.more === more
+    if (confirmed) return null
+    const latest = (rows) => {
+      const last = [...rows].sort((a, b) => (Number(a.index) || 0) - (Number(b.index) || 0)).pop()
+      return last ? { set: Number(last.index) || null, home: Number(last.home_points) || 0, away: Number(last.away_points) || 0 } : { set: null, home: 0, away: 0 }
+    }
+    const sets = cat.tables.get(cfg.setsTable)?.columns.has(cfg.childFk)
+      ? (await client.query(`SELECT * FROM ${q(cfg.setsTable)} WHERE ${fk} = $1`, [m.id])).rows
+      : []
+    // counts only, nothing of the match (value-free)
+    log.warn?.(`[matchRestore] older restore refused: ${mine} actions over the server's ${c.n}${confirm != null ? ' (a confirmation of another state)' : ''}`)
+    const r = errorBody(409, 'OV_RESTORE_OLDER', 'The server has a newer state of this match. Update the app to restore an older copy.')
+    r.body.error.older = { server: { actions: c.n, ...latest(sets) }, restore: { actions: mine, ...latest(setRows) }, more }
+    return r
+  }
+
+  /**
    * `scorerCheck(client, externalId)`: the scoring device's check (db/019,
    * server.js scorerCheckOf), run first in the restore's transaction; an
    * answer (409 OV_SCORER_MOVED) refuses the restore, nothing written.
@@ -1052,6 +1095,9 @@ export function createMatchRestore (db, options = {}) {
         // Before the match is written (locked): a take-over locks the scorer row first too
         const refused = scorerCheck ? await scorerCheck(client, match[cfg.matchKey]) : null
         if (refused) return { refused }
+        // a re-key renames rows in place and deletes nothing: never older
+        const older = rekey ? null : await olderThanStored(client, cat, match[cfg.matchKey], eventRows, setRows, payload.confirmOlder)
+        if (older) return { refused: older }
         const run = async (step, request, extra = {}) => {
           const r = await db.runQuery(request, { client, proto, collectChanges: true, ...(matchOwner ? { matchOwner } : {}), ...extra })
           if (r.body.error) throw new RestoreAbort(step, r)
