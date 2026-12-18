@@ -44,7 +44,7 @@ import { hasStoredSessionToken, isAuthError } from '../hooks/useSyncQueue'
 import { apiFrom, authorizationHeader } from '../lib/apiClient'
 import { generateMatchSeedKey, liveStateNow } from '../utils/serverDataSync'
 import { TEST_TEAM_SEED_DATA, TEST_HOME_BENCH, TEST_AWAY_BENCH } from '../constants/testSeeds'
-import { splitLocalDateTime, parseLocalDateTimeToISO } from '../utils/timeUtils'
+import { splitLocalDateTime, parseLocalDateTimeToISO, displayDate } from '../utils/timeUtils'
 import { generateSecurePin } from '../utils/stringUtils'
 import { openAppWindow, openFailedMessageKey } from '../utils/openAppWindow'
 import { buildConnectionPins } from '../utils/connectionPins'
@@ -7213,14 +7213,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     return `${lastName}, ${firstName.charAt(0)}.`
   }
 
-  const formatDisplayDate = value => {
-    if (!value) return null
-    const parts = value.split('-')
-    if (parts.length !== 3) return value
-    const [year, month, day] = parts
-    if (!year || !month || !day) return value
-    return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`
-  }
+  const formatDisplayDate = value => displayDate(value, i18n?.language)
 
   const formatDisplayTime = value => {
     if (!value) return null
