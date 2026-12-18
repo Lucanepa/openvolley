@@ -61,7 +61,7 @@ import LongIntervalSwitch from './LongIntervalSwitch'
 import { useSponsorsOption } from '../hooks/useSponsorsOption'
 import SavedTeamPickerModal, { confirmReplaceRoster } from './SavedTeamPickerModal'
 import { focusLeaves, sortedByNumber, displayOrder, readRosterSort, saveRosterSort } from '../utils/rosterOrder'
-import { isShirtNumber, shirtNumberDigits, recordNumbersMissingFrom } from '../domain/roster'
+import { isShirtNumber, typedShirtNumber, shirtNumberProblem, thinRosterCount, recordNumbersMissingFrom } from '../domain/roster'
 import { liberoChoices, liberoValueOf, newPlayerLibero, withLoneLiberoAsL1 } from '../domain/liberoChoices'
 import { playersWithoutNumber } from '../domain/coinTossChecks'
 import { checkUploadedRoster, takesUploadedRoster, uploadedSignaturesKept, uploadedSignaturesToTake } from '../domain/uploadedRoster'
@@ -4353,8 +4353,19 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         icon={<Trash2 size={16} aria-hidden />}
         className="order-2 ml-auto lg:order-3"
         data-testid={`delete-roster-${side}`}
-        onClick={() => {
+        onClick={async () => {
           const coachOnly = [{ role: 'Coach', firstName: '', lastName: '', dob: '' }]
+          const players = side === 'home' ? homeRoster : awayRoster
+          if (players.length > 0) {
+            const ok = await confirmDialog({
+              title: t('roster.confirmDeleteRoster', { count: players.length, team: (side === 'home' ? home : away) || t(side === 'home' ? 'common.homeTeam' : 'common.awayTeam') }),
+              message: t('roster.confirmDeleteRosterMessage'),
+              confirmLabel: t('roster.confirmDeleteRosterLabel'),
+              cancelLabel: t('common.cancel'),
+              tone: 'danger'
+            })
+            if (!ok) return
+          }
           if (side === 'home') { setHomeRoster([]); setBenchHome(coachOnly) } else { setAwayRoster([]); setBenchAway(coachOnly) }
         }}
       >
@@ -5320,7 +5331,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               <div className="roster-grid-row" style={{ border: 'none' }}>
                 <div></div>
                 <StackLabel head>{t('matchSetup.playerNumber', 'Player number')}</StackLabel>
-                <input aria-label={t('matchSetup.playerNumber', 'Player number')} className="cell-head" placeholder={t('matchSetup.numberPlaceholder')} type="number" inputMode="numeric" value={homeNum} onChange={e => setHomeNum(shirtNumberDigits(e.target.value))} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
+                <input aria-label={t('matchSetup.playerNumber', 'Player number')} className="cell-head" placeholder={t('matchSetup.numberPlaceholder')} type="text" inputMode="numeric" value={homeNum} aria-invalid={!!shirtNumberProblem(homeNum) || undefined} onChange={e => setHomeNum(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
                 <input aria-label={t('matchSetup.lastName')} className="cell-last" placeholder={t('matchSetup.lastName')} value={homeLast} onChange={e => setHomeLast(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{t('matchSetup.firstName')}</StackLabel>
@@ -5358,10 +5369,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 )}
                 <div className="cell-action">
                   <Button variant="secondary" size="md" onClick={() => {
-                    if (!homeLast || !homeFirst) return
+                    if (!homeLast || !homeFirst || shirtNumberProblem(homeNum)) return
                     setHomeRoster(list => {
                       const cleared = homeCaptain ? list.map(p => ({ ...p, isCaptain: false })) : [...list]
-                      const newPlayer = { number: homeNum ? Number(homeNum) : null, lastName: homeLast, firstName: homeFirst, dob: homeDob, libero: newPlayerLibero(cleared, homeLibero), isCaptain: homeCaptain, isLfp: homeLfp }
+                      const newPlayer = { number: typedShirtNumber(homeNum), lastName: homeLast, firstName: homeFirst, dob: homeDob, libero: newPlayerLibero(cleared, homeLibero), isCaptain: homeCaptain, isLfp: homeLfp }
                       const next = [...cleared, newPlayer].sort((a, b) => {
                         const an = a.number ?? 999
                         const bn = b.number ?? 999
@@ -5375,6 +5386,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 </div>
               </div>
             </div>
+            {shirtNumberProblem(homeNum) && <p className="text-xs font-medium text-red-700">{t(shirtNumberProblem(homeNum) === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(homeNum).trim() })}</p>}
           </div>
         )}
         {homeRoster.length > 1 && (
@@ -5415,6 +5427,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             // a photo import's marks on this row (UI only; utils/rosterPhoto/photoMarks)
             const mk = (field) => playerMarkOf(photoImport.home, p, field)
             const numberMark = mk('number')
+            const numberProblem = shirtNumberProblem(p.number)
+            const numberNote = numberProblem
+              ? t(numberProblem === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(p.number).trim() })
+              : isDuplicate ? t('matchSetup.validation.numberDuplicate', { value: p.number }) : null
 
             // Determine border style based on captain/libero status
             const isCaptain = p.isCaptain || false
@@ -5447,25 +5463,17 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 <input
                   aria-label={t('matchSetup.playerNumber', 'Player number')}
                   placeholder="#"
-                  type="number"
+                  type="text"
                   inputMode="numeric"
-                  min="1"
-                  max="99"
                   value={p.number ?? ''}
+                  aria-describedby={numberNote ? `num-note-home-${i}` : undefined}
                   className={cn('cell-head', markClass(numberMark), isDuplicate && 'border-red-400 bg-red-50 text-red-700', missingNumber && 'border-amber-400 bg-amber-50 placeholder:text-amber-700')}
                   aria-invalid={isDuplicate || missingNumber || undefined}
                   title={isDuplicate ? t('scoreboard.duplicateJersey') : missingNumber ? t('matchSetup.numberNeeded') : markAttrs(numberMark).title}
                   data-photo-mark={numberMark?.level}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
-                  onKeyPress={e => {
-                    if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
-                      e.preventDefault()
-                    }
-                  }}
                   onChange={e => {
-                    const digits = shirtNumberDigits(e.target.value)
-                    const val = digits ? Number(digits) : null
-                    if (val !== null && (val < 1 || val > 99)) return
+                    const val = typedShirtNumber(e.target.value)
                     const updated = [...homeRoster]
                     updated[i] = { ...updated[i], number: val }
                     setHomeRoster(updated)
@@ -5584,6 +5592,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                     <Trash2 size={16} className="hidden stack:block" aria-hidden="true" /><span className="stack:sr-only">{t('common.delete')}</span>
                   </Button>
                 </div>
+                {numberNote && <p id={`num-note-home-${i}`} className="[grid-column:1/-1] text-xs font-medium text-red-700">{numberNote}</p>}
               </div>
             )
             })
@@ -5813,6 +5822,16 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               console.log('[MatchSetup] Home roster validation errors:', validationErrors)
               setNoticeModal({ message: t('matchSetup.validation.fixIssues', { issues: validationErrors.join('\n• ') }) })
               return
+            }
+
+            // Warn, do not block: an empty roster, or one below the six numbered players
+            const thin = thinRosterCount(homeRoster)
+            if (thin !== null) {
+              const teamName = home || t('common.homeTeam')
+              const ok = await confirmDialog(thin === 0
+                ? { title: t('roster.emptyRosterTitle'), message: t('roster.emptyRosterMessage', { team: teamName }), confirmLabel: t('roster.saveAnyway'), cancelLabel: t('common.cancel') }
+                : { title: t('roster.thinRosterTitle', { count: thin }), message: t('roster.thinRosterMessage'), confirmLabel: t('roster.saveAnyway'), cancelLabel: t('common.cancel') })
+              if (!ok) return
             }
 
             console.log('[MatchSetup] Home roster validation passed, saving...')
@@ -6235,12 +6254,11 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   aria-label={t('matchSetup.playerNumber', 'Player number')}
                   placeholder={t('matchSetup.numberPlaceholder')}
                   className="cell-head"
-                  type="number"
+                  type="text"
                   inputMode="numeric"
-                  min="1"
-                  max="99"
                   value={awayNum}
-                  onChange={e => setAwayNum(shirtNumberDigits(e.target.value))}
+                  aria-invalid={!!shirtNumberProblem(awayNum) || undefined}
+                  onChange={e => setAwayNum(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
                 />
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
@@ -6280,10 +6298,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 )}
                 <div className="cell-action">
                   <Button variant="secondary" size="md" onClick={() => {
-                    if (!awayLast || !awayFirst) return
+                    if (!awayLast || !awayFirst || shirtNumberProblem(awayNum)) return
                     setAwayRoster(list => {
                       const cleared = awayCaptain ? list.map(p => ({ ...p, isCaptain: false })) : [...list]
-                      const newPlayer = { number: awayNum ? Number(awayNum) : null, lastName: awayLast, firstName: awayFirst, dob: awayDob, libero: newPlayerLibero(cleared, awayLibero), isCaptain: awayCaptain, isLfp: awayLfp }
+                      const newPlayer = { number: typedShirtNumber(awayNum), lastName: awayLast, firstName: awayFirst, dob: awayDob, libero: newPlayerLibero(cleared, awayLibero), isCaptain: awayCaptain, isLfp: awayLfp }
                       const next = [...cleared, newPlayer].sort((a, b) => {
                         const an = a.number ?? 999
                         const bn = b.number ?? 999
@@ -6297,6 +6315,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 </div>
               </div>
             </div>
+            {shirtNumberProblem(awayNum) && <p className="text-xs font-medium text-red-700">{t(shirtNumberProblem(awayNum) === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(awayNum).trim() })}</p>}
           </div>
         )}
         {awayRoster.length > 1 && (
@@ -6335,6 +6354,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             // a photo import's marks on this row (UI only; utils/rosterPhoto/photoMarks)
             const mk = (field) => playerMarkOf(photoImport.away, p, field)
             const numberMark = mk('number')
+            const numberProblem = shirtNumberProblem(p.number)
+            const numberNote = numberProblem
+              ? t(numberProblem === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(p.number).trim() })
+              : isDuplicate ? t('matchSetup.validation.numberDuplicate', { value: p.number }) : null
 
             const isCaptain = p.isCaptain || false
             const isLibero = !!p.libero
@@ -6366,25 +6389,17 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 <input
                   aria-label={t('matchSetup.playerNumber', 'Player number')}
                   placeholder="#"
-                  type="number"
+                  type="text"
                   inputMode="numeric"
-                  min="1"
-                  max="99"
                   value={p.number ?? ''}
+                  aria-describedby={numberNote ? `num-note-away-${i}` : undefined}
                   className={cn('cell-head', markClass(numberMark), isDuplicate && 'border-red-400 bg-red-50 text-red-700', missingNumber && 'border-amber-400 bg-amber-50 placeholder:text-amber-700')}
                   aria-invalid={isDuplicate || missingNumber || undefined}
                   title={isDuplicate ? t('scoreboard.duplicateJersey') : missingNumber ? t('matchSetup.numberNeeded') : markAttrs(numberMark).title}
                   data-photo-mark={numberMark?.level}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
-                  onKeyPress={e => {
-                    if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
-                      e.preventDefault()
-                    }
-                  }}
                   onChange={e => {
-                    const digits = shirtNumberDigits(e.target.value)
-                    const val = digits ? Number(digits) : null
-                    if (val !== null && (val < 1 || val > 99)) return
+                    const val = typedShirtNumber(e.target.value)
                     const updated = [...awayRoster]
                     updated[i] = { ...updated[i], number: val }
                     setAwayRoster(updated)
@@ -6501,6 +6516,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                     <Trash2 size={16} className="hidden stack:block" aria-hidden="true" /><span className="stack:sr-only">{t('common.delete')}</span>
                   </Button>
                 </div>
+                {numberNote && <p id={`num-note-away-${i}`} className="[grid-column:1/-1] text-xs font-medium text-red-700">{numberNote}</p>}
               </div>
             )
             })
@@ -6730,6 +6746,16 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               console.log('[MatchSetup] Away roster validation errors:', validationErrors)
               setNoticeModal({ message: t('matchSetup.validation.fixIssues', { issues: validationErrors.join('\n• ') }) })
               return
+            }
+
+            // Warn, do not block: an empty roster, or one below the six numbered players
+            const thin = thinRosterCount(awayRoster)
+            if (thin !== null) {
+              const teamName = away || t('common.awayTeam')
+              const ok = await confirmDialog(thin === 0
+                ? { title: t('roster.emptyRosterTitle'), message: t('roster.emptyRosterMessage', { team: teamName }), confirmLabel: t('roster.saveAnyway'), cancelLabel: t('common.cancel') }
+                : { title: t('roster.thinRosterTitle', { count: thin }), message: t('roster.thinRosterMessage'), confirmLabel: t('roster.saveAnyway'), cancelLabel: t('common.cancel') })
+              if (!ok) return
             }
 
             console.log('[MatchSetup] Away roster validation passed, saving...')

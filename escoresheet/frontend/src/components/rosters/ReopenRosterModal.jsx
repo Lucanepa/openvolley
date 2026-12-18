@@ -12,6 +12,7 @@ import { SectionHeader } from '../../ui/SectionHeader.jsx'
 import { cn } from '../../ui/cn.js'
 import { NOTICE } from '../../ui/tones.js'
 import { liberoChoices, liberoValueOf, withLoneLiberoAsL1 } from '../../domain/liberoChoices'
+import { shirtNumberProblem } from '../../domain/roster'
 import { playsChoice, withPlays } from '../../domain/playerOfficials'
 import { playsAsOptions } from './playsAs'
 
@@ -223,12 +224,13 @@ export default function ReopenRosterModal({ teamKey, teamName, players, bench, o
               <div role="listitem" key={player.id || `new-${idx}`} className={cn(ROW, PLAYER_GRID)}>
                 <Input
                   size="lg"
-                  type="number"
+                  type="text"
                   inputMode="numeric"
                   numeric
                   aria-label={t('matchSetup.playerNumber', 'Player number')}
-                  value={player.number || ''}
-                  onChange={(e) => updatePlayer(idx, 'number', e.target.value === '' ? '' : (parseInt(e.target.value, 10) || 0))}
+                  value={player.number ?? ''}
+                  aria-invalid={!!shirtNumberProblem(player.number) || undefined}
+                  onChange={(e) => updatePlayer(idx, 'number', e.target.value)}
                   placeholder="#"
                   className="[grid-area:num] px-1 text-center text-lg font-semibold tabular-nums"
                 />

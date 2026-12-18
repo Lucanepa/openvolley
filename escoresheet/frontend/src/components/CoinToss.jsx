@@ -42,7 +42,7 @@ import { MenuPopover } from '../ui/MenuPopover.jsx'
 import { useFormStack } from '../hooks/useFormStack'
 import { usePhoneWidth } from '../hooks/usePhoneWidth'
 import { focusLeaves, steadyOrder } from '../utils/rosterOrder'
-import { isShirtNumber, shirtNumberDigits } from '../domain/roster'
+import { isShirtNumber, typedShirtNumber, shirtNumberProblem } from '../domain/roster'
 import { liberoChoices, liberoValueOf, newPlayerLibero, withLoneLiberoAsL1 } from '../domain/liberoChoices'
 import { isWalkthroughMatch } from './walkthrough/walkthroughStore'
 import { askConfirm } from '../utils/askConfirm.js'
@@ -1906,6 +1906,10 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                       // Check for duplicate jersey number
                       const isDuplicate = p.number != null && p.number !== '' &&
                         roster.some((other, idx) => idx !== originalIdx && other.number === p.number)
+                      const numberProblem = shirtNumberProblem(p.number)
+                      const numberNote = numberProblem
+                        ? t(numberProblem === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(p.number).trim() })
+                        : isDuplicate ? t('matchSetup.validation.numberDuplicate', { value: p.number }) : null
                       const toggleCaptain = () => {
                         setRoster(roster.map((player, idx) => ({
                           ...player,
@@ -1925,22 +1929,19 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                               <input
                                 aria-label={t('roster.numberLabel')}
-                                type="number"
+                                type="text"
                                 inputMode="numeric"
-                                min="1" max="99"
                                 value={p.number ?? ''}
                                 onChange={e => {
-                                  // the digits typed: '1.5' is 15 (domain/roster shirtNumberDigits)
-                                  const digits = shirtNumberDigits(e.target.value)
-                                  const val = digits ? Number(digits) : null
-                                  if (val !== null && (val < 1 || val > 99)) return
+                                  // kept as typed: a refused number is named under the field, never rewritten
+                                  const val = typedShirtNumber(e.target.value)
                                   const updated = [...roster]
                                   updated[originalIdx] = { ...updated[originalIdx], number: val }
                                   setRoster(updated)
                                 }}
                                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
                                 title={isDuplicate ? t('roster.duplicateNumber') : ''}
-                                aria-invalid={isDuplicate || undefined}
+                                aria-invalid={isDuplicate || !!numberProblem || undefined}
                                 data-captain={p.isCaptain || undefined}
                                 style={{
                                   width: p.isCaptain ? '24px' : '28px',
@@ -1958,6 +1959,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                                   {p.libero === 'libero1' ? 'L1' : 'L2'}
                                 </span>
                               )}
+                              {numberNote && <div className="text-[11px] font-medium leading-tight text-red-700">{numberNote}</div>}
                             </div>
                           </td>
                           <td className="ct-name" style={{ verticalAlign: 'middle', padding: '6px' }}>
@@ -2328,10 +2330,11 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                 <label className={FIELD_LABEL} style={{ margin: '0 0 4px' }}>{t('roster.numberLabel')}</label>
                 <input
                   aria-label={t('roster.numberLabel')}
-                  type="number"
+                  type="text"
                   inputMode="numeric"
                   value={num}
-                  onChange={e => currentTeam === 'home' ? setHomeNum(shirtNumberDigits(e.target.value)) : setAwayNum(shirtNumberDigits(e.target.value))}
+                  aria-invalid={!!shirtNumberProblem(num) || undefined}
+                  onChange={e => currentTeam === 'home' ? setHomeNum(e.target.value) : setAwayNum(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
                   style={{ width: '100%', minHeight: 44, padding: '8px 12px', fontSize: '14px' }}
                 />
@@ -2428,14 +2431,14 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                     showAlert(t('roster.enterNames'), 'warning')
                     return
                   }
-                  if (num && !isShirtNumber(num)) {
-                    showAlert(t('matchSetup.validation.invalidNumbers', { numbers: num }), 'warning')
+                  if (num && shirtNumberProblem(num)) {
+                    showAlert(t(shirtNumberProblem(num) === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(num).trim() }), 'warning')
                     return
                   }
                   // the new player joins the roster; a team's only libero is Libero 1
                   const withNewPlayer = (list) => {
                     const cleared = captain ? list.map(p => ({ ...p, isCaptain: false })) : [...list]
-                    const newPlayer = { number: num ? Number(num) : null, lastName: last, firstName: first, dob, libero: newPlayerLibero(cleared, libero), isCaptain: captain }
+                    const newPlayer = { number: typedShirtNumber(num), lastName: last, firstName: first, dob, libero: newPlayerLibero(cleared, libero), isCaptain: captain }
                     return withLoneLiberoAsL1([...cleared, newPlayer].sort((a, b) => (a.number ?? 999) - (b.number ?? 999)))
                   }
 

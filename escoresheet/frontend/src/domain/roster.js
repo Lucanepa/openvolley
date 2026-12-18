@@ -27,6 +27,36 @@ export function shirtNumberDigits(value) {
   return String(value ?? '').replace(/\D/g, '')
 }
 
+/**
+ * What a shirt-number field stores for what was typed: digits become a number,
+ * anything else ("1.5", "-1", "abc", "0", "100") is kept as typed so the
+ * field can say why it is refused. Nothing is rewritten silently.
+ */
+export function typedShirtNumber(raw) {
+  const s = String(raw ?? '').trim()
+  if (s === '') return null
+  return /^\d+$/.test(s) ? Number(s) : s
+}
+
+/** Why a typed shirt number cannot be used: 'notWhole', 'range' or null (ok or empty). */
+export function shirtNumberProblem(value) {
+  const s = String(value ?? '').trim()
+  if (s === '') return null
+  if (!/^\d+$/.test(s)) return 'notWhole'
+  return isShirtNumber(Number(s)) ? null : 'range'
+}
+
+/**
+ * Warning (not a block) for a roster about to be saved: empty, or fewer than the
+ * 6 numbered non-libero players the rules need. Returns the count, or null.
+ */
+export function thinRosterCount(roster) {
+  const list = Array.isArray(roster) ? roster : []
+  if (list.length === 0) return 0
+  const numbered = list.filter(p => !p.libero && isShirtNumber(p.number)).length
+  return numbered < 6 ? numbered : null
+}
+
 // Where an event of a team holds one of its players' numbers, beside a
 // line-up's positions and its libero record (owner 2026-10-29: a number
 // changed in the roster is changed for the whole match). Fields an entry
