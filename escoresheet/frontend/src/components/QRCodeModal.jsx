@@ -25,7 +25,9 @@ const ROLE_SUBDOMAINS = {
   referee: 'referee',
   bench_home: 'bench',
   bench_away: 'bench',
-  livescore: 'livescore'
+  livescore: 'livescore',
+  // the coach's roster upload site (MatchSetup's remote roster panel)
+  roster: 'roster'
 }
 
 /**

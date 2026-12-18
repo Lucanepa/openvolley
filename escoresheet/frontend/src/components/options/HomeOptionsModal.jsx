@@ -428,6 +428,8 @@ export default function HomeOptionsModal({
       onClose={onClose}
       width={750}
       hideCloseButton={true}
+      // Escape closes it, as the scoreboard's Options (retest R1 18.12.2026)
+      closeOnEscape
       // One scroller: the header stays, only the body below it scrolls
       panelStyle={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
     >

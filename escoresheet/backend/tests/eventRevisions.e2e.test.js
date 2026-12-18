@@ -414,7 +414,8 @@ describe('event revisions end to end', { skip: SKIP }, () => {
     assert.equal((await dbCall(users.anna, 'sets', 'upsert', { data: { external_id: `${future}:s:1`, match_id: m.id, index: 1 }, onConflict: 'external_id' })).status, 200)
     const restored = await api(srv.base, '/api/match/restore', {
       token: users.anna.token,
-      body: { match: { external_id: future, game_n: n, status: 'live' }, events: [1, 2].map(k => ({ external_id: `${future}:e:${k}`, set_index: 1, type: 'point', seq: k })) }
+      // 2 of the 3 actions: the warned older copy (OV_RESTORE_OLDER, R1 18.12)
+      body: { match: { external_id: future, game_n: n, status: 'live' }, events: [1, 2].map(k => ({ external_id: `${future}:e:${k}`, set_index: 1, type: 'point', seq: k })), confirmOlder: { more: 1 } }
     })
     assert.equal(restored.status, 200, restored.text)
   })

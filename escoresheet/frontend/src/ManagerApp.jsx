@@ -9,7 +9,8 @@ import { askLicence } from './components/auth/licenceAsk'
 import InviteCodeForm from './components/auth/InviteCodeForm'
 import EmailConfirmBanner from './components/auth/EmailConfirmBanner'
 import { ConfirmEmailPage, ResetPasswordPage } from './components/auth/AuthLinkPages'
-import { AppSpinner, BUTTON_SIZES, BUTTON_VARIANTS, Button, cn, consoleHeaderBtn, FOCUS_RING, GateScreen, Modal, Select } from './ui'
+import { AppSpinner, BUTTON_SIZES, BUTTON_VARIANTS, Button, cn, consoleHeaderBtn, FOCUS_RING, GateScreen, Modal } from './ui'
+import LanguageSelect from './components/LanguageSelect'
 import { scorerAppUrlFor, SIGN_UP_HASH, teamCodeFromHash } from './utils/managerSite'
 import { clearPendingTeamLink, FINAL_TEAM_LINK_ERRORS, keepPendingTeamLink, OTHER_ACCOUNT_TEAM_LINK_ERRORS, readPendingLinkKind, readPendingTeamLink, takeTeamLinkFromLocation } from './utils/teamLink'
 import { parseAuthLinkHash, takeAuthLinkFromLocation } from './utils/authLinks'
@@ -54,13 +55,6 @@ import DiagnosticsSection from './diagnostics/DiagnosticsSection'
 // How long a signed-in account may show "loading" before offering a retry.
 export const ACCOUNT_LOAD_TIMEOUT_MS = 8000
 
-const LANGUAGES = [
-  { code: 'en', short: 'EN', name: 'English' },
-  { code: 'de', short: 'DE', name: 'Deutsch' },
-  { code: 'de-CH', short: 'DE-CH', name: 'Schweizerdeutsch' },
-  { code: 'fr', short: 'FR', name: 'Français' },
-  { code: 'it', short: 'IT', name: 'Italiano' }
-]
 
 /**
  * The tab named in the URL hash, or null. No list of tab ids here: the
@@ -157,23 +151,6 @@ function Logo({ className }) {
 const linkButton = (variant, size) => cn('inline-flex w-full items-center justify-center font-medium ov-press', FOCUS_RING, size && BUTTON_SIZES[size], BUTTON_VARIANTS[variant])
 
 const quietLink = cn('rounded font-medium text-red-600 underline decoration-red-300 underline-offset-2 transition-colors hover:text-red-700 hover:decoration-red-500', FOCUS_RING)
-
-function LanguageSelect({ compact = false }) {
-  const { t, i18n } = useTranslation()
-  const label = t('managerSite.language')
-  const current = LANGUAGES.some(l => l.code === i18n.language) ? i18n.language : 'en'
-  return (
-    <Select
-      aria-label={label}
-      title={label}
-      value={current}
-      onChange={e => i18n.changeLanguage(e.target.value)}
-      className={cn('border-stone-200 pl-2.5 pr-7 text-xs leading-[34px] font-medium text-stone-600 transition-colors hover:bg-stone-100 focus:ring-0', FOCUS_RING)}
-    >
-      {LANGUAGES.map(l => <option key={l.code} value={l.code}>{compact ? l.short : l.name}</option>)}
-    </Select>
-  )
-}
 
 function accountName(user, profile) {
   const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim()

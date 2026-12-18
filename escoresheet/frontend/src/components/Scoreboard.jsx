@@ -1377,6 +1377,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
 
       setDetectedDisplayMode(detected)
 
+      // gone again when the screen no longer calls for it (a resize to the
+      // phone layout: it covered the header there, retest R1 18.12.2026)
+      if (!suggestion) setShowDisplayModeSuggestion(false)
       // Only show suggestion if in auto mode and we detected a smaller screen
       if (displayMode === 'auto' && suggestion) {
         // Check if user already dismissed this suggestion
@@ -16157,7 +16160,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       })()}
 
       {/* Display Mode Suggestion Banner: a sky (info) kit banner, not a gradient */}
-      {showDisplayModeSuggestion && displayModeSuggestion && (
+      {showDisplayModeSuggestion && displayModeSuggestion && !isPhoneView && (
         <div className="no-print flex flex-wrap items-center justify-center gap-3 border-b border-sky-200 bg-sky-50 text-sky-900 shadow-lg" style={{
           position: 'fixed',
           top: 0,

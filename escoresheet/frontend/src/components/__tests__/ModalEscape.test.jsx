@@ -41,3 +41,15 @@ describe('signature pad ink (A5-F20): a flick is no signature', () => {
     expect(inkIsEnough(null)).toBe(false)
   })
 })
+
+// Retest R1 18.12.2026: the setup / home Options ignored Escape, the
+// scoreboard's closed: both Options dialogs ask for it
+describe('Options dialogs close on Escape', () => {
+  it('home (setup) and scoreboard Options pass closeOnEscape', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    for (const f of ['../options/HomeOptionsModal.jsx', '../options/ScoreboardOptionsModal.jsx']) {
+      expect(readFileSync(resolve(__dirname, f), 'utf8'), f).toMatch(/\n\s+closeOnEscape\n/)
+    }
+  })
+})

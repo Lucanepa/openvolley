@@ -115,6 +115,9 @@ function TriggerButton({ size, disabled, open, onOpen, label, icon: Icon, contro
         'inline-flex shrink-0 items-center justify-center border-0 bg-transparent p-0 font-normal text-stone-400 transition-colors hover:text-stone-700 disabled:cursor-not-allowed disabled:opacity-40',
         FOCUS_RING,
         bare ? 'ml-0.5 h-6 w-5 rounded' : cn('absolute top-1/2 -translate-y-1/2 rounded-md hover:bg-stone-100', BTN_BOX[size] ?? BTN_BOX.md),
+        // a 44 px tap area around the 28 px picker icon (A5-F17; the bare
+        // table cells keep theirs: their rows sit too close)
+        !bare && size !== 'lg' && "before:absolute before:-inset-2 before:content-['']",
       )}
     >
       <Icon size={ICON_PX[size] ?? 16} aria-hidden />

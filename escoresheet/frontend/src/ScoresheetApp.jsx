@@ -22,6 +22,7 @@ import { scheduledInstant } from './components/dashboards/EntryKit.jsx'
 import { describeScoresheetLoadError, fetchScoresheetJson } from '../scoresheet_pdf/utils/scoresheetStorage'
 import { BRAND } from './brand'
 import LegalLinks from './legal/LegalLinks'
+import LanguageSelect from './components/LanguageSelect'
 import { reloadWithReason } from './diagnostics/reload'
 
 // Fetch an approved scoresheet (_final file) from cloud storage. Only the
@@ -491,7 +492,8 @@ const ScoresheetList = () => {
               {t('scoresheetSite.available', { count: matches.length, defaultValue: '{{count}} scoresheets available' })}
             </p>
           </div>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <LanguageSelect compact />
             <AccountBar signInOpen={signInOpen} onSignIn={() => setSignInOpen((o) => !o)} />
           </div>
         </Card>

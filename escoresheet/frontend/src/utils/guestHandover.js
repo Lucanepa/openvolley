@@ -10,6 +10,7 @@
 import { createHMAC, createSHA256 } from 'hash-wasm'
 import { db } from '../db/db'
 import { usesKeyStore } from '../domain/matchKind'
+import { actionCount, isAction } from './restoreCompare'
 
 /** The cloudBlock code of a copy another device scores (ScorerMovedModal). */
 export const GUEST_MOVED = 'OV_SCORER_MOVED'
@@ -56,8 +57,11 @@ export async function lockForClaim(message, ownDeviceId) {
     const at = Number.isFinite(message.at) ? new Date(message.at).toISOString() : null
     // unsent: how many of this copy's actions the other device never got (the
     // relay counts them, A2-F2): for the take-back dialog
-    const unsent = Number.isInteger(message.unsent) && message.unsent >= 0 ? message.unsent : null
-    await db.matches.update(m.id, { cloudBlock: { code: GUEST_MOVED, guest: true, scorer: { platform: null, at }, ...(unsent !== null ? { unsent } : {}) }, handoverPending: false })
+    // In ScorerMovedModal's shape ({ count, last }): a bare number showed
+    // nothing (R1 re-test 18.12, A2-F2 guest variant)
+    const count = Number.isInteger(message.unsent) && message.unsent >= 0 ? message.unsent : null
+    const unsent = count > 0 ? { count, last: newestActions(await db.events.where('matchId').equals(m.id).toArray(), count) } : null
+    await db.matches.update(m.id, { cloudBlock: { code: GUEST_MOVED, guest: true, scorer: { platform: null, at }, ...(unsent ? { unsent } : {}) }, handoverPending: false })
     locked.push(m.id)
   }
   return locked
@@ -89,11 +93,19 @@ export async function previewGuestCopy(match, { loadBackup = null } = {}) {
   const { setScore } = await import('./deviceMatches')
   const { resolveBestOf } = await import('./matchFormat')
   const copyLast = Math.max(0, ...data.events.map((e) => Number(e.ts) || 0))
-  const mine = (await db.events.where('matchId').equals(match.id).toArray())
-    .filter((e) => (Number(e.ts) || 0) > copyLast && !LIGHT_EVENTS.includes(e.type))
-  const last = mine.slice().sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0)).slice(0, 3)
+  const local = await db.events.where('matchId').equals(match.id).toArray()
+  const after = local.filter((e) => (Number(e.ts) || 0) > copyLast && !LIGHT_EVENTS.includes(e.type))
+  // by time, or by count when the copy's events carry later times than this
+  // device's (a take-over restores them with its own clock): the larger
+  const count = Math.max(after.length, actionCount(local) - actionCount(data.events))
+  return { score: setScore(data.sets || [], resolveBestOf(data.match)), unsent: { count, last: newestActions(local, count) } }
+}
+
+// The newest `count` (at most 3) of these events' actions, for ScorerMovedModal
+function newestActions(events, count) {
+  return (events || []).filter(isAction).sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0) || (Number(b.ts) || 0) - (Number(a.ts) || 0))
+    .slice(0, Math.min(count, 3))
     .map((e) => ({ type: e.type ?? null, set: e.setIndex ?? null, scoreA: e.stateSnapshot?.pointsA ?? null, scoreB: e.stateSnapshot?.pointsB ?? null }))
-  return { score: setScore(data.sets || [], resolveBestOf(data.match)), unsent: { count: mine.length, last } }
 }
 
 // Events a copy does not hold as actions (utils/deviceSelfCheck, Scoreboard lightweightEvents)

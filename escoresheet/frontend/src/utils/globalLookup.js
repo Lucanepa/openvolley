@@ -111,7 +111,8 @@ export async function findByNumber(numberRaw, pinRaw, options) {
     const k = await unwrapKey(m.wrap, pin)
     if (k && !keys.includes(k)) keys.push(k)
   }
-  return { ok: true, keys }
+  // the rooms of this number and game PIN the relay holds now ({ set, home, away, at }): the match is scored right now
+  return { ok: true, keys, live: Array.isArray(r.data?.live) ? r.data.live : [] }
 }
 
 /** Is a match with this number live on the relay or kept in the cloud (New match duplicate check)? */
@@ -203,7 +204,7 @@ export async function restoreDataByNumber(number, pin, options) {
       const text = await loadGlobal(key, 'backup')
       if (!text) continue
       const data = globalRestoreData(await openWithKnownPins(matchBackupFromFile(parseBackupText(text)), [String(pin).trim()]))
-      if (data) return { data }
+      if (data) return { data, live: found.live || [] }
     } catch { /* the next one */ }
   }
   return { notFound: true }

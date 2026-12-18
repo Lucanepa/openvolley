@@ -62,6 +62,8 @@ import { useDashboardServer } from './hooks/useDashboardServer'
 import { publishEndedLiveStates } from './utils/matchEndLiveState'
 import ballFallback from './ball_fallback.png'
 import { isLocalOnly, usesKeyStore, deletesOnServer } from './domain/matchKind'
+import { serverAheadOf, latestSetScore } from './utils/restoreCompare'
+import { formatZurichDateTime } from './utils/dateFormatter'
 
 // The scoring screen renders on its own state, data and contexts only: App's
 // renders while scoring (its live queries, the sync status) stop here. Its
@@ -390,7 +392,7 @@ export default function App() {
       const jsonData = await pickBackupFile()
       if (!jsonData) return // cancelled
       setHomeOptionsModal(false)
-      setRestorePreviewData({ data: jsonData, source: 'local' })
+      showRestorePreviewRef.current({ data: jsonData, source: 'local' })
     } catch (err) {
       setAlertModal(restoreErrorText(err, t))
     }
@@ -2102,17 +2104,42 @@ export default function App() {
     setShowMatchEnd(false)
   }
 
+  // The preview of a backup, compared with the server's copy of its match
+  // first (R1 re-test 18.12: a backup a few seconds older than the server was
+  // restored with one tap and rolled the server back). `server`: the copy
+  // already at hand (the search list's database row); otherwise looked up with
+  // the backup's game number + game PIN. A match without an account is not on
+  // the database (its relay room is compared at the lookup by number).
+  const showRestorePreview = async (preview, server = undefined) => {
+    let serverAhead = null
+    const m = preview?.data?.match
+    try {
+      const srv = server !== undefined ? server
+        : (m && !offlineMode && preview.backupName !== 'global' && !usesKeyStore(m) && (m.gamePin ?? m.game_pin) && (m.gameN ?? m.game_n ?? m.gameNumber)
+          ? await fetchMatchByPin(m.gamePin ?? m.game_pin, m.gameN ?? m.game_n ?? m.gameNumber).catch(() => null)
+          : null)
+      const ahead = srv ? serverAheadOf(preview.data, srv) : null
+      if (ahead) serverAhead = { ...ahead, server: srv }
+    } catch { /* nothing to compare: the preview as before */ }
+    setRestorePreviewData({ ...preview, serverAhead })
+  }
+  const showRestorePreviewRef = useRef(showRestorePreview)
+  showRestorePreviewRef.current = showRestorePreview
+
   // Home > Restore match, Confirm: the previewed backup or server copy
   // replaces this device's copy of the match. replaceNewer: the scorer
-  // confirmed losing what this device's copy holds beyond it
-  const runHomeRestore = async (replaceNewer = false) => {
+  // confirmed losing what this device's copy holds beyond it. preview: the
+  // server's copy instead ("Continue from the server's state"); a backup with
+  // less than the server only with allowOlder (its own warned confirmation)
+  const runHomeRestore = async (replaceNewer = false, { preview = restorePreviewData, allowOlder = false } = {}) => {
+    if (preview?.serverAhead && !allowOlder) return
     setRestoreLoading(true)
     setRestoreError('')
     try {
-      let cloudData = restorePreviewData.data
+      let cloudData = preview.data
       let newMatchId
 
-      if (restorePreviewData.source === 'database') {
+      if (preview.source === 'database') {
         // Compared before the claim, which stops the other device: the
         // server's copy over a copy here with more events or unsent writes
         // only on a second confirmation (audit var-local-delete-1)
@@ -2123,10 +2150,12 @@ export default function App() {
         cloudData = await fetchMatchToContinue(cloudData)
         newMatchId = await importMatchFromSupabase(cloudData, { replaceNewer: true })
       } else {
-        newMatchId = await restoreMatchFromJson(cloudData, { replaceNewer })
+        // an older copy than the server's: the server takes it only with the
+        // number of newer actions the scorer was warned about (OV_RESTORE_OLDER)
+        newMatchId = await restoreMatchFromJson(cloudData, { replaceNewer, ...(allowOlder && preview.serverAhead ? { confirmOlder: { more: preview.serverAhead.more } } : {}) })
         // A guest or Global match restored by its backup code: this device
         // scores it from now on, and its first sync claims it (utils/guestHandover)
-        if (restorePreviewData.backupName === 'global') await markHandoverPending(newMatchId)
+        if (preview.backupName === 'global') await markHandoverPending(newMatchId)
       }
 
       // Close modals
@@ -2148,7 +2177,7 @@ export default function App() {
         // asked a second time, naming what this device's copy loses
         setConfirmModal({
           message: restoreLossText(err.loss, t),
-          onConfirm: () => { setConfirmModal(null); runHomeRestore(true) },
+          onConfirm: () => { setConfirmModal(null); runHomeRestore(true, { preview, allowOlder }) },
           onCancel: () => setConfirmModal(null)
         })
       } else if (err?.code === 'OV_MATCH_CLOSED') {
@@ -2200,7 +2229,7 @@ export default function App() {
     const online = typeof navigator === 'undefined' || navigator.onLine !== false
     const r = await serverScoreForTakeBack(db, id, { lookup: (gameN, pin) => apiMatchRestoreByPin(gameN, pin), online })
     if (!r.ok) return { error: r.reason }
-    return { score: r.score }
+    return { score: r.score, unsent: r.lost || null }
   }
   // A guest or Global copy: the key store's copy (ScorerMovedModal's compare step)
   const previewGuestTakeBack = async (id) => {
@@ -4776,7 +4805,7 @@ export default function App() {
                               import('./utils/globalLookup').then(({ restoreDataByNumber }) => restoreDataByNumber(cloudBackupGameN, cloudBackupPin)).catch(() => null)
                             ])
                             if (guestFound?.data) {
-                              setRestorePreviewData({ data: guestFound.data, source: 'cloud', backupName: 'global' })
+                              setRestorePreviewData({ data: guestFound.data, source: 'cloud', backupName: 'global', liveRoom: guestFound.live?.[0] || null })
                               return
                             }
                             // Tag cloud results with source, and the match's best of
@@ -4849,7 +4878,7 @@ export default function App() {
                                 }
                                 const cloudData = await unlockBackup(fetched)
                                 if (!cloudData) return
-                                setRestorePreviewData({ data: cloudData, source: backup.source || 'cloud', backupName: backup.name })
+                                await showRestorePreview({ data: cloudData, source: backup.source || 'cloud', backupName: backup.name }, cloudBackups.find(b => b.source === 'database')?.cloudData ?? null)
                               } catch (err) {
                                 setRestoreError(restoreErrorText(err, t))
                               } finally {
@@ -4883,7 +4912,7 @@ export default function App() {
                       disabled={restoreLoading}
                       onPick={async (file) => {
                         const data = await unlockBackup(matchBackupFromFile(file))
-                        if (data) setRestorePreviewData({ data, source: 'local' })
+                        if (data) await showRestorePreview({ data, source: 'local' })
                       }}
                     />
                   </div>
@@ -4904,7 +4933,7 @@ export default function App() {
                             return // User cancelled
                           }
                           // Show preview instead of immediately restoring
-                          setRestorePreviewData({ data: jsonData, source: 'local' })
+                          await showRestorePreview({ data: jsonData, source: 'local' })
                         } catch (err) {
                           setRestoreError(restoreErrorText(err, t))
                         } finally {
@@ -4940,6 +4969,37 @@ export default function App() {
               >
                 {/* Scrolling body; the footer stays below it, in view on a phone */}
                 <div className="ov-kit -mx-5 min-h-0 flex-1 overflow-y-auto px-5 pb-4">
+                  {restorePreviewData.liveRoom && (() => {
+                    // The match is scored on another device now (the relay's room):
+                    // its score and time beside this backup's, uploaded a few seconds after an action
+                    const room = restorePreviewData.liveRoom
+                    const mine = latestSetScore(restorePreviewData.data?.sets)
+                    if (mine && mine.set === room.set && mine.home === room.home && mine.away === room.away) return null
+                    return (
+                      <div role="alert" data-testid="restore-live-room" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                        {t('settings.backup.liveRoomNewer', {
+                          score: `${room.home}:${room.away}`,
+                          set: room.set ?? '',
+                          time: formatZurichDateTime(room.at) || '',
+                          defaultValue: 'This match is being scored on another device right now: set {{set}}, {{score}} ({{time}}). This backup may be a few actions behind.'
+                        })}
+                      </div>
+                    )
+                  })()}
+                  {restorePreviewData.serverAhead && (
+                    <div role="alert" data-testid="restore-older-than-server" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                      <p className="m-0 font-semibold">
+                        {t('settings.backup.olderThanServer', {
+                          count: restorePreviewData.serverAhead.more,
+                          score: restorePreviewData.serverAhead.score ? `${restorePreviewData.serverAhead.score.home}:${restorePreviewData.serverAhead.score.away}` : '',
+                          defaultValue: 'The server has {{count}} actions more: {{score}}. Restoring this older copy removes them.'
+                        })}
+                      </p>
+                      {!restorePreviewData.serverAhead.closed && (
+                        <p className="mt-1 mb-0 text-xs">{t('settings.backup.olderThanServerHint', "Continue from the server's state keeps every action.")}</p>
+                      )}
+                    </div>
+                  )}
                   <RestorePreview
                     data={restorePreviewData.data}
                     source={restorePreviewData.source}
@@ -4976,14 +5036,48 @@ export default function App() {
                   >
                     {t('settings.backup.preview.selectAnother')}
                   </button>
-                  <button
-                    onClick={() => runHomeRestore()}
-                    disabled={restoreLoading}
-                    aria-busy={restoreLoading || undefined}
-                    className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1"
-                  >
-                    {restoreLoading ? t('settings.backup.preview.restoring') : t('settings.backup.preview.confirmRestore')}
-                  </button>
+                  {restorePreviewData.serverAhead ? (
+                    <>
+                      {/* An older copy: never one tap. The safe choice first; going
+                          back only with its own confirmation, naming the loss */}
+                      <button
+                        onClick={() => setConfirmModal({
+                          message: t('settings.backup.olderConfirm', {
+                            count: restorePreviewData.serverAhead.more,
+                            defaultValue: 'Restore this older copy? The {{count}} newer actions on the server are deleted, also for the other devices of this match.'
+                          }),
+                          onConfirm: () => { setConfirmModal(null); runHomeRestore(false, { allowOlder: true }) },
+                          onCancel: () => setConfirmModal(null)
+                        })}
+                        disabled={restoreLoading}
+                        data-testid="restore-older-anyway"
+                        className="inline-flex h-11 items-center justify-center rounded-xl border border-red-200 bg-white px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1"
+                      >
+                        {t('settings.backup.restoreOlderAnyway', 'Restore the older copy')}
+                      </button>
+                      {!restorePreviewData.serverAhead.closed && (
+                        <button
+                          autoFocus
+                          onClick={() => runHomeRestore(false, { preview: { data: restorePreviewData.serverAhead.server, source: 'database' } })}
+                          disabled={restoreLoading}
+                          aria-busy={restoreLoading || undefined}
+                          data-testid="restore-continue-server"
+                          className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1"
+                        >
+                          {restoreLoading ? t('settings.backup.preview.restoring') : t('settings.backup.continueFromServer', "Continue from the server's state")}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => runHomeRestore()}
+                      disabled={restoreLoading}
+                      aria-busy={restoreLoading || undefined}
+                      className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1"
+                    >
+                      {restoreLoading ? t('settings.backup.preview.restoring') : t('settings.backup.preview.confirmRestore')}
+                    </button>
+                  )}
                 </div>
               </Modal>
             )}
