@@ -495,7 +495,8 @@ export default function MainHeader({
               setMatchInfoMenuOpen(!matchInfoMenuOpen)
             }}
             className={cn(
-              'inline-flex h-7 items-center justify-center gap-1 rounded-full border text-xs font-semibold tabular-nums transition-colors cursor-pointer',
+              // a 44 px tap area around the 28 px chip (A5-F17)
+              "relative inline-flex h-7 items-center justify-center gap-1 rounded-full border text-xs font-semibold tabular-nums transition-colors cursor-pointer before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']",
               isCompactBar ? 'min-w-0 px-2' : 'min-w-[100px] px-3',
               FOCUS_RING,
               isTest
