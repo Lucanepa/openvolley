@@ -801,7 +801,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
   // a Global match (test: true, global: true) makes a real scoresheet too:
   // its result is checked like an official one's, against its own set targets
   const resultBlocked = (!match.test || match.global === true) && resultProblems.length > 0
-  const sheetWarnings = consistencyWarnings({ sets, events, teamAKey, homePlayers, awayPlayers, bestOf: match?.bestOf })
+  const warningTranslate = (key, fallback, params) => t(key, { defaultValue: fallback, ...params })
+  const sheetWarnings = consistencyWarnings({ sets, events, teamAKey, homePlayers, awayPlayers, bestOf: match?.bestOf, translate: warningTranslate })
   // Approved here without the official PDF on its way to the server
   // ("Approve without PDF", or the queue refused the file): made again from
   // the approved view, and Close match warns while it is missing
@@ -1363,7 +1364,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
 
       // The sheet's consistency checks (the scoresheet window lists them, the
       // PDF does not): the approval goes ahead only once the scorer saw them
-      const warnings = consistencyWarnings({ sets: currentSets, events: currentEvents, teamAKey, homePlayers, awayPlayers, bestOf: match?.bestOf })
+      const warnings = consistencyWarnings({ sets: currentSets, events: currentEvents, teamAKey, homePlayers, awayPlayers, bestOf: match?.bestOf, translate: warningTranslate })
       if (warnings.length > 0) {
         const go = await askConfirm({
           title: t('matchEnd.sheetWarnings.confirmTitle'),

@@ -2199,7 +2199,14 @@
     "sheetWarnings": {
       "title": "Check the match before approving it:",
       "confirmTitle": "Approve despite these warnings?",
-      "confirm": "Approve anyway"
+      "confirm": "Approve anyway",
+      "bo3Set": "Set {{n}} recorded in a best-of-3 match.",
+      "pointsMismatch": "Set {{n}}: the points recorded ({{home}}:{{away}}, home:away) do not match the set score ({{homeScore}}:{{awayScore}}).",
+      "team": "Team {{letter}}",
+      "subsOver": "Set {{n}}, {{team}}: {{subs}} regular substitutions (at most 6).",
+      "timeoutsOver": "Set {{n}}, {{team}}: {{tos}} time-outs (at most 2).",
+      "lineupNotOnRosterOne": "Set {{n}}, {{team}}: starting player {{numbers}} not on the roster.",
+      "lineupNotOnRosterMany": "Set {{n}}, {{team}}: starting players {{numbers}} not on the roster."
     },
     "resultIssues": {
       "title": "This result cannot be approved:",

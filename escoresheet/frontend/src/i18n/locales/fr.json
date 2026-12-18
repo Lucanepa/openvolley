@@ -2197,7 +2197,14 @@
     "sheetWarnings": {
       "title": "Vérifie le match avant de l’approuver :",
       "confirmTitle": "Approuver malgré ces avertissements ?",
-      "confirm": "Approuver quand même"
+      "confirm": "Approuver quand même",
+      "bo3Set": "Set {{n}} enregistré dans un match au meilleur des 3 sets.",
+      "pointsMismatch": "Set {{n}} : les points enregistrés ({{home}}:{{away}}, domicile:visiteur) ne correspondent pas au score du set ({{homeScore}}:{{awayScore}}).",
+      "team": "Équipe {{letter}}",
+      "subsOver": "Set {{n}}, {{team}} : {{subs}} remplacements réguliers (au maximum 6).",
+      "timeoutsOver": "Set {{n}}, {{team}} : {{tos}} temps morts (au maximum 2).",
+      "lineupNotOnRosterOne": "Set {{n}}, {{team}} : joueur de départ {{numbers}} absent de la liste d'équipe.",
+      "lineupNotOnRosterMany": "Set {{n}}, {{team}} : joueurs de départ {{numbers}} absents de la liste d'équipe."
     },
     "resultIssues": {
       "title": "Ce résultat ne peut pas être approuvé :",

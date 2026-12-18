@@ -3750,7 +3750,14 @@
     "sheetWarnings": {
       "title": "Prüfe das Spiel vor der Bestätigung:",
       "confirmTitle": "Trotz dieser Hinweise bestätigen?",
-      "confirm": "Trotzdem bestätigen"
+      "confirm": "Trotzdem bestätigen",
+      "bo3Set": "Satz {{n}} in einem Best-of-3-Spiel erfasst.",
+      "pointsMismatch": "Satz {{n}}: die erfassten Punkte ({{home}}:{{away}}, Heim:Gast) stimmen nicht mit dem Satzresultat ({{homeScore}}:{{awayScore}}) überein.",
+      "team": "Team {{letter}}",
+      "subsOver": "Satz {{n}}, {{team}}: {{subs}} reguläre Wechsel (höchstens 6).",
+      "timeoutsOver": "Satz {{n}}, {{team}}: {{tos}} Auszeiten (höchstens 2).",
+      "lineupNotOnRosterOne": "Satz {{n}}, {{team}}: Startspieler {{numbers}} fehlt im Kader.",
+      "lineupNotOnRosterMany": "Satz {{n}}, {{team}}: Startspieler {{numbers}} fehlen im Kader."
     },
     "resultIssues": {
       "title": "Dieses Ergebnis kann nicht bestätigt werden:",

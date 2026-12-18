@@ -2198,7 +2198,14 @@
     "sheetWarnings": {
       "title": "Controlla la partita prima di approvarla:",
       "confirmTitle": "Approvare nonostante questi avvisi?",
-      "confirm": "Approva comunque"
+      "confirm": "Approva comunque",
+      "bo3Set": "Set {{n}} registrato in una partita al meglio dei 3 set.",
+      "pointsMismatch": "Set {{n}}: i punti registrati ({{home}}:{{away}}, casa:ospiti) non corrispondono al risultato del set ({{homeScore}}:{{awayScore}}).",
+      "team": "Squadra {{letter}}",
+      "subsOver": "Set {{n}}, {{team}}: {{subs}} sostituzioni regolari (massimo 6).",
+      "timeoutsOver": "Set {{n}}, {{team}}: {{tos}} time-out (massimo 2).",
+      "lineupNotOnRosterOne": "Set {{n}}, {{team}}: giocatore titolare {{numbers}} non presente nella rosa.",
+      "lineupNotOnRosterMany": "Set {{n}}, {{team}}: giocatori titolari {{numbers}} non presenti nella rosa."
     },
     "resultIssues": {
       "title": "Questo risultato non può essere approvato:",
