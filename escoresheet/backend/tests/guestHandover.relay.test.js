@@ -188,4 +188,73 @@ describe('guest handover: the relay keeps the room\'s scorer claim', () => {
     await quiet(a, stranger)
     assert.equal(claimsOf(a, room).length, 0, 'the scorer was not told of any handover')
   })
+
+  // chaos test 2026-12-18 F9: the claim names the scoring device and carries its proof
+  it('a socket that never proved the room is refused without the claim (no device id, no proof)', async () => {
+    const room = roomOf('noleak')
+    const a = await open()
+    const b = await open()
+    const stranger = await open()
+    sync(a, room, DEV_A)
+    await quiet(a, b)
+    sync(b, room, DEV_B, PROOF_B)
+    await quiet(a, b)
+    const bare = (pin) => stranger.send({
+      type: 'sync-match-data', matchId: room,
+      match: { id: 1, seed_key: room, guest: true, status: 'live', ...(pin ? { gamePin: pin } : {}) },
+      homeTeam: { id: 1, name: 'x' }, awayTeam: { id: 2, name: 'y' }, homePlayers: [], awayPlayers: [], sets: [], events: [],
+      device: { id: DEV_C, platform: 'web' }
+    })
+    bare(null)
+    await quiet(stranger)
+    bare('000001')
+    await quiet(stranger)
+    assert.equal(claimsOf(stranger, room).length, 0, 'no claim for a socket without the game PIN')
+    assert.equal(JSON.stringify(stranger.messages).includes(DEV_B), false, 'the scorer device id never reaches it')
+    assert.deepEqual(stranger.messages.filter((m) => m.type === 'error' && m.matchId === room).map((m) => m.code), ['pins-required', 'not-match-owner'])
+    // a socket that scores ANOTHER room (role scoreboard) and watches this one gets no claim either
+    const watcher = await open()
+    sync(watcher, roomOf('own'), DEV_C)
+    await quiet(watcher)
+    watcher.send({ type: 'subscribe-match', matchId: room, role: 'livescore' })
+    await quiet(watcher)
+    sync(a, room, DEV_A, PROOF_A) // the old device takes the match back
+    await quiet(a, b, watcher)
+    assert.equal(claimsOf(b, room).at(-1).deviceId, DEV_A, 'the room\'s scorer is told')
+    assert.equal(claimsOf(watcher, room).length, 0, 'a watcher is not')
+  })
+
+  // chaos test 2026-12-18 F1: claims were kept 30 days whatever happened to the room
+  it('a deleted room takes its claim with it', async () => {
+    const room = roomOf('deleted')
+    const a = await open()
+    const b = await open()
+    sync(a, room, DEV_A)
+    await quiet(a, b)
+    sync(b, room, DEV_B, PROOF_B)
+    await quiet(a, b)
+    b.send({ type: 'delete-match', matchId: room })
+    await quiet(a, b)
+    const c = await open()
+    sync(c, room, DEV_C, null, 7620)
+    await quiet(c)
+    assert.equal(claimsOf(c, room).length, 0, 'no claim outlives the deleted room')
+  })
+
+  it('an emptied room keeps its claim for its grace: the old device learns it on reconnect', async () => {
+    const room = roomOf('held')
+    const a = await open()
+    const b = await open()
+    sync(a, room, DEV_A)
+    await quiet(a, b)
+    sync(b, room, DEV_B, PROOF_B)
+    await quiet(a, b)
+    a.ws.terminate()
+    b.ws.terminate()
+    await sleep(300) // the room empties and is held
+    const again = await open()
+    sync(again, room, DEV_A, null, 7621)
+    await quiet(again)
+    assert.equal(claimsOf(again, room).at(-1)?.deviceId, DEV_B)
+  })
 })

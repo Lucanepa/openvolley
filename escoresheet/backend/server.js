@@ -66,10 +66,11 @@ import { mailErrorReason } from './lib/mailer.js'
 // What an address bucket proved recently (a match token / PIN check), for the live hub
 import { createAddressProofs } from './lib/addressProofs.js'
 // What the relay keeps of an anonymous socket's bundles and live states
-import { admissionHeapPressure, approxHeapBytes, createFrameBudget, frameTooLarge, relayBundleProblem, relayEvents, relayMemoryBudget, relayRoomIsLocal, MAX_RELAY_BUNDLE_BYTES, MAX_LIVE_STATE_BYTES, RELAY_ANON_SHARE } from './lib/relayLimits.js'
+import { admissionHeapPressure, approxHeapBytes, createFrameBudget, frameTooLarge, relayBundleProblem, relayEvents, relayMemoryBudget, relayRoomIsLocal, wideNetOf, MAX_RELAY_BUNDLE_BYTES, MAX_LIVE_STATE_BYTES, RELAY_ANON_SHARE } from './lib/relayLimits.js'
 // A team's uploaded roster: the app's rules, the signatures it may fill in, its end at the coin toss
 import { checkUploadedRoster, signaturesAfterUpload, uploadedRosterProblemText, withPendingRostersCleared } from './lib/uploadedRoster.js'
 import { createGuestRosterStore } from './lib/guestRoster.js'
+import { createGuestClaims } from './lib/guestClaims.js'
 import { DISPLAY_DEVICE, displaySettingsUrl, displayPresenceMessage, displayStateOf, displayStateKey } from './lib/displayPresence.js'
 
 const PORT = process.env.PORT || 8080
@@ -2044,9 +2045,10 @@ const heldRooms = new Map()
 // of another device is refused with it, so a device that lost the match learns
 // it at once or on its next connect. An owner's sync carrying a handover proof
 // (HMAC of the match's key, made on the device: the relay holds no key) makes
-// the claim. In memory with the rooms; pruned after 30 days.
-const guestClaims = new Map()
-const GUEST_CLAIM_KEEP_MS = 30 * 24 * 60 * 60 * 1000
+// the claim. In memory with the rooms, bounded (lib/guestClaims.js): a claim
+// goes with its room key's claim (releaseRoomClaim) and the 30 s sweep, and
+// counts against its address's and network's share.
+const guestClaims = createGuestClaims()
 const GUEST_PROOF_RE = /^[0-9a-f]{64}$/
 const guestClaimOut = (matchId, c) => ({ type: 'scorer-claim', matchId, deviceId: c.deviceId, proof: c.proof, at: c.at })
 const guestHandoverOf = (raw) => (raw && typeof raw === 'object' && typeof raw.proof === 'string' && GUEST_PROOF_RE.test(raw.proof) ? raw.proof : null)
@@ -2055,20 +2057,54 @@ const guestClaimAgainst = (matchId, deviceId) => {
   const claim = guestClaims.get(matchId)
   return claim && deviceId && claim.deviceId !== deviceId ? claim : null
 }
-function setGuestClaim(clientInfo, matchId, deviceId, proof) {
-  const now = Date.now()
-  for (const [key, c] of guestClaims) if (now - c.at > GUEST_CLAIM_KEEP_MS) guestClaims.delete(key)
-  const claim = { deviceId, proof, at: now }
-  guestClaims.set(matchId, claim)
+function setGuestClaim(clientInfo, matchId, deviceId, proof, ownersBefore = []) {
+  const address = relayAddressOf(clientInfo)
+  const claim = guestClaims.set(matchId, { deviceId, proof, address, net: address === null ? null : wideNetOf(address) })
   const data = JSON.stringify(guestClaimOut(matchId, claim))
+  // to the room's other scorers only, those that own it or did before this
+  // claim (they proved its game PIN): the claim names the scoring device and
+  // carries its proof (chaos test 2026-12-18 F9: any socket in the room with
+  // the scoreboard role of some other room got it)
+  const proved = new Set(ownersBefore)
   for (const id of rooms.get(matchId)?.clients || []) {
     const c = connections.get(id)
-    if (id === clientInfo.id || c?.role !== 'scoreboard' || c.ws.readyState !== 1) continue
+    if (id === clientInfo.id || !c || !(proved.has(id) || c.ownedMatches.has(matchId)) || c.ws.readyState !== 1) continue
     try { c.ws.send(data) } catch { /* closing */ }
   }
   // and to the claimer: its claim is taken, its next syncs carry no handover
   try { if (clientInfo.ws.readyState === 1) clientInfo.ws.send(data) } catch { /* closing */ }
-  console.log(`🔁 Guest match handover: room ${logValue(matchId)} is scored on another device now`)
+  // counted, not logged one by one: a flood of made-up rooms flooded the log (F1)
+  relaySummary.count('guest handovers')
+}
+
+/**
+ * A sync refused under another device's guest claim (handleSyncMatchData).
+ * The claim names the scoring device and carries its proof, so only a socket
+ * that proved the room gets it: one that owns it, or whose sync carries the
+ * room's game PIN (the scorer's own device coming back with its copy; counted
+ * as a claim's PIN is, claimMatch). Any other socket is refused without them
+ * (chaos test 2026-12-18 F9: any socket learnt the scorer's device id). A
+ * room without a game PIN (an app before 17.12) is open to anyone anyway.
+ */
+function sendGuestClaimRefusal(clientInfo, matchId, match, claim) {
+  const full = () => clientInfo.ws.send(JSON.stringify(guestClaimOut(matchId, claim)))
+  const refuse = (code) => clientInfo.ws.send(JSON.stringify({ type: 'error', code, message: CLAIM_ERRORS[code], matchId }))
+  if (clientInfo.ownedMatches.has(matchId)) return full()
+  const held = activeMatches.get(matchId) || heldRoomOf(matchId)
+  const storedPin = held ? gamePinOf(held.match) : (heldRooms.get(matchId)?.pin ?? null)
+  if (storedPin === null) return full()
+  const incomingPin = gamePinOf(match)
+  if (incomingPin === null) return refuse('pins-required')
+  const wsKey = `ws:${clientInfo.id}`
+  if ((windowEntry(claimFailures, wsKey)?.count || 0) >= CLAIM_FAILURE_LIMIT) return refuse('rate-limited')
+  const scope = pinScope.match(matchId, 'game')
+  if (pinFailureLimiter.isLimited(clientInfo.ipKey, scope)) return refuse('rate-limited')
+  if (safeEqualStr(incomingPin, storedPin)) {
+    pinFailureLimiter.refund(clientInfo.ipKey, scope)
+    return full()
+  }
+  bumpWindow(claimFailures, wsKey)
+  return refuse('not-match-owner')
 }
 
 // relay live-state-update -> match_live_state db-change for live subscribers
@@ -8444,7 +8480,7 @@ function makeHeldRoom(net) {
 
 /** Release one held claim: a lapsed one is only forgotten (its claim went with its grace). */
 function releaseHeld(held) {
-  if (held.lapsed) heldRooms.delete(held.matchId)
+  if (held.lapsed) { heldRooms.delete(held.matchId); guestClaims.delete(held.matchId) }
   else releaseRoomClaim(held.matchId)
 }
 
@@ -8464,7 +8500,7 @@ function heldRoomOf(matchId) {
   const finished = isFinishedMatch(held.match)
   if (Date.now() - held.since < (finished ? ORPHAN_TAKEOVER_MS : STALE_TAKEOVER_MS)) return held
   const pin = finished ? null : gamePinOf(held.match)
-  releaseRoomClaim(matchId)
+  releaseRoomClaim(matchId, { keepGuestClaim: pin !== null })
   if (pin !== null) heldRooms.set(matchId, { matchId, lapsed: true, pin, since: Date.now(), relayNet: held.relayNet })
   return null
 }
@@ -8474,7 +8510,7 @@ function sweepHeldRooms() {
   const now = Date.now()
   for (const held of [...heldRooms.values()]) {
     if (!held.lapsed) heldRoomOf(held.matchId)
-    else if (now - held.since >= ROOM_TTL_MS) heldRooms.delete(held.matchId)
+    else if (now - held.since >= ROOM_TTL_MS) { heldRooms.delete(held.matchId); guestClaims.delete(held.matchId) }
   }
 }
 
@@ -8485,9 +8521,13 @@ function sweepHeldRooms() {
  * an earlier owner kept speaking for the key next to the scorer who created
  * the room again, and the next owner was sent the benches' open requests.
  */
-function releaseRoomClaim(matchId) {
+function releaseRoomClaim(matchId, { keepGuestClaim = false } = {}) {
   // its scoreboard code ends with it (the boards that followed by it are told)
   displayCodes.dropRoom(matchId)
+  // a guest handover claim goes with the room, unless the key's game PIN is
+  // kept (a lapsed hold): the device that lost the match still learns it on its
+  // next connect while the relay remembers the key (heldRoomOf)
+  if (!keepGuestClaim) guestClaims.delete(matchId)
   heldRooms.delete(matchId)
   displacedPins.delete(matchId)
   benchRequests.drop(matchId)
@@ -9179,7 +9219,7 @@ function handleSyncMatchData(clientInfo, message, opts = {}) {
   const guestKey = relayKeyOf(normalizeMatchId(message.matchId), message.match)
   const movedTo = guestClaimAgainst(guestKey, deviceOf(message.device)?.id)
   if (movedTo && !guestHandover) {
-    clientInfo.ws.send(JSON.stringify(guestClaimOut(guestKey, movedTo)))
+    sendGuestClaimRefusal(clientInfo, guestKey, message.match, movedTo)
     return
   }
 
@@ -9303,6 +9343,9 @@ function handleSyncMatchData(clientInfo, message, opts = {}) {
     return
   }
 
+  // the room's scorers before this claim (a handover tells them, setGuestClaim;
+  // a venue claim may take their ownership away below)
+  const ownersBefore = guestHandover ? ownersOf(matchId).map((c) => c.id) : null
   const claimed = claimMatch(clientInfo, matchId, match, { dbProved: opts.dbProved === true, knownScorer: opts.knownScorer === true, device })
   if (!claimed.ok) {
     clientInfo.ws.send(JSON.stringify({
@@ -9419,7 +9462,7 @@ function handleSyncMatchData(clientInfo, message, opts = {}) {
     updatedAt: new Date().toISOString(),
     updatedBy: clientInfo.id
   })
-  if (guestHandover && device && relayRoomIsLocal(match)) setGuestClaim(clientInfo, matchId, device.id, guestHandover)
+  if (guestHandover && device && relayRoomIsLocal(match)) setGuestClaim(clientInfo, matchId, device.id, guestHandover, ownersBefore)
   // A key whose held claim lapsed (heldRoomOf: its scorer gone past the grace
   // of a match in play) is new, but that claim's game PIN may reclaim it once
   // from this one, as after a stale take-over
@@ -9775,6 +9818,8 @@ setInterval(() => {
   })
   sweepHeldRooms()
   sweepRoomOrigins()
+  // guest claims whose room key the relay no longer holds (lib/guestClaims.js)
+  guestClaims.sweep((key) => activeMatches.has(key) || heldRooms.has(key))
 }, 30000) // Every 30 seconds
 
 server.on('error', (err) => {
