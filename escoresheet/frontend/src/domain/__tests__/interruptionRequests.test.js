@@ -17,7 +17,6 @@ import {
   playersReplacedByLiberoOnCourt,
   isSentOff,
   REQUEST_ISSUES,
-  lateRequestOutcome,
   decisionChangeTakeBack,
   decisionTakeBackTextKey
 } from '../interruptionRequests'
@@ -718,23 +717,6 @@ describe('a team sanction keeps no reason (row 11; owner 2026-11-09)', () => {
 })
 
 describe('a late request stopped the rally (row 10)', () => {
-  it('the first delay: a delay warning and the rally is replayed (Q182)', () => {
-    const events = [point('home'), ev('rally_start')]
-    expect(lateRequestOutcome(events, 'away')).toEqual({ sanction: 'delay_warning', replay: true })
-  })
-
-  it('after a delay warning (any set): a delay penalty, no replay: the point decides the rally (16.2.3)', () => {
-    const events = [sanction('away', 'delay_warning'), point('home'), point('home', 2), ev('rally_start', {}, 2)]
-    expect(lateRequestOutcome(events, 'away')).toEqual({ sanction: 'delay_penalty', replay: false })
-    // the other team still has its warning to come
-    expect(lateRequestOutcome(events, 'home').sanction).toBe('delay_warning')
-  })
-
-  it('an improper request on record does not make it a penalty (only delays count, 16.2)', () => {
-    const events = [sanction('away', 'improper_request'), point('home'), ev('rally_start')]
-    expect(lateRequestOutcome(events, 'away').sanction).toBe('delay_warning')
-  })
-
   it('after the replay and the delay warning, requests stay closed for both teams until the rally is completed (row 7)', () => {
     const events = [point('home'), ev('rally_start'), ev('replay'), sanction('away', 'delay_warning')]
     for (const team of ['home', 'away']) {

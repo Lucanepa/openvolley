@@ -17536,7 +17536,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                           }}
                         >
                           <span>{t('scoreboard.lineup', 'Line-up')}</span>
-                          <span style={{ fontSize: 'clamp(12px, 2.5vw, 18px)', fontWeight: 600, textAlign: 'center', overflowWrap: 'anywhere', padding: '0 8px' }}>{teamALabel} - {courtLeftName}</span>
+                          <span style={{ fontSize: 'clamp(12px, 2.5vw, 18px)', fontWeight: 600, textAlign: 'center', overflowWrap: 'anywhere', padding: '0 8px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', maxWidth: '100%' }}>{teamALabel} - {courtLeftName}</span>
                         </button>
                       )}
                       {!rightTeamLineupSet && (
@@ -17570,7 +17570,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                           }}
                         >
                           <span>{t('scoreboard.lineup', 'Line-up')}</span>
-                          <span style={{ fontSize: 'clamp(12px, 2.5vw, 18px)', fontWeight: 600, textAlign: 'center', overflowWrap: 'anywhere', padding: '0 8px' }}>{teamBLabel} - {courtRightName}</span>
+                          <span style={{ fontSize: 'clamp(12px, 2.5vw, 18px)', fontWeight: 600, textAlign: 'center', overflowWrap: 'anywhere', padding: '0 8px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', maxWidth: '100%' }}>{teamBLabel} - {courtRightName}</span>
                         </button>
                       )}
                     </>

@@ -31,7 +31,7 @@
 
 import { MAX_SUBSTITUTIONS_PER_SET, countRegularSubstitutions, classifySubstitutionRequest, substitutionBarsForMatch } from './substitutions'
 import { TIMEOUTS_PER_SET } from './timeouts'
-import { resolveSanction, teamSanctionCounts, sanctionedPlayerNumber } from './sanctions'
+import { sanctionedPlayerNumber } from './sanctions'
 import { playerReplacedByLibero } from './liberos'
 import { isBookkeepingEvent } from './rally'
 import { serveBeforePoint } from './rules'
@@ -432,28 +432,6 @@ export function classifyLiveSubstitution(events, setIndex, team, request = {}, {
   const verdict = classifySubstitutionRequest(events, team, setIndex, request, { maxPerSet })
   if (verdict !== 'regular' || !isForcedSubstitution(request) || !hasPair(request)) return verdict
   return substitutionIllegalReason(events, setIndex, team, { playerOut: request.playerOut, playerIn: request.playerIn }, { players }) ? 'exceptional' : 'regular'
-}
-
-// ───────────── a late request stopped the rally (row 10) ─────────────
-
-/**
- * A request made during the rally or at or after the whistle to serve
- * (R15.11.1.1) that made the referees stop the rally: the game was delayed,
- * so it is a delay sanction, not an improper request (Q182, Q224, Q159; the
- * first late request that stopped nothing is an improper request recorded
- * after the rally, CB 4.20, Q191). What the scorer's "Replay rally" records
- * for it, through the delay ladder (16.2):
- *  - delay warning: the rally is replayed (a `replay`), and while it waits
- *    no regular request is allowed (row 7, isReplayPending);
- *  - delay penalty: no replay; the penalty gives the point and the service
- *    to the opponent (16.2.3), and that point is the completed rally.
- * @param {Array} events all match events
- * @param {'home'|'away'} team the team that made the late request
- * @returns {{ sanction: 'delay_warning'|'delay_penalty', replay: boolean }}
- */
-export function lateRequestOutcome(events, team) {
-  const sanction = resolveSanction('delay_warning', teamSanctionCounts(events, team))
-  return { sanction, replay: sanction !== 'delay_penalty' }
 }
 
 // ───────────── decision change after a substitution, time-out or libero replacement (row 19) ─────────────
