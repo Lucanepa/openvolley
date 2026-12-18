@@ -114,3 +114,16 @@ describe.skipIf(!existsSync(join(PDF_DIR, '401089.pdf')))('reader on the origina
     expect(anonymizeSheet(sheet)).toEqual(SHEETS[game])
   })
 })
+
+describe('the real-match view steps', () => {
+  it('gives a point the time its rally starts, other steps the time their score stood', async () => {
+    const { watchSteps } = await import('../../WatchMatch.jsx')
+    const sheet = { ...s401078, video: { event: 80086, start: 0, points: s401078.sets.map((_, si) => Array.from({ length: 60 }, (_, i) => si * 1000 + i * 10)) } }
+    const steps = watchSteps(sheet)
+    const firstPoint = steps.find(s => s.kind === 'point')
+    expect(firstPoint.time).toBe(0)
+    const to = steps.find(s => s.kind === 'timeout')
+    expect(to.time).toBe(Math.floor(steps.indexOf(to) >= 0 ? sheet.video.points[to.set - 1][to.after] : NaN))
+    expect(steps.filter(s => s.kind === 'point').length).toBe(s401078.results.sets.reduce((n, r) => n + r.A.P + r.B.P, 0))
+  })
+})

@@ -47,6 +47,15 @@ describe('build-subdomains: manager.openvolley.app', () => {
     expect(extraFilesFor(subdomains.app)._headers).not.toContain('X-Robots-Tag')
   })
 
+  it('lets /dictate alone frame the real-match replays (its own policy replaces the app one)', () => {
+    const h = extraFilesFor(subdomains.app, 'production')._headers
+    const [app, dictate] = h.split('/dictate/*')
+    expect(app).not.toContain('volleyballarena.tv')
+    expect(dictate).toContain('! Content-Security-Policy\n')
+    expect(dictate).toMatch(/frame-src 'self' blob: https:\/\/volleyballarena\.tv;/)
+    expect(dictate).toContain("frame-ancestors 'self'")
+  })
+
   it('the other subdomains still get a generated page', () => {
     expect(htmlFor(subdomains.referee)).toContain('src="/src/referee-main.jsx"')
     expect(htmlFor(subdomains.scoresheet)).toContain('src="/src/scoresheet-main.jsx"')

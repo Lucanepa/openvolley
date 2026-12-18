@@ -43,6 +43,10 @@ export const HELP_VIDEO_ORIGIN = new URL(VIDEO_BASE).origin
  *  videos and result sheets, too big for the page host (25 MiB per file). */
 export const OV_MEDIA_ORIGIN = 'https://openvolley-media.openvolley.app'
 
+/** The replays the /dictate page's real-match view embeds (their own
+ *  player, never copied): a frame source for that page only (build-subdomains). */
+export const WATCH_VIDEO_ORIGIN = 'https://volleyballarena.tv'
+
 const sha256Source = (script) => `'sha256-${createHash('sha256').update(script, 'utf8').digest('base64')}'`
 
 export const THEME_BOOT_HASH = sha256Source(THEME_BOOT_SCRIPT)
@@ -71,8 +75,9 @@ const DIRECTIVES = [
  *   frameAncestors null: no frame-ancestors (a <meta>, or a page any site may
  *   frame); connectExtra: more connect-src sources (relayPageCsp)
  */
-export function contentSecurityPolicy({ frameAncestors = "'self'", connectExtra = [] } = {}) {
-  const parts = DIRECTIVES.map(([name, value]) => `${name} ${name === 'connect-src' && connectExtra.length ? `${value} ${connectExtra.join(' ')}` : value}`)
+export function contentSecurityPolicy({ frameAncestors = "'self'", connectExtra = [], frameExtra = [] } = {}) {
+  const extra = { 'connect-src': connectExtra, 'frame-src': frameExtra }
+  const parts = DIRECTIVES.map(([name, value]) => `${name} ${extra[name]?.length ? `${value} ${extra[name].join(' ')}` : value}`)
   if (frameAncestors) parts.push(`frame-ancestors ${frameAncestors}`)
   return parts.join('; ')
 }
@@ -103,9 +108,9 @@ export const FRAMEABLE_BUILDS = Object.freeze(['livescore'])
  * @param {'dev'|'production'} channel build-channel.js buildChannel()
  * @param {{ noFrames?: boolean }} [opts] no page may frame it (the manager consoles)
  */
-export function securityHeaderLines(name, channel = 'production', { noFrames = false } = {}) {
+export function securityHeaderLines(name, channel = 'production', { noFrames = false, frameExtra = [] } = {}) {
   const frameable = !noFrames && FRAMEABLE_BUILDS.includes(name)
-  const policy = contentSecurityPolicy({ frameAncestors: frameable ? null : noFrames ? "'none'" : "'self'" })
+  const policy = contentSecurityPolicy({ frameAncestors: frameable ? null : noFrames ? "'none'" : "'self'", frameExtra })
   const header = channel === 'dev' ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy'
   const lines = [`  ${header}: ${policy}`, '  X-Content-Type-Options: nosniff']
   if (!frameable) lines.push(`  X-Frame-Options: ${noFrames ? 'DENY' : 'SAMEORIGIN'}`)
