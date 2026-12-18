@@ -18,7 +18,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Plus, Minus, X, Undo2, RotateCw, RotateCcw, ArrowLeftRight, Repeat, ListChecks, LayoutList,
-  AlertTriangle, Users, RectangleVertical, NotebookPen, Clock, Coins, Crown, Hash, Pencil, Trash2, ListRestart
+  AlertTriangle, Users, RectangleVertical, NotebookPen, Clock, Coins, Crown, Hash, Pencil, Trash2, ListRestart, Ban
 } from 'lucide-react'
 import { db } from '../../db/db'
 import { cn } from '../../ui/cn.js'
@@ -27,6 +27,7 @@ import { Banner } from '../../ui/Banner.jsx'
 import { Chip } from '../../ui/Chip.jsx'
 import { SegmentedControl } from '../../ui/SegmentedControl.jsx'
 import { Checkbox } from '../../ui/Checkbox.jsx'
+import { Select } from '../../ui/Select.jsx'
 import { Textarea } from '../../ui/Textarea.jsx'
 import { remarkDestination, sheetLineOf, technicalRemarksOn, withRemarkDestination } from '../../domain/technicalRemarks'
 import { confirmDialog, toast } from '../../ui/uiStore.js'
@@ -44,6 +45,7 @@ import { issueText } from '../../domain/recompute'
 import { awardsPoint } from '../../domain/sanctions'
 import { scoreFromPointEvents, getFirstServeForSet } from '../../domain/rules'
 import { countSetsWon } from '../../domain/matchEnd'
+import { planLoseSet, rectifyMoments, rectifyErrorText } from '../../domain/rectify'
 import { applyCorrectionPlan, planChangesSheet, signedAfterMatch } from '../../services/corrections/applyCorrectionPlan'
 import { useConfirmAction } from '../../hooks/useConfirmAction'
 import { planSwitchSides, teamASide, firstServerOf } from './liveActions'
@@ -269,6 +271,67 @@ function TypeScoreCard({ t, team, set, current, onClose, onApply }) {
         <p className="mt-3 text-sm text-stone-600">{tr(t, 'correctionBoard.typeScoreHint', 'The difference is added or removed as points of this team at the end of the set, one after the other: the first may rotate the team, the next ones are on its serve. A point that ends the set is given with the point button.')}</p>
       </SheetCard>
     </form>
+  )
+}
+
+// "Set lost" (owner 18.12.2026; Q116, CB 4.22): a fault found after the end
+// of a set. The team at fault (the set's winner, chosen first) and the score
+// of the fault (its last substitution in the set, else the set start, chosen
+// first), then the result as it will be, before anything is staged.
+function LoseSetCard({ t, ctx, draft, setIndex, onClose, onStage }) {
+  const set = displaySetNumber(setIndex, draft.match)
+  const now = scoreFromPointEvents(draft.events, setIndex)
+  const winner = now.homePoints >= now.awayPoints ? 'home' : 'away'
+  const aKey = teamAKeyOf(draft.match)
+  const ab = (sc) => `A ${sc[aKey]}:${sc[otherTeam(aKey)]} B`
+  const [team, setTeam] = useState(winner)
+  const moments = useMemo(() => rectifyMoments(draft.events, { setIndex }, ctx), [draft.events, setIndex, ctx])
+  // the score before the team's last substitution of the set, else the set start
+  const prefill = (k) => {
+    const sub = draft.events.filter(e => e.type === 'substitution' && setOf(e) === setIndex && e.payload?.team === k).sort(compareBySeq).pop()
+    const at = sub ? scoreBeforeEvent(draft.events, sub) : null
+    const hit = at && moments.find(m => m.score.home === at.home && m.score.away === at.away)
+    return (hit || moments[moments.length - 1])?.key ?? ''
+  }
+  const [momentKey, setMomentKey] = useState(() => prefill(winner))
+  const moment = moments.find(m => m.key === momentKey) || null
+  const plan = useMemo(() => planLoseSet(draft.events, draft.sets, { setIndex, team, moment }, ctx), [draft, setIndex, team, moment, ctx])
+  const pick = (k) => { setTeam(k); setMomentKey(prefill(k)) }
+  return (
+    <SheetCard t={t} onClose={onClose}
+      title={tr(t, 'correctionBoard.loseSetTitle', 'Set {{set}} lost by the team at fault', { set })}
+      footer={(
+        <>
+          <Button variant="secondary" size="lg" onClick={onClose}>{tr(t, 'corrections.action.cancel', 'Cancel')}</Button>
+          <Button variant="danger" size="lg" disabled={!!plan.error} onClick={() => onStage(plan)} data-testid="board-lose-set-apply">
+            {tr(t, 'correctionBoard.loseSetApply', 'Score set {{set}} again', { set })}
+          </Button>
+        </>
+      )}>
+      <p className="text-sm text-stone-600">{tr(t, 'correctionBoard.loseSetHint', 'For a fault found after the set (a player not on the roster, an illegal substitution): the team at fault keeps its points at the score of the fault, the opponent gets the points it needs to win the set. Later sets stay.')}</p>
+      <p className="mt-3 text-sm font-medium text-stone-800">{tr(t, 'correctionBoard.loseSetTeam', 'Team at fault')}</p>
+      <SegmentedControl className="mt-1" value={team} onChange={pick} data-testid="board-lose-set-team"
+        options={[aKey, otherTeam(aKey)].map(k => ({ value: k, label: `${k === aKey ? 'A' : 'B'} · ${teamLabel(k, ctx)?.name || ''}` }))} />
+      <label className="mt-3 block text-sm font-medium text-stone-800" htmlFor="board-lose-set-moment">{tr(t, 'correctionBoard.loseSetMoment', 'Score at the fault')}</label>
+      <Select id="board-lose-set-moment" size="lg" block className="mt-1" value={momentKey} onChange={(e) => setMomentKey(e.target.value)} data-testid="board-lose-set-moment"
+        options={moments.map(m => ({ value: m.key, label: m.label }))} />
+      <div className="mt-4 rounded-xl border border-stone-200/70 bg-stone-50/60 p-3 text-sm" data-testid="board-lose-set-preview">
+        {plan.error ? (
+          <p className="text-red-700">{rectifyErrorText(plan, t)}</p>
+        ) : (
+          <>
+            <p className="font-semibold tabular-nums text-stone-900">
+              {tr(t, 'correctionBoard.loseSetPreview', 'Set {{set}}: {{before}} → {{after}} · match {{matchBefore}} → {{matchAfter}}', {
+                set, before: ab(plan.preview.set.before), after: ab(plan.preview.set.after), matchBefore: plan.preview.match.before, matchAfter: plan.preview.match.after
+              })}
+            </p>
+            {plan.preview.match.goesOn && (
+              <p className="mt-1 text-amber-900">{tr(t, 'correctionBoard.loseSetGoesOn', 'The match is no longer decided: after saving, it goes on with the next set on the scoring screen; the approval and the signatures after the match are cleared.')}</p>
+            )}
+          </>
+        )}
+      </div>
+    </SheetCard>
   )
 }
 
@@ -708,6 +771,14 @@ export default function CorrectionBoard({
         </BoardDialog>
       )
     }
+    if (sheet.kind === 'loseSet') {
+      return (
+        <BoardDialog onClose={closeSheet} width={520} label={tr(t, 'correctionBoard.loseSetTitle', 'Set {{set}} lost by the team at fault', { set: displaySetNumber(setIndex, draft.match) })}>
+          <LoseSetCard t={t} ctx={ctx} draft={draft} setIndex={setIndex} onClose={closeSheet}
+            onStage={(p) => { if (stage(p)) closeSheet() }} />
+        </BoardDialog>
+      )
+    }
     if (sheet.kind === 'typeScore') {
       const { team } = sheet
       const pts = team === 'home' ? score.homePoints : score.awayPoints
@@ -845,6 +916,11 @@ export default function CorrectionBoard({
               {live && finished && setRow && hooks.reopenSet && setIndex !== liveSetIndex && (
                 <Button variant="danger-outline" size="lg" icon={ListRestart} disabled={busy || rallyInPlay} onClick={reopenSet} data-testid="board-reopen-set">
                   {tr(t, 'corrections.action.reopenSet', 'Reopen set')}
+                </Button>
+              )}
+              {finished && setIndex !== liveSetIndex && (
+                <Button variant="secondary" size="lg" icon={Ban} disabled={!editable} onClick={() => setSheet({ kind: 'loseSet' })} data-testid="board-lose-set">
+                  {tr(t, 'correctionBoard.loseSet', 'Set lost (fault found later)')}
                 </Button>
               )}
               {isLiveSet && (

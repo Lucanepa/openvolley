@@ -6063,6 +6063,7 @@
       "setStart": "Start of the set ({{score}})"
     },
     "log": {
+      "setLost": "Set {{set}} lost by team {{team}}: {{before}} → {{after}}, match {{matchBefore}} → {{matchAfter}}",
       "applied": "Game taken back: set {{set}}, {{before}} → {{after}}",
       "reversed": "Taken back: game taken back in set {{set}}"
     },
@@ -6132,6 +6133,9 @@
     "menu": "Go back",
     "title": "Go back",
     "error": {
+      "matchWouldEnd": "This would decide the match while it is still being played. Make the change at the match end.",
+      "setNotWon": "Team {{team}} did not win set {{set}}: there is nothing to lose.",
+      "setNotOver": "Set {{set}} is not over: use “Go back” instead.",
       "chooseMoment": "Choose the score where it went wrong.",
       "chooseCancel": "Choose whose points are cancelled.",
       "notLive": "Only the set being played can be taken back here. For an earlier set, use Corrections and tell the referee.",
@@ -6149,6 +6153,7 @@
       "timeline": "Time-outs, substitutions and sanctions after it stay; on the scoresheet they now show the corrected score."
     },
     "remark": {
+      "awarded": "{{n}} points to team {{team}} to win the set",
       "line": "Set {{set}}, points {{before}}: {{what}} ({{details}}). New score for set {{set}}: {{after}}.",
       "since": "since {{from}}, {{n}} points of team {{team}} cancelled",
       "sinceOne": "since {{from}}, 1 point of team {{team}} cancelled",
@@ -6160,6 +6165,7 @@
       "serve": "team {{team}} to serve"
     },
     "remarkWhat": {
+      "set_lost": "set lost by team {{team}}, fault found after the set",
       "illegal_substitution": "illegal substitution by team {{team}}",
       "illegal_substitutionNoTeam": "illegal substitution",
       "wrong_positions": "positions not as on the line-up sheet, team {{team}}",
@@ -6698,6 +6704,14 @@
     }
   },
   "correctionBoard": {
+    "loseSetGoesOn": "The match is no longer decided: after saving, it goes on with the next set on the scoring screen; the approval and the signatures after the match are cleared.",
+    "loseSetPreview": "Set {{set}}: {{before}} → {{after}} · match {{matchBefore}} → {{matchAfter}}",
+    "loseSetMoment": "Score at the fault",
+    "loseSetTeam": "Team at fault",
+    "loseSetHint": "For a fault found after the set (a player not on the roster, an illegal substitution): the team at fault keeps its points at the score of the fault, the opponent gets the points it needs to win the set. Later sets stay.",
+    "loseSetApply": "Score set {{set}} again",
+    "loseSetTitle": "Set {{set}} lost by the team at fault",
+    "loseSet": "Set lost (fault found later)",
     "saveHintTechnical": "Each change is listed in the technical remarks, not printed on the scoresheet.",
     "title": "Correction board",
     "list": "List",

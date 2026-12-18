@@ -108,7 +108,7 @@ import { fetchMatchByPin, fetchMatchToContinue, importMatchFromSupabase, cloudBe
 import UpdateBanner from './components/UpdateBanner'
 import DesktopUpdateNotice from './components/DesktopUpdateNotice'
 import { isMatchFinished as isMatchFinishedUtil, getNextSetIndex, resolveBestOf } from './utils/matchFormat'
-import { getMatchWinner, opensAtMatchEnd } from './domain/matchEnd'
+import { getMatchWinner, opensAtMatchEnd, isMatchOverStatus } from './domain/matchEnd'
 import { jobMatchKey, setExtId } from './utils/syncIds'
 import { deviceMatchRows, jobsOfMatch, matchGameNumber, resumeStage, setScore } from './utils/deviceMatches'
 import { PhoneIcon } from './components/icons'
@@ -2014,7 +2014,10 @@ export default function App() {
       await scoreboardReturn.current
     }
     setShowManualAdjustments(false)
-    if (from !== 'scoreboard') setShowMatchEnd(true)
+    // A correction that left the match undecided set it live again (domain/
+    // rectify planLoseSet): the scoring screen shows and starts the next set
+    const goesOn = from !== 'scoreboard' && !isMatchOverStatus((await db.matches.get(matchId))?.status)
+    if (from !== 'scoreboard' && !goesOn) setShowMatchEnd(true)
     setManualAdjustmentsFrom('matchEnd')
   }
 

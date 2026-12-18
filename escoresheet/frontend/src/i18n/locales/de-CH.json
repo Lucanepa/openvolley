@@ -6057,6 +6057,7 @@
       "setStart": "Satzbeginn ({{score}})"
     },
     "log": {
+      "setLost": "Satz {{set}} verlore für Team {{team}}: {{before}} → {{after}}, Spiel {{matchBefore}} → {{matchAfter}}",
       "applied": "Spiil zruggsetzt: Satz {{set}}, {{before}} → {{after}}",
       "reversed": "Zruggno: Spiil im Satz {{set}} zruggsetzt"
     },
@@ -6126,6 +6127,9 @@
     "menu": "Zrugg",
     "title": "Zrugg",
     "error": {
+      "matchWouldEnd": "Dänn wär s Spiel entschide, während s no lauft. Mach d Änderig am Spieländ.",
+      "setNotWon": "Team {{team}} het Satz {{set}} nöd gwunne: Es git nüt z verlüüre.",
+      "setNotOver": "Satz {{set}} isch nonig fertig: Bruuch «Zrugg».",
       "chooseMoment": "De Spielstand wähle, wo s schiefgange isch.",
       "chooseCancel": "Wähle, wem sini Pünkt annulliert werded.",
       "notLive": "Da cha nur de laufend Satz zruggsetzt werde. Für en früehere Satz d Korrekture bruuche und de Schiri informiere.",
@@ -6143,6 +6147,7 @@
       "timeline": "Auszeiten, Auswechslungen und Sanktione dänach bliibed; uf em Matchblatt zeiged si jetzt de korrigierte Spielstand."
     },
     "remark": {
+      "awarded": "{{n}} Pünkt für Team {{team}} zum Satzgwinn",
       "line": "Satz {{set}}, Punkte {{before}}: {{what}} ({{details}}). Neuer Spielstand Satz {{set}}: {{after}}.",
       "since": "seit {{from}}, {{n}} Punkte von Team {{team}} annulliert",
       "sinceOne": "seit {{from}}, 1 Punkt von Team {{team}} annulliert",
@@ -6154,6 +6159,7 @@
       "serve": "Aufschlag Team {{team}}"
     },
     "remarkWhat": {
+      "set_lost": "Satz verlore für Team {{team}}, Fehler nach em Satz feschtgstellt",
       "illegal_substitution": "irreguläre Auswechslung von Team {{team}}",
       "illegal_substitutionNoTeam": "irreguläre Auswechslung",
       "wrong_positions": "Positionen nicht wie auf dem Aufstellungsblatt, Team {{team}}",
@@ -6692,6 +6698,14 @@
     }
   },
   "correctionBoard": {
+    "loseSetGoesOn": "S Spiel isch nümme entschide: Nach em Speichere gahts uf em Spielbildschirm mit em nächschte Satz wiiter; d Freigab und d Unterschrifte nach em Spiel werdet glöscht.",
+    "loseSetPreview": "Satz {{set}}: {{before}} → {{after}} · Spiel {{matchBefore}} → {{matchAfter}}",
+    "loseSetMoment": "Stand bim Fehler",
+    "loseSetTeam": "Fehlbars Team",
+    "loseSetHint": "Für en Fehler, wo erscht nach em Satz feschtgstellt wird (Spieler nöd uf de Mannschaftslischte, unerlaubti Uswächslig): S fehlbare Team bhaltet sini Pünkt bim Stand vom Fehler, de Gegner überchunnt d Pünkt, won er zum Satzgwinn bruucht. Spöteri Sätz bliibed.",
+    "loseSetApply": "Satz {{set}} neu werte",
+    "loseSetTitle": "Satz {{set}} verlore für s fehlbare Team",
+    "loseSet": "Satz verlore (Fehler spöter feschtgstellt)",
     "saveHintTechnical": "Jedi Änderig staht i de technische Bemerkige, nöd uf em Matchblatt.",
     "title": "Korrektur-Board",
     "list": "Liste",

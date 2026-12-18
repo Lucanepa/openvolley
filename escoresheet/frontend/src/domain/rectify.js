@@ -59,6 +59,9 @@ import { finalizePlan, applyPlanToEvents, POSITIONS } from './recompute'
 import { emptyPlan, scoreTimeline, entryGroupIds, pointGroupIds } from './manualCorrections'
 import { penaltyOfPoint } from './sanctions'
 import { isSheetRemark } from './remarks'
+import { forfeitSetPoints, countSetsWon, getMatchWinner, isMatchOverStatus, clearedPostMatchSignatures } from './matchEnd'
+import { setTargetsOf } from './rules'
+import { isMatchFinished } from '../utils/matchFormat'
 
 const baseOf = (e) => Math.floor(e?.seq || 0)
 const setOf = (e) => e?.setIndex ?? 1
@@ -80,7 +83,10 @@ const ERROR_DEFAULTS = {
   badScore: 'A score is a whole number from 0.',
   notFound: 'This entry no longer exists.',
   notLast: 'Rallies were played after this going back: take them back first.',
-  laterRectification: 'A later going back in this set comes first: take it back first.'
+  laterRectification: 'A later going back in this set comes first: take it back first.',
+  setNotOver: 'Set {{set}} is not over: use “Go back” instead.',
+  setNotWon: 'Team {{team}} did not win set {{set}}: there is nothing to lose.',
+  matchWouldEnd: 'This would decide the match while it is still being played. Make the change at the match end.'
 }
 
 const NOTE_DEFAULTS = {
@@ -100,7 +106,8 @@ const REMARK_DEFAULTS = {
   subTakenBack: 'substitution #{{in}} for #{{out}} of team {{team}} taken back',
   penalty: 'point and service to team {{team}}',
   noPoint: 'no point',
-  serve: 'team {{team}} to serve'
+  serve: 'team {{team}} to serve',
+  awarded: '{{n}} points to team {{team}} to win the set'
 }
 
 /** What the fault was: it only words the remark. */
@@ -114,6 +121,7 @@ const REMARK_WHAT_DEFAULTS = {
   wrong_server: 'wrong server of team {{team}}',
   wrong_serverNoTeam: 'wrong server',
   officials_mistake: 'officials\' mistake',
+  set_lost: 'set lost by team {{team}}, fault found after the set',
   other: 'game taken back'
 }
 
@@ -275,17 +283,18 @@ export function planRectification(events, opts = {}, ctx = {}) {
   return buildRectification(events, opts, ctx, rows)
 }
 
-function buildRectification(events, { setIndex, moment = null, cancel = null, penaltyTo = null, kind = null, edits = {} } = {}, ctx, lineupRows) {
+function buildRectification(events, { setIndex, moment = null, cancel = null, penaltyTo = null, kind = null, edits = {} } = {}, ctx, lineupRows, { finishedSet = false } = {}) {
   const t = ctx.t
   const set = displaySetNumber(setIndex, ctx.match)
-  if (ctx.liveSetIndex != null && ctx.liveSetIndex !== setIndex) return fail('notLive')
-  if (setIsFinished(events, setIndex)) return fail('setFinished', { set })
+  if (!finishedSet && ctx.liveSetIndex != null && ctx.liveSetIndex !== setIndex) return fail('notLive')
+  if (!finishedSet && setIsFinished(events, setIndex)) return fail('setFinished', { set })
   if (!moment || moment.boundarySeq === undefined) return fail('chooseMoment')
   if (!CANCEL_CHOICES.includes(cancel)) return fail('chooseCancel')
   const floor = latestRectification(events, setIndex)?.seq ?? -Infinity
   if (moment.boundarySeq < floor) return fail('laterRectification')
   if (edits.score && !(validScore(edits.score.home) && validScore(edits.score.away))) return fail('badScore')
-  const what = RECTIFY_KINDS.includes(kind) ? kind : defaultKind(cancel)
+  // set_lost: planLoseSet's own (not offered in the going back panel)
+  const what = RECTIFY_KINDS.includes(kind) || (finishedSet && kind === 'set_lost') ? kind : defaultKind(cancel)
 
   const all = [...(events || [])].sort(compareBySeq)
   const inSet = setEvents(all, setIndex)
@@ -372,6 +381,10 @@ function buildRectification(events, { setIndex, moment = null, cancel = null, pe
 
   // New rows: the penalty point, the points by hand, the head and its line-ups
   let seq = maxBase
+  // a set already over: its new rows go before its set end (the score at the
+  // set end is the final score), the entries from there on move up
+  const setEnd = finishedSet ? inSet.find(e => e.type === 'set_end') : null
+  if (setEnd) seq = baseOf(setEnd) - 1
   const rows = []
   const addedPointSeqs = []
   const running = { home: scoreAfter.home - awarded.home - (penalty === 'home' ? 1 : 0), away: scoreAfter.away - awarded.away - (penalty === 'away' ? 1 : 0) }
@@ -420,6 +433,12 @@ function buildRectification(events, { setIndex, moment = null, cancel = null, pe
     rows.push(newRow(ctx, { type: 'lineup', setIndex, seq: Math.round((seq + sub / 10) * 1000) / 1000, ts, payload: { ...lineupRows[team], rectificationKey: key } }))
   }
   plan.add = rows
+  if (setEnd) {
+    const k = rows.length
+    for (const e of all) {
+      if (baseOf(e) >= baseOf(setEnd) && !removedIds.has(e.id)) plan.update.push({ id: e.id, changes: { seq: Math.round(((e.seq || 0) + k) * 1000) / 1000 } })
+    }
+  }
   plan.affectedSets = [setIndex]
   plan.rectification = { setIndex, cancel, penaltyTo: penalty, kind: what }
 
@@ -428,7 +447,8 @@ function buildRectification(events, { setIndex, moment = null, cancel = null, pe
   // team), unless the scorer chose another
   const derivedAfter = applyPlanToEvents(events, finalized)
   const derivedServe = servingTeamFromLog(derivedAfter, setIndex, ctx.match)
-  const serve = isTeam(edits.serve) ? edits.serve : derivedServe
+  // a set already over: nobody serves on (the sheet draws no service round for it)
+  const serve = finishedSet ? null : (isTeam(edits.serve) ? edits.serve : derivedServe)
   head.payload.serve = serve
 
   // The remark the rules ask for (CB 2.3), the concerned team first: the
@@ -453,7 +473,8 @@ function buildRectification(events, { setIndex, moment = null, cancel = null, pe
     penalty
       ? tr(t, 'rectify.remark.penalty', REMARK_DEFAULTS.penalty, { team: L(penalty) })
       : (cancel === 'both' ? tr(t, 'rectify.remark.noPoint', REMARK_DEFAULTS.noPoint) : ''),
-    serve !== derivedServe ? tr(t, 'rectify.remark.serve', REMARK_DEFAULTS.serve, { team: L(serve) }) : ''
+    !finishedSet && serve !== derivedServe ? tr(t, 'rectify.remark.serve', REMARK_DEFAULTS.serve, { team: L(serve) }) : '',
+    ...['home', 'away'].filter(k => finishedSet && awarded[k]).map(k => tr(t, 'rectify.remark.awarded', REMARK_DEFAULTS.awarded, { n: awarded[k], team: L(k) }))
   ].filter(Boolean)
   const remarkDefault = tr(t, 'rectify.remark.line', REMARK_DEFAULTS.line, {
     set,
@@ -502,8 +523,88 @@ function buildRectification(events, { setIndex, moment = null, cancel = null, pe
     substitutions: inSet.filter(e => e.type === 'substitution').map(e => ({ id: e.id, team: e.payload?.team, text: describeEvent(e, events, ctx)?.text || '' })),
     setWon: !!getSetResult(scoreAfter.home, scoreAfter.away, setIndex).winner
   }
-  if (finalized.preview.setWon) finalized.notes.push(note('setWon', { set }, t))
+  if (finalized.preview.setWon && !finishedSet) finalized.notes.push(note('setWon', { set }, t))
   return finalized
+}
+
+/**
+ * A finished set lost by the team at fault (owner 18.12.2026; Swiss exam
+ * Q116, Casebook 4.22): a fault found after the end of the set (a player not
+ * on the roster, an illegal substitution). The set is scored again: the team
+ * at fault keeps the points it had at the score of the fault (its points
+ * since then are cancelled; penalty points stay, as in a going back), the
+ * opponent keeps its points and is given the points it needs to win the set
+ * (25, 15 in the deciding set, with a 2-point lead: matchEnd forfeitSetPoints).
+ * Later sets stay. Written as a going back of that set (kind 'set_lost': its
+ * cancelled points, the points given by hand, its head with the remark), so
+ * Remove in the corrections takes it back as a whole.
+ *
+ * The match: a match being played that it would decide is refused (make it at
+ * the match end). A match over that it leaves undecided goes on: the plan sets
+ * it live again and clears its approval and post-match signatures; the
+ * scoring screen then starts the next set (Scoreboard ensureActiveSet).
+ * @param {Array} events
+ * @param {Array} sets set rows
+ * @param {{ setIndex: number, team: 'home'|'away', moment: object }} opts
+ *   team: the team at fault; moment: one of rectifyMoments for that set
+ * @returns the plan with plan.preview.set { before, after } and
+ *   plan.preview.match { before, after, goesOn, winnerBefore, winnerAfter }, or { error }
+ */
+export function planLoseSet(events, sets, { setIndex, team, moment = null } = {}, ctx = {}) {
+  const set = displaySetNumber(setIndex, ctx.match)
+  if (!isTeam(team)) return fail('chooseCancel')
+  const row = (sets || []).find(s => s.index === setIndex)
+  if (!row?.finished && !setIsFinished(events, setIndex)) return fail('setNotOver', { set })
+  if (!moment || moment.boundarySeq === undefined) return fail('chooseMoment')
+  const opp = otherTeam(team)
+  const all = [...(events || [])].sort(compareBySeq)
+  const now = scoreNowOf(all, setIndex)
+  if (now[team] <= now[opp]) return fail('setNotWon', { set, team: teamLetter(team, ctx.match) })
+  // the team's points since the fault (penalty and forfeit points stay)
+  const since = setEvents(all, setIndex).filter(e => e.type === 'point' && e.payload?.team === team && (e.seq || 0) > moment.boundarySeq &&
+    e.payload?.forfeitAwarded !== true && !penaltyOfPoint(all, e)).length
+  const kept = now[team] - since
+  const target = forfeitSetPoints(kept, now[opp], setIndex, setTargetsOf(ctx.match))
+
+  const bestOf = Number(ctx.match?.bestOf) === 3 ? 3 : 5
+  const finishedRows = (sets || []).filter(s => s.finished || s.index === setIndex)
+  const rowsAfter = finishedRows.map(s => (s.index === setIndex
+    ? { ...s, finished: true, homePoints: team === 'home' ? kept : target, awayPoints: team === 'away' ? kept : target }
+    : s))
+  const wonBefore = countSetsWon(finishedRows.map(s => (s.index === setIndex ? { ...s, finished: true, homePoints: now.home, awayPoints: now.away } : s)))
+  const wonAfter = countSetsWon(rowsAfter)
+  const decided = isMatchFinished(wonAfter.home, wonAfter.away, bestOf)
+  const over = isMatchOverStatus(ctx.match?.status)
+  if (!over && decided) return fail('matchWouldEnd')
+
+  const p = buildRectification(all, {
+    setIndex, moment, cancel: team, penaltyTo: null, kind: 'set_lost',
+    edits: { score: { [team]: kept, [opp]: target } }
+  }, ctx, null, { finishedSet: true })
+  if (p.error) return p
+  const aKey = ctx.match?.coinTossTeamA === 'away' ? 'away' : 'home'
+  const sc = (w) => `${w[aKey]}:${w[otherTeam(aKey)]}`
+  const goesOn = over && !decided
+  if (goesOn) {
+    p.matchPatch = { ...(p.matchPatch || {}), status: 'live', approved: false, approvedAt: null, ...clearedPostMatchSignatures() }
+    p.cloudMatch = { ...(p.cloudMatch || {}), status: 'live' }
+  }
+  p.preview.set = { before: { ...now }, after: { [team]: kept, [opp]: target } }
+  p.preview.match = {
+    before: sc(wonBefore),
+    after: sc(wonAfter),
+    goesOn,
+    winnerBefore: getMatchWinner(finishedRows.map(s => (s.index === setIndex ? { ...s, finished: true, homePoints: now.home, awayPoints: now.away } : s)), bestOf),
+    winnerAfter: getMatchWinner(rowsAfter, bestOf)
+  }
+  p.log = {
+    ...p.log,
+    action: 'loseSet',
+    text: tr(ctx.t, 'rectify.log.setLost', 'Set {{set}} lost by team {{team}}: {{before}} → {{after}}, match {{matchBefore}} → {{matchAfter}}', {
+      set, team: teamLetter(team, ctx.match), before: p.log.before, after: p.log.after, matchBefore: p.preview.match.before, matchAfter: p.preview.match.after
+    })
+  }
+  return p
 }
 
 /**

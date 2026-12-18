@@ -6045,6 +6045,7 @@
       "setStart": "Satzbeginn ({{score}})"
     },
     "log": {
+      "setLost": "Satz {{set}} verloren für Team {{team}}: {{before}} → {{after}}, Spiel {{matchBefore}} → {{matchAfter}}",
       "applied": "Spiel zurückgesetzt: Satz {{set}}, {{before}} → {{after}}",
       "reversed": "Zurückgenommen: Spiel in Satz {{set}} zurückgesetzt"
     },
@@ -6114,6 +6115,9 @@
     "menu": "Zurück",
     "title": "Zurück",
     "error": {
+      "matchWouldEnd": "Damit wäre das Spiel entschieden, während es noch läuft. Mach die Änderung am Spielende.",
+      "setNotWon": "Team {{team}} hat Satz {{set}} nicht gewonnen: Es gibt nichts zu verlieren.",
+      "setNotOver": "Satz {{set}} ist nicht beendet: Nutze «Zurück».",
       "chooseMoment": "Den Spielstand wählen, bei dem es schiefging.",
       "chooseCancel": "Wählen, wessen Punkte annulliert werden.",
       "notLive": "Hier kann nur der laufende Satz zurückgesetzt werden. Für einen früheren Satz die Korrekturen verwenden und den Schiedsrichter informieren.",
@@ -6131,6 +6135,7 @@
       "timeline": "Auszeiten, Auswechslungen und Sanktionen danach bleiben; auf dem Matchblatt zeigen sie jetzt den berichtigten Spielstand."
     },
     "remark": {
+      "awarded": "{{n}} Punkte für Team {{team}} zum Satzgewinn",
       "line": "Satz {{set}}, Punkte {{before}}: {{what}} ({{details}}). Neuer Spielstand Satz {{set}}: {{after}}.",
       "since": "seit {{from}}, {{n}} Punkte von Team {{team}} annulliert",
       "sinceOne": "seit {{from}}, 1 Punkt von Team {{team}} annulliert",
@@ -6142,6 +6147,7 @@
       "serve": "Aufschlag Team {{team}}"
     },
     "remarkWhat": {
+      "set_lost": "Satz verloren für Team {{team}}, Fehler nach dem Satz festgestellt",
       "illegal_substitution": "irreguläre Auswechslung von Team {{team}}",
       "illegal_substitutionNoTeam": "irreguläre Auswechslung",
       "wrong_positions": "Positionen nicht wie auf dem Aufstellungsblatt, Team {{team}}",
@@ -6680,6 +6686,14 @@
     }
   },
   "correctionBoard": {
+    "loseSetGoesOn": "Das Spiel ist nicht mehr entschieden: Nach dem Speichern geht es auf dem Spielbildschirm mit dem nächsten Satz weiter; die Freigabe und die Unterschriften nach dem Spiel werden gelöscht.",
+    "loseSetPreview": "Satz {{set}}: {{before}} → {{after}} · Spiel {{matchBefore}} → {{matchAfter}}",
+    "loseSetMoment": "Stand beim Fehler",
+    "loseSetTeam": "Fehlbares Team",
+    "loseSetHint": "Für einen Fehler, der erst nach dem Satz festgestellt wird (Spieler nicht auf der Mannschaftsliste, unerlaubte Auswechslung): Das fehlbare Team behält seine Punkte beim Stand des Fehlers, der Gegner erhält die Punkte, die er zum Satzgewinn braucht. Spätere Sätze bleiben.",
+    "loseSetApply": "Satz {{set}} neu werten",
+    "loseSetTitle": "Satz {{set}} verloren für das fehlbare Team",
+    "loseSet": "Satz verloren (Fehler später festgestellt)",
     "saveHintTechnical": "Jede Änderung steht in den technischen Bemerkungen, nicht auf dem Matchblatt.",
     "title": "Korrektur-Board",
     "list": "Liste",
