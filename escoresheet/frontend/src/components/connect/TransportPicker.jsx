@@ -6,7 +6,7 @@ import { radioKeyDown } from './parts'
 
 const ICONS = { hall: Wifi, laptop: Laptop, server: Globe, bluetooth: Bluetooth }
 
-export function useTransportTexts() {
+export function useTransportTexts({ guest = false } = {}) {
   const { t } = useTranslation()
   return {
     label: {
@@ -18,7 +18,10 @@ export function useTransportTexts() {
     when: {
       hall: t('connectTablets.transport.hallWhen', 'The hall has Wi-Fi and this computer is on it.'),
       laptop: t('connectTablets.transport.laptopWhen', 'No hall Wi-Fi, or tablets cannot reach this computer on it. No internet needed.'),
-      server: t('connectTablets.transport.serverWhen', 'Tablets have mobile data, or the hall Wi-Fi keeps devices apart. Sign-in needed.'),
+      // a guest (or Global) match needs no account (ConnectTabletsModal guestMatch)
+      server: guest
+        ? t('connectTablets.transport.serverWhenGuest', 'Tablets have mobile data, or the hall Wi-Fi keeps devices apart.')
+        : t('connectTablets.transport.serverWhen', 'Tablets have mobile data, or the hall Wi-Fi keeps devices apart. Sign-in needed.'),
       bluetooth: t('connectTablets.transport.bluetoothWhen', 'Last resort when no Wi-Fi works. Linux only.')
     },
     reason: {
@@ -40,9 +43,9 @@ export function useTransportTexts() {
  * do) but is dimmed and says why. The radio dot keeps unselected cards
  * readable as choices.
  */
-export function TransportPicker({ options, value, onChange, labelledBy }) {
+export function TransportPicker({ options, value, onChange, labelledBy, guest = false }) {
   const { t } = useTranslation()
-  const texts = useTransportTexts()
+  const texts = useTransportTexts({ guest })
   const base = useId()
   const ids = options.map(o => o.id)
   return (

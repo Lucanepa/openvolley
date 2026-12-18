@@ -709,6 +709,9 @@ export function relayMatchListRow(entry, { includeFinished = false } = {}) {
     // 'beach' (openbeach) or 'indoor': each app lists its own sport's matches
     sportType: entry.sportType === 'beach' ? 'beach' : 'indoor',
     test: match.test === true,
+    // a guest match (no account, no database row): the roster page uploads to
+    // /api/guest/roster with its match code (lib/guestRoster.js)
+    ...(match.guest === true && match.global !== true ? { guest: true } : {}),
     refereeConnectionEnabled: match.refereeConnectionEnabled === true,
     homeTeamConnectionEnabled: match.homeTeamConnectionEnabled === true,
     awayTeamConnectionEnabled: match.awayTeamConnectionEnabled === true

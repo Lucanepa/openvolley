@@ -14,6 +14,8 @@
  * of these writes first.
  */
 
+import { usesKeyStore } from '../domain/matchKind'
+
 let sealerPromise = null
 
 /** The app session's sealer (backupCrypto/sealer). */
@@ -28,7 +30,11 @@ export function sessionSealer() {
 export const CARRIED_PINS = 'connectionPins'
 
 // The referee, bench and upload PINs of a match row (connection_pins
-// spelling), never its game PIN or session ids
+// spelling), never session ids, and never the game PIN of an official match.
+// A guest or Global match's copy (domain/matchKind usesKeyStore) carries its
+// game PIN too: the device that restores it by the backup code takes the match
+// over on the relay, which knows the room by that PIN (utils/guestHandover);
+// a made-up one was refused ("game PIN mismatch") and the old device never locked
 function connectionPinsOf(match, buildConnectionPins) {
   const cloud = match?.connection_pins || match?.connectionPins || {}
   const out = {}
@@ -36,7 +42,8 @@ function connectionPinsOf(match, buildConnectionPins) {
     const value = cloud[key] == null ? '' : String(cloud[key]).trim()
     if (value) out[key] = value
   }
-  return { ...out, ...buildConnectionPins(match) }
+  const game = usesKeyStore(match) ? String(match?.gamePin ?? match?.game_pin ?? '').trim() : ''
+  return { ...out, ...buildConnectionPins(match), ...(game ? { game } : {}) }
 }
 
 /**

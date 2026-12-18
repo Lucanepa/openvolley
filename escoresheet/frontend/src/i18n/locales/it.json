@@ -2435,6 +2435,9 @@
     "failedToSaveRoster": "Salvataggio della lista fallito"
   },
   "uploadRoster": {
+    "matchCode": "Codice della partita (partita senza account)",
+    "matchCodeInvalid": "Questo non è un codice partita. Copialo dal segnapunti (Modifica rosa › Remoto).",
+    "matchCodeGo": "Apri",
     "title": "Carica rosa",
     "selectGame": "Seleziona una partita per caricare la rosa",
     "loadingGames": "Caricamento partite disponibili...",
@@ -3146,7 +3149,8 @@
       "laptop": "Wi-Fi da questo computer",
       "laptopWhen": "Niente Wi-Fi in palestra, o i tablet non raggiungono questo computer lì. Senza internet.",
       "server": "Internet",
-      "serverWhen": "I tablet hanno dati mobili, o il Wi-Fi della palestra separa i dispositivi. Serve l’accesso."
+      "serverWhen": "I tablet hanno dati mobili, o il Wi-Fi della palestra separa i dispositivi. Serve l’accesso.",
+      "serverWhenGuest": "I tablet hanno dati mobili, o il Wi-Fi della palestra separa i dispositivi."
     },
     "wifiQrCaption": "Prima scansiona per collegarti a questo Wi-Fi",
     "guideLink": "Come preparare il server della palestra"

@@ -51,6 +51,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the Global store copy is an app backup file (utils/backupFile)', () => {
+  it('a copy another device scores now (locked) never replaces that device\'s backup', async () => {
+    expect(await uploadGlobalBackup(backup({ cloudBlock: { code: 'OV_SCORER_MOVED', guest: true } }), null)).toBeNull()
+    expect(store.files.size).toBe(0)
+  })
+
   it('every-minute backup: no PIN, session id, birth date, name or signature in the clear; the referee PIN opens it', async () => {
     expect(await uploadGlobalBackup(backup(), 9)).toBe(`global/${KEY}/backup`)
     const body = store.files.get(`${KEY}/backup`)

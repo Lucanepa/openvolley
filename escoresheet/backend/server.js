@@ -2066,6 +2066,8 @@ function setGuestClaim(clientInfo, matchId, deviceId, proof) {
     if (id === clientInfo.id || c?.role !== 'scoreboard' || c.ws.readyState !== 1) continue
     try { c.ws.send(data) } catch { /* closing */ }
   }
+  // and to the claimer: its claim is taken, its next syncs carry no handover
+  try { if (clientInfo.ws.readyState === 1) clientInfo.ws.send(data) } catch { /* closing */ }
   console.log(`🔁 Guest match handover: room ${logValue(matchId)} is scored on another device now`)
 }
 
@@ -7633,6 +7635,10 @@ function handleSocketMessage(clientInfo, data) {
             })
             if (r.ok) forwardGlobalLive(message.globalLive, r.token, entry.liveState, entry, screen, listed)
           }
+        } else if (liveTaken && message.globalLive == null) {
+          // the live screen turned off: the room's court goes at once
+          const liveKey = resolveMatchKey(clientInfo, message.matchId)
+          if (clientInfo.ownedMatches?.has(liveKey)) globalLive.dropRoom(liveKey)
         }
         if (liveTaken && liveStateRelay && !isTestRoom) {
           // the live subscribers prove no PIN: no covered line-up (relayLiveStateView)
@@ -9289,7 +9295,8 @@ function handleSyncMatchData(clientInfo, message, opts = {}) {
   // Venue relay: a claim another device took over, refused before any PIN
   // is compared (isMovedVenueClaim)
   const venueDevice = DB_MODE ? null : venueDeviceClaim(message.device)
-  if (venueDevice && isMovedVenueClaim(matchId, venueDevice)) {
+  // (a guest or Global match's handover takes it back: its claim, setGuestClaim)
+  if (venueDevice && !(guestHandover && relayRoomIsLocal(match)) && isMovedVenueClaim(matchId, venueDevice)) {
     clientInfo.ownedMatches.delete(matchId)
     updateScorerPresence(matchId)
     clientInfo.ws.send(JSON.stringify({ type: 'error', code: 'scorer-moved', message: CLAIM_ERRORS['scorer-moved'], matchId }))
@@ -9577,6 +9584,8 @@ function removeMatch(matchId) {
   }
   broadcastToRoom(matchId, { type: 'match-deleted', matchId })
   dropRoom(matchId)
+  // its court leaves the live screens and the public list now
+  globalLive.dropRoom(matchId)
 }
 
 // Handle clear-all-matches: only ever the sender's OWN (proven) matches —

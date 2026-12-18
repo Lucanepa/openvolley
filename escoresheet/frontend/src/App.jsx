@@ -1678,7 +1678,8 @@ export default function App() {
         ws.send(JSON.stringify(syncPayload))
         commitPins()
         publishedRelayKeyRef.current = relayKey
-        if (handing) await db.matches.update(activeMatchId, { handoverPending: false })
+        // handoverPending stays until the relay's answer names this device
+        // (lockForClaim): a sync the relay refused (PINs needed) claims again
       } catch (err) {
         console.error('[App WebSocket] Error syncing match data:', err)
       }
@@ -3497,6 +3498,9 @@ export default function App() {
       const newMatchId = await db.matches.add({
         status: 'scheduled',
         refereePin,
+        // the game PIN from the start: the Match info page shows it (and its
+        // Download match info) before Create match, and a reload keeps it
+        gamePin: generateSecurePin([refereePin]),
         coinTossConfirmed: false,
         test: false,
         ...(kind === 'guest' ? { guest: true } : { global: true }),
@@ -4465,7 +4469,7 @@ export default function App() {
             )}
 
             {guestHandoverOpen && guestKey && (
-              <GuestHandoverModal code={guestKey} onClose={() => setGuestHandoverOpen(false)} />
+              <GuestHandoverModal code={guestKey} matchId={currentMatch?.id ?? null} onClose={() => setGuestHandoverOpen(false)} />
             )}
 
             {/* A copy the server has closed (2026-10-23): no scoring screen,

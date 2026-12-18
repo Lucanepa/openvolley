@@ -73,7 +73,8 @@ describe('guest handover: the relay keeps the room\'s scorer claim', () => {
     assert.equal(seen.length, 1)
     assert.equal(seen[0].deviceId, DEV_B)
     assert.equal(seen[0].proof, PROOF_B)
-    assert.equal(claimsOf(b, room).length, 0, 'the sender is not told its own claim')
+    // the sender gets its own claim back: its handover is taken (it stops claiming)
+    assert.deepEqual(claimsOf(b, room).map((m) => [m.deviceId, m.proof]), [[DEV_B, PROOF_B]])
   })
 
   it('the device the claim does not name is refused, with the claim, and its copy stays out of the room', async () => {
@@ -126,6 +127,29 @@ describe('guest handover: the relay keeps the room\'s scorer claim', () => {
     await quiet(a, b)
     assert.equal(claimsOf(b, room).at(-1).deviceId, DEV_A, 'B is refused under A\'s claim')
     assert.equal(dataOf(a, room).length, before, 'B\'s copy does not reach A\'s room')
+  })
+
+  it('with venue device claims (the app sends one): the handover takes the match back, not "scorer-moved"', async () => {
+    const room = roomOf('venueclaim')
+    const a = await open()
+    const b = await open()
+    const withClaim = (c, device, claim, handover) => c.send({
+      type: 'sync-match-data', matchId: room,
+      match: { id: 1, seed_key: room, guest: true, status: 'live', gameNumber: 7615, ...PINS },
+      homeTeam: { id: 1, name: 'VBC Musterdorf' }, awayTeam: { id: 2, name: 'Volley Beispiel' },
+      homePlayers: [], awayPlayers: [], sets: [], events: [],
+      device: { id: device, platform: 'web', claim },
+      ...(handover ? { handover: { proof: handover } } : {})
+    })
+    withClaim(a, DEV_A, 'claim-a-1')
+    await quiet(a, b)
+    withClaim(b, DEV_B, 'claim-b-1', PROOF_B)
+    await quiet(a, b)
+    assert.equal(claimsOf(a, room).at(-1).deviceId, DEV_B)
+    withClaim(a, DEV_A, 'claim-a-1', PROOF_A)
+    await quiet(a, b)
+    assert.equal(a.messages.some((m) => m.code === 'scorer-moved' && m.matchId === room), false)
+    assert.equal(claimsOf(b, room).at(-1).deviceId, DEV_A)
   })
 
   it('a handover of the wrong shape is no handover: the claim stays with its device', async () => {

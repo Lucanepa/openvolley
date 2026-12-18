@@ -349,6 +349,18 @@ describe('a cloud copy restored on another device', () => {
     expect(restoreJob().payload.match.connection_pins).toMatchObject({ referee: '900002', bench_home: '222222' })
   }, 60000)
 
+  it('a guest match\'s copy opened with the referee PIN keeps its game PIN (the relay room knows the match by it)', async () => {
+    const data = source()
+    data.match.guest = true
+    const text = await backupFileText(5, data, new Date(), { keepConnectionPins: true })
+    expect(text).not.toContain('123456') // inside the encryption only
+    const file = await openWithKnownPins(JSON.parse(text), ['654321'])
+    const newId = await restoreMatchFromJson(file, { checkServer: async () => false, cloudLiveState: async () => null })
+    expect(fakeDb.matches.map.get(newId)).toMatchObject({ gamePin: '123456', refereePin: '654321' })
+    // an official match's copy never carries it
+    expect((await cloudCopy('654321')).connectionPins.game).toBeUndefined()
+  }, 60000)
+
   it('a plain file never carries them (a match with no game PIN and no referee PIN)', async () => {
     const data = source()
     delete data.match.gamePin

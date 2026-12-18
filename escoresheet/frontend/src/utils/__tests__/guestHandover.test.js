@@ -64,10 +64,19 @@ describe('lockForClaim', () => {
     expect(h.table.map.get(1).cloudBlock).toBeUndefined()
   })
 
-  it('ignores a claim that names this device', async () => {
+  it('a claim that names this device locks nothing: it answers its handover, which is done', async () => {
+    h.table.map.set(1, { ...h.table.map.get(1), handoverPending: true })
     const proof = await handoverProof(KEY, ROOM, DEV_A)
     expect(await lockForClaim({ matchId: ROOM, deviceId: DEV_A, proof }, DEV_A)).toEqual([])
     expect(h.table.map.get(1).cloudBlock).toBeUndefined()
+    expect(h.table.map.get(1).handoverPending).toBe(false)
+  })
+
+  it('a copy locked by another device\'s claim stops claiming too', async () => {
+    h.table.map.set(1, { ...h.table.map.get(1), handoverPending: true })
+    const proof = await handoverProof(KEY, ROOM, DEV_B)
+    expect(await lockForClaim({ matchId: ROOM, deviceId: DEV_B, proof }, DEV_A)).toEqual([1])
+    expect(h.table.map.get(1).handoverPending).toBe(false)
   })
 
   it('does not lock a copy of another room, a finished match or a match without the key', async () => {

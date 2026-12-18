@@ -43,7 +43,7 @@ import { noteOwnTapClick, trackOwnTapClicks } from '../utils/pointerPresses'
 import { FitText } from '../../scoresheet_pdf/components/FitText'
 import { LOG_REWRITE_EVENTS, liveStateLastAction } from '../utils/refereeLastEvent.js'
 import ballFallback from '../ball_fallback.png'
-import { isLocalOnly } from '../domain/matchKind'
+import { isLocalOnly, usesKeyStore } from '../domain/matchKind'
 
 // Primary ball image (with a bundled copy as fallback)
 // The bundled, content-hashed ball (brand/ball.svg): an unhashed /ball.png could
@@ -53,6 +53,8 @@ import { debugLogger, createStateSnapshot } from '../utils/debugLogger'
 import { TEAM_COLOUR_MARK, discPaint, effectiveTeamColour, matchDiscPaint, teamLiberoColour, markColourOn, teamBoxStyle, teamTextStyle, HEADER_SURFACE } from '../utils/teamColours'
 import { useComponentLogging } from '../contexts/LoggingContext'
 import { apiFrom, writingDevice } from '../lib/apiClient'
+import { handoverOf } from '../utils/guestHandover'
+import GuestHandoverModal from './GuestHandoverModal'
 import { relayMatchKey, relayMatchPayload, relayPeoplePayload, relayTeamPayload, liveStateNow } from '../utils/serverDataSync'
 import { isRelayErrorFor, liveStateTargets, mayPublishMatchData, publishLiveState, relayEvents, scorerLiveOrder, scorerRelay, scorerRelayUrl } from '../utils/relayPublisher'
 import { liveScreenFieldsFor } from '../utils/globalLive'
@@ -640,6 +642,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   const [showSanctions, setShowSanctions] = useState(false)
   const [menuModal, setMenuModal] = useState(false)
   const [showOptionsInMenu, setShowOptionsInMenu] = useState(false)
+  // Options › Continue on another device (a guest or Global match): its backup code
+  const [guestHandoverOpen, setGuestHandoverOpen] = useState(false)
   const [connectionSetupModal, setConnectionSetupModal] = useState(false)
   const [localManageCaptainOnCourt, setLocalManageCaptainOnCourt] = useState(() => {
     // Load from localStorage: on unless switched off in Options
@@ -2237,6 +2241,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           // has moved away from (db/019, see App.jsx), a venue relay the
           // copy of a claim another device took over (device.claim)
           device,
+          // a guest or Global match restored or taken back here: the claim
+          // (utils/guestHandover) until the relay answers it
+          ...(freshMatch.handoverPending === true ? { handover: await handoverOf(freshMatch, relayKey, writingDevice()) } : {}),
           _timestamp: sendTimestamp // Track when sent from scoreboard
         }
 
@@ -20941,10 +20948,15 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         )
       })()}
 
+      {guestHandoverOpen && data?.match?.globalKey && (
+        <GuestHandoverModal code={data.match.globalKey} matchId={matchId} onClose={() => setGuestHandoverOpen(false)} />
+      )}
+
       {/* Options in Menu Modal */}
       <ScoreboardOptionsModal
         open={showOptionsInMenu}
         onClose={() => setShowOptionsInMenu(false)}
+        onContinueElsewhere={usesKeyStore(data?.match) && data?.match?.globalKey ? () => { setShowOptionsInMenu(false); setGuestHandoverOpen(true) } : null}
 
         onOpenKeybindings={() => {
           setShowOptionsInMenu(false)

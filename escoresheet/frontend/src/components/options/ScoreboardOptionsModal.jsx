@@ -17,7 +17,7 @@ import SavedBackupsList from '../SavedBackupsList'
 import { useBackupUnlock } from '../../hooks/useBackupUnlock'
 import { backupPins } from '../../utils/backupCrypto/sealer'
 import { clearCachesAndReload } from '../../hooks/useServiceWorker'
-import { ChevronDown, Tablet, X } from 'lucide-react'
+import { ArrowRightLeft, ChevronDown, Tablet, X } from 'lucide-react'
 import { cn, IconButton, InfoDot, Select, SegmentedControl, StatusPill, Switch, toast } from '../../ui'
 import { useStickBackup, copyMatchToSticks, STICK_FULL_BYTES } from '../../utils/stickBackup'
 import { useSponsorsOption } from '../../hooks/useSponsorsOption'
@@ -229,7 +229,9 @@ export default function ScoreboardOptionsModal({
   matchOptions,
   displayOptions,
   matchId,
-  onRestoreBackup
+  onRestoreBackup,
+  // a guest or Global match: its backup code for another device (GuestHandoverModal)
+  onContinueElsewhere = null
 }) {
   const globalTool = useToolMode() === 'global'
   const { t } = useTranslation()
@@ -946,6 +948,20 @@ export default function ScoreboardOptionsModal({
           </button>
 
         </div>
+
+        {onContinueElsewhere && (
+          <Section title={t('guestHandover.sectionTitle')}>
+            <button
+              type="button"
+              onClick={onContinueElsewhere}
+              data-testid="options-continue-elsewhere"
+              className={cn('flex w-full min-h-12 items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-semibold text-stone-800 shadow-sm transition-colors hover:bg-stone-50', 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1')}
+            >
+              <ArrowRightLeft size={20} aria-hidden />
+              <span>{t('guestHandover.title')}</span>
+            </button>
+          </Section>
+        )}
 
         {nativeBackup && (
           <Section title={t('options.backup')}>
