@@ -1,0 +1,7 @@
+OpenVolley 26.12.7
+- New correction "Set lost (fault found later)": a set goes to the other team after the fact
+- The result on the scoresheet lists only the sets played
+- Matches without an account: your own match number, found again with match number and game PIN; backups a few seconds after each action
+- "Restore" shows the server's state first and warns before an older copy
+- The app starts in your device's language
+- Third time-out: a notice only, nothing is recorded by itself

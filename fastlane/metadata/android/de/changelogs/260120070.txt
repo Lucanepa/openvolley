@@ -1,0 +1,7 @@
+OpenVolley 26.12.7
+- Neue Korrektur «Satz verloren (Fehler später festgestellt)»: Ein Satz geht später ans andere Team
+- Das Resultat auf dem Spielblatt zeigt nur gespielte Sätze
+- Spiele ohne Konto: eigene Spielnummer, wiederfinden mit Nummer und Spiel-PIN; Backups kurz nach jeder Aktion
+- «Wiederherstellen» zeigt zuerst den Stand auf dem Server und warnt vor einer älteren Kopie
+- Die App startet in der Sprache deines Geräts
+- Dritte Auszeit: nur ein Hinweis, nichts wird von selbst notiert
