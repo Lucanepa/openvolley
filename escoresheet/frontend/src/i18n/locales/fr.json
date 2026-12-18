@@ -7672,5 +7672,17 @@
     "pinWarning": "Ce fichier contient le PIN du match. Garde-le comme le PIN lui-même.",
     "notAvailable": "–",
     "toBeDecided": "à définir"
+  },
+  "svrzMatchblatt": {
+    "button": "Feuille SVRZ E-Scoring",
+    "title": "Matchblatt E-Scoring (SVRZ)",
+    "description": "La feuille papier de la SVRZ, tenue à côté de l'app pendant la phase de test. Les données du match sont remplies : vérifie les noms et modifie-les si besoin. Résultats, remarques et signatures s'écrivent à la main.",
+    "scorer": "Marqueur·euse",
+    "captainHome": "Capitaine recevant",
+    "captainAway": "Capitaine visiteur",
+    "referee1": "Premier arbitre",
+    "referee2": "Second arbitre",
+    "download": "Enregistrer le PDF",
+    "failed": "La feuille n'a pas pu être créée : {{error}}"
   }
 }

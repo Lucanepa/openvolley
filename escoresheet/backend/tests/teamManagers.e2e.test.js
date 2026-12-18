@@ -59,7 +59,8 @@ describe('team managers and sent game rosters', { skip: SKIP }, () => {
       ('940006', 'VBC Musterdorf H1', 'VBC Fifth H1', '2L Herren', 'm', 'Halle Musterdorf', 'Zürich', 5, '${today}T00:00:01')`)
     // the game page's where and who (owner 2026-11-10): address and referees of one game
     await sql.query(`UPDATE public.svrz_games SET hall_address = 'Sportweg 1', hall_postal_code = '8000',
-      referee_1 = 'Rita Referee', referee_2 = 'Sam Second' WHERE game_number = '940001'`)
+      referee_1 = 'Rita Referee', referee_2 = 'Sam Second', date = '16/01/2027', time = '17:00',
+      match_type = 'championship', championship_type = 'regional', region = 'SVRZ' WHERE game_number = '940001'`)
     // A roster of a game long past: the first write sweeps it (14 days)
     await sql.query(`INSERT INTO public.game_rosters (game_number, season, side, team_name, players, staff, kickoff)
       VALUES ('939999', $1, 'home', 'VBC Musterdorf H1', '[]', '[]', $2)`, [season, `${dayPlus(today, -30)}T18:00:00`])
@@ -161,6 +162,8 @@ describe('team managers and sent game rosters', { skip: SKIP }, () => {
     // where and who: the hall's address and the referees' names, never their dates of birth
     const g1 = games.find((g) => g.game_number === '940001')
     assert.deepEqual([g1.hall, g1.hall_address, g1.hall_postal_code, g1.city, g1.referees], ['Halle Musterdorf', 'Sportweg 1', '8000', 'Zürich', ['Rita Referee', 'Sam Second']])
+    // SVRZ's paper sheet (frontend domain/svrzMatchblatt.js): local date + time, type and region
+    assert.deepEqual([g1.date, g1.time, g1.gender, g1.match_type, g1.championship_type, g1.region], ['16/01/2027', '17:00', 'm', 'championship', 'regional', 'SVRZ'])
     assert.deepEqual(games.find((g) => g.game_number === '940002').referees, [])
     assert.equal(JSON.stringify(games).includes('1980-01-02'), false)
     assert.equal((await call(users.coach, 'GET', `/api/team/${d2.id}/games`)).status, 403)

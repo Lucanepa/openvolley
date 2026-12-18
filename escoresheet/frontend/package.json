@@ -74,6 +74,7 @@
     "jszip": "^3.10.1",
     "lucide-react": "^1.90.0",
     "onnxruntime-web": "1.31.1",
+    "pdf-lib": "^1.17.1",
     "pdfjs-dist": "~6.5.438",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
