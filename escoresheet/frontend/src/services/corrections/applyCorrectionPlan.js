@@ -266,7 +266,10 @@ async function writePlan(plan, { matchId, db, mode = 'live', hooks = {}, now = n
     const entries = logs
       .map(log => logEntryFor({ log }, now, { afterMatch: mode === 'review' && (!REMARK_ACTIONS.has(log.action) || result.signaturesCleared) }))
       .filter(Boolean)
-    if (entries.length) patch.manualChanges = [...(match.manualChanges || []), ...entries]
+    // a removed "set lost" takes its own log line (a technical remark) with it
+    const dropped = new Set(plan.logRemove || [])
+    const kept = (match.manualChanges || []).filter(c => !(dropped.size && c?.action === 'loseSet' && dropped.has(c.text)))
+    if (entries.length || kept.length !== (match.manualChanges || []).length) patch.manualChanges = [...kept, ...entries]
     if (Object.keys(patch).length) await db.matches.update(matchId, patch)
 
     // 5b. the roster (a renumbered player, a libero mark)
@@ -307,9 +310,9 @@ async function writePlan(plan, { matchId, db, mode = 'live', hooks = {}, now = n
       const matchPayload = { id: match.seed_key, ...filterMatchPayload(plan.cloudMatch || {}) }
       if (patch.manualChanges) matchPayload.manual_changes = patch.manualChanges
       // a finished set's score changed: the result the set end / match end sent is stale
-      if ([...changedSets.values()].some(s => s.finished)) {
+      if ([...changedSets.values()].some(s => s.finished || s.notCounted !== undefined)) {
         const nowSets = sets.map(s => (changedSets.has(s.id) ? changedSets.get(s.id) : s))
-        const finished = nowSets.filter(s => s.finished).sort((a, b) => a.index - b.index)
+        const finished = nowSets.filter(s => s.finished && !s.notCounted).sort((a, b) => a.index - b.index)
         matchPayload.set_results = finished.map(s => ({ set: s.index, home: Number(s.homePoints) || 0, away: Number(s.awayPoints) || 0 }))
         if (isMatchOverStatus(match.status)) {
           const won = countSetsWon(finished)

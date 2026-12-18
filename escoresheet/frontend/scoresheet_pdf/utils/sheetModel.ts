@@ -163,7 +163,8 @@ export function buildSheetModel(data: MatchData, { lfpShown, extraRemarks }: She
   // Sets won, match over (also needed to leave the unused grids empty)
   const bestOf = match?.bestOf === 3 ? 3 : 5;
   const neededToWin = bestOf === 3 ? 2 : 3;
-  const finishedSets = sets.filter(s => s?.finished);
+  // a set played after a corrected set decided the match is not counted (src/domain/rectify planLoseSet)
+  const finishedSets = sets.filter(s => s?.finished && !s?.notCounted);
   const pointsOf = (s: any, key: 'home' | 'away') => (key === 'home' ? (s?.homePoints || 0) : (s?.awayPoints || 0));
   const teamASetsWon = finishedSets.filter(s => pointsOf(s, teamAKey) > pointsOf(s, teamBKey)).length;
   const teamBSetsWon = finishedSets.filter(s => pointsOf(s, teamBKey) > pointsOf(s, teamAKey)).length;
@@ -313,11 +314,13 @@ export function buildSheetModel(data: MatchData, { lfpShown, extraRemarks }: She
         : null;
 
       // Determine winner (1 if won, 0 otherwise, only if set is finished)
+      // a set not counted wins nobody a set (its points stay, struck through)
+      const counts = setInfo?.notCounted !== true;
       const teamAWon = isSetFinished && teamAPoints !== null && teamBPoints !== null
-        ? (teamAPoints > teamBPoints ? 1 : 0)
+        ? (counts && teamAPoints > teamBPoints ? 1 : 0)
         : null;
       const teamBWon = isSetFinished && teamAPoints !== null && teamBPoints !== null
-        ? (teamBPoints > teamAPoints ? 1 : 0)
+        ? (counts && teamBPoints > teamAPoints ? 1 : 0)
         : null;
 
       // Set duration = its end - its ACTUAL start (first rally), whole minutes
@@ -337,7 +340,8 @@ export function buildSheetModel(data: MatchData, { lfpShown, extraRemarks }: She
         teamBWon: teamBWon,
         teamBPoints: teamBPoints,
         duration: duration,
-        endTime: isSetFinished && setInfo?.endTime ? setInfo.endTime : undefined
+        endTime: isSetFinished && setInfo?.endTime ? setInfo.endTime : undefined,
+        notCounted: isSetFinished && setInfo?.notCounted === true
       });
     }
     return results;

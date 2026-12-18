@@ -2036,6 +2036,8 @@
     }
   },
   "matchEnd": {
+    "reopenNotCounted": "Il set {{set}} non conta dopo la correzione del set {{lost}}. Rimuovi prima quella correzione.",
+    "setNotCounted": "Non contato",
     "downloadMatchData": "Scarica dati della partita",
     "downloadScoresheetPdf": "Scarica foglio di gara (PDF)",
     "technicalRemarks": {
@@ -6066,6 +6068,8 @@
       "setStart": "Inizio del set ({{score}})"
     },
     "log": {
+      "setLostReversed": "Rimosso: set {{set}} perso (fallo constatato dopo), set {{set}} di nuovo {{score}}",
+      "setLost": "Set {{set}} perso dalla squadra {{team}}: {{before}} → {{after}}, partita {{matchBefore}} → {{matchAfter}}",
       "applied": "Gioco riportato indietro: set {{set}}, {{before}} → {{after}}",
       "reversed": "Ripreso: gioco riportato indietro nel set {{set}}"
     },
@@ -6126,6 +6130,8 @@
       "link": "Interrompere la partita"
     },
     "describe": {
+      "setLostRemoval": "Set {{set}} perso dalla squadra {{team}}: il set {{set}} torna a {{score}}, partita {{before}} → {{after}}",
+      "setLost": "squadra {{team}} in fallo, set {{set}} {{score}}",
       "cancelledPoint": "Punto annullato: {{team}}",
       "title": "Gioco riportato indietro",
       "back": "punteggio riportato a {{score}}",
@@ -6135,6 +6141,11 @@
     "menu": "Tornare indietro",
     "title": "Tornare indietro",
     "error": {
+      "laterSetPlayed": "Il set {{set}} è stato giocato dopo questa correzione. Rimuovi prima il set {{set}} (Riapri set) o tieni la correzione.",
+      "nothingCancelled": "A questo punteggio la squadra {{team}} aveva già vinto il set: scegli il punteggio in cui è avvenuto il fallo.",
+      "matchWouldEnd": "Così la partita sarebbe decisa mentre è ancora in corso. Fai la correzione a fine partita.",
+      "setNotWon": "La squadra {{team}} non ha vinto il set {{set}}: non c'è niente da perdere.",
+      "setNotOver": "Il set {{set}} non è finito: usa «Tornare indietro».",
       "chooseMoment": "Scegli il punteggio al momento dell’errore.",
       "chooseCancel": "Scegli di chi sono annullati i punti.",
       "notLive": "Qui si può riportare indietro solo il set in corso. Per un set precedente usa le correzioni e informa l’arbitro.",
@@ -6152,6 +6163,9 @@
       "timeline": "I tempi di riposo, le sostituzioni e le sanzioni successive restano; sul referto mostrano ora il punteggio rettificato."
     },
     "remark": {
+      "notCountedMany": "Set {{sets}} non contati: la partita era decisa {{result}} dopo la correzione del set {{set}}.",
+      "notCounted": "Set {{sets}} non contato: la partita era decisa {{result}} dopo la correzione del set {{set}}.",
+      "awarded": "{{n}} punti alla squadra {{team}} per vincere il set",
       "line": "Set {{set}}, punti {{before}}: {{what}} ({{details}}). Nuovo punteggio set {{set}}: {{after}}.",
       "since": "dal {{from}}, {{n}} punti della squadra {{team}} annullati",
       "sinceOne": "dal {{from}}, 1 punto della squadra {{team}} annullato",
@@ -6163,6 +6177,7 @@
       "serve": "servizio alla squadra {{team}}"
     },
     "remarkWhat": {
+      "set_lost": "set perso dalla squadra {{team}}, fallo constatato dopo il set",
       "illegal_substitution": "sostituzione irregolare della squadra {{team}}",
       "illegal_substitutionNoTeam": "sostituzione irregolare",
       "wrong_positions": "posizioni non conformi al tagliando della formazione, squadra {{team}}",
@@ -6701,6 +6716,19 @@
     }
   },
   "correctionBoard": {
+    "loseSetDroppedMany": "i set {{sets}} non contano più",
+    "loseSetDropped": "il set {{sets}} non conta più",
+    "loseSetSaved": "Per annullarla: rimuovila nelle correzioni.",
+    "loseSetPick": "Scegli il punteggio in cui è avvenuto il fallo (per esempio quando il giocatore irregolare è entrato in campo).",
+    "loseSetChoose": "Scegli il punteggio",
+    "loseSetGoesOn": "La partita non è più decisa: dopo il salvataggio continua con il set successivo sulla schermata di gioco; l'approvazione e le firme di fine partita vengono cancellate.",
+    "loseSetPreview": "Set {{set}}: {{before}} → {{after}} · partita {{matchBefore}} → {{matchAfter}}",
+    "loseSetMoment": "Punteggio al momento del fallo",
+    "loseSetTeam": "Squadra in fallo",
+    "loseSetHint": "Per un fallo constatato dopo il set (giocatore non in lista, sostituzione irregolare): la squadra in fallo tiene i suoi punti al punteggio del fallo, l'avversaria riceve i punti che le servono per vincere il set. I set successivi restano.",
+    "loseSetApply": "Ricalcola il set {{set}}",
+    "loseSetTitle": "Set {{set}} perso dalla squadra in fallo",
+    "loseSet": "Set perso (fallo constatato dopo)",
     "saveHintTechnical": "Ogni modifica figura nelle osservazioni tecniche, non sul referto.",
     "title": "Tabellone delle correzioni",
     "list": "Elenco",

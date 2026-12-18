@@ -227,6 +227,7 @@ interface SetResult {
   teamATimeouts: number | null;
   teamASubstitutions: number | null;
   teamAWon: number | null;
+  notCounted?: boolean;
   teamAPoints: number;
   teamBTimeouts: number | null;
   teamBSubstitutions: number | null;
@@ -266,7 +267,7 @@ const SetIntervalCountdown: React.FC<{ endTime?: string; duration?: string }> = 
 const ResultsView: React.FC<ResultsProps> = ({
   teamAName = '',
   teamBName = '',
-  setResults = [],
+  setResults: allSetResults = [],
   matchStart = '',
   matchEnd = '',
   matchDuration = '',
@@ -278,6 +279,9 @@ const ResultsView: React.FC<ResultsProps> = ({
 ,
   flush = false
 }) => {
+    // A set that no longer counts (played after a corrected set decided the match) is
+    // left out like a set never played: no label, no grey row (owner 2026-12-18); the remark explains it
+    const setResults = allSetResults.filter(r => r.notCounted !== true)
     // The rows of sets never played stay blank, not struck off (owner 2026-10-20).
     // Always the sheet's five rows, cells about square (owner 2026-11-15): best
     // of 3 fills rows 1, 2 and 3 (the decider, stored at index 5, in the third

@@ -47,6 +47,39 @@ describe('CorrectionsPanel (review mode)', () => {
   // A confirm swallows the clicks of the next moment (useConfirmAction)
   beforeEach(() => { applied.plans = []; resetGhostClickGuard() })
 
+  // browser check 18.12.2026: Corrections from Match End open in the list: "Set lost" is there too
+  it('a finished set: "Set lost" in the list, with its preview, saved as one correction', async () => {
+    setup()
+    fireEvent.click(screen.getAllByTestId('list-lose-set')[0])
+    const moment = screen.getByTestId('board-lose-set-moment')
+    const at18 = [...moment.querySelectorAll('option')].find(o => /A 18:\d+ B/.test(o.textContent))
+    fireEvent.change(moment, { target: { value: at18.value } })
+    expect(screen.getByTestId('board-lose-set-preview').textContent).toMatch(/Set 1: A 25:20 B → A 18:25 B · match 2:0 → 1:1/)
+    fireEvent.click(screen.getByTestId('board-lose-set-apply'))
+    await vi.waitFor(() => expect(applied.plans).toHaveLength(1))
+    expect(applied.plans[0].log.action).toBe('loseSet')
+  })
+
+  it('"Set lost" that decides the match before a later set: the preview says that set no longer counts', () => {
+    const bo3 = { ...MATCH, bestOf: 3, status: 'ended' }
+    const built = buildMatch({ match: bo3, sets: [{ points: pointsFor(25, 12), finished: true }, { points: pointsFor(20, 25), finished: true }, { index: 5, points: pointsFor(15, 10), finished: true }] })
+    setup({ events: built.events, sets: built.sets, match: bo3 })
+    fireEvent.click(screen.getAllByTestId('list-lose-set')[0])
+    const moment = screen.getByTestId('board-lose-set-moment')
+    fireEvent.change(moment, { target: { value: [...moment.querySelectorAll('option')].find(o => /A 17:\d+ B/.test(o.textContent)).value } })
+    expect(screen.getByTestId('board-lose-set-preview').textContent).toMatch(/match 2:1 → 0:2, set 3 no longer counts/)
+  })
+
+  it('a set not counted is labelled so in the set results', () => {
+    const bo3 = { ...MATCH, bestOf: 3, status: 'ended' }
+    const built = buildMatch({ match: bo3, sets: [{ points: pointsFor(17, 25), finished: true }, { points: pointsFor(20, 25), finished: true }, { index: 5, points: pointsFor(15, 10), finished: true }] })
+    setup({ events: built.events, sets: built.sets.map(x => (x.index === 5 ? { ...x, notCounted: true } : x)), match: bo3 })
+    const labels = screen.getAllByTestId('list-set-not-counted')
+    expect(labels).toHaveLength(1)
+    expect(labels[0].textContent).toBe('Not counted')
+    expect(labels[0].parentElement.textContent).toMatch(/Set 3/)
+  })
+
   it('shows an Add button on every list, also when the list is empty', () => {
     setup()
     for (const label of ['Add time-out', 'Add substitution', 'Add sanction', 'Add remark']) {

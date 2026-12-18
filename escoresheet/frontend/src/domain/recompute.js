@@ -720,7 +720,8 @@ function checkMatchResult(all, ctx, issue) {
   if (match.forfeitTeam || match.stoppedReason) return
   const need = setsToWin(Number(match.bestOf) === 3 ? 3 : 5)
   const won = { home: 0, away: 0 }
-  const ends = all.filter(e => e.type === 'set_end').sort((a, b) => setOf(a) - setOf(b) || compareBySeq(a, b))
+  // a set end marked not counted (played after a corrected set decided the match) is not one
+  const ends = all.filter(e => e.type === 'set_end' && !e.payload?.notCounted).sort((a, b) => setOf(a) - setOf(b) || compareBySeq(a, b))
   const scoreOf = (setIndex) => {
     const s = { home: 0, away: 0 }
     for (const e of all) if (e.type === 'point' && setOf(e) === setIndex) s[e.payload?.team === 'home' ? 'home' : 'away'] += isTeam(e.payload?.team) ? 1 : 0

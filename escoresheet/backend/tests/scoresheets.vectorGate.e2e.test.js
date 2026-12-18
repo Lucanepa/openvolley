@@ -46,6 +46,18 @@ describe('recordGate: the record ends as its close says (owner decision 3)', () 
     assert.deepEqual(r, { ok: false, reason: 'no_points' })
   })
 
+  // the app's "Set lost" (owner 18.12.2026): BO3 0:2 after set 2, set 3 played and not counted
+  it('a set not counted (its set end says so) is in no result; the record passes as the close says', () => {
+    const close = { status: 'approved', final_score: '0-2', winner: 'away', set_results: [{ set: 1, home: 17, away: 25 }, { set: 2, home: 20, away: 25 }] }
+    const rows = [set(1, 17, 25), set(2, 20, 25), set(5, 15, 10)]
+    const evs = [pt(1, 45, 17, 25), pt(2, 92, 20, 25), pt(5, 120, 15, 10),
+      { set_index: 1, seq: 46, type: 'set_end', payload: { team: 'away' } },
+      { set_index: 5, seq: 121, type: 'set_end', payload: { team: 'home', notCounted: true } }]
+    assert.deepEqual(recordGate({ match: close, sets: rows, events: evs }), { ok: true })
+    // without the flag the extra set is a set the close does not list
+    assert.equal(recordGate({ match: close, sets: rows, events: evs.slice(0, 4) }).reason, 'set_results_count')
+  })
+
   it('fewer or more finished sets than the close lists, another score, another result or winner', () => {
     assert.equal(recordGate({ match, sets: sets.slice(0, 3), events: events.slice(0, 3) }).reason, 'set_results_count')
     assert.equal(recordGate({ match: { ...match, set_results: match.set_results.slice(0, 3) }, sets, events }).reason, 'set_results_count')

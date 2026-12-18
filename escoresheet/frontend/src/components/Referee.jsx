@@ -1393,7 +1393,7 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
   const setsWon = useMemo(() => {
     if (!data) return { home: 0, away: 0 }
 
-    const finishedSets = data.sets?.filter(s => s.finished) || []
+    const finishedSets = data.sets?.filter(s => s.finished && !s.notCounted) || []
     return {
       home: finishedSets.filter(s => s.homePoints > s.awayPoints).length,
       away: finishedSets.filter(s => s.awayPoints > s.homePoints).length

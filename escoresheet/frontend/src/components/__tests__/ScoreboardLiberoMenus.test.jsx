@@ -270,6 +270,21 @@ describe('LOG-15: an injured player nobody may replace (Swiss exam Q226)', () =>
     expect(button('Confirm forfait (set)', forfait)).toBeFalsy()
   }, 60000)
 
+  it('Q226 confirmed: the opponent wins set 1 and the sets it needs (25 each), home keeps its point; the match ends', async () => {
+    const { matchId } = await setUp({ home: [1, 2, 3, 4, 5, 6, 9], liberos: { 9: 'libero1' } })
+    await openScreen(matchId)
+    await openCourtMenu(3)
+    await tap(button('Injury', playerMenu()))
+    await waitFor(() => expect(dialog(/No legal substitution/)).toBeTruthy(), { timeout: 5000 })
+    await tap(button('Confirm forfait (match)', dialog(/No legal substitution/)))
+    await waitFor(async () => expect((await db.sets.toArray()).filter(s => s.finished)).toHaveLength(3), { timeout: 10000 })
+    const sets = (await db.sets.toArray()).sort((a, b) => a.index - b.index)
+    expect(sets.map(s => [s.index, s.homePoints, s.awayPoints, !!s.finished])).toEqual([[1, 1, 25, true], [2, 0, 25, true], [3, 0, 25, true]])
+    await waitFor(async () => expect((await db.matches.get(matchId)).status).toBe('ended'), { timeout: 10000 })
+    const [forfait] = await ofType('forfait')
+    expect(forfait.payload).toMatchObject({ team: 'home' })
+  }, 60000)
+
   it('eight players with one libero, the bench player expelled for this set: the forfait is for the SET', async () => {
     const { matchId } = await setUp({
       home: [1, 2, 3, 4, 5, 6, 7, 9],
@@ -282,5 +297,38 @@ describe('LOG-15: an injured player nobody may replace (Swiss exam Q226)', () =>
     await waitFor(() => expect(dialog(/No legal substitution/)).toBeTruthy(), { timeout: 5000 })
     const forfait = dialog(/No legal substitution/)
     expect(button('Confirm forfait (set)', forfait)).toBeTruthy()
+    await tap(button('Confirm forfait (set)', forfait))
+    // the opponent gets the points it needs, home keeps its point; set 2 follows
+    await waitFor(async () => expect((await db.sets.toArray()).find(s => s.index === 1)).toMatchObject({ homePoints: 1, awayPoints: 25 }), { timeout: 10000 })
+    expect((await db.matches.get(matchId)).status).toBe('live')
+  }, 60000)
+
+  // The set-end dialog's Decision change took the last of the forfait's
+  // points for a rally: "Assign to other team" (2:24) or "Replay the rally"
+  // left the forfait and its other points in the set. It is no rally: Undo
+  // takes the forfait back as a whole (as the screen's Undo does)
+  it('the set forfait taken back from its set-end dialog: Decision change undoes the forfait as a whole', async () => {
+    const { matchId } = await setUp({
+      home: [1, 2, 3, 4, 5, 6, 7, 9],
+      liberos: { 9: 'libero1' },
+      before: (add) => add.event('sanction', { team: 'home', type: 'expulsion', playerType: 'bench', playerNumber: 7 })
+    })
+    await openScreen(matchId)
+    await openCourtMenu(3)
+    await tap(button('Injury', playerMenu()))
+    await waitFor(() => expect(dialog(/No legal substitution/)).toBeTruthy(), { timeout: 5000 })
+    await tap(button('Confirm forfait (set)', dialog(/No legal substitution/)))
+    await waitFor(() => expect(dialog(/Set 1 end/)).toBeTruthy(), { timeout: 10000 })
+    await tap(button('Decision change', dialog(/Set 1 end/)))
+    await waitFor(() => expect(dialog(/Confirm undo/)).toBeTruthy(), { timeout: 5000 })
+    expect(dialog(/Assign to other team/)).toBeFalsy()
+    expect(dialog(/Confirm undo/).textContent).toMatch(/incomplete for the set/)
+    expect(dialog(/Confirm undo/).textContent).not.toMatch(/penalty point/)
+    await tap(button('Yes', dialog(/Confirm undo/)))
+    await waitFor(async () => expect(await ofType('forfait')).toHaveLength(0), { timeout: 10000 })
+    const set1 = (await db.sets.toArray()).find(s => s.index === 1)
+    expect([set1.homePoints, set1.awayPoints, !!set1.finished]).toEqual([1, 0, false])
+    expect((await ofType('point')).filter(e => e.payload?.forfeitAwarded)).toHaveLength(0)
+    expect(await ofType('set_end')).toHaveLength(0)
   }, 60000)
 })

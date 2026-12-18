@@ -108,7 +108,7 @@ import { fetchMatchByPin, fetchMatchToContinue, importMatchFromSupabase, cloudBe
 import UpdateBanner from './components/UpdateBanner'
 import DesktopUpdateNotice from './components/DesktopUpdateNotice'
 import { isMatchFinished as isMatchFinishedUtil, getNextSetIndex, resolveBestOf } from './utils/matchFormat'
-import { getMatchWinner, opensAtMatchEnd } from './domain/matchEnd'
+import { getMatchWinner, opensAtMatchEnd, isMatchOverStatus, notCountedSetIndexes } from './domain/matchEnd'
 import { jobMatchKey, setExtId } from './utils/syncIds'
 import { deviceMatchRows, jobsOfMatch, matchGameNumber, resumeStage, setScore } from './utils/deviceMatches'
 import { PhoneIcon } from './components/icons'
@@ -2015,7 +2015,10 @@ export default function App() {
       await scoreboardReturn.current
     }
     setShowManualAdjustments(false)
-    if (from !== 'scoreboard') setShowMatchEnd(true)
+    // A correction that left the match undecided set it live again (domain/
+    // rectify planLoseSet): the scoring screen shows and starts the next set
+    const goesOn = from !== 'scoreboard' && !isMatchOverStatus((await db.matches.get(matchId))?.status)
+    if (from !== 'scoreboard' && !goesOn) setShowMatchEnd(true)
     setManualAdjustmentsFrom('matchEnd')
   }
 
@@ -2587,12 +2590,15 @@ export default function App() {
     })
 
     if (Array.isArray(setsData) && setsData.length > 0) {
+      // a set not counted (domain/rectify planLoseSet): the server's set row has no such column
+      const notCounted = notCountedSetIndexes(eventsData)
       await db.sets.bulkAdd(setsData.map(set => ({
         matchId: matchDexieId,
         index: set.index ?? set.set_index ?? 1,
         homePoints: set.home_points ?? 0,
         awayPoints: set.away_points ?? 0,
         finished: set.finished ?? false,
+        ...(notCounted.has(Number(set.index ?? set.set_index ?? 1)) ? { notCounted: true } : {}),
         startTime: set.start_time || null,
         endTime: set.end_time || null,
         externalId: set.external_id,

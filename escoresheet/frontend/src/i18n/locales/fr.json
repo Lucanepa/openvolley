@@ -2035,6 +2035,8 @@
     }
   },
   "matchEnd": {
+    "reopenNotCounted": "Le set {{set}} ne compte pas après la correction du set {{lost}}. Supprime d'abord cette correction.",
+    "setNotCounted": "Non compté",
     "downloadMatchData": "Télécharger les données du match",
     "downloadScoresheetPdf": "Télécharger la feuille de match (PDF)",
     "technicalRemarks": {
@@ -6060,6 +6062,8 @@
       "setStart": "Début du set ({{score}})"
     },
     "log": {
+      "setLostReversed": "Supprimé : set {{set}} perdu (faute constatée plus tard), set {{set}} de nouveau {{score}}",
+      "setLost": "Set {{set}} perdu par l'équipe {{team}} : {{before}} → {{after}}, match {{matchBefore}} → {{matchAfter}}",
       "applied": "Jeu ramené en arrière : set {{set}}, {{before}} → {{after}}",
       "reversed": "Repris : jeu ramené en arrière dans le set {{set}}"
     },
@@ -6120,6 +6124,8 @@
       "link": "Arrêter le match"
     },
     "describe": {
+      "setLostRemoval": "Set {{set}} perdu par l'équipe {{team}} : le set {{set}} revient à {{score}}, match {{before}} → {{after}}",
+      "setLost": "équipe {{team}} fautive, set {{set}} {{score}}",
       "cancelledPoint": "Point annulé : {{team}}",
       "title": "Jeu ramené en arrière",
       "back": "score ramené à {{score}}",
@@ -6129,6 +6135,11 @@
     "menu": "Revenir en arrière",
     "title": "Revenir en arrière",
     "error": {
+      "laterSetPlayed": "Le set {{set}} a été joué après cette correction. Supprime d'abord le set {{set}} (Rouvrir le set) ou garde la correction.",
+      "nothingCancelled": "À ce score, l'équipe {{team}} avait déjà gagné le set : choisis le score où la faute a eu lieu.",
+      "matchWouldEnd": "Cela déciderait le match alors qu'il est encore en cours. Fais la correction à la fin du match.",
+      "setNotWon": "L'équipe {{team}} n'a pas gagné le set {{set}} : il n'y a rien à perdre.",
+      "setNotOver": "Le set {{set}} n'est pas terminé : utilise « Revenir en arrière ».",
       "chooseMoment": "Choisis le score au moment de l’erreur.",
       "chooseCancel": "Choisis les points de qui sont annulés.",
       "notLive": "Seul le set en cours peut être ramené en arrière ici. Pour un set antérieur, utilise les corrections et informe l’arbitre.",
@@ -6146,6 +6157,9 @@
       "timeline": "Les temps-morts, remplacements et sanctions après restent ; sur la feuille ils montrent maintenant le score rectifié."
     },
     "remark": {
+      "notCountedMany": "Sets {{sets}} non comptés : le match était décidé {{result}} après la correction du set {{set}}.",
+      "notCounted": "Set {{sets}} non compté : le match était décidé {{result}} après la correction du set {{set}}.",
+      "awarded": "{{n}} points à l'équipe {{team}} pour gagner le set",
       "line": "Set {{set}}, points {{before}} : {{what}} ({{details}}). Nouveau score set {{set}} : {{after}}.",
       "since": "depuis {{from}}, {{n}} points de l’équipe {{team}} annulés",
       "sinceOne": "depuis {{from}}, 1 point de l’équipe {{team}} annulé",
@@ -6157,6 +6171,7 @@
       "serve": "service à l’équipe {{team}}"
     },
     "remarkWhat": {
+      "set_lost": "set perdu par l'équipe {{team}}, faute constatée après le set",
       "illegal_substitution": "remplacement irrégulier de l’équipe {{team}}",
       "illegal_substitutionNoTeam": "remplacement irrégulier",
       "wrong_positions": "positions non conformes à la fiche de position, équipe {{team}}",
@@ -6695,6 +6710,19 @@
     }
   },
   "correctionBoard": {
+    "loseSetDroppedMany": "les sets {{sets}} ne comptent plus",
+    "loseSetDropped": "le set {{sets}} ne compte plus",
+    "loseSetSaved": "Pour l'annuler : supprime-la dans les corrections.",
+    "loseSetPick": "Choisis le score où la faute a eu lieu (par exemple quand le joueur irrégulier est entré sur le terrain).",
+    "loseSetChoose": "Choisir le score",
+    "loseSetGoesOn": "Le match n'est plus décidé : après l'enregistrement, il continue avec le set suivant sur l'écran de marque ; l'approbation et les signatures d'après-match sont effacées.",
+    "loseSetPreview": "Set {{set}} : {{before}} → {{after}} · match {{matchBefore}} → {{matchAfter}}",
+    "loseSetMoment": "Score au moment de la faute",
+    "loseSetTeam": "Équipe fautive",
+    "loseSetHint": "Pour une faute constatée après le set (joueur absent de la liste, remplacement irrégulier) : l'équipe fautive garde ses points au score de la faute, l'adversaire reçoit les points qu'il lui faut pour gagner le set. Les sets suivants restent.",
+    "loseSetApply": "Recompter le set {{set}}",
+    "loseSetTitle": "Set {{set}} perdu par l'équipe fautive",
+    "loseSet": "Set perdu (faute constatée plus tard)",
     "saveHintTechnical": "Chaque modification figure dans les remarques techniques, pas sur la feuille de match.",
     "title": "Tableau de correction",
     "list": "Liste",

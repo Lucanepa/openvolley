@@ -13,7 +13,7 @@
  */
 import 'fake-indexeddb/auto'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup, act, within } from '@testing-library/react'
 import en from '../../i18n/locales/en.json'
 
 const lookup = (key) => key.split('.').reduce((o, k) => (o == null ? undefined : o[k]), en)
@@ -33,7 +33,8 @@ vi.mock('../../contexts/LoggingContext', () => {
   const logger = { logHandler: noop, logFunction: noop, logCallback: noop, logHook: noop, logEffect: noop, logError: noop, wrapHandler: (fn) => fn, wrapFunction: (fn) => fn }
   return { useComponentLogging: () => logger, useLogging: () => ({ createComponentLogger: () => logger, logNavigation: () => {} }) }
 })
-vi.mock('../../contexts/AlertContext', () => ({ useAlert: () => ({ showAlert: vi.fn(), showConfirm: vi.fn() }) }))
+const alerts = vi.hoisted(() => [])
+vi.mock('../../contexts/AlertContext', () => ({ useAlert: () => ({ showAlert: (message) => { alerts.push(message) }, showConfirm: vi.fn() }) }))
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: null, access: null }) }))
 vi.mock('../../hooks/useScaledLayout', () => ({ useScaledLayout: () => ({ vmin: (n) => `${n}vmin` }), default: () => ({ vmin: (n) => `${n}vmin` }) }))
 vi.mock('../../utils/comprehensiveLogger', () => ({ exportLogsAsNDJSON: async () => '', downloadLogs: async () => {} }))
@@ -95,7 +96,7 @@ async function seedLocal({ match = {}, sets, events }) {
   const teams = await addTeams()
   const id = await db.matches.add({ seed_key: SEED, status: 'ended', test: false, coinTossTeamA: 'home', bestOf: 5, officials: [], ...teams, ...match })
   const ids = {}
-  for (const s of sets) ids[s.index] = await db.sets.add({ matchId: id, index: s.index, homePoints: s.home, awayPoints: s.away, finished: s.finished !== false, ...(s.endTime ? { endTime: s.endTime } : {}), ...(s.created ? { forfeitCreated: true } : {}) })
+  for (const s of sets) ids[s.index] = await db.sets.add({ matchId: id, index: s.index, homePoints: s.home, awayPoints: s.away, finished: s.finished !== false, ...(s.endTime ? { endTime: s.endTime } : {}), ...(s.created ? { forfeitCreated: true } : {}), ...(s.notCounted ? { notCounted: true } : {}) })
   for (const e of events) await db.events.add({ matchId: id, setIndex: e.setIndex, type: e.type, payload: typeof e.payload === 'function' ? e.payload(ids) : e.payload, seq: e.seq, ts: e.ts })
   return { id, setIds: ids }
 }
@@ -241,5 +242,70 @@ describe('Reopen last set after a forfeit', () => {
     expect(set1Jobs.map(j => j.payload)).toEqual([
       { home_points: 25, away_points: 20, finished: true, end_time: END1, external_id: setExtId(SEED, setIds[1]), match_id: SEED }
     ])
+  })
+})
+
+// owner 18.12.2026: BO3 2:1 home, set 1 lost by home (fault found later):
+// 0:2 for away after set 2, set 3 (index 5) not counted
+const NOT_COUNTED = {
+  match: { bestOf: 3 },
+  sets: [{ n: 1, index: 1, home: 17, away: 25 }, { n: 2, index: 2, home: 20, away: 25 }, { n: 3, index: 5, home: 15, away: 10, notCounted: true }],
+  events: [
+    { n: 1, setIndex: 1, type: 'set_end', payload: { team: 'away', setIndex: 1 }, seq: 1, ts: T(1) },
+    { n: 2, setIndex: 1, type: 'rectification', payload: { kind: 'set_lost', team: 'home', cancel: 'home', notCountedSets: [5] }, seq: 2, ts: T(2) },
+    { n: 3, setIndex: 2, type: 'set_end', payload: { team: 'away', setIndex: 2 }, seq: 3, ts: T(3) },
+    { n: 4, setIndex: 5, type: 'set_end', payload: { team: 'home', setIndex: 5, notCounted: true }, seq: 4, ts: T(4) }
+  ]
+}
+
+describe('a set not counted after a set lost (fault found later)', () => {
+  beforeEach(() => { alerts.length = 0 })
+
+  it('Reopen last set refuses it before its confirmation, saying which correction to remove first', async () => {
+    const { id } = await seedLocal(NOT_COUNTED)
+    render(<MatchEnd matchId={id} onReopenLastSet={vi.fn()} />)
+    await settle()
+    fireEvent.click(await screen.findByRole('button', { name: en.matchEnd.reopenLastSet }))
+    await waitFor(() => expect(alerts).toContain('Set 3 does not count after the correction of set 1. Remove that correction first.'))
+    // no confirmation (with its signatures warning) for a reopen that is refused
+    expect(screen.queryByRole('button', { name: en.matchEnd.yesReopen })).toBeNull()
+    const set3 = (await db.sets.where('matchId').equals(id).toArray()).find(s => s.index === 5)
+    expect([set3.finished, set3.notCounted]).toEqual([true, true])
+    expect((await db.matches.get(id)).status).toBe('ended')
+  })
+
+  it('the RESULTS table: W from the corrected scores, the set not counted W 0 for both and marked, totals 0:2', async () => {
+    const { id } = await seedLocal(NOT_COUNTED)
+    render(<MatchEnd matchId={id} />)
+    await settle()
+    const table = (await screen.findAllByTestId('results-total-w-a'))[0].closest('div[style]').parentElement.parentElement
+    const rows = [...table.querySelectorAll('[data-testid="results-set-row"]')]
+    const w = rows.map(r => [r.getAttribute('data-set'), r.querySelector('[data-testid="results-w-a"]').textContent, r.querySelector('[data-testid="results-w-b"]').textContent, r.getAttribute('data-not-counted') || ''])
+    expect(w).toEqual([['1', '0', '1', ''], ['2', '0', '1', ''], ['5', '0', '0', 'true']])
+    expect(rows[2].textContent).toContain('Not counted')
+    expect(within(table).getByTestId('results-total-w-a').textContent).toBe('0')
+    expect(within(table).getByTestId('results-total-w-b').textContent).toBe('2')
+    expect(table.textContent).toContain('2:0')
+  })
+
+  it('BO5 3:2 home with set 1 lost: 1:3, set 5 W 0 for both', async () => {
+    const { id } = await seedLocal({
+      sets: [{ index: 1, home: 17, away: 25 }, { index: 2, home: 20, away: 25 }, { index: 3, home: 25, away: 20 }, { index: 4, home: 20, away: 25 }, { index: 5, home: 15, away: 10, notCounted: true }],
+      events: [{ setIndex: 5, type: 'set_end', payload: { team: 'home', setIndex: 5, notCounted: true }, seq: 1, ts: T(1) }]
+    })
+    render(<MatchEnd matchId={id} />)
+    await settle()
+    const table = (await screen.findAllByTestId('results-total-w-a'))[0].closest('div[style]').parentElement.parentElement
+    expect(within(table).getByTestId('results-total-w-a').textContent).toBe('1')
+    expect(within(table).getByTestId('results-total-w-b').textContent).toBe('3')
+    const set5 = table.querySelector('[data-testid="results-set-row"][data-set="5"]')
+    expect([set5.querySelector('[data-testid="results-w-a"]').textContent, set5.querySelector('[data-testid="results-w-b"]').textContent]).toEqual(['0', '0'])
+  })
+
+  it('continued from the cloud: the set end says the set is not counted (the server\'s set row has no column)', async () => {
+    const id = await importFromCloud(NOT_COUNTED)
+    const sets = await db.sets.where('matchId').equals(id).toArray()
+    expect(sets.find(s => s.index === 5)?.notCounted).toBe(true)
+    expect(sets.find(s => s.index === 1)?.notCounted).toBeUndefined()
   })
 })
