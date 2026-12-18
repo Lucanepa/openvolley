@@ -1085,6 +1085,8 @@
       "rateLimited": "Lien arbitre/banc : le serveur a refusé cette eScoresheet pendant une minute (trop de tentatives échouées).",
       "roomLimit": "Lien arbitre/banc : le serveur n'a pas de place pour ce match pour le moment. L'arbitre, le banc et le livescore ne reçoivent pas les mises à jour de cet appareil.",
       "scorerMoved": "Lien arbitre/banc : ce match est maintenant tenu sur un autre appareil. L'arbitre, le banc et le livescore suivent l'autre appareil, plus celui-ci.",
+      "signedOut_one": "Pas connecté sur cet appareil : 1 action n'est pas envoyée aux autres appareils. Reconnecte-toi pour l'envoyer.",
+      "signedOut_other": "Pas connecté sur cet appareil : {{count}} actions ne sont pas envoyées aux autres appareils. Reconnecte-toi pour les envoyer.",
       "tooMany": "Lien arbitre/banc : cet appareil gère déjà trop de matchs sur le serveur."
     },
     "toolbar": {

@@ -1079,6 +1079,8 @@
       "rateLimited": "Verbindung Schiedsrichter/Bank: der Server hat dieses eScoresheet für eine Minute abgelehnt (zu viele Fehlversuche).",
       "roomLimit": "Verbindung Schiedsrichter/Bank: Der Server hat im Moment keinen Platz für dieses Spiel. Schiedsrichter, Bank und Livescore erhalten die Updates dieses Geräts nicht.",
       "scorerMoved": "Verbindung Schiedsrichter/Bank: dieses Spiel wird jetzt auf einem anderen Gerät geführt. Schiedsrichter, Bank und Livescore folgen dem anderen Gerät, nicht mehr diesem.",
+      "signedOut_one": "Auf diesem Gerät bist du nicht angemeldet: 1 Aktion wird nicht an die anderen Geräte gesendet. Melde dich wieder an, dann wird sie gesendet.",
+      "signedOut_other": "Auf diesem Gerät bist du nicht angemeldet: {{count}} Aktionen werden nicht an die anderen Geräte gesendet. Melde dich wieder an, dann werden sie gesendet.",
       "tooMany": "Verbindung Schiedsrichter/Bank: dieses Gerät führt bereits zu viele Spiele auf dem Server."
     },
     "toolbar": {

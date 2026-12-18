@@ -45,6 +45,7 @@ import { FitText } from '../../scoresheet_pdf/components/FitText'
 import { LOG_REWRITE_EVENTS, liveStateLastAction } from '../utils/refereeLastEvent.js'
 import ballFallback from '../ball_fallback.png'
 import { isLocalOnly, usesKeyStore } from '../domain/matchKind'
+import { useScorerSyncNotice } from '../hooks/useScorerSyncNotice'
 
 // Primary ball image (with a bundled copy as fallback)
 // The bundled, content-hashed ball (brand/ball.svg): an unhashed /ball.png could
@@ -1506,6 +1507,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   // paint shows the match, not 'Loading...' first
   const preloaded = usePreloaded(matchId != null ? scoreboardKey(matchId) : null)
   const [data, liveCommits] = useActionLiveQuery(() => readScoreboard(matchId), [matchId], preloaded)
+  // Signed out with actions not sent: said at once (hooks/useScorerSyncNotice). Guest, Global and test matches have no account
+  const signInNotice = useScorerSyncNotice(data?.match && !usesKeyStore(data.match) && !isLocalOnly(data.match) ? data.match.seed_key || null : null)
   // Points a set is played to (25 / 15; a Global match may set shorter ones). A
   // ref, so a callback made before the match loaded still reads the current one.
   const setTargetsRef = useRef(setTargetsOf(null))
@@ -3046,6 +3049,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             // lost it (ScorerMovedModal). Never a dialog.
             console.warn('[LiveState] Refused: another device holds this match')
             setLiveStateDirty(matchId, true)
+            // said on screen, not only in the console (the referee, bench and livescore see nothing)
+            setRelayRejection({ code: 'scorer-moved', message: '', at: Date.now() })
             if (match?.seed_key) checkScorerMoved(match.seed_key)
           } else if (liveStateResult.error && isLiveStateRefusal(liveStateResult.error)) {
             // Never a dialog per rally: the cloud-block notice explains it
@@ -15482,10 +15487,24 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         top={isPhoneView ? 52 : 112}
         {...benchActions}
       />
+      {signInNotice && (
+        <div role="alert" className="no-print rounded-xl border border-red-200 bg-red-50 text-red-800 font-medium leading-snug shadow-lg" data-testid="scorer-signed-out" style={{
+          position: 'fixed',
+          top: 8,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 9999,
+          maxWidth: 'min(560px, calc(100vw - 32px))',
+          padding: '8px 14px',
+          fontSize: 13
+        }}>
+          {t('scoreboard.relayRejected.signedOut', { count: signInNotice.count })}
+        </div>
+      )}
       {relayRejection && (
         <div role="alert" className="no-print rounded-xl border border-red-200 bg-red-50 text-red-800 font-medium leading-snug shadow-lg" style={{
           position: 'fixed',
-          top: 8,
+          top: signInNotice ? 64 : 8,
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 9999,

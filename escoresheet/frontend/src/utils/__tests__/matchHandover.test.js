@@ -392,6 +392,16 @@ describe('the actions a device holds that the server does not have', () => {
     })
   })
 
+  it('a line-up row written with a point (a side-out) is not an action', () => {
+    const jobs = [
+      ev(1, `${PCS}:e:1`, { type: 'point', set_index: 1, seq: 1, score_a: 11, score_b: 7 }),
+      ev(2, `${PCS}:e:2`, { type: 'lineup', set_index: 1, seq: 2 })
+    ]
+    jobs[0].action = 'insert'
+    jobs[1].action = 'insert'
+    expect(unsentActionsOf(jobs, PCS).count).toBe(1)
+  })
+
   it('a correction alone is still one action; sent, deleted or other matches\' jobs are not counted', () => {
     const jobs = [
       { ...ev(1, `${PCS}:e:4`), action: 'void', status: 'superseded', superseded_by: 'scorer-moved' },

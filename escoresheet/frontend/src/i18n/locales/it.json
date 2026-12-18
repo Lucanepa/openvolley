@@ -1086,6 +1086,8 @@
       "rateLimited": "Collegamento arbitro/panchina: il server ha rifiutato questa eScoresheet per un minuto (troppi tentativi falliti).",
       "roomLimit": "Collegamento arbitro/panchina: il server al momento non ha posto per questa partita. Arbitro, panchina e livescore non ricevono gli aggiornamenti di questo dispositivo.",
       "scorerMoved": "Collegamento arbitro/panchina: questa partita è ora gestita su un altro dispositivo. Arbitro, panchina e livescore seguono l'altro dispositivo, non più questo.",
+      "signedOut_one": "Su questo dispositivo non sei connesso: 1 azione non viene inviata agli altri dispositivi. Accedi di nuovo per inviarla.",
+      "signedOut_other": "Su questo dispositivo non sei connesso: {{count}} azioni non vengono inviate agli altri dispositivi. Accedi di nuovo per inviarle.",
       "tooMany": "Collegamento arbitro/panchina: questo dispositivo gestisce già troppe partite sul server."
     },
     "toolbar": {

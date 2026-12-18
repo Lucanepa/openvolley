@@ -1086,6 +1086,8 @@
       "rateLimited": "Verbindig Schiri/Bank: de Server hät das eScoresheet für e Minute abglehnt (z vill Fählversüech).",
       "roomLimit": "Verbindig Schiri/Bank: de Server hät im Moment kei Platz für das Spiil. Schiri, Bank und Livescore überchömed d Updates vo däm Grät nöd.",
       "scorerMoved": "Verbindig Schiri/Bank: das Spiil wird jetzt uf emne andere Grät gfüehrt. Schiri, Bank und Livescore folged em andere Grät, nüme däm.",
+      "signedOut_one": "Uf däm Grät bisch nid agmäldet: 1 Aktion wird nid a di andere Grät gschickt. Mäld di wider aa, de wird sie gschickt.",
+      "signedOut_other": "Uf däm Grät bisch nid agmäldet: {{count}} Aktione werded nid a di andere Grät gschickt. Mäld di wider aa, de werded sie gschickt.",
       "tooMany": "Verbindig Schiri/Bank: das Grät füehrt scho z vill Spiil uf em Server."
     },
     "toolbar": {

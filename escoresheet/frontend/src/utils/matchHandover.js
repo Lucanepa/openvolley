@@ -299,14 +299,16 @@ export async function markScorerMoved(database, local, { scorer = null, closed =
 /**
  * The actions this device holds that the server does not have (not sent,
  * or set aside when another device took the match over): one per event, since
- * an event's insert and its later corrections are one action. `last` is the
- * newest few, newest first, with what the scorer needs to tell them apart.
+ * an event's insert and its later corrections are one action. A line-up row
+ * is not one: a point's side-out and a libero change write them next to the
+ * action (parentSeq), so they are left out. `last` is the newest few, newest
+ * first, with what the scorer needs to tell them apart.
  * @param {object[]} jobs all rows of sync_queue
  * @returns {{ count: number, last: Array<{ type: string|null, set: number|null, scoreA: number|null, scoreB: number|null }> }}
  */
 export function unsentActionsOf(jobs, seedKey, { limit = 3 } = {}) {
   if (!seedKey) return { count: 0, last: [] }
-  const mine = (jobs || []).filter(j => j.resource === 'event' && j.action !== 'delete' && jobMatchKey(j) === seedKey &&
+  const mine = (jobs || []).filter(j => j.resource === 'event' && j.action !== 'delete' && j.payload?.type !== 'lineup' && jobMatchKey(j) === seedKey &&
     (UNSENT_JOB.includes(j.status) || SET_ASIDE_BY.includes(j.superseded_by)))
   const byEvent = new Map()
   for (const j of mine) {
