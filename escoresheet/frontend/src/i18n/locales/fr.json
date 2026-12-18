@@ -2035,6 +2035,7 @@
     }
   },
   "matchEnd": {
+    "setNotCounted": "Non compté",
     "downloadMatchData": "Télécharger les données du match",
     "downloadScoresheetPdf": "Télécharger la feuille de match (PDF)",
     "technicalRemarks": {
@@ -6151,6 +6152,8 @@
       "timeline": "Les temps-morts, remplacements et sanctions après restent ; sur la feuille ils montrent maintenant le score rectifié."
     },
     "remark": {
+      "notCountedMany": "Sets {{sets}} non comptés : le match était décidé {{result}} après la correction du set {{set}}.",
+      "notCounted": "Set {{sets}} non compté : le match était décidé {{result}} après la correction du set {{set}}.",
       "awarded": "{{n}} points à l'équipe {{team}} pour gagner le set",
       "line": "Set {{set}}, points {{before}} : {{what}} ({{details}}). Nouveau score set {{set}} : {{after}}.",
       "since": "depuis {{from}}, {{n}} points de l’équipe {{team}} annulés",
@@ -6702,6 +6705,8 @@
     }
   },
   "correctionBoard": {
+    "loseSetDroppedMany": "les sets {{sets}} ne comptent plus",
+    "loseSetDropped": "le set {{sets}} ne compte plus",
     "loseSetSaved": "Pour l'annuler : supprime-la dans les corrections.",
     "loseSetPick": "Choisis le score où la faute a eu lieu (par exemple quand le joueur irrégulier est entré sur le terrain).",
     "loseSetChoose": "Choisir le score",

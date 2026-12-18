@@ -31,7 +31,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * null when no set is finished.
  */
 export function matchEndLiveStatePatch(match, sets, now = Date.now()) {
-  const finished = (sets || []).filter(s => s?.finished).sort((a, b) => a.index - b.index)
+  const finished = (sets || []).filter(s => s?.finished && !s.notCounted).sort((a, b) => a.index - b.index)
   const last = finished[finished.length - 1]
   if (!last) return null
   const teamA = match?.coinTossTeamA === 'away' ? 'away' : 'home'
@@ -101,7 +101,7 @@ const MAX_REPAIRS_PER_RUN = 8
 export function endedOnThisDevice(match, sets) {
   if (match?.status === 'ended') return true
   if (match?.status !== 'live') return false
-  const finished = (sets || []).filter(s => s?.finished)
+  const finished = (sets || []).filter(s => s?.finished && !s.notCounted)
   const home = finished.filter(s => s.homePoints > s.awayPoints).length
   const away = finished.filter(s => s.awayPoints > s.homePoints).length
   return isMatchFinished(home, away, match.bestOf)

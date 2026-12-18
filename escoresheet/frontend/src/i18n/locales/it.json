@@ -2036,6 +2036,7 @@
     }
   },
   "matchEnd": {
+    "setNotCounted": "Non contato",
     "downloadMatchData": "Scarica dati della partita",
     "downloadScoresheetPdf": "Scarica foglio di gara (PDF)",
     "technicalRemarks": {
@@ -6157,6 +6158,8 @@
       "timeline": "I tempi di riposo, le sostituzioni e le sanzioni successive restano; sul referto mostrano ora il punteggio rettificato."
     },
     "remark": {
+      "notCountedMany": "Set {{sets}} non contati: la partita era decisa {{result}} dopo la correzione del set {{set}}.",
+      "notCounted": "Set {{sets}} non contato: la partita era decisa {{result}} dopo la correzione del set {{set}}.",
       "awarded": "{{n}} punti alla squadra {{team}} per vincere il set",
       "line": "Set {{set}}, punti {{before}}: {{what}} ({{details}}). Nuovo punteggio set {{set}}: {{after}}.",
       "since": "dal {{from}}, {{n}} punti della squadra {{team}} annullati",
@@ -6708,6 +6711,8 @@
     }
   },
   "correctionBoard": {
+    "loseSetDroppedMany": "i set {{sets}} non contano più",
+    "loseSetDropped": "il set {{sets}} non conta più",
     "loseSetSaved": "Per annullarla: rimuovila nelle correzioni.",
     "loseSetPick": "Scegli il punteggio in cui è avvenuto il fallo (per esempio quando il giocatore irregolare è entrato in campo).",
     "loseSetChoose": "Scegli il punteggio",

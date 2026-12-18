@@ -574,9 +574,21 @@ export function planLoseSet(events, sets, { setIndex, team, moment = null } = {}
   const rowsAfter = finishedRows.map(s => (s.index === setIndex
     ? { ...s, finished: true, homePoints: team === 'home' ? kept : target, awayPoints: team === 'away' ? kept : target }
     : s))
-  const wonBefore = countSetsWon(finishedRows.map(s => (s.index === setIndex ? { ...s, finished: true, homePoints: now.home, awayPoints: now.away } : s)))
-  const wonAfter = countSetsWon(rowsAfter)
-  const decided = isMatchFinished(wonAfter.home, wonAfter.away, bestOf)
+  const rowsBefore = finishedRows.map(s => (s.index === setIndex ? { ...s, finished: true, homePoints: now.home, awayPoints: now.away } : s))
+  const wonBefore = countSetsWon(rowsBefore)
+  // the counted sets in order until a team has the sets it needs; the sets
+  // after that no longer count (owner 18.12.2026: dropped, shown "not counted")
+  const need = bestOf === 3 ? 2 : 3
+  const wonAfter = { home: 0, away: 0 }
+  let decidedAt = null
+  for (const r of rowsAfter.filter(x => !x.notCounted).sort((a, b) => a.index - b.index)) {
+    if (decidedAt != null) break
+    if (r.homePoints > r.awayPoints) wonAfter.home++
+    else if (r.awayPoints > r.homePoints) wonAfter.away++
+    if (wonAfter.home >= need || wonAfter.away >= need) decidedAt = r.index
+  }
+  const dropped = decidedAt == null ? [] : rowsAfter.filter(x => !x.notCounted && x.index > decidedAt).map(x => x.index).sort((a, b) => a - b)
+  const decided = decidedAt != null && isMatchFinished(wonAfter.home, wonAfter.away, bestOf)
   const over = isMatchOverStatus(ctx.match?.status)
   if (!over && decided) return fail('matchWouldEnd')
 
@@ -594,12 +606,32 @@ export function planLoseSet(events, sets, { setIndex, team, moment = null } = {}
   }
   p.preview.set = { before: { ...now }, after: { [team]: kept, [opp]: target } }
   const head = p.add.find(r => r.type === 'rectification')
+  if (dropped.length) {
+    // each set after the decision: not counted (its row and its set end), one remark
+    for (const i of dropped) {
+      p.setUpdates.push({ setIndex: i, changes: { notCounted: true } })
+      const end = all.find(e => e.type === 'set_end' && setOf(e) === i)
+      if (!end) continue
+      const u = p.update.find(x => x.id === end.id)
+      const payload = { ...end.payload, ...(u?.changes?.payload || {}), notCounted: true }
+      if (u) u.changes = { ...u.changes, payload }
+      else p.update.push({ id: end.id, changes: { payload } })
+    }
+    const sets = dropped.map(i => displaySetNumber(i, ctx.match)).join(', ')
+    const remark = tr(ctx.t, dropped.length > 1 ? 'rectify.remark.notCountedMany' : 'rectify.remark.notCounted',
+      dropped.length > 1 ? 'Sets {{sets}} not counted: the match was decided {{result}} after the correction of set {{set}}.' : 'Set {{sets}} not counted: the match was decided {{result}} after the correction of set {{set}}.',
+      { sets, result: sc(wonAfter), set })
+    p.remarkAdd.push(remark)
+    head.payload.notCountedSets = dropped
+    head.payload.notCountedRemark = remark
+  }
   p.preview.match = {
     before: sc(wonBefore),
     after: sc(wonAfter),
+    dropped,
     goesOn,
     winnerBefore: getMatchWinner(finishedRows.map(s => (s.index === setIndex ? { ...s, finished: true, homePoints: now.home, awayPoints: now.away } : s)), bestOf),
-    winnerAfter: getMatchWinner(rowsAfter, bestOf)
+    winnerAfter: decided ? (wonAfter.home > wonAfter.away ? 'home' : 'away') : null
   }
   p.log = {
     ...p.log,
@@ -700,6 +732,12 @@ export function planRectificationReversal(events, id, ctx = {}) {
       plan.cloudMatch = { status: p.statusBefore || 'ended' }
     }
     if (p.logText) plan.logRemove = [p.logText]
+    // the sets it set aside count again
+    for (const i of p.notCountedSets || []) {
+      plan.setUpdates.push({ setIndex: i, changes: { notCounted: false } })
+      const end = (events || []).find(e => e.type === 'set_end' && setOf(e) === i)
+      if (end) plan.update.push({ id: end.id, changes: { payload: { ...end.payload, notCounted: false } } })
+    }
   }
   const byId = new Map((events || []).map(e => [e.id, e]))
   for (const pid of p.cancelledPointIds || []) {
@@ -733,6 +771,7 @@ export function planRectificationReversal(events, id, ctx = {}) {
   plan.update.push(...placed.renumber)
   plan.affectedSets = [setIndex]
   if (typeof p.autoRemark === 'string' && p.autoRemark) plan.remarkRemove = [p.autoRemark]
+  if (typeof p.notCountedRemark === 'string' && p.notCountedRemark) plan.remarkRemove.push(p.notCountedRemark)
   plan.log = p.kind === 'set_lost' ? {
     action: 'loseSetUndo',
     setIndex,
@@ -753,8 +792,8 @@ export function planRectificationReversal(events, id, ctx = {}) {
 
 
 // The sets of the match as the set ends give them, set `setIndex` at `score`
-function finishedSetScores(events, setIndex, score) {
-  const ends = [...new Set((events || []).filter(e => e.type === 'set_end').map(setOf))].sort((a, b) => a - b)
+function finishedSetScores(events, setIndex, score, countAgain = []) {
+  const ends = [...new Set((events || []).filter(e => e.type === 'set_end' && (!e.payload?.notCounted || countAgain.includes(setOf(e)))).map(setOf))].sort((a, b) => a - b)
   return ends.map(i => {
     if (i === setIndex) return { index: i, home: score.home || 0, away: score.away || 0 }
     const s = scoreFromPointEvents(events, i)
@@ -774,7 +813,7 @@ export function setLostReversalCheck(events, head, ctx = {}) {
   const bestOf = Number(ctx.match?.bestOf) === 3 ? 3 : 5
   const need = bestOf === 3 ? 2 : 3
   const won = { home: 0, away: 0 }
-  for (const s of finishedSetScores(events, setIndex, p.scoreBefore || {})) {
+  for (const s of finishedSetScores(events, setIndex, p.scoreBefore || {}, p.notCountedSets || [])) {
     if (s.home > s.away) won.home++
     else if (s.away > s.home) won.away++
     if (won.home >= need || won.away >= need) {
@@ -812,6 +851,6 @@ export function setLostRemovalSummary(events, head, ctx = {}) {
     team: teamLetter(p.team, ctx.match),
     score: formatScore(p.scoreBefore || {}, null, ctx),
     before: count(finishedSetScores(events, setIndex, now)),
-    after: count(finishedSetScores(events, setIndex, p.scoreBefore || {}))
+    after: count(finishedSetScores(events, setIndex, p.scoreBefore || {}, p.notCountedSets || []))
   })
 }

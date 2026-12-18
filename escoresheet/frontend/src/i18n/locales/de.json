@@ -3669,6 +3669,7 @@
     "awayRosterTooMany": "Gast: höchstens {{max}} Spielende im Kader (jetzt {{count}})"
   },
   "matchEnd": {
+    "setNotCounted": "Nicht gewertet",
     "downloadMatchData": "Matchdaten herunterladen",
     "downloadScoresheetPdf": "Spielblatt herunterladen (PDF)",
     "technicalRemarks": {
@@ -6140,6 +6141,8 @@
       "timeline": "Auszeiten, Auswechslungen und Sanktionen danach bleiben; auf dem Matchblatt zeigen sie jetzt den berichtigten Spielstand."
     },
     "remark": {
+      "notCountedMany": "Sätze {{sets}} nicht gewertet: Das Spiel war nach der Korrektur von Satz {{set}} {{result}} entschieden.",
+      "notCounted": "Satz {{sets}} nicht gewertet: Das Spiel war nach der Korrektur von Satz {{set}} {{result}} entschieden.",
       "awarded": "{{n}} Punkte für Team {{team}} zum Satzgewinn",
       "line": "Satz {{set}}, Punkte {{before}}: {{what}} ({{details}}). Neuer Spielstand Satz {{set}}: {{after}}.",
       "since": "seit {{from}}, {{n}} Punkte von Team {{team}} annulliert",
@@ -6691,6 +6694,8 @@
     }
   },
   "correctionBoard": {
+    "loseSetDroppedMany": "Sätze {{sets}} zählen nicht mehr",
+    "loseSetDropped": "Satz {{sets}} zählt nicht mehr",
     "loseSetSaved": "Rückgängig machen: in den Korrekturen entfernen.",
     "loseSetPick": "Wähle den Stand, bei dem der Fehler passiert ist (zum Beispiel als der unerlaubte Spieler aufs Feld kam).",
     "loseSetChoose": "Stand wählen",

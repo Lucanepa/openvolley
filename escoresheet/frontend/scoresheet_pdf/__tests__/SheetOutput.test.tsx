@@ -86,6 +86,24 @@ describe('the generated sheet', () => {
   afterAll(() => vi.restoreAllMocks())
   afterEach(() => cleanup())
 
+  // owner 18.12.2026: a set played after a corrected set decided the match (src/domain/rectify planLoseSet)
+  it('a set not counted: its RESULT row struck through and labelled, no set won, the RESULT without it', () => {
+    const t0 = Date.UTC(2026, 9, 7, 18, 0)
+    const at = (m: number) => new Date(t0 + m * 60000).toISOString()
+    const set = (index: number, homePoints: number, awayPoints: number, extra = {}) => ({ index, homePoints, awayPoints, finished: true, startTime: at(index * 30), endTime: at(index * 30 + 25), ...extra })
+    const data = fixture({
+      match: { status: 'ended', bestOf: 3, set5LeftTeam: 'A', set5FirstServe: 'A' },
+      sets: [set(1, 17, 25), set(2, 20, 25), set(5, 15, 10, { notCounted: true })]
+    })
+    const { container, getByTestId } = render(<App matchData={data as any} autoAction="preview" />)
+    const sheet = container.querySelector('.scoresheet-container') as HTMLElement
+    const marked = sheet.querySelectorAll('[data-testid="result-not-counted"]')
+    expect(marked).toHaveLength(1)
+    expect(marked[0].textContent).toBe('not counted')
+    expect(getByTestId('results-score').textContent).toBe('2:0')
+    expect(getByTestId('results-winner').textContent).toBe('Volley Spatz Academica H1')
+  })
+
   it('OpenVolley, never Swiss Volley: the logo top left, the match identity top right, the side banner spelt right', () => {
     const { container, getByTestId } = render(<App matchData={fixture()} autoAction="preview" />)
     const sheet = container.querySelector('.scoresheet-container') as HTMLElement

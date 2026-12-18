@@ -89,7 +89,8 @@ export function countSetsWon(sets) {
   let home = 0
   let away = 0
   for (const s of sets || []) {
-    if (!s?.finished) continue
+    // a set played after the match was decided by a corrected set (domain/rectify planLoseSet)
+    if (!s?.finished || s.notCounted) continue
     const h = s.homePoints || 0
     const a = s.awayPoints || 0
     if (h > a) home++
@@ -147,7 +148,7 @@ export function resultIssues({ sets = [], events = [], match = {} } = {}) {
   const forfeitSets = new Set((events || [])
     .filter(e => e?.type === 'set_end' && e.payload?.reason === 'forfait')
     .map(e => e.setIndex))
-  const finished = (sets || []).filter(s => s?.finished).sort((a, b) => a.index - b.index)
+  const finished = (sets || []).filter(s => s?.finished && !s.notCounted).sort((a, b) => a.index - b.index)
   const issues = []
   const won = { home: 0, away: 0 }
   for (const s of finished) {

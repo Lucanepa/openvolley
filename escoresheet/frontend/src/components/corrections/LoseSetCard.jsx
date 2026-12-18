@@ -61,6 +61,9 @@ export default function LoseSetCard({ t, ctx, events, sets, setIndex, busy = fal
               {tr(t, 'correctionBoard.loseSetPreview', 'Set {{set}}: {{before}} → {{after}} · match {{matchBefore}} → {{matchAfter}}', {
                 set, before: ab(plan.preview.set.before), after: ab(plan.preview.set.after), matchBefore: plan.preview.match.before, matchAfter: plan.preview.match.after
               })}
+              {plan.preview.match.dropped?.length > 0 && `, ${tr(t, plan.preview.match.dropped.length > 1 ? 'correctionBoard.loseSetDroppedMany' : 'correctionBoard.loseSetDropped',
+                plan.preview.match.dropped.length > 1 ? 'sets {{sets}} no longer count' : 'set {{sets}} no longer counts',
+                { sets: plan.preview.match.dropped.map(i => displaySetNumber(i, ctx.match)).join(', ') })}`}
             </p>
             {plan.preview.match.goesOn && (
               <p className="mt-1 text-amber-900">{tr(t, 'correctionBoard.loseSetGoesOn', 'The match is no longer decided: after saving, it goes on with the next set on the scoring screen; the approval and the signatures after the match are cleared.')}</p>

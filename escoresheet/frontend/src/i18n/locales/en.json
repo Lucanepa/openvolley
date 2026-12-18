@@ -2037,6 +2037,7 @@
     }
   },
   "matchEnd": {
+    "setNotCounted": "Not counted",
     "downloadMatchData": "Download match data",
     "downloadScoresheetPdf": "Download scoresheet (PDF)",
     "technicalRemarks": {
@@ -6158,6 +6159,8 @@
       "timeline": "Time-outs, substitutions and sanctions after it stay; on the scoresheet they now show the corrected score."
     },
     "remark": {
+      "notCountedMany": "Sets {{sets}} not counted: the match was decided {{result}} after the correction of set {{set}}.",
+      "notCounted": "Set {{sets}} not counted: the match was decided {{result}} after the correction of set {{set}}.",
       "awarded": "{{n}} points to team {{team}} to win the set",
       "line": "Set {{set}}, points {{before}}: {{what}} ({{details}}). New score for set {{set}}: {{after}}.",
       "since": "since {{from}}, {{n}} points of team {{team}} cancelled",
@@ -6709,6 +6712,8 @@
     }
   },
   "correctionBoard": {
+    "loseSetDroppedMany": "sets {{sets}} no longer count",
+    "loseSetDropped": "set {{sets}} no longer counts",
     "loseSetSaved": "To take it back: remove it in “Corrections”.",
     "loseSetPick": "Choose the score at which the fault happened (for example when the illegal player came on court).",
     "loseSetChoose": "Choose the score",

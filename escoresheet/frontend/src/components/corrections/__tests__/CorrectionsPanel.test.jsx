@@ -60,6 +60,16 @@ describe('CorrectionsPanel (review mode)', () => {
     expect(applied.plans[0].log.action).toBe('loseSet')
   })
 
+  it('"Set lost" that decides the match before a later set: the preview says that set no longer counts', () => {
+    const bo3 = { ...MATCH, bestOf: 3, status: 'ended' }
+    const built = buildMatch({ match: bo3, sets: [{ points: pointsFor(25, 12), finished: true }, { points: pointsFor(20, 25), finished: true }, { index: 5, points: pointsFor(15, 10), finished: true }] })
+    setup({ events: built.events, sets: built.sets, match: bo3 })
+    fireEvent.click(screen.getAllByTestId('list-lose-set')[0])
+    const moment = screen.getByTestId('board-lose-set-moment')
+    fireEvent.change(moment, { target: { value: [...moment.querySelectorAll('option')].find(o => /A 17:\d+ B/.test(o.textContent)).value } })
+    expect(screen.getByTestId('board-lose-set-preview').textContent).toMatch(/match 2:1 → 0:2, set 3 no longer counts/)
+  })
+
   it('shows an Add button on every list, also when the list is empty', () => {
     setup()
     for (const label of ['Add time-out', 'Add substitution', 'Add sanction', 'Add remark']) {

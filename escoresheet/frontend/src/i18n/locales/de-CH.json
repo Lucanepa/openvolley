@@ -2036,6 +2036,7 @@
     }
   },
   "matchEnd": {
+    "setNotCounted": "Nöd gwertet",
     "downloadMatchData": "Matchdate ufelade",
     "downloadScoresheetPdf": "Spielblatt ufelade (PDF)",
     "technicalRemarks": {
@@ -6152,6 +6153,8 @@
       "timeline": "Auszeiten, Auswechslungen und Sanktione dänach bliibed; uf em Matchblatt zeiged si jetzt de korrigierte Spielstand."
     },
     "remark": {
+      "notCountedMany": "Sätz {{sets}} nöd gwertet: S Spiel isch nach de Korrektur vo Satz {{set}} {{result}} entschide gsi.",
+      "notCounted": "Satz {{sets}} nöd gwertet: S Spiel isch nach de Korrektur vo Satz {{set}} {{result}} entschide gsi.",
       "awarded": "{{n}} Pünkt für Team {{team}} zum Satzgwinn",
       "line": "Satz {{set}}, Punkte {{before}}: {{what}} ({{details}}). Neuer Spielstand Satz {{set}}: {{after}}.",
       "since": "seit {{from}}, {{n}} Punkte von Team {{team}} annulliert",
@@ -6703,6 +6706,8 @@
     }
   },
   "correctionBoard": {
+    "loseSetDroppedMany": "Sätz {{sets}} zelled nümme",
+    "loseSetDropped": "Satz {{sets}} zellt nümme",
     "loseSetSaved": "Rückgängig mache: i de Korrekture entferne.",
     "loseSetPick": "Wähl de Stand, wo de Fehler passiert isch (zum Bispiel wo de unerlaubt Spieler ufs Feld cho isch).",
     "loseSetChoose": "Stand wähle",

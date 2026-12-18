@@ -15,7 +15,7 @@ import { describeEvent } from '../../../domain/describe'
 import { planRemoveEntry, applyPlanToEvents, describeRemoval } from '../../../domain/manualCorrections'
 import { matchIssues } from '../../../domain/recompute'
 import { scoreFromPointEvents } from '../../../domain/rules'
-import { resultIssues, countSetsWon } from '../../../domain/matchEnd'
+import { resultIssues, countSetsWon, getMatchWinner } from '../../../domain/matchEnd'
 import { liveSetResultsOf } from '../../../domain/livePublicFields'
 import { buildSheetModel } from '../../../../scoresheet_pdf/utils/sheetModel'
 import { normalizeMatchData } from '../../../../scoresheet_pdf/utils/matchData'
@@ -250,5 +250,65 @@ describe('planLoseSet: one change, taken back as one (browser check 18.12.2026)'
     const end = rectifyMoments(events, { setIndex: 1 }, ctx)[0]
     expect(end.score).toEqual({ home: 25, away: 12 })
     expect(planLoseSet(events, sets, { setIndex: 1, team: 'home', moment: end }, ctx).error).toBe('rectify.error.nothingCancelled')
+  })
+})
+
+// owner 18.12.2026: the sets played after the match was decided by the
+// corrected scores no longer count; shown "not counted", with a remark
+describe('planLoseSet: a set played after the corrected decision is not counted', () => {
+  beforeEach(async () => { await db.open() })
+
+  it('BO3 2:1 home, set 1 lost by home: 0:2 for away, set 3 not counted (app, sheet, live, remark); removal counts it again', async () => {
+    const bo3 = { ...MATCH, bestOf: 3, status: 'ended' }
+    const { matchId, events, sets } = await seed({ match: bo3, sets: [{ points: pointsFor(25, 12), finished: true }, { points: pointsFor(20, 25), finished: true }, { index: 5, points: pointsFor(15, 10), finished: true }] })
+    const ctx = ctxOf(bo3, { matchId })
+    const plan = planLoseSet(events, sets, { setIndex: 1, team: 'home', moment: faultAt(events, 1, 'home', 17, ctx) }, ctx)
+    expect(plan.error).toBeUndefined()
+    expect(plan.preview.match).toMatchObject({ before: '2:1', after: '0:2', dropped: [5], goesOn: false, winnerBefore: 'home', winnerAfter: 'away' })
+    expect(plan.remarkAdd).toContain('Set 3 not counted: the match was decided 0:2 after the correction of set 1.')
+    // no "a set was played after the match was won" to check
+    const known = new Set(matchIssues(events, ctx).map(i => i.sig))
+    expect(matchIssues(applyPlanToEvents(events, plan), ctx).filter(i => !known.has(i.sig)).map(i => i.text)).toEqual([])
+
+    await applyCorrectionPlan(plan, { matchId, db, mode: 'review' })
+    await settle()
+    const after = await read(matchId)
+    const set3 = after.sets.find(s => s.index === 5)
+    expect([set3.finished, set3.notCounted, set3.homePoints, set3.awayPoints]).toEqual([true, true, 15, 10])
+    expect(countSetsWon(after.sets)).toEqual({ home: 0, away: 2 })
+    expect(getMatchWinner(after.sets, 3)).toBe('away')
+    expect(after.match.status).toBe('ended')
+    expect(resultIssues({ sets: after.sets, events: after.events, match: after.match })).toEqual([])
+    expect(after.match.remarks).toContain('Set 3 not counted')
+    // the live payload: the counted sets only
+    expect(liveSetResultsOf(after.sets).map(r => r.set)).toEqual([1, 2])
+    // the scoresheet: RESULT 2-0 for B, set 3 kept with its points, marked not counted, won by nobody
+    const sheetOf = (d) => buildSheetModel(normalizeMatchData({ match: d.match, homeTeam: HOME_TEAM, awayTeam: AWAY_TEAM, homePlayers: [], awayPlayers: [], sets: d.sets, events: d.events }), { lfpShown: false })
+    const sheet = sheetOf(after)
+    expect(sheet.result).toBe('2-0')
+    expect(sheet.winner).toBe(AWAY_TEAM.name)
+    expect(sheet.setResults[4]).toMatchObject({ teamAPoints: 15, teamBPoints: 10, teamAWon: 0, teamBWon: 0, notCounted: true })
+
+    // removed: set 3 counts again, its remark goes, the old result is back
+    const head = after.events.find(e => e.type === 'rectification')
+    const back = planRemoveEntry(after.events, head.id, ctxOf(after.match, { matchId }))
+    expect(back.error).toBeUndefined()
+    await applyCorrectionPlan(back, { matchId, db, mode: 'review' })
+    await settle()
+    const restored = await read(matchId)
+    expect(restored.sets.find(s => s.index === 5).notCounted).toBe(false)
+    expect(countSetsWon(restored.sets)).toEqual({ home: 2, away: 1 })
+    expect(restored.match.remarks || '').not.toMatch(/not counted|set lost/)
+    expect(sheetOf(restored).result).toBe('2-1')
+    expect(sheetOf(restored).winner).toBe(HOME_TEAM.name)
+  })
+
+  it('BO5 3:2 home, set 1 lost by home: 1:3 for away after set 4, set 5 not counted', () => {
+    const bo5 = { ...MATCH, status: 'ended' }
+    const { events, sets } = buildMatch({ match: bo5, sets: [{ points: pointsFor(25, 12), finished: true }, { points: pointsFor(20, 25), finished: true }, { points: pointsFor(25, 20), finished: true }, { points: pointsFor(20, 25), finished: true }, { points: pointsFor(15, 10), finished: true }] })
+    const ctx = ctxOf(bo5)
+    const plan = planLoseSet(events, sets, { setIndex: 1, team: 'home', moment: faultAt(events, 1, 'home', 17, ctx) }, ctx)
+    expect(plan.preview.match).toMatchObject({ before: '3:2', after: '1:3', dropped: [5], winnerAfter: 'away' })
+    expect(plan.setUpdates).toContainEqual({ setIndex: 5, changes: { notCounted: true } })
   })
 })

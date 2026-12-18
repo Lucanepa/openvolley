@@ -714,7 +714,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
   const { match, homeTeam, awayTeam, homePlayers, awayPlayers, sets, events } = data
 
   // Calculate set scores
-  const finishedSets = sets.filter(s => s.finished)
+  // a set played after a corrected set decided the match does not count (domain/rectify planLoseSet)
+  const finishedSets = sets.filter(s => s.finished && !s.notCounted)
   const homeSetsWon = finishedSets.filter(s => s.homePoints > s.awayPoints).length
   const awaySetsWon = finishedSets.filter(s => s.awayPoints > s.homePoints).length
 
@@ -1906,19 +1907,22 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
             {/* Set Scores - Vertical List */}
             {/* at least 13 px: 1.5 vmin is under 6 px on a phone held upright */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: Math.max(13, vmin(1.5)) }}>
-              {finishedSets.map((set, idx) => {
+              {sets.filter(s => s.finished).sort((a, b) => a.index - b.index).map((set, idx) => {
                 const romanNumerals = ['I', 'II', 'III', 'IV', 'V']
                 return (
-                  // Fixed em-width centred cells (em, not ch: ch grows with the bold winner digit and is narrower than tabular digits), so 7 and 25 centre on one line
-                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>
+                  // Fixed em-width centred cells (em, not ch: ch grows with the bold winner digit and is narrower than tabular digits), so 7 and 25 centre on one line.
+                  // A set not counted (played after a corrected set decided the match): struck through, with its word
+                  <div key={idx} data-testid={set.notCounted ? 'match-end-set-not-counted' : undefined} title={set.notCounted ? t('matchEnd.setNotCounted', 'Not counted') : undefined}
+                    style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--muted)', fontVariantNumeric: 'tabular-nums', ...(set.notCounted ? { opacity: 0.6 } : {}) }}>
                     <span style={{ width: '2em', fontSize: Math.max(11, vmin(1.3)), color: 'var(--muted)', textAlign: 'center' }}>{romanNumerals[idx]}</span>
-                    <span style={{ width: '1.5em', flexShrink: 0, textAlign: 'center', fontWeight: set.homePoints > set.awayPoints ? 700 : 400, color: set.homePoints > set.awayPoints ? 'var(--foreground)' : 'var(--muted)' }}>
+                    <span style={{ width: '1.5em', flexShrink: 0, textAlign: 'center', textDecoration: set.notCounted ? 'line-through' : undefined, fontWeight: set.homePoints > set.awayPoints ? 700 : 400, color: set.homePoints > set.awayPoints ? 'var(--foreground)' : 'var(--muted)' }}>
                       {set.homePoints}
                     </span>
                     <span>:</span>
-                    <span style={{ width: '1.5em', flexShrink: 0, textAlign: 'center', fontWeight: set.awayPoints > set.homePoints ? 700 : 400, color: set.awayPoints > set.homePoints ? 'var(--foreground)' : 'var(--muted)' }}>
+                    <span style={{ width: '1.5em', flexShrink: 0, textAlign: 'center', textDecoration: set.notCounted ? 'line-through' : undefined, fontWeight: set.awayPoints > set.homePoints ? 700 : 400, color: set.awayPoints > set.homePoints ? 'var(--foreground)' : 'var(--muted)' }}>
                       {set.awayPoints}
                     </span>
+                    {set.notCounted && <span style={{ fontSize: Math.max(11, vmin(1.2)) }}>{t('matchEnd.setNotCounted', 'Not counted')}</span>}
                   </div>
                 )
               })}
