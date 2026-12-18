@@ -110,6 +110,7 @@ export const HELP_SECTIONS = [
     q('scoring', 'replay'),
     q('scoring', 'scoreDisplay'),
     q('scoring', 'matchMenu'),
+    q('scoring', 'screenSize'),
     q('home', 'tapHints')
   ]),
   section('subs-timeouts', [
@@ -246,6 +247,7 @@ export const HELP_SECTIONS = [
     q('handover', 'gamePin'),
     q('handover', 'oldDevice'),
     q('handover', 'takeBack'),
+    q('handover', 'guestMatch'),
     q('handover', 'backups'),
     q('handover', 'restoreFile'),
     q('handover', 'restoreRefused'),
