@@ -137,6 +137,17 @@ describe('useScorerActions: one transaction, one screen change', () => {
     await waitFor(() => expect(order).toEqual(['sync', 'action']))
   })
 
+  it('a bare function passed to deferEffect still runs after the commit (as { run })', async () => {
+    const order = []
+    const api = await mount()
+    const { runAction, deferEffect } = api.actions
+    await runAction('x', async () => {
+      await db.events.add({ seq: 2, type: 'timeout' })
+      expect(deferEffect(() => order.push('bare'))).toBe(true)
+      expect(order).toEqual([])
+    })
+    await waitFor(() => expect(order).toEqual(['bare']))
+  })
   it('an action called inside another one joins its transaction (one commit, one render)', async () => {
     const api = await mount()
     const { runAction, deferUi } = api.actions

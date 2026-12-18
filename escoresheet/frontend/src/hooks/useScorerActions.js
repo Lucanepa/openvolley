@@ -299,12 +299,13 @@ export function useScorerActions({ db, commits, mutexRef, captureFinalSnapshot, 
   /**
    * A side effect of the running action, run after its commit. Returns false
    * (and does nothing) outside an action: the caller then runs it now.
-   * @param {{ run: (finalSnapshot: object|null) => any, once?: string, wantsSnapshot?: boolean }} effect
+   * A bare function is taken as { run } (a caller that forgot the wrapper must still run).
+   * @param {{ run: (finalSnapshot: object|null) => any, once?: string, wantsSnapshot?: boolean } | Function} effect
    */
   const deferEffect = useCallback((effect) => {
     const ctx = actionOfCaller()
     if (!ctx) return false
-    ctx.effects.push(effect)
+    ctx.effects.push(typeof effect === 'function' ? { run: effect } : effect)
     return true
   }, [actionOfCaller])
 

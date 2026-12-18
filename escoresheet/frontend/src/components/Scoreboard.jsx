@@ -2042,7 +2042,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           // eslint-disable-next-line no-unused-vars
           const { id, ...row } = taken
           await db.events.add({ ...row, seq: await h.getNextSeq() })
-          deferEffect(() => h.syncToReferee?.())
+          deferEffect({ run: () => h.syncToReferee?.() })
         }
       }
     }, opts)
