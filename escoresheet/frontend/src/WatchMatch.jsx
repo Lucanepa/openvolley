@@ -15,6 +15,7 @@ import { sheetToMatchData, sheetToSetupMatch } from './domain/swissSheetMatch.js
 import { compareWithSheet, practiceRoster } from './domain/watchCheck.js'
 import { isEncryptedBackup } from './utils/backupCrypto/envelope.js'
 import { matchBackupFromFile } from './utils/backupManager.js'
+import { openAppWindow } from './utils/openAppWindow.js'
 
 export const WATCH_GAMES = [
   { game: 401100, event: 80102, teams: 'TSV Jona Volleyball – Colombier Volley', date: '21.11.2026' },
@@ -311,12 +312,12 @@ export default function WatchMatch({ lang }) {
   const openPractice = (L) => {
     const rows = practiceRoster(sheet, L)
     const head = T.practiceHead.map(h => `<th>${esc(h)}</th>`).join('')
-    const body = rows.map(r => `<tr><td>${r.no}.</td><td>${r.lastName}</td><td>${r.firstName}</td><td>${r.dob}</td><td>${r.libero ? 'L' : r.captain ? 'C' : ''}</td></tr>`).join('')
+    const body = rows.map(r => `<tr><td>${r.no}.</td><td>${esc(r.lastName)}</td><td>${esc(r.firstName)}</td><td>${esc(r.dob)}</td><td>${r.libero ? 'L' : r.captain ? 'C' : ''}</td></tr>`).join('')
     const html = `<!doctype html><html lang="${lang}"><meta charset="utf-8"><title>${esc(T.practiceTitle)}</title>` +
       '<style>body{font:14px/1.4 Arial,sans-serif;margin:24px;color:#1c1917}table{border-collapse:collapse;margin-top:12px}th,td{border:1px solid #a8a29e;padding:4px 10px;text-align:left}th{font-size:12px}p{font-size:12px;color:#57534e}</style>' +
       `<h1 style="font-size:18px">Einsatzliste · ${esc(T.practiceTitle)}</h1><p>#${sheet.gameId} · ${esc(teamName(L))} (${L}) · ${esc(sheet.league || '')}</p>` +
       `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table><p>${esc(T.practiceFoot)}</p></html>`
-    window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank', 'noopener')
+    openAppWindow(URL.createObjectURL(new Blob([html], { type: 'text/html' })), { title: T.practiceTitle })
   }
 
   // The check: the scorer's own match file against the sheet, on this device
