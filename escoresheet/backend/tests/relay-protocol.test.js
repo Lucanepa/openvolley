@@ -13,6 +13,7 @@ import WebSocket from 'ws'
 import { get as httpGet } from 'node:http'
 import { gunzipSync } from 'node:zlib'
 import { randomBytes } from 'node:crypto'
+import { hasWholeDigits } from './helpers/wholeDigits.js'
 
 // The cloud relay stamps the order it received each live state in (server.js stampRelayOrder)
 const unstamped = (o) => { if (!o || typeof o !== 'object') return o; const { _relayEpoch, _relaySeq, ...rest } = o; return rest }
@@ -27,7 +28,7 @@ const PINS = {
   awayTeamUploadPin: '173205',
   gamePin: '987654'
 }
-const containsPin = (text) => Object.values(PINS).some((pin) => text.includes(pin))
+const containsPin = (text) => Object.values(PINS).some((pin) => hasWholeDigits(text, pin))
 
 function makeMatch(overrides = {}) {
   return {

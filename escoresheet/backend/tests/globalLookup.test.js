@@ -5,6 +5,7 @@ import { mkdtempSync, writeFileSync, rmSync, readdirSync, readFileSync, utimesSy
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createGlobalLookup, isWrap, normalizeNumber } from '../lib/globalLookup.js'
+import { hasWholeDigits } from './helpers/wholeDigits.js'
 
 const KEY = 'AAAAAAAAAAAAAAAAAAAAAA-key1'
 const KEY2 = 'BBBBBBBBBBBBBBBBBBBBBB-key2'
@@ -56,7 +57,7 @@ describe('globalLookup', () => {
     const walk = (d) => { for (const n of readdirSync(d, { withFileTypes: true })) n.isDirectory() ? walk(join(d, n.name)) : files.push(join(d, n.name)) }
     walk(join(root, 'global-lookup'))
     const all = files.map((f) => readFileSync(f, 'utf8')).join('\n')
-    assert.ok(!all.includes('654321') && !all.includes(KEY) && !all.includes('990555'))
+    assert.ok(!hasWholeDigits(all, '654321') && !all.includes(KEY) && !hasWholeDigits(all, '990555'))
     assert.deepEqual(Object.keys(JSON.parse(readFileSync(files[0], 'utf8'))).sort(), ['at', 'salt', 'v', 'verifier', 'wrap'])
   })
 

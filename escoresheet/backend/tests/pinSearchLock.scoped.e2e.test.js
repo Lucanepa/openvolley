@@ -33,6 +33,7 @@ import { randomBytes } from 'node:crypto'
 import pg from 'pg'
 import { SKIP, bootServer, api, openSocket, provisionDatabase, waitUntil } from './helpers/e2eServer.js'
 import { grantRoles } from './helpers/pgTestDb.js'
+import { hasWholeDigits } from './helpers/wholeDigits.js'
 
 const tag = randomBytes(3).toString('hex')
 const BEACH = { ext: `pss_b_${tag}`, n: 7, gamePin: '156158', pins: { referee: '568231', bench_team1: '679342', bench_team2: '780453' } }
@@ -173,14 +174,14 @@ describe('SEC-06: the PIN-only lookup lock refuses the guessing ranges only', { 
     assert.equal(events[0].data.ranges.length, 5)
     for (const r of events[0].data.ranges) assert.match(r, /^IPv6 \/48 #[b-z]{8} x\d+$/)
     assert.equal(/2001:db8/.test(JSON.stringify(events[0])), false, 'never an address (PL-R3)')
-    for (const pin of ALL_PINS) assert.equal(JSON.stringify(events[0]).includes(pin), false, 'never a PIN')
+    for (const pin of ALL_PINS) assert.equal(hasWholeDigits(JSON.stringify(events[0]), pin), false, 'never a PIN')
     // the operator sees the lookups without a match, at most 60 lines per PIN type and window
     const lookups = pinLines().filter((l) => l.startsWith('[PIN] lookup without a match: beach:referee'))
     assert.ok(lookups.some((l) => l.includes('on validate-connection-pin: wrong')))
     assert.ok(lookups.some((l) => l.includes('on validate-connection-pin: found')))
     assert.equal(lookups.length, 61, lookups.slice(-3).join('\n'))
     assert.match(lookups[60], /more than 60 in 10 min, the rest of this window is not logged/)
-    for (const l of lookups) for (const pin of ALL_PINS) assert.equal(l.includes(pin), false)
+    for (const l of lookups) for (const pin of ALL_PINS) assert.equal(hasWholeDigits(l, pin), false)
   })
 
   it('100 wrong guesses from one IPv4 /24 lock that /24 past its share; another /24, a named lookup and indoor go on', async () => {

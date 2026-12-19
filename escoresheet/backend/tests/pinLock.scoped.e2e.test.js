@@ -34,6 +34,7 @@ import { randomBytes } from 'node:crypto'
 import pg from 'pg'
 import { SKIP, bootServer, api, openSocket, provisionDatabase, waitUntil } from './helpers/e2eServer.js'
 import { grantRoles } from './helpers/pgTestDb.js'
+import { hasWholeDigits } from './helpers/wholeDigits.js'
 
 const tag = randomBytes(3).toString('hex')
 const M = {
@@ -235,7 +236,7 @@ describe('SEC-05: the PIN lock refuses the guessing ranges only', { skip: SKIP }
     assert.equal(/203\.0\.113/.test(JSON.stringify(alert)), false, 'never an address')
     assert.equal(alert.data.match, M.ext)
     const text = JSON.stringify(alert)
-    for (const pin of [M.gamePin, ...Object.values(M.pins)]) assert.equal(text.includes(pin), false, 'never a PIN')
+    for (const pin of [M.gamePin, ...Object.values(M.pins)]) assert.equal(hasWholeDigits(text, pin), false, 'never a PIN')
     assert.equal(pinLines().filter((l) => l.includes(M.ext) && l.includes('from all callers')).length, 1)
     assert.equal(pinLines().some((l) => l.includes(M.ext) && / refused for \d+ min/.test(l)), false, 'no range is locked yet')
   })

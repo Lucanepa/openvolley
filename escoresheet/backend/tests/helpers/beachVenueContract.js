@@ -56,7 +56,8 @@ export const BEACH_VENUE_PINS = Object.freeze({
 const ALL_PINS = Object.values(BEACH_VENUE_PINS).flatMap((p) => Object.values(p))
 const PIN_KEY_RE = /"(gamePin|game_pin|refereePin|homeTeamPin|awayTeamPin|homeTeamUploadPin|awayTeamUploadPin|team1Pin|team2Pin|team1TeamPin|team2TeamPin|team1UploadPin|team2UploadPin|matchPin|connection_pins|connectionPins)"/
 const DOB = '1999-03-14'
-const leaksPin = (text) => ALL_PINS.some((p) => text.includes(p)) || PIN_KEY_RE.test(text)
+// whole digit runs only, not inside hex ids or timestamps
+const leaksPin = (text) => ALL_PINS.some((p) => new RegExp(`(?<![0-9a-fA-F])${p}(?![0-9a-fA-F])`).test(text)) || PIN_KEY_RE.test(text)
 
 const player = (number, firstName, lastName) => ({ number, firstName, lastName, dob: DOB, isCaptain: number === 1 })
 
