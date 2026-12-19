@@ -4387,7 +4387,7 @@
       "next": "Mois suivant",
       "today": "Aujourd'hui",
       "empty": "Aucun match ce jour-là.",
-      "cut": "Cette vue contient plus de 5000 matchs : choisis une région.",
+      "cut": "Ce mois contient plus de 5000 matchs : ils ne sont pas tous affichés.",
       "refs": "Arbitres : {{names}}",
       "games_one": "{{count}} match",
       "games_other": "{{count}} matchs",

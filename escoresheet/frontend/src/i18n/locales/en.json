@@ -4394,7 +4394,7 @@
       "next": "Next month",
       "today": "Today",
       "empty": "No games on this day.",
-      "cut": "This view holds more than 5000 games: choose a region.",
+      "cut": "This month holds more than 5000 games: not all are shown.",
       "refs": "Referees: {{names}}",
       "games_one": "{{count}} game",
       "games_other": "{{count}} games",

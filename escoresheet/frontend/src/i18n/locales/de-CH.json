@@ -4388,7 +4388,7 @@
       "next": "Nächster Monat",
       "today": "Heute",
       "empty": "Keine Spiele an diesem Tag.",
-      "cut": "Diese Ansicht hat mehr als 5000 Spiele: Wähle eine Region.",
+      "cut": "Dieser Monat hat mehr als 5000 Spiele: Nicht alle werden gezeigt.",
       "refs": "Schiris: {{names}}",
       "games_one": "{{count}} Spiel",
       "games_other": "{{count}} Spiele",

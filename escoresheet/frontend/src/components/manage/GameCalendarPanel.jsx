@@ -3,10 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { fetchGameCalendar } from '../../lib/accountApi'
 import { usePanelData, useOnline, OfflineBanner, PanelHead, useErrorText, useKitLang } from './common'
-import { Button, FilterPill, IconButton, Select, RowList, Row, DateRail, EmptyInset, SkeletonRows, Notice, cn, timeLabel, weekdayLabel, dayLabel, todayKey } from '../../ui'
+import { Button, Field, IconButton, Select, RowList, Row, DateRail, EmptyInset, SkeletonRows, Notice, cn, timeLabel, weekdayLabel, dayLabel, todayKey } from '../../ui'
 import { monthGrid, monthNames, weekdayNames, longDayLabel, parseIsoDate } from '../../ui/dateTime'
-import { SCHEDULE_REGIONS } from '../../domain/scheduleRegions'
-import { useStoredRegion } from '../ListFilterBar'
+import { SCHEDULE_REGIONS, storedRegion, storeRegion } from '../../domain/scheduleRegions'
 
 // The filters, each matching a game when one of its fields equals the pick
 export const CALENDAR_FILTERS = [
@@ -29,9 +28,10 @@ const TONE = { women: 'border-rose-400 bg-rose-50', men: 'border-sky-400 bg-sky-
 const DOT = { women: 'bg-rose-400', men: 'bg-sky-400' }
 
 /**
- * Every official game as a month calendar (owner 2026-12-19: tabs by region,
+ * Every official game as a month calendar (owner 2026-12-19: by region,
  * filters by league, gender, competition, club, team and referee; laid out as
- * kscw.ch's calendar). Admins and competition managers see every region, a
+ * kscw.ch's calendar). One region at a time (owner: never all of them), picked
+ * first and kept on the device. Admins and competition managers pick any, a
  * regional admin its own (the server's `regions`).
  */
 export default function GameCalendarPanel() {
@@ -42,14 +42,21 @@ export default function GameCalendarPanel() {
   const today = todayKey()
   const [month, setMonth] = useState(() => today.slice(0, 7))
   const [picked, setPicked] = useState(today)
-  const [region, setRegion] = useStoredRegion()
+  const [pickedRegion, pickRegion] = useState(storedRegion)
   const [picks, setPicks] = useState({})
 
   const [y, m] = month.split('-').map(Number)
   // the weeks that hold a day of the month (five or six, like kscw.ch)
   const grid = useMemo(() => monthGrid(y, m).filter((d, i, all) => all.slice(i - (i % 7), i - (i % 7) + 7).some((x) => x.startsWith(month))), [y, m, month])
+  // a regional admin's regions come with the first answer: one of them, else the device's choice
+  const [limit, setLimit] = useState(null)
+  const region = limit && !limit.includes(pickedRegion) ? limit[0] : pickedRegion
+  const setRegion = (code) => { pickRegion(code); storeRegion(code); setPicks({}) }
   const { data, error, loading } = usePanelData(
-    () => fetchGameCalendar({ from: grid[0], to: grid[grid.length - 1], region: region || undefined }),
+    () => fetchGameCalendar({ from: grid[0], to: grid[grid.length - 1], region }).then((r) => {
+      if (r.data?.regions && !limit) setLimit(r.data.regions)
+      return r
+    }),
     [grid, region],
     { enabled: online }
   )
@@ -63,7 +70,7 @@ export default function GameCalendarPanel() {
   // a filter's choices: the values of this view's games, sorted
   const choices = useMemo(() => Object.fromEntries(CALENDAR_FILTERS.map((f) =>
     [f.id, [...new Set((games || []).flatMap(f.of).filter(Boolean))].sort((a, b) => a.localeCompare(b))])), [games])
-  const regions = data?.regions ? SCHEDULE_REGIONS.filter((r) => data.regions.includes(r.code)) : SCHEDULE_REGIONS
+  const regions = limit ? SCHEDULE_REGIONS.filter((r) => limit.includes(r.code)) : SCHEDULE_REGIONS
 
   const goMonth = (delta) => {
     const d = new Date(Date.UTC(y, m - 1 + delta, 1))
@@ -80,12 +87,11 @@ export default function GameCalendarPanel() {
     <section data-testid="game-calendar">
       <PanelHead title={t('manage.tabs.calendar')} />
       <OfflineBanner online={online} />
-      <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={t('common.region')} data-testid="calendar-regions">
-        {!data?.regions && <FilterPill active={!region} onClick={() => setRegion('')}>{t('common.allRegions')}</FilterPill>}
-        {regions.map((r) => (
-          <FilterPill key={r.code} active={region === r.code} title={r.name} onClick={() => setRegion(r.code)} data-testid={`calendar-region-${r.code}`}>{r.code}</FilterPill>
-        ))}
-      </div>
+      <Field tone="compact" label={t('common.region')} className="mb-3 sm:max-w-xs">
+        <Select block value={region} onChange={(e) => setRegion(e.target.value)} data-testid="calendar-region">
+          {regions.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
+        </Select>
+      </Field>
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" data-testid="calendar-filters">
         {CALENDAR_FILTERS.map((f) => (
           <Select key={f.id} block value={picks[f.id] || ''} onChange={(e) => setPicks((p) => ({ ...p, [f.id]: e.target.value }))} aria-label={t(`manage.calendar.filter.${f.id}`)} data-testid={`calendar-filter-${f.id}`}>
@@ -165,7 +171,6 @@ export default function GameCalendarPanel() {
                   <span className="tabular-nums">#{g.game_number}</span>
                   {g.league && <span>{g.league}</span>}
                   {g.match_type && <span>{label('competition', g.match_type)}</span>}
-                  {g.region && <span>{g.region}</span>}
                   {g.hall && <span>{g.hall}{g.city ? `, ${g.city}` : ''}</span>}
                   {refs && <span>{t('manage.calendar.refs', { names: refs })}</span>}
                 </>}

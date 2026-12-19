@@ -4393,7 +4393,7 @@
       "next": "Mese successivo",
       "today": "Oggi",
       "empty": "Nessuna partita in questo giorno.",
-      "cut": "Questa vista contiene più di 5000 partite: scegli una regione.",
+      "cut": "Questo mese contiene più di 5000 partite: non sono mostrate tutte.",
       "refs": "Arbitri: {{names}}",
       "games_one": "{{count}} partita",
       "games_other": "{{count}} partite",

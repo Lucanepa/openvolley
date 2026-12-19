@@ -81,9 +81,10 @@
  *                                                    indoor, of the club, scorer|referee, <= 50 uses,
  *                                                    <= 90 days (lib/clubs.js clubInviteBody)
  *   POST   /api/club/:id/invites/:inviteId/revoke    the same: a code of that club only
- *   GET    /api/games/calendar?from=&to=&region=     isAdmin, indoor canManageTeams (every region) or a
- *                                                    regional admin (its regions): the schedule of a
- *                                                    month view, schedule columns only
+ *   GET    /api/games/calendar?from=&to=&region=     isAdmin, indoor canManageTeams (any region) or a
+ *                                                    regional admin (its regions): one region's
+ *                                                    schedule of a month view (region required),
+ *                                                    schedule columns only
  *   GET    /api/games/today                          any signed-in account: today's home games of
  *                                                    its clubs (the scorer app's Official game);
  *                                                    no referee's date of birth (db/048); the
@@ -418,7 +419,8 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     // for the accounts that fill the sheet's officials: admins, indoor scorers)
     // the manager site's Calendar tab: admins and indoor competition managers every region, a regional admin its own
     ['GET', /^\/api\/games\/calendar$/, async (m, c) => (c.access?.isAdmin || accessForSport(c.access, 'indoor').canManageTeams ? null : adminOr(anyRegion)(m, c)),
-      (m, c) => accounts.gameCalendar({ from: q(c.query, 'from'), to: q(c.query, 'to'), regions: listRegions(c), scope: c.regions ?? null })],
+      // owner 2026-12-19: one region at a time, never all of them
+      (m, c) => (regionParam(c) ? accounts.gameCalendar({ from: q(c.query, 'from'), to: q(c.query, 'to'), regions: listRegions(c), scope: c.regions ?? null }) : invalid('region: required'))],
     ['GET', /^\/api\/games\/today$/, 'any', (m, c) => club((cl) => cl.todayGames({
       userId: c.user.id, licences: c.access?.isAdmin === true || accessForSport(c.access, 'indoor').canScore === true
     }))],
