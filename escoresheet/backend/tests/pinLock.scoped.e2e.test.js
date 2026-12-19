@@ -36,7 +36,9 @@ import { SKIP, bootServer, api, openSocket, provisionDatabase, waitUntil } from 
 import { grantRoles } from './helpers/pgTestDb.js'
 import { hasWholeDigits } from './helpers/wholeDigits.js'
 
-const tag = randomBytes(3).toString('hex')
+// Letters only: an id that happens to be six digits is taken for a PIN by the
+// error tracker and reads "[redacted]" in the alert (about 1 run in 17 failed)
+const tag = randomBytes(3).toString('hex').replace(/\d/g, (d) => 'ghijklmnop'[d])
 const M = {
   ext: `psl_m_${tag}`,
   n: 9701,
@@ -229,7 +231,7 @@ describe('SEC-05: the PIN lock refuses the guessing ranges only', { skip: SKIP }
     const [alert, ...more] = await alertEvents('pin budget match')
     assert.deepEqual(more, [])
     // the range by its width and a pseudonym, never its address (PL-R3: privacy section 14)
-    assert.match(alert.message, /^PIN guessing: match psl_m_[0-9a-f]+: 30 wrong referee\/bench_home\/bench_away\/game PINs from all callers within 10 min \(IPv4 \/24 #[b-z]{8} x30\)/)
+    assert.match(alert.message, /^PIN guessing: match psl_m_[a-p]+: 30 wrong referee\/bench_home\/bench_away\/game PINs from all callers within 10 min \(IPv4 \/24 #[b-z]{8} x30\)/)
     assert.equal(alert.data.count, 30)
     assert.equal(alert.data.ranges.length, 1)
     assert.match(alert.data.ranges[0], /^IPv4 \/24 #[b-z]{8} x30$/)

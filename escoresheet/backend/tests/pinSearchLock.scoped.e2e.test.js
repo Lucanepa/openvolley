@@ -35,7 +35,9 @@ import { SKIP, bootServer, api, openSocket, provisionDatabase, waitUntil } from 
 import { grantRoles } from './helpers/pgTestDb.js'
 import { hasWholeDigits } from './helpers/wholeDigits.js'
 
-const tag = randomBytes(3).toString('hex')
+// Letters only: an id that happens to be six digits is taken for a PIN by the
+// error tracker and reads "[redacted]" in the alert (about 1 run in 17 failed)
+const tag = randomBytes(3).toString('hex').replace(/\d/g, (d) => 'ghijklmnop'[d])
 const BEACH = { ext: `pss_b_${tag}`, n: 7, gamePin: '156158', pins: { referee: '568231', bench_team1: '679342', bench_team2: '780453' } }
 const INDOOR = { ext: `pss_i_${tag}`, n: 9801, gamePin: '246802', pins: { referee: '864813', bench_home: '975924', bench_away: '186035' } }
 const ALL_PINS = [BEACH.gamePin, INDOOR.gamePin, ...Object.values(BEACH.pins), ...Object.values(INDOOR.pins)]
