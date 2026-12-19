@@ -2,7 +2,8 @@
  * Watch and score: Swiss Volley eScoresheets translated to OpenVolley match
  * data, checked against what OUR printed scoresheet draws from it (the sheet
  * model of scoresheet_pdf). The fixtures are the sheets without names
- * (public/watch/<game>.json, anonymizeSheet); the reader itself is checked
+ * (anonymizeSheet): the page's two games in public/watch/, 401078 only as a
+ * test fixture; the reader itself is checked
  * against the original PDFs where they are on this machine.
  */
 import { describe, expect, it } from 'vitest'
@@ -11,7 +12,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import s401089 from '../../../public/watch/401089.json'
 import s401100 from '../../../public/watch/401100.json'
-import s401078 from '../../../public/watch/401078.json'
+import s401078 from './fixtures/swissSheet401078.json'
 import { anonymizeSheet, checkSheet, parseSheet, setRallies, setTimeline } from '../swissSheet.js'
 import { sheetToMatchData, zurichIso } from '../swissSheetMatch.js'
 import { checkBackupShape } from '../../utils/backupManager.js'
@@ -119,7 +120,7 @@ describe.skipIf(!existsSync(join(PDF_DIR, '401089.pdf')))('reader on the origina
 describe('the real-match view steps', () => {
   it('gives a point the time its rally starts, other steps the time their score stood', async () => {
     const { watchSteps } = await import('../../WatchMatch.jsx')
-    const sheet = { ...s401078, video: { event: 80086, start: 0, points: s401078.sets.map((_, si) => Array.from({ length: 60 }, (_, i) => si * 1000 + i * 10)) } }
+    const sheet = { ...s401078, video: { event: 0, start: 0, points: s401078.sets.map((_, si) => Array.from({ length: 60 }, (_, i) => si * 1000 + i * 10)) } }
     const steps = watchSteps(sheet)
     const firstPoint = steps.find(s => s.kind === 'point')
     expect(firstPoint.time).toBe(sheet.video.points[0][1] - 20)
@@ -138,5 +139,18 @@ describe('the real-match view preparation', () => {
     render(<WatchMatch lang="en" />)
     // 401089: team A is the away team and serves first in set 1
     expect(await screen.findByText(`Coin toss: ${s401089.away} is team A. The scoresheet does not record the toss, so take team A as its winner. ${s401089.away} serves first in set 1.`)).toBeTruthy()
+  })
+})
+
+describe('the real-match player', () => {
+  it('loads nothing from volleyballarena.tv until the tap', async () => {
+    const { render, screen, fireEvent } = await import('@testing-library/react')
+    const { default: WatchMatch } = await import('../../WatchMatch.jsx')
+    globalThis.fetch = async () => ({ ok: true, json: async () => s401100 })
+    const { container } = render(<WatchMatch lang="de" />)
+    await screen.findByText(/Auslosung:/)
+    expect(container.querySelector('iframe')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Video von volleyballarena\.tv laden/ }))
+    expect(container.querySelector('iframe').getAttribute('src')).toBe('https://volleyballarena.tv/event/80102/embed')
   })
 })

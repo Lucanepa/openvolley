@@ -1,6 +1,6 @@
 # Privacy policy
 
-**OpenVolley and OpenBeach** · Version 1.37 · As of 18 December 2026
+**OpenVolley and OpenBeach** · Version 1.38 · As of 19 December 2026
 
 This policy is available in German, English, French and Italian. The English
 version is binding.
@@ -924,6 +924,11 @@ If you do not want to be in the directory, write to support@openvolley.app.
   your browser fetches the list of the newest versions from GitHub
   (`api.github.com`, USA) to offer the right download. GitHub receives your
   IP address.
+- **Real match on the dictation page (app.openvolley.app/dictate):** its
+  replay player comes from volleyballarena.tv (Swiss Volley's streaming
+  site) and loads only when you tap the button that says so. Then your
+  browser connects to volleyballarena.tv, which receives your IP address; its
+  privacy policy applies.
 - **Files from a guest match:** the match info, the game PIN, the scoresheet
   PDF and the match data are saved as files on your device when you download
   them. Nothing of them goes to my server.

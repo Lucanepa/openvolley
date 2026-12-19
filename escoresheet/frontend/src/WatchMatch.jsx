@@ -6,7 +6,7 @@
 // overlay (scripts/watch-times.mjs). The match file is OpenVolley's own
 // translation of that sheet (domain/swissSheetMatch.js).
 import { useEffect, useMemo, useState } from 'react'
-import { Download, ExternalLink } from 'lucide-react'
+import { Download, ExternalLink, Play } from 'lucide-react'
 import { Card, CardHeading } from './ui/Card.jsx'
 import { SegmentedControl } from './ui/SegmentedControl.jsx'
 import { SectionHeader } from './ui/SectionHeader.jsx'
@@ -15,15 +15,16 @@ import { setTimeline } from './domain/swissSheet.js'
 import { sheetToMatchData } from './domain/swissSheetMatch.js'
 
 export const WATCH_GAMES = [
-  { game: 401089, event: 80097 },
   { game: 401100, event: 80102 },
-  { game: 401078, event: 80086 }
+  { game: 401089, event: 80097 }
 ]
 
 const TEXT = {
   en: {
     game: 'Match',
     lead: 'Score a real national league match along with its replay. The steps below are what the official scoresheet holds; the times say where each one is in the replay.',
+    load: 'Load the video from volleyballarena.tv',
+    loadNote: 'The video comes from volleyballarena.tv, Swiss Volley\'s streaming site. Nothing loads from there until you tap; then your browser connects to it.',
     open: 'Open the replay on volleyballarena.tv',
     noEmbed: 'If the player stays empty, open the replay in its own tab.',
     howTitle: 'Before you start',
@@ -53,6 +54,8 @@ const TEXT = {
   de: {
     game: 'Spiel',
     lead: 'Schreib ein echtes Spiel der Nationalliga mit, während die Aufzeichnung läuft. Die Schritte sind das, was im offiziellen Matchblatt steht; die Zeiten sagen, wo jeder Schritt in der Aufzeichnung ist.',
+    load: 'Video von volleyballarena.tv laden',
+    loadNote: 'Das Video kommt von volleyballarena.tv, der Streaming-Seite von Swiss Volley. Erst wenn du tippst, lädt etwas von dort; dann verbindet sich dein Browser damit.',
     open: 'Aufzeichnung auf volleyballarena.tv öffnen',
     noEmbed: 'Bleibt der Player leer, öffne die Aufzeichnung in einem eigenen Tab.',
     howTitle: 'Bevor du startest',
@@ -82,6 +85,8 @@ const TEXT = {
   fr: {
     game: 'Match',
     lead: 'Note un vrai match de ligue nationale en suivant son enregistrement. Les étapes sont celles de la feuille de match officielle ; les temps disent où chacune se trouve dans l\'enregistrement.',
+    load: 'Charger la vidéo de volleyballarena.tv',
+    loadNote: 'La vidéo vient de volleyballarena.tv, le site de streaming de Swiss Volley. Rien ne se charge depuis ce site avant que tu touches le bouton ; ton navigateur s\'y connecte alors.',
     open: 'Ouvrir l\'enregistrement sur volleyballarena.tv',
     noEmbed: 'Si le lecteur reste vide, ouvre l\'enregistrement dans son propre onglet.',
     howTitle: 'Avant de commencer',
@@ -111,6 +116,8 @@ const TEXT = {
   it: {
     game: 'Partita',
     lead: 'Segna una vera partita di lega nazionale seguendo la sua registrazione. I passi sono quelli del referto ufficiale; i tempi dicono dove si trova ciascuno nella registrazione.',
+    load: 'Carica il video da volleyballarena.tv',
+    loadNote: 'Il video viene da volleyballarena.tv, il sito di streaming di Swiss Volley. Da lì non si carica nulla finché non tocchi; allora il tuo browser vi si collega.',
     open: 'Apri la registrazione su volleyballarena.tv',
     noEmbed: 'Se il player resta vuoto, apri la registrazione in una scheda a parte.',
     howTitle: 'Prima di iniziare',
@@ -166,11 +173,14 @@ export default function WatchMatch({ lang }) {
   const T = TEXT[lang] || TEXT.en
   const [game, setGame] = useState(WATCH_GAMES[0].game)
   const [sheet, setSheet] = useState(null)
+  // their player loads only after a tap (privacy 1.38): nothing from their site before
+  const [loaded, setLoaded] = useState(false)
   const meta = WATCH_GAMES.find(g => g.game === game)
 
   useEffect(() => {
     let alive = true
     setSheet(null)
+    setLoaded(false)
     fetch(`/watch/${game}.json`)
       .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then(d => { if (alive) setSheet(d) })
@@ -216,14 +226,27 @@ export default function WatchMatch({ lang }) {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         <div>
           <Card pad="flush" className="overflow-hidden">
-            <iframe
-              key={embed}
-              src={embed}
-              title={sheet?.home ? `${sheet.home} – ${sheet.away}` : String(game)}
-              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-              allowFullScreen
-              className="block aspect-video w-full border-0 bg-stone-900"
-            />
+            {loaded ? (
+              <iframe
+                key={embed}
+                src={embed}
+                title={sheet?.home ? `${sheet.home} – ${sheet.away}` : String(game)}
+                allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                allowFullScreen
+                className="block aspect-video w-full border-0 bg-stone-900"
+              />
+            ) : (
+              <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 bg-stone-900 p-4 text-center">
+                <button
+                  type="button"
+                  onClick={() => setLoaded(true)}
+                  className="inline-flex h-11 items-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1"
+                >
+                  <Play size={16} aria-hidden="true" /> {T.load}
+                </button>
+                <p className="max-w-md text-xs text-stone-300">{T.loadNote}</p>
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-2 border-t border-stone-100 p-3 text-xs text-stone-500">
               <a href={`https://volleyballarena.tv/event/${meta.event}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200 px-2.5 text-xs text-stone-600 transition-colors hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60">
                 <ExternalLink size={12} aria-hidden="true" /> {T.open}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bitDistance, overlayPath, placeSample, trackTimes } from '../watch-times.mjs'
-import sheet from '../../public/watch/401078.json'
+import sheet from '../../src/domain/__tests__/fixtures/swissSheet401078.json'
 
 // A made-up overlay: each number is a distinct 6x6 picture
 const pic = (n) => Uint8Array.from({ length: 64 }, (_, i) => (Math.imul(i + 1, Math.imul(n + 7, 2654435761)) >>> 13) & 1)

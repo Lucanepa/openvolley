@@ -1,6 +1,6 @@
 # Informativa sulla protezione dei dati
 
-**OpenVolley e OpenBeach** · Versione 1.37 · Aggiornata al 18 dicembre 2026
+**OpenVolley e OpenBeach** · Versione 1.38 · Aggiornata al 19 dicembre 2026
 
 Questa informativa esiste in tedesco, inglese, francese e italiano. Fa fede
 la versione inglese.
@@ -963,6 +963,11 @@ Se non desideri figurare nell'elenco, scrivi a support@openvolley.app.
   computer, il tuo browser ottiene da GitHub (`api.github.com`, USA) l'elenco
   delle versioni più recenti per proporre il download adatto. GitHub riceve il
   tuo indirizzo IP.
+- **Partita vera nella pagina del dettato (app.openvolley.app/dictate):** il
+  player della registrazione viene da volleyballarena.tv (il sito di
+  streaming di Swiss Volley) e si carica solo quando tocchi il pulsante che
+  lo dice. Allora il tuo browser si collega a volleyballarena.tv, che riceve
+  il tuo indirizzo IP; vale la sua informativa sulla protezione dei dati.
 - **File di una partita senza account:** le informazioni sulla partita, il PIN della partita, il PDF del referto e i dati della partita vengono salvati come file sul tuo dispositivo quando li scarichi. Niente di tutto questo arriva sul mio server.
 - **GitHub e F-Droid:** se scarichi da loro, valgono le loro informative sulla
   protezione dei dati.
