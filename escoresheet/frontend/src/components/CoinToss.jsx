@@ -27,6 +27,7 @@ import { uploadBackupToCloud, uploadLogsToCloud } from '../utils/logger'
 import { sendsCloudBackup } from '../utils/globalCloud'
 import { uploadScoresheetAsync } from '../utils/scoresheetUploader'
 import { getBackendUrl } from '../utils/backendConfig'
+import { relayMatchKey } from '../utils/serverDataSync'
 import { runConnectionChecks, checksOutcome, readOfflineMode } from '../utils/preMatchChecks'
 import { setExtId, eventExtId } from '../utils/syncIds'
 import { openAppWindow, openFailedMessageKey } from '../utils/openAppWindow'
@@ -1223,7 +1224,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
       backendUrl: getBackendUrl(),
       offlineMode,
       isTest: isLocalOnly(match),
-      seedKey: localMatch?.seed_key,
+      seedKey: relayMatchKey(localMatch) ?? localMatch?.seed_key,
       localMatch,
       matchId,
       apiFrom,
