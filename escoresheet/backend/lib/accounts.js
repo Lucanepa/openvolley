@@ -47,6 +47,8 @@ export const AUDIT_ACTIONS = Object.freeze([
   'account.passkey_added', 'account.passkey_removed',
   // written by lib/auth.js (the account's own security)
   'account.password_changed', 'account.signed_out_everywhere',
+  // written by lib/auth.js (the Manager handover from a scorer app's profile, db/071)
+  'account.manager_handover',
   // invite codes were removed 19.12.2026 (db/070 drops their tables): the old rows stay in the log as history
   'invite.create', 'invite.revoke', 'invite.redeem',
   // a signed-in account asked for roles (POST /api/account/requests, lib/accountRequests.js)

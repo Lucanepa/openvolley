@@ -124,7 +124,10 @@ export const AUTH_ACTIONS = Object.freeze([
   'passkey/register', 'passkey/list', 'passkey/delete',
   // the account's own security: confirm it is you (password or passkey) for
   // the sensitive actions, a new password, the sessions, sign out everywhere
-  'reauth', 'change-password', 'session/list', 'sign-out-everywhere'
+  'reauth', 'change-password', 'session/list', 'sign-out-everywhere',
+  // the scorer app -> manager.openvolley.app handover (db/071): a one-time
+  // 60-second token, peeked at (whose is it) and exchanged once for a session
+  'manager-handover', 'manager-handover/peek', 'manager-handover/exchange'
 ])
 
 // A confirmation (password or passkey) holds this long for the session that
@@ -331,7 +334,11 @@ const DEFAULTS = Object.freeze({
     // share a budget), and each finished set-up mails the account
     passkeyIp: { max: 60, windowMs: 5 * 60 * 1000 },
     passkeyUser: { max: 20, windowMs: 15 * 60 * 1000 },
-    passkeyAddedUser: { max: 5, windowMs: 60 * 60 * 1000 }
+    passkeyAddedUser: { max: 5, windowMs: 60 * 60 * 1000 },
+    // Manager handover (db/071): per client for all three steps, and per
+    // account for issuing (a token is 60 s; a new one retires the open ones)
+    handoverIp: { max: 60, windowMs: 15 * 60 * 1000 },
+    handoverUser: { max: 10, windowMs: 15 * 60 * 1000 }
   },
   // Per account and source: 10 failures lock that source out of that
   // account. accountLockout is the account-wide ceiling: past it, a source
@@ -1089,7 +1096,9 @@ export function createAuth(options = {}) {
     resendIp: resolveLimiter(cfg.limits.resendIp),
     passkeyIp: resolveLimiter(cfg.limits.passkeyIp),
     passkeyUser: resolveLimiter(cfg.limits.passkeyUser),
-    passkeyAddedUser: resolveLimiter(cfg.limits.passkeyAddedUser)
+    passkeyAddedUser: resolveLimiter(cfg.limits.passkeyAddedUser),
+    handoverIp: resolveLimiter(cfg.limits.handoverIp),
+    handoverUser: resolveLimiter(cfg.limits.handoverUser)
   }
   const lockout = typeof cfg.lockout.check === 'function' ? cfg.lockout : createLockout(cfg.lockout)
   const accountLockout = cfg.accountLockout ? createLockout(cfg.accountLockout) : null
@@ -3152,6 +3161,9 @@ export function createAuth(options = {}) {
         case 'change-password': return await changePassword(b, c)
         case 'session/list': return await sessionList(b, c)
         case 'sign-out-everywhere': return await signOutEverywhere(b, c)
+        case 'manager-handover': return await managerHandover(b, c)
+        case 'manager-handover/peek': return await managerHandoverPeek(b, c)
+        case 'manager-handover/exchange': return await managerHandoverExchange(b, c)
         default:
           return fail(404, 'Invalid request', 'not_found')
       }
@@ -3160,6 +3172,84 @@ export function createAuth(options = {}) {
       log.error(`[auth] ${String(action).slice(0, 40)} failed:`, err.message)
       return UNAVAILABLE()
     }
+  }
+
+  // --- the Manager handover (db/071) ------------------------------------------
+  // The scorer app (signed in) asks for a token, then opens
+  // manager.openvolley.app/#handoff=<token>. The Manager peeks at whose token
+  // it is (no change), then exchanges it once for a normal session. Only the
+  // SHA-256 is stored (auth.app_tokens, purpose manager_profile, 60 s).
+  const HANDOVER_PURPOSE = 'manager_profile'
+  const HANDOVER_TTL_SEC = 60
+  const INVALID_HANDOVER = () => fail(401, 'This link has expired or was already used. Open your profile from the app again.', 'invalid_handover')
+
+  /** POST manager-handover { access_token } -> { token, expires_in } */
+  async function managerHandover(body, ctx) {
+    const blocked = limit('handoverIp', ipKey(ctx.ip))
+    if (blocked) return blocked
+    const v = await sessionFromBody(body, ctx)
+    if (v.error) return v.error
+    const userBlocked = limit('handoverUser', v.user.id)
+    if (userBlocked) return userBlocked
+    if (!(await tokensAvailable())) return UNAVAILABLE()
+    const token = generateToken()
+    await withTransaction(async (client) => {
+      // a new token retires the account's open ones
+      await client.query(`UPDATE ${T.tokens} SET used_at = now() WHERE user_id = $1 AND purpose = $2 AND used_at IS NULL`, [v.user.id, HANDOVER_PURPOSE])
+      await client.query(
+        `INSERT INTO ${T.tokens} (hash, purpose, user_id, expires_at) VALUES ($1, $2, $3, now() + make_interval(secs => $4))`,
+        [hashToken(token), HANDOVER_PURPOSE, v.user.id, HANDOVER_TTL_SEC]
+      )
+    })
+    await audit('account.manager_handover', v.user.id, { step: 'issued' }, requestApp(body))
+    return ok({ token, expires_in: HANDOVER_TTL_SEC })
+  }
+
+  /** The account of an open handover token (not used, not expired), or null. */
+  async function openHandover(token) {
+    const { rows } = await pool.query(
+      `SELECT to_jsonb(u) AS u FROM ${T.tokens} t JOIN ${T.users} u ON u.id = t.user_id
+        WHERE t.hash = $1 AND t.purpose = $2 AND t.used_at IS NULL AND t.expires_at > now()`,
+      [hashToken(token), HANDOVER_PURPOSE]
+    )
+    const u = rows[0]?.u
+    if (!u || isUserBlocked(u) || isUnconfirmed(u, await usersColumns())) return null
+    return u
+  }
+
+  /** POST manager-handover/peek { token } -> { user: { id, email } }. Uses nothing up. */
+  async function managerHandoverPeek(body, ctx) {
+    const blocked = limit('handoverIp', ipKey(ctx.ip))
+    if (blocked) return blocked
+    const token = typeof body.token === 'string' ? body.token : ''
+    if (!isWellFormedToken(token)) return INVALID_HANDOVER()
+    const u = await openHandover(token)
+    if (!u) return INVALID_HANDOVER()
+    return ok({ user: { id: u.id, email: u.email } })
+  }
+
+  /** POST manager-handover/exchange { token } -> a sign-in answer (the session of the Manager). */
+  async function managerHandoverExchange(body, ctx) {
+    const blocked = limit('handoverIp', ipKey(ctx.ip))
+    if (blocked) return blocked
+    const token = typeof body.token === 'string' ? body.token : ''
+    if (!isWellFormedToken(token)) return INVALID_HANDOVER()
+    // One statement takes the token: a used, expired or unknown one matches no row
+    const { rows } = await pool.query(
+      `UPDATE ${T.tokens} SET used_at = now()
+        WHERE hash = $1 AND purpose = $2 AND used_at IS NULL AND expires_at > now()
+        RETURNING user_id`,
+      [hashToken(token), HANDOVER_PURPOSE]
+    )
+    if (!rows[0]) return INVALID_HANDOVER()
+    const cols = await usersColumns()
+    const { rows: ur } = await pool.query(`SELECT to_jsonb(u) AS u FROM ${T.users} u WHERE u.id = $1`, [rows[0].user_id])
+    const user = ur[0]?.u
+    if (!user || isUserBlocked(user) || isUnconfirmed(user, cols)) return INVALID_HANDOVER()
+    const session = await createSession(user.id, user.encrypted_password)
+    if (!session) return INVALID_HANDOVER() // the account changed or went while we looked
+    await audit('account.manager_handover', user.id, { step: 'used' }, requestApp(body))
+    return await finishSignIn(user, cols, session)
   }
 
   function sweep() {

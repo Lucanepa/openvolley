@@ -358,6 +358,21 @@ export function AuthProvider({ children, app = null }) {
     return { data, error }
   }, [fetchProfile])
 
+  // The Manager's handover (utils/managerHandoff.js): the session a scorer app's
+  // profile hands over (db/071), signed in like a passkey sign-in
+  const signInWithHandover = useCallback(async (token) => {
+    if (!hasBackend()) {
+      return { error: { message: 'Backend not configured' } }
+    }
+    const { data, error } = await apiAuth.exchangeManagerHandover(token)
+    if (!error && data?.user) {
+      activeUserId.current = data.user.id
+      setUser(prev => keepSameUser(prev, data.user))
+      await fetchProfile(data.user.id)
+    }
+    return { data, error }
+  }, [fetchProfile])
+
   // Sign up with email/password
   // `requests` (db/025): what the account asks for at sign-up, [{ kind, club_id?, team_id? }]
   const signUp = useCallback(async (email, password, profileData = {}, { requests } = {}) => {
@@ -718,6 +733,7 @@ export function AuthProvider({ children, app = null }) {
     isAuthenticated: !!user,
     signIn,
     signInWithPasskey,
+    signInWithHandover,
     signUp,
     signOut,
     updateProfile,
@@ -729,7 +745,7 @@ export function AuthProvider({ children, app = null }) {
     fetchProfile,
     getCachedProfile,
     deleteAccount
-  }), [user, currentProfile, access, meLoaded, requestAccess, loading, signIn, signInWithPasskey, signUp, signOut, updateProfile, updateLicenceNumber, updateEmail, resetPassword, resendConfirmation, refreshUser, fetchProfile, getCachedProfile, deleteAccount])
+  }), [user, currentProfile, access, meLoaded, requestAccess, loading, signIn, signInWithPasskey, signInWithHandover, signUp, signOut, updateProfile, updateLicenceNumber, updateEmail, resetPassword, resendConfirmation, refreshUser, fetchProfile, getCachedProfile, deleteAccount])
 
   return (
     <AuthContext.Provider value={value}>

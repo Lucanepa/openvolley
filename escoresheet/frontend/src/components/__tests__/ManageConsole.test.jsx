@@ -32,6 +32,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../../lib/accountApi', async (orig) => ({ ...(await orig()), admin: api.admin, savedTeamsApi: api.savedTeamsApi, scoresheetsApi: api.scoresheetsApi }))
 vi.mock('../../db/savedTeams', () => ({ storeSavedTeamsBundle: vi.fn(async () => []) }))
 vi.mock('../../lib/apiClient', () => ({
+  apiAuth: new Proxy({}, { get: () => vi.fn(async () => ({ data: null, error: null })) }),
   apiFrom: () => {
     const b = { select: () => b, in: () => b, limit: () => b, then: (r) => Promise.resolve({ data: [], error: null }).then(r) }
     return b
@@ -50,9 +51,10 @@ describe('ManageConsole', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('an admin sees eight tabs (clubs: db/018), a competition manager the scoresheets and saved teams, others none', () => {
-    expect(manageTabsFor(accessFromRoles(['admin']))).toEqual(['accounts', 'clubs', 'games', 'matches', 'scoresheets', 'audit', 'activity', 'teams'])
-    expect(manageTabsFor(accessFromRoles(['competition_manager']))).toEqual(['scoresheets', 'teams'])
-    expect(manageTabsFor(accessFromRoles(['scorer']))).toEqual([])
+    expect(manageTabsFor(accessFromRoles(['admin']))).toEqual(['accounts', 'clubs', 'games', 'matches', 'scoresheets', 'audit', 'activity', 'teams', 'profile'])
+    expect(manageTabsFor(accessFromRoles(['competition_manager']))).toEqual(['scoresheets', 'teams', 'profile'])
+    // every signed-in account has its profile (and nothing else without a role)
+    expect(manageTabsFor(accessFromRoles(['scorer']))).toEqual(['profile'])
   })
 
   // db/067 (owner 2026-12-08): "regional competition admin that can do admin but for the region only"
@@ -60,7 +62,7 @@ describe('ManageConsole', () => {
     const ra = { ...accessFromRoles(['region_admin']), managedClubs: [{ id: 'c1', name: 'Volley Solothurn' }] }
     expect(ra.isRegionAdmin).toBe(true)
     expect(ra.isPending).toBe(false)
-    expect(manageTabsFor(ra)).toEqual(['accounts', 'clubs', 'myclub', 'games', 'matches'])
+    expect(manageTabsFor(ra)).toEqual(['accounts', 'clubs', 'myclub', 'games', 'matches', 'profile'])
     expect(manageTabsFor(ra, { app: 'beach', tabs: ['accounts', 'matches', 'scoresheets', 'teams', 'tournaments'] })).toEqual([])
   })
 
@@ -99,7 +101,7 @@ describe('ManageConsole', () => {
     asUser(['admin'])
     render(<ManageConsole tab="accounts" onTab={() => {}} onClose={() => {}} />)
     const nav = screen.getAllByRole('navigation')[0]
-    expect(within(nav).getAllByRole('button')).toHaveLength(12) // with Settings (db/021), Calendar and the open tab's two filters (Pending, All)
+    expect(within(nav).getAllByRole('button')).toHaveLength(13) // the profile too; with Settings (db/021), Calendar and the open tab's two filters (Pending, All)
     await waitFor(() => expect(api.admin.listAccounts).toHaveBeenCalled())
   })
 
@@ -139,7 +141,7 @@ describe('ManageConsole', () => {
     asUser(['competition_manager'])
     render(<ManageConsole tab="accounts" onTab={() => {}} onClose={() => {}} />)
     const nav = screen.getAllByRole('navigation')[0]
-    expect(within(nav).getAllByRole('button').map(b => b.textContent)).toEqual(['manage.tabs.scoresheets', 'manage.matches.filterAll', 'manage.matches.filterClosed', 'manage.matches.filterOpen', 'manage.tabs.calendar', 'manage.tabs.teams', 'manage.tabs.settings'])
+    expect(within(nav).getAllByRole('button').map(b => b.textContent)).toEqual(['manage.tabs.scoresheets', 'manage.matches.filterAll', 'manage.matches.filterClosed', 'manage.matches.filterOpen', 'manage.tabs.calendar', 'manage.tabs.teams', 'manage.tabs.settings', 'manage.tabs.profile'])
     await waitFor(() => expect(api.scoresheetsApi.list).toHaveBeenCalledWith(expect.objectContaining({ app: 'indoor' })))
     expect(api.admin.listAccounts).not.toHaveBeenCalled()
   })
@@ -174,11 +176,13 @@ describe('ManageConsole', () => {
     await waitFor(() => expect(api.admin.listAccounts).toHaveBeenCalledWith(expect.objectContaining({ filter: 'all' })))
   })
 
-  it('without a role it shows the forbidden note and a way back', () => {
+  it('without a role it shows only the profile, no forbidden note, and a way back', () => {
     asUser(['scorer'])
     const onClose = vi.fn()
     render(<ManageConsole tab="accounts" onTab={() => {}} onClose={onClose} />)
-    expect(screen.getByText('manage.errors.forbidden')).toBeInTheDocument()
+    expect(screen.queryByText('manage.errors.forbidden')).toBeNull()
+    const nav = screen.getAllByRole('navigation')[0]
+    expect(within(nav).getAllByRole('button').map(b => b.textContent)).toEqual(['manage.tabs.profile'])
     fireEvent.click(screen.getByText('manage.backToApp'))
     expect(onClose).toHaveBeenCalled()
   })

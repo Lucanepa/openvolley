@@ -899,6 +899,25 @@ export const apiAuth = {
     return authRequest('passkey/list', { access_token })
   },
 
+  /** The scorer app's side of the Manager handover (db/071): a one-time token, 60 s. */
+  async createManagerHandover() {
+    const access_token = getStoredToken()?.access_token
+    if (!access_token) return { data: null, error: { message: 'Not authenticated', status: 401 } }
+    return authRequest('manager-handover', { access_token })
+  },
+
+  /** The Manager's side: whose token it is. Uses nothing up. */
+  peekManagerHandover(token) {
+    return authRequest('manager-handover/peek', { token })
+  },
+
+  /** The Manager's side: the one-time exchange for a session, stored like a sign-in's. */
+  async exchangeManagerHandover(token) {
+    const result = await authRequest('manager-handover/exchange', { token })
+    if (!result.error && result.data?.session) storeToken(result.data.session)
+    return result
+  },
+
   /** Removes one of the account's passkeys; the server ends the account's
    *  other sessions with it. `password`: the confirmation, unless `reauth`
    *  ran in the last minutes (403 reauth_required). */

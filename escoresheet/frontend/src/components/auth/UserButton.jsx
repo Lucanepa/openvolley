@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../contexts/AuthContext'
 import LoginModal from './LoginModal'
-import ProfileModal from './ProfileModal'
+import { openManagerProfile } from './openManagerProfile'
 import MatchHistory from './MatchHistory'
 import { RequestAccessModal } from './RequestAccessForm'
 import SignOutDialog from './SignOutDialog'
@@ -39,7 +39,6 @@ export default function UserButton({ style = {}, fullWidth = false, inline = fal
   const { user, profile, access, loading } = useAuth()
 
   const [showLogin, setShowLogin] = useState(false)
-  const [showProfile, setShowProfile] = useState(false)
   const [showMatchHistory, setShowMatchHistory] = useState(false)
   const [showRequest, setShowRequest] = useState(false)
   const [showSignOut, setShowSignOut] = useState(false)
@@ -118,11 +117,6 @@ export default function UserButton({ style = {}, fullWidth = false, inline = fal
   const iconPx = fullWidth ? 18 : 16
 
   const accountModals = toBody(<>
-    <ProfileModal
-      open={showProfile}
-      onClose={() => setShowProfile(false)}
-    />
-
     <MatchHistory
       open={showMatchHistory}
       onClose={() => setShowMatchHistory(false)}
@@ -179,8 +173,8 @@ export default function UserButton({ style = {}, fullWidth = false, inline = fal
         <button
           type="button"
           onClick={() => {
-            setShowProfile(true)
             onAction?.()
+            void openManagerProfile(t)
           }}
           className={cn(MENU_ROW, 'border-0 bg-transparent text-sm text-stone-700 hover:bg-stone-100', FOCUS_RING)}
         >
@@ -269,7 +263,7 @@ export default function UserButton({ style = {}, fullWidth = false, inline = fal
                   type="button"
                   onClick={() => {
                     setShowDropdown(false)
-                    setShowProfile(true)
+                    void openManagerProfile(t)
                   }}
                   className={cn(MENU_ROW, fullWidth ? 'text-base' : 'text-sm', 'text-stone-700 hover:bg-stone-100', FOCUS_RING)}
                 >

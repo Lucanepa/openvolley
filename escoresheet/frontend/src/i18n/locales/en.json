@@ -2972,7 +2972,13 @@
     "deleting": "Deleting...",
     "deleteAccountConfirm": "Delete my account",
     "createAtManager": "Create one at {{host}}",
-    "createNeedsInternet": "Needs an internet connection. Scoring works without an account."
+    "createNeedsInternet": "Needs an internet connection. Scoring works without an account.",
+    "profileNeedsInternet": "Your profile opens on manager.openvolley.app. It needs an internet connection.",
+    "profileOpenFailed": "The profile could not be opened. Please try again.",
+    "handoffExpired": "This link has expired or was already used. Open your profile from the app again.",
+    "handoffSwitchTitle": "Switch account?",
+    "handoffSwitchBody": "This browser is signed in as {{current}}. Sign in as {{next}} instead? The sign-in as {{current}} ends here.",
+    "handoffSwitchConfirm": "Switch account"
   },
   "matchHistory": {
     "title": "My matches",
@@ -4402,7 +4408,8 @@
       "myteams": "My Teams",
       "data": "Data",
       "sql": "SQL",
-      "errors": "Errors"
+      "errors": "Errors",
+      "profile": "Profile"
     },
     "status": {
       "setup": "Set-up",
@@ -4695,6 +4702,7 @@
         "account_passkey_added": "Passkey added",
         "account_passkey_removed": "Passkey removed",
         "account_password_changed": "Password changed",
+        "account_manager_handover": "Profile opened on the manager site",
         "account_signed_out_everywhere": "Signed out everywhere",
         "account_join": "Joined this app",
         "tournament_create": "Tournament created",

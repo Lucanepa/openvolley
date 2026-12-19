@@ -8,6 +8,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { UiHost } from './ui/UiHost.jsx'
 import { stripCacheBustParam } from './hooks/useServiceWorker'
 import { takeAuthLinkFromLocation } from './utils/authLinks'
+import { takeHandoffFromLocation } from './utils/managerHandoff'
 import { ManagerBrandProvider } from './managerBrand'
 
 /**
@@ -24,6 +25,8 @@ export function renderManager(app) {
   // #reset?token= / #confirm?token= from the account emails: read once and
   // removed from the address bar and history before anything renders or logs.
   const authLink = takeAuthLinkFromLocation()
+  // #handoff=<token> from a scorer app (Profile): read here too, before the first render
+  const handoff = takeHandoffFromLocation()
 
   // The auth calls of OpenBeach's manager carry app: 'beach' (its mails, and
   // sign-up joins OpenBeach); OpenVolley's send what they always sent.
@@ -42,7 +45,7 @@ export function renderManager(app) {
             is its own site, manager-beach.openvolley.app */}
         <ManagerBrandProvider app={app}>
           <AuthProvider app={authApp}>
-            <ManagerApp authLink={authLink} />
+            <ManagerApp authLink={authLink} handoff={handoff} />
           </AuthProvider>
         </ManagerBrandProvider>
         <div className="ov-kit ov-kit-host"><UiHost /></div>

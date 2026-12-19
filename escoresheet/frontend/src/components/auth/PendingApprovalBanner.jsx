@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext'
 
 /**
  * Amber "waiting for approval" banner. Shown to a
- * signed-in account without a recognised role (HomePage, ProfileModal).
+ * signed-in account without a recognised role (HomePage, ProfileContent).
  */
 export default function PendingApprovalBanner({ className = '' }) {
   const { t } = useTranslation()
