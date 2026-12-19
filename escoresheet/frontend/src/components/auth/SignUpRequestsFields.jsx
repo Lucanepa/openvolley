@@ -1,7 +1,56 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
-import { Checkbox, Chip, Field, FOCUS_RING, Select, cn } from '../../ui'
-import { ListFilterBar, useListFilter } from '../ListFilterBar'
+import { Checkbox, Chip, Field, FOCUS_RING, cn } from '../../ui'
+import { RegionSelect, useListFilter } from '../ListFilterBar'
+import SearchSelect from '../manage/SearchSelect'
+
+/**
+ * One club picker: a Region drop-down (only when the list spans more than one
+ * region) above a club field you can type in. The region narrows what the
+ * field offers, so typing shows the matching clubs at once. `keep` (a club
+ * already picked) stays offered whatever the region. `reset`: the field
+ * empties after each pick (the scorer adds club after club).
+ */
+function ClubPicker({ list, label, error, exclude = [], keep = '', selected = '', reset = false, onPick, testid }) {
+  const { t } = useTranslation()
+  const filter = useListFilter(list)
+  const nameOf = (id) => list.find((c) => c.id === id)?.name || ''
+  const [text, setText] = useState(nameOf(selected))
+  const pool = keep && !filter.shown.some((c) => c.id === keep) ? [...list.filter((c) => c.id === keep), ...filter.shown] : filter.shown
+  const clubs = pool.filter((c) => !exclude.includes(c.id))
+  const typed = (v) => {
+    setText(v)
+    // editing away from the picked club un-picks it
+    if (selected && v !== nameOf(selected)) onPick('')
+  }
+  const picked = (name) => {
+    const club = clubs.find((c) => c.name === name)
+    if (!club) return
+    onPick(club.id)
+    setText(reset ? '' : club.name)
+  }
+  return (
+    <div className="space-y-2">
+      {filter.regions.length > 1 && (
+        <RegionSelect value={filter.region} onChange={filter.setRegion} regions={filter.regions} className="sm:w-full" testid={`${testid}-region`} />
+      )}
+      <Field label={label} error={error}>
+        <SearchSelect
+          value={text}
+          onChange={typed}
+          onPick={picked}
+          options={clubs.map((c) => c.name)}
+          placeholder={t('access.requests.clubSearch')}
+          listLabel={t('access.requests.clubList')}
+          emptyText={t('access.requests.clubNoMatch')}
+          openLabel={t('access.requests.clubOpen')}
+          data-testid={testid}
+        />
+      </Field>
+    </div>
+  )
+}
 
 /**
  * "What do you do?" on OpenVolley's sign-up (db/025): scorer (of one or more
@@ -25,13 +74,6 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
   const set = (kind, patch) => onChange({ ...value, [kind]: { ...value[kind], ...patch } })
   const clubName = (id) => list.find((c) => c.id === id)?.name || ''
   const error = (kind) => (problem?.kind === kind ? t(problem.key) : '')
-  // owner 2026-12-08: a region drop-down and a search over the clubs (a club already picked stays offered)
-  const filter = useListFilter(list, { text: (c) => [c.name, c.sv_club_number, ...(c.teams || []).map((x) => x.name)] })
-  const clubOptions = (exclude = [], keep = '') => {
-    const shown = keep && !filter.shown.some((c) => c.id === keep) ? [...list.filter((c) => c.id === keep), ...filter.shown] : filter.shown
-    return shown.filter((c) => !exclude.includes(c.id)).map((c) => ({ value: c.id, label: c.name }))
-  }
-  const picking = value.scorer.on || value.team_manager.on || value.club_manager.on
   const tmClub = list.find((c) => c.id === value.team_manager.clubId) || null
 
   return (
@@ -40,7 +82,6 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
       <p className="text-xs text-stone-500">{t('access.requests.whatHint')}</p>
       {clubsFailed && <p role="status" className="text-xs text-amber-700" data-testid="signup-clubs-failed">{t('access.requests.clubsUnavailable')}</p>}
       {!clubsFailed && clubs && noClubs && <p className="text-xs text-stone-500">{t('access.requests.noClubsYet')}</p>}
-      {!noClubs && picking && <ListFilterBar filter={filter} testid="signup-club-filter" />}
 
       {/* Scorer: one or more clubs */}
       <div>
@@ -72,17 +113,15 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
               </div>
             )}
             {list.some((c) => !value.scorer.clubIds.includes(c.id)) && (
-              <Field label={value.scorer.clubIds.length ? t('access.requests.addClub') : t('access.requests.scorerClub')} error={error('scorer')}>
-                <Select
-                  size="lg"
-                  block
-                  value=""
-                  placeholder={t('access.requests.pickClub')}
-                  options={clubOptions(value.scorer.clubIds)}
-                  onChange={(e) => { if (e.target.value) set('scorer', { clubIds: [...value.scorer.clubIds, e.target.value] }) }}
-                  data-testid="signup-scorer-club"
-                />
-              </Field>
+              <ClubPicker
+                list={list}
+                label={value.scorer.clubIds.length ? t('access.requests.addClub') : t('access.requests.scorerClub')}
+                error={error('scorer')}
+                exclude={value.scorer.clubIds}
+                reset
+                onPick={(id) => { if (id) set('scorer', { clubIds: [...value.scorer.clubIds, id] }) }}
+                testid="signup-scorer-club"
+              />
             )}
           </div>
         )}
@@ -109,17 +148,15 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
         />
         {value.team_manager.on && (
           <div className="mt-2 space-y-2 pl-7">
-            <Field label={t('access.requests.teamClub')} error={problem?.key === 'access.requests.needTeamClub' ? error('team_manager') : ''}>
-              <Select
-                size="lg"
-                block
-                value={value.team_manager.clubId}
-                placeholder={t('access.requests.pickClub')}
-                options={clubOptions([], value.team_manager.clubId)}
-                onChange={(e) => set('team_manager', { clubId: e.target.value, teamIds: [] })}
-                data-testid="signup-team-club"
-              />
-            </Field>
+            <ClubPicker
+              list={list}
+              label={t('access.requests.teamClub')}
+              error={problem?.key === 'access.requests.needTeamClub' ? error('team_manager') : ''}
+              keep={value.team_manager.clubId}
+              selected={value.team_manager.clubId}
+              onPick={(id) => set('team_manager', { clubId: id, teamIds: [] })}
+              testid="signup-team-club"
+            />
             {tmClub && (
               tmClub.teams.length === 0
                 ? <p className="text-xs text-stone-500">{t('access.requests.noTeams')}</p>
@@ -158,17 +195,15 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
         />
         {value.club_manager.on && (
           <div className="mt-2 pl-7">
-            <Field label={t('access.requests.managedClub')} error={error('club_manager')}>
-              <Select
-                size="lg"
-                block
-                value={value.club_manager.clubId}
-                placeholder={t('access.requests.pickClub')}
-                options={clubOptions([], value.club_manager.clubId)}
-                onChange={(e) => set('club_manager', { clubId: e.target.value })}
-                data-testid="signup-managed-club"
-              />
-            </Field>
+            <ClubPicker
+              list={list}
+              label={t('access.requests.managedClub')}
+              error={error('club_manager')}
+              keep={value.club_manager.clubId}
+              selected={value.club_manager.clubId}
+              onPick={(id) => set('club_manager', { clubId: id })}
+              testid="signup-managed-club"
+            />
           </div>
         )}
       </div>
