@@ -34,8 +34,11 @@ import { randomBytes } from 'node:crypto'
 import pg from 'pg'
 import { SKIP, bootServer, api, openSocket, provisionDatabase, waitUntil } from './helpers/e2eServer.js'
 import { grantRoles } from './helpers/pgTestDb.js'
+import { hasWholeDigits } from './helpers/wholeDigits.js'
 
-const tag = randomBytes(3).toString('hex')
+// Letters only: an id that happens to be six digits is taken for a PIN by the
+// error tracker and reads "[redacted]" in the alert (about 1 run in 17 failed)
+const tag = randomBytes(3).toString('hex').replace(/\d/g, (d) => 'ghijklmnop'[d])
 const M = {
   ext: `psl_m_${tag}`,
   n: 9701,
@@ -228,14 +231,14 @@ describe('SEC-05: the PIN lock refuses the guessing ranges only', { skip: SKIP }
     const [alert, ...more] = await alertEvents('pin budget match')
     assert.deepEqual(more, [])
     // the range by its width and a pseudonym, never its address (PL-R3: privacy section 14)
-    assert.match(alert.message, /^PIN guessing: match psl_m_[0-9a-f]+: 30 wrong referee\/bench_home\/bench_away\/game PINs from all callers within 10 min \(IPv4 \/24 #[b-z]{8} x30\)/)
+    assert.match(alert.message, /^PIN guessing: match psl_m_[a-p]+: 30 wrong referee\/bench_home\/bench_away\/game PINs from all callers within 10 min \(IPv4 \/24 #[b-z]{8} x30\)/)
     assert.equal(alert.data.count, 30)
     assert.equal(alert.data.ranges.length, 1)
     assert.match(alert.data.ranges[0], /^IPv4 \/24 #[b-z]{8} x30$/)
     assert.equal(/203\.0\.113/.test(JSON.stringify(alert)), false, 'never an address')
     assert.equal(alert.data.match, M.ext)
     const text = JSON.stringify(alert)
-    for (const pin of [M.gamePin, ...Object.values(M.pins)]) assert.equal(text.includes(pin), false, 'never a PIN')
+    for (const pin of [M.gamePin, ...Object.values(M.pins)]) assert.equal(hasWholeDigits(text, pin), false, 'never a PIN')
     assert.equal(pinLines().filter((l) => l.includes(M.ext) && l.includes('from all callers')).length, 1)
     assert.equal(pinLines().some((l) => l.includes(M.ext) && / refused for \d+ min/.test(l)), false, 'no range is locked yet')
   })

@@ -56,7 +56,7 @@ function fullMatchRow() {
     winner: null,
     home_team: { name: 'Home VC', short_name: 'HVC', color: '#ff0000', coach_email: 'coach@example.ch' },
     away_team: { name: 'Away VC', short_name: 'AVC', color: '#0000ff' },
-    match_info: { hall: 'Halle', city: 'Zürich', league: '3L', championship_type: 'league', best_of: 3, scorer_phone: '079', sponsors_home: true, sponsors_away: false, sponsors_marked: true },
+    match_info: { hall: 'Halle', city: 'Zürich', league: '3L', championship_type: 'league', best_of: 3, scorer_phone: '079 555 01 23', sponsors_home: true, sponsors_away: false, sponsors_marked: true },
     coin_toss: { team_a: 'home', team_b: 'away', confirmed: true, first_serve: 'home', serve_a: true },
     connections: { referee_enabled: true, home_bench_enabled: true, away_bench_enabled: false, pending_home_roster: { players: [{ number: 1, dob: DOB }] } },
     players_home: [{ number: 1, first_name: 'Ana', last_name: 'Muster', dob: DOB, libero: '', is_captain: true, is_lfp: false }],
@@ -70,13 +70,15 @@ function fullMatchRow() {
     sanctions: [{ player: 1 }],
     results: { note: 'x' },
     // db/017: the scorer's remarks (free text: names, injuries) are not public
-    remarks: 'Team A, Set 2, Result 3:5: player no. 4 Muster injured, call 079'
+    remarks: 'Team A, Set 2, Result 3:5: player no. 4 Muster injured, call 079 555 01 23'
   }
 }
 
 const json = (v) => JSON.stringify(v)
-const leaksPersonalData = (text) => text.includes(DOB) || text.includes('data:image') || text.includes('864201') ||
-  text.includes('531642') || text.includes('Rita') || text.includes('coach@') || text.includes('079')
+// a PIN counts only as a whole digit run, not inside a hex id or timestamp
+const hasDigits = (text, n) => new RegExp(`(?<![0-9a-fA-F])${n}(?![0-9a-fA-F])`).test(text)
+const leaksPersonalData = (text) => text.includes(DOB) || text.includes('data:image') || hasDigits(text, '864201') ||
+  hasDigits(text, '531642') || text.includes('Rita') || text.includes('coach@') || text.includes('555 01 23')
 
 describe('publicColumns: live projection', () => {
   it('keeps what livescore and the tablets read of a match, nothing personal', () => {

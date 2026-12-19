@@ -43,6 +43,19 @@ const LIVE = Object.freeze({
 // shirt numbers only the private columns carry
 const SHIRTS = ['77', '88', '61', '62', '63', '64']
 
+const NOT_A_SHIRT_KEY = /(^|_)(id|ids|at|ts|time|timestamp|seq|epoch|version|count|updated|created)$|epoch|timestamp|[a-z]Id$|[a-z]At$/i
+/** Path of the first field whose value is `n` (number, or string with that whole number in it); null when none. */
+function findValue(v, n, path = '') {
+  if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) { const r = findValue(v[i], n, `${path}[${i}]`); if (r) return r } return null }
+  if (v && typeof v === 'object') {
+    for (const [k, x] of Object.entries(v)) { if (!NOT_A_SHIRT_KEY.test(k)) { const r = findValue(x, n, `${path}.${k}`); if (r) return r } }
+    return null
+  }
+  if (typeof v === 'number') return String(v) === n ? path : null
+  if (typeof v === 'string') return new RegExp(`(?<![0-9.:-])${n}(?![0-9:])`).test(v) ? path : null
+  return null
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function post(httpBase, endpoint, body, { contentType = 'application/json', raw = null } = {}) {
@@ -109,11 +122,15 @@ export async function runDisplayCodeContract ({ wsUrl, httpBase, openClient, tag
   }
   const cleanText = (what, text) => {
     for (const p of Object.values(PINS)) assert.ok(!text.includes(p), `${tag}: a PIN in ${what}: ${text.slice(0, 200)}`)
-    // shirt numbers: in what carries match data (ids and timestamps are digits too)
+    // shirt numbers: compare field values of what carries match data, not digits in the text
+    // (a timestamp, an id or a counter can hold the same digits); time and id fields are left out
     let m = null
     try { m = JSON.parse(text) } catch { m = null }
-    const data = m && typeof m === 'object' ? JSON.stringify([m.liveState, m.data, m.homePlayers, m.awayPlayers, m.events, m.sets, m.match, m.homeTeam, m.awayTeam]) : text
-    for (const s of SHIRTS) assert.ok(!new RegExp(`[^0-9.]${s}[^0-9]`).test(data), `${tag}: a private shirt number ${s} in ${what}: ${data.slice(0, 300)}`)
+    const data = m && typeof m === 'object' ? [m.liveState, m.data, m.homePlayers, m.awayPlayers, m.events, m.sets, m.match, m.homeTeam, m.awayTeam] : text
+    for (const s of SHIRTS) {
+      const hit = typeof data === 'string' ? (new RegExp(`[^0-9.]${s}[^0-9]`).test(data) ? 'text' : null) : findValue(data, s)
+      assert.ok(!hit, `${tag}: a private shirt number ${s} at ${hit} in ${what}: ${JSON.stringify(data).slice(0, 300)}`)
+    }
     for (const name of ['Anna', 'Muster"', 'Bea"']) assert.ok(!text.includes(name), `${tag}: a player's name in ${what}`)
   }
 

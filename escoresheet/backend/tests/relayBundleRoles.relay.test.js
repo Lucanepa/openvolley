@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import WebSocket from 'ws'
 import { coveredLiveLineupTeam, redactRemarkDobs, relayBundleView, relayLiveStateView, relayMatchView, relaySummaryBundle } from '../lib/publicColumns.js'
+import { hasWholeDigits } from './helpers/wholeDigits.js'
 
 // The cloud relay stamps the order it received each live state in (server.js stampRelayOrder)
 const unstamped = (o) => { if (!o || typeof o !== 'object') return o; const { _relayEpoch, _relaySeq, ...rest } = o; return rest }
@@ -30,7 +31,7 @@ const PINS = {
   awayTeamUploadPin: '173205'
 }
 const GAME_PIN = '987654'
-const containsPin = (text) => [GAME_PIN, ...Object.values(PINS)].some((pin) => text.includes(pin))
+const containsPin = (text) => [GAME_PIN, ...Object.values(PINS)].some((pin) => hasWholeDigits(text, pin))
 
 // Every date of birth in the scorer's bundle, as the scorer stores them and as ISO
 const DOBS = ['03.05.2011', '04.06.2011', '01.02.2010', '02.01.1980', '04.03.1979', '2011-05-03', '1980-01-02']
