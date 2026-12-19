@@ -233,7 +233,7 @@ describe('BoardApp', () => {
     const bug = screen.getByTestId('board-overlay')
     expect(screen.queryByTestId('board-footer')).toBeNull()
     expect(screen.queryByTestId('board-team-left')).toBeNull()
-    expect(screen.getByTestId('overlay-name-left')).toHaveTextContent('AWA')
+    expect(screen.getByTestId('overlay-name-left')).toHaveTextContent('Away Volleyball Club Nord')
     expect(screen.getByTestId('overlay-name-right')).toHaveTextContent('Home VC')
     expect(screen.getByTestId('overlay-points-left')).toHaveTextContent('18')
     expect(screen.getByTestId('overlay-points-right')).toHaveTextContent('21')

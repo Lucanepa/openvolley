@@ -13,7 +13,6 @@
  */
 import { useTranslation } from 'react-i18next'
 import { Volleyball } from '@phosphor-icons/react'
-import { bandName } from './BoardScore'
 
 /** A stripe with no team colour (a live state without one) */
 const FALLBACK_COLOUR = '#a8a29e' // stone-400: visible on the dark bug
@@ -24,7 +23,7 @@ function TeamRow({ team, side, final }) {
     <div className="flex items-stretch" data-testid={`overlay-team-${side}`}>
       <span className="w-[0.3em] shrink-0" style={{ background: team.color || FALLBACK_COLOUR }} aria-hidden="true" />
       <span className="w-[10em] truncate px-[0.5em] py-[0.25em] font-semibold" data-testid={`overlay-name-${side}`} title={team.name}>
-        {bandName(team)}
+        {team.name}
       </span>
       <span className="flex w-[1.1em] shrink-0 items-center justify-center" data-testid={`overlay-serve-${side}`} data-serving={!final && team.serving ? 'true' : 'false'}>
         {!final && team.serving && (
