@@ -33,9 +33,9 @@ The services are free of charge. There is no right to use them.
   counts as your confirmation of the result. Report misuse at once to
   support@openvolley.app.
 - New accounts start without a role. Roles (for example scorer, referee,
-  competition manager) are granted by an administrator or by an invite code.
-  Invite codes are meant for the person or club they were issued to and must
-  not be passed on.
+  competition manager) are granted by an administrator, after you ask for them
+  in the app. Invite codes and team or club links were removed on 19.12.2026;
+  no code grants access.
 - If you are under 16, you need the consent of a parent or other legal
   representative for an account.
 - You can delete your account in the app at any time. What remains afterwards

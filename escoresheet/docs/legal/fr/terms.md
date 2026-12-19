@@ -36,9 +36,8 @@ Les services sont gratuits. Il n'existe aucun droit à leur utilisation.
   immédiatement à support@openvolley.app.
 - Les nouveaux comptes n'ont d'abord aucun rôle. Les rôles (par exemple
   marqueur, arbitre, gestionnaire de compétition) sont attribués par un
-  administrateur ou par un code d'invitation. Les codes d'invitation sont
-  destinés à la personne ou au club pour lesquels ils ont été émis et ne
-  doivent pas être transmis.
+  administrateur, après que tu les as demandés dans l'application. Les codes d'invitation
+  et les liens d'équipe ou de club ont été supprimés le 19.12.2026 ; aucun code n'ouvre l'accès.
 - Si tu as moins de 16 ans, il te faut l'accord d'un parent ou d'un
   autre représentant légal pour ouvrir un compte.
 - Tu peux supprimer ton compte dans l'application à tout moment. Ce qui

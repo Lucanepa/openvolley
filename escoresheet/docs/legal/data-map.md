@@ -130,7 +130,7 @@ user asked for. **(f)** = legitimate interest. **(a)** = consent.
 | **Stored** | Postgres on the VM (DE); backups (DE, CH); the browser keeps a copy of the profile (`localStorage.cachedProfile`) |
 | **Who sees it** | The account holder; admins (the admin Accounts list searches email and names: `lib/accounts.js:509`). `profiles` and `user_matches` are owner-scoped over `/api/db` (`server.js:376`) |
 | **Retention as built** | Until the account is deleted, by its owner or an admin. **No expiry for dormant or never-confirmed accounts** (F10; since 31.10.2026 an admin can reject a sign-up by hand, there is still no automatic expiry) |
-| **Delete path** | Self-service "Delete account" (`lib/auth.js:1320` `deleteAccount`), or an admin in the manager's Accounts tab: "Delete account", or "Reject" for a sign-up without any role (`POST /api/admin/accounts/:id/delete` / `/reject` with the typed email, `lib/accounts.js` `deleteAccount`; admins only, never oneself, the last usable super admin never, openvolley#65). Both run the same `eraseAccount` (`lib/auth.js:1343`). It hard-deletes `auth.users`, `profiles`, `user_matches`, `match_editors`, sessions, tokens, memberships and invite redemptions (FK cascade) and the user's own `backup/` files. It sets `created_by` / `closed_by` to NULL on records that stay (matches, competitions, tournaments, invites). What stays is listed in 4.6, 4.8 and 4.9 |
+| **Delete path** | Self-service "Delete account" (`lib/auth.js:1320` `deleteAccount`), or an admin in the manager's Accounts tab: "Delete account", or "Reject" for a sign-up without any role (`POST /api/admin/accounts/:id/delete` / `/reject` with the typed email, `lib/accounts.js` `deleteAccount`; admins only, never oneself, the last usable super admin never, openvolley#65). Both run the same `eraseAccount` (`lib/auth.js:1343`). It hard-deletes `auth.users`, `profiles`, `user_matches`, `match_editors`, sessions, tokens, memberships (FK cascade) and the user's own `backup/` files. It sets `created_by` / `closed_by` to NULL on records that stay (matches, competitions, tournaments). What stays is listed in 4.6, 4.8 and 4.9 |
 
 ### 4.2 Sessions, email links, sign-in protection
 
@@ -164,14 +164,14 @@ addresses on the scorer device (`ov.approvalEmails`, 4.11) are no longer
 part of what the apps keep. The scorer's "Confirm and approve" that closes a
 match is unchanged (4.7).
 
-### 4.5 Invite codes
+### 4.5 Invite codes (removed 19.12.2026)
 
-`public.invite_codes`: code as SHA-256 plus the last 4 characters, label,
-club (text, and since db/018 the club's id), role, sport, limits, creator.
-`public.invite_redemptions`: who redeemed which code and when (deleted with the
-account). Basis (b)/(f). Retention: until an admin deletes them. Revoked or
-expired codes are kept. Redeeming a code that carries a club adds that club to
-the account (4.5a).
+Invite codes and team/club links were removed on 19.12.2026. The tables
+`public.invite_codes` and `public.invite_redemptions` are dropped by migration
+070 and their rows go with them. Access is now granted only by a sign-up request
+that an admin, regional admin, club manager or team manager approves. Audit rows
+with action `invite.*` from before that date stay in `public.audit_log` as
+history (4.6). Club membership is covered in 4.5a.
 
 ### 4.5a Clubs of an account (db/018, OpenVolley)
 
@@ -192,25 +192,25 @@ the account (4.5a).
 |---|---|
 | **Data** | `public.club_managers`: which account manages which club, who added it and when. `public.clubs.contact_email`: one contact address per club |
 | **Whose** | Club manager accounts; the club's contact person (often a generic club address) |
-| **Purpose** | A club runs its own invite codes and members without an admin (owner decision 2026-10-29); the contact address receives the club's final scoresheets (4.7a) |
+| **Purpose** | A club runs its own members and sign-up approvals without an admin (owner decision 2026-10-29; invite codes removed 19.12.2026); the contact address receives the club's final scoresheets (4.7a) |
 | **Basis** | (f) running the club's scorers; (f) delivering the official scoresheet to the club |
 | **Stored** | VM; backups |
 | **Who sees it** | Admins (Clubs tab, managers and contact); a club's managers see their club: contact address, and for each member account name, email, indoor roles, joined date (`GET /api/club/:id/members`) |
 | **Retention as built** | `club_managers` rows go with the account and the club (FK cascade); `contact_email` until changed, cleared or the club is deleted. Removing a member deletes only the `account_clubs` row (the account and its roles stay) |
-| **Audit** | `club.managers` (before/after user ids), `club.contact` (only whether an address is set), `club.member_remove`, `invite.create` with `club_id` (4.6) |
+| **Audit** | `club.managers` (before/after user ids), `club.contact` (only whether an address is set), `club.member_remove`, `invite.*` rows with `club_id` from before 19.12.2026 (4.6) |
 
 ### 4.5c Team managers and rosters sent ahead (db/023, OpenVolley)
 
 | | |
 |---|---|
-| **Data** | `public.team_managers`: which account manages which club team (`club_teams`, now with an id), who added it and when. `public.invite_codes.team_id`: the team of a team link. `public.game_rosters`: one team's roster of one game, sent before the match exists: **players (shirt number, first and last name, licence number, captain / libero) and team officials (role, name, licence number)**; no date of birth since db/048 (a `dob` sent is dropped; db/048 stripped the key from stored rosters; the roster hash changed with it, so a signature given ahead before db/048 is dropped once, at the next send), **optional coach and captain signatures made ahead (PNG images)**, the game's kick-off, who sent it and when, and who accepted it in Match Setup and when. The team's players of the season go to the saved teams (4.9) |
+| **Data** | `public.team_managers`: which account manages which club team (`club_teams`, now with an id), who added it and when. `public.game_rosters`: one team's roster of one game, sent before the match exists: **players (shirt number, first and last name, licence number, captain / libero) and team officials (role, name, licence number)**; no date of birth since db/048 (a `dob` sent is dropped; db/048 stripped the key from stored rosters; the roster hash changed with it, so a signature given ahead before db/048 is dropped once, at the next send), **optional coach and captain signatures made ahead (PNG images)**, the game's kick-off, who sent it and when, and who accepted it in Match Setup and when. The team's players of the season go to the saved teams (4.9) |
 | **Whose** | Team manager accounts (often the coach); the players and team officials of the team (**often minors**), entered by the team manager, not by themselves |
 | **Purpose** | A team prepares its roster before the game (owner decision 2026-11-08); the scorer's tablet downloads it while online and offers it in Match Setup, offline first (`docs/team-managers-spec.md`) |
 | **Basis** | (b)/(f) keeping the official scoresheet; the same people and fields the scoresheet carries |
 | **Stored** | VM; backups. **On scorer devices**: IndexedDB `game_rosters` (4.11) |
 | **Who sees it** | The team's managers, the managers of its club, admins (all teams; `/api/team/:id/...`); indoor accounts with the saved-teams read right (approved scorers, competition managers): the rosters of the coming home games of their clubs, and of a game they name (`GET /api/game-rosters`). Never public, never on `/api/db` |
 | **Retention as built** | `game_rosters`: **the content (players, officials, signatures) is deleted as soon as a scorer accepts it** (`POST /api/game-rosters/used`, sent by the tablet at once or when it is next online); the row without personal data (game, team name, who accepted it, when) and any roster nobody accepts go **14 days after the game** (`lib/teams.js` sweep, at most hourly, with every write and every scorer read). The match record holds the roster from Match Setup on. `team_managers` rows go with the account, the team and the club (FK cascade). Device copies: removed once the server was told of the acceptance, cleared at sign-out and account switch, dropped 36 h after kick-off |
-| **Audit** | `team.roster` (team id, game number, side, number of players and officials, whether signed, `used: true` when accepted: never names or images), `team.squad` (team and saved team id, counts), `team.managers` (removal), `invite.redeem` / `invite.create` with `team_id` (4.6) |
+| **Audit** | `team.roster` (team id, game number, side, number of players and officials, whether signed, `used: true` when accepted: never names or images), `team.squad` (team and saved team id, counts), `team.managers` (removal); `invite.*` rows from before 19.12.2026 stay as history (4.6) |
 
 ### 4.5d Club licence lists from VolleyManager (db/024, db/026, OpenVolley)
 
@@ -269,7 +269,7 @@ the account (4.5a).
 
 | | |
 |---|---|
-| **Data** | `public.audit_log` (`db/007`): time, actor id, action, target user id, match id, details (JSON), app. The details hold, among others: **the email address of an account added as match editor** (`lib/accounts.js:801`), role changes (before/after), invite labels, **beach pair names** of created or deleted entries (`lib/beachTournaments.js:702,744`), tournament titles, game numbers. An admin's `account.delete` / `account.reject` (openvolley#65) stores `{ account_id, email_sha256, roles, apps, created_at, matches_kept }`, one entry per app of the account: an unsalted SHA-256 of the address (so support can check whether a given address was deleted), never the address or the name |
+| **Data** | `public.audit_log` (`db/007`): time, actor id, action, target user id, match id, details (JSON), app. The details hold, among others: **the email address of an account added as match editor** (`lib/accounts.js:801`), role changes (before/after), invite labels (before 19.12.2026), **beach pair names** of created or deleted entries (`lib/beachTournaments.js:702,744`), tournament titles, game numbers. An admin's `account.delete` / `account.reject` (openvolley#65) stores `{ account_id, email_sha256, roles, apps, created_at, matches_kept }`, one entry per app of the account: an unsalted SHA-256 of the address (so support can check whether a given address was deleted), never the address or the name |
 | **Purpose** | Accountability for role changes, approvals, closing/reopening matches, account deletions by an admin |
 | **Basis** | (f) |
 | **Who sees it** | Admins (`/api/admin/audit`) |

@@ -34,9 +34,8 @@ I servizi sono gratuiti. Non esiste alcun diritto al loro uso.
   Segnala subito qualsiasi abuso a support@openvolley.app.
 - I nuovi account non hanno inizialmente alcun ruolo. I ruoli (per esempio
   segnapunti, arbitro, gestore di competizione) sono attribuiti da un
-  amministratore o tramite un codice d'invito. I codici d'invito sono
-  destinati alla persona o alla società per cui sono stati emessi e non
-  possono essere ceduti.
+  amministratore, dopo che li hai chiesti nell'app. I codici d'invito e i link di squadra o
+  società sono stati eliminati il 19.12.2026; nessun codice dà accesso.
 - Chi ha meno di 16 anni necessita per un account del consenso di un
   genitore o di un altro rappresentante legale.
 - Puoi cancellare il tuo account nell'app in qualsiasi momento. Ciò che resta

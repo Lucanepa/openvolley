@@ -340,8 +340,8 @@ your own details on the scoresheet (name, country, licence number).
 server keeps none (since 19 November 2026; dates of birth entered before were
 deleted, section 16).
 
-**New accounts** start without a role. An administrator approves them, or you
-redeem an invite code. The system records who redeemed which code and when.
+**New accounts** start without a role. You ask for roles in the app, and an
+administrator, regional administrator, club manager or team manager approves them.
 
 **What you do (OpenVolley sign-up, optional):** at sign-up you can say what
 you do (scorer, referee, team manager or coach, club manager) and for which
@@ -353,7 +353,7 @@ administrator, or the club's or the team's managers for their own club or
 team); the system records who decided and when, but not your name or address
 in that entry.
 
-**Clubs (OpenVolley):** an administrator, or an invite code, can assign your
+**Clubs (OpenVolley):** an administrator can assign your
 account to one or more clubs. You then score the official home games of these
 clubs. The system stores which clubs your account belongs to, who assigned
 them and when, until the club or the assignment is removed or you delete the
@@ -362,7 +362,7 @@ check a game offline; the copy is removed when you sign out.
 
 **Club managers (OpenVolley):** an administrator can make accounts managers
 of a club. For the accounts that score for their club they see the name, email
-address, roles and the date of the assignment. They can create invite codes
+address, roles and the date of the assignment. They can approve sign-up requests
 for their club and remove an account from the club; the account itself and
 its roles stay. A club can have a **contact address** (entered by the
 administrators or the club managers); it receives the final scoresheets of
@@ -417,8 +417,8 @@ people I appoint). In addition, as far as their task needs it:
   each match, in the list of scoresheets.
 
 **Deleting your account:** you can delete your account yourself in the app at
-any time. This deletes the account, profile, sessions, redeemed
-invite codes, your uploaded backup copies and app logs, and your activity log
+any time. This deletes the account, profile, sessions,
+your uploaded backup copies and app logs, and your activity log
 entries without a match. **What remains** are official records that others
 have an interest in: scoresheets you recorded, saved teams and tournaments,
 entries in

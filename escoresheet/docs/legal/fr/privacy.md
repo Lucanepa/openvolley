@@ -397,9 +397,8 @@ de tes propres données sur la feuille de match (nom, pays, numéro de licence).
 et le serveur n'en conserve aucune (depuis le 19 novembre 2026 ; les dates de
 naissance saisies auparavant ont été effacées, section 16).
 
-**Les nouveaux comptes** n'ont d'abord aucun rôle. Un administrateur les
-valide, ou tu utilises un code d'invitation. Le système enregistre qui a
-utilisé quel code et quand.
+**Les nouveaux comptes** n'ont d'abord aucun rôle. Tu demandes tes rôles dans l'application, et un administrateur les
+valide.
 
 **Ce que tu fais (inscription à OpenVolley, facultatif) :** à
 l'inscription, tu peux indiquer ce que tu fais (marqueur, arbitre,
@@ -413,7 +412,7 @@ par les responsables du club ou de l'équipe pour leur propre club ou équipe) ;
 le système enregistre qui a décidé et quand, mais pas ton nom ni ton
 adresse dans cette entrée.
 
-**Clubs (OpenVolley) :** un administrateur, ou un code d'invitation, peut
+**Clubs (OpenVolley) :** un administrateur peut
 rattacher ton compte à un ou plusieurs clubs. Tu tiens alors les matchs
 officiels à domicile de ces clubs. Le système enregistre à quels clubs ton
 compte appartient, qui l'a rattaché et quand, jusqu'à ce que le club ou le
@@ -424,7 +423,7 @@ hors ligne ; la copie est supprimée à la déconnexion.
 **Responsables de club (OpenVolley) :** un administrateur peut désigner des
 comptes comme responsables d'un club. Pour les comptes qui marquent pour leur
 club, ils voient le nom, l'adresse e-mail, les rôles et la date du
-rattachement. Ils peuvent créer des codes d'invitation pour leur club et
+rattachement. Ils peuvent valider les demandes d'inscription pour leur club et
 retirer un compte du club ; le compte lui-même et ses rôles restent. Un club
 peut indiquer une **adresse de contact** (saisie par les administrateurs ou
 les responsables du club) ; elle reçoit les feuilles de match finales des
@@ -487,7 +486,7 @@ où leur tâche l'exige :
 
 **Supprimer ton compte :** tu peux supprimer ton compte toi-même dans
 l'application à tout moment. Sont alors effacés le compte, le profil, les
-sessions, les codes d'invitation utilisés, tes copies
+sessions, tes copies
 de sauvegarde et journaux téléversés ainsi que tes entrées du journal
 d'activité sans match. **Subsistent** les documents officiels auxquels
 d'autres ont un intérêt : les feuilles de match que tu as saisies, les équipes
