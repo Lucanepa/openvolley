@@ -662,6 +662,33 @@ describe('Android app', () => {
     expect(ask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Exit OpenVolley?' }))
   })
 
+  it('a hidden menu (the tablet header menu kept mounted while closed) is not open: Back asks to exit', () => {
+    const { win } = androidWin()
+    win.document = document
+    win.KeyboardEvent = KeyboardEvent
+    const ask = vi.fn().mockResolvedValue(false)
+    installAppLifecycle({ win, ask })
+    // MenuPopover's modal face while closed: wrapper `hidden`, panel aria-modal
+    const menu = document.createElement('div')
+    menu.style.display = 'none'
+    menu.innerHTML = '<div role="dialog" aria-modal="true"><button data-modal-close="">×</button></div>'
+    document.body.appendChild(menu)
+    const close = vi.fn()
+    menu.querySelector('button').addEventListener('click', close)
+
+    expect(win.__ovAndroidBack()).toBe(true)
+    expect(close).not.toHaveBeenCalled()
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Exit OpenVolley?' }))
+
+    // opened: Back closes it first
+    ask.mockClear()
+    menu.style.display = ''
+    win.__ovAndroidBack()
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(ask).not.toHaveBeenCalled()
+    menu.remove()
+  })
+
   it('a second Back while it asks does not stack questions', async () => {
     const { win } = androidWin()
     const ask = vi.fn(() => new Promise(() => {}))
