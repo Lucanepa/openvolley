@@ -5,6 +5,9 @@ name: Roster page scroll
 # (escoresheet/frontend/scripts/roster-scroll.mjs). On 2026-11-17 the page
 # could not be scrolled at all: the app's locked full-window frame held it too.
 # The frontend suite (vitest, jsdom) has no layout and cannot see this.
+# The same job checks that every kit switch keeps its drawing in and outside
+# .ov-kit (scripts/switch-shapes.mjs; Match setup's thumb hung off its track,
+# 2026-12-19): it needs the same Chromium.
 on:
   push:
     branches: [main]
@@ -19,6 +22,8 @@ on:
       - 'escoresheet/frontend/vite.config.js'
       - 'escoresheet/frontend/package-lock.json'
       - 'escoresheet/frontend/scripts/roster-scroll.mjs'
+      - 'escoresheet/frontend/src/ui/Switch.jsx'
+      - 'escoresheet/frontend/scripts/switch-shapes.*'
       - '.github/workflows/roster-scroll.yml'
   pull_request:
     paths:
@@ -32,6 +37,8 @@ on:
       - 'escoresheet/frontend/vite.config.js'
       - 'escoresheet/frontend/package-lock.json'
       - 'escoresheet/frontend/scripts/roster-scroll.mjs'
+      - 'escoresheet/frontend/src/ui/Switch.jsx'
+      - 'escoresheet/frontend/scripts/switch-shapes.*'
       - '.github/workflows/roster-scroll.yml'
   workflow_dispatch:
 
@@ -71,6 +78,11 @@ jobs:
       - name: Scroll the roster page to its last control
         working-directory: escoresheet/frontend
         run: node scripts/roster-scroll.mjs --keep roster-scroll-out
+
+      - name: Every switch keeps its track and thumb
+        if: always()
+        working-directory: escoresheet/frontend
+        run: node scripts/switch-shapes.mjs --keep roster-scroll-out
 
       - name: Keep the screenshots
         if: always()
