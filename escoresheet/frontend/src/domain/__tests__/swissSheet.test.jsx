@@ -129,3 +129,14 @@ describe('the real-match view steps', () => {
     expect(steps.filter(s => s.kind === 'point').length).toBe(s401078.results.sets.reduce((n, r) => n + r.A.P + r.B.P, 0))
   })
 })
+
+describe('the real-match view preparation', () => {
+  it('names team A as the toss winner and who serves first in set 1', async () => {
+    const { render, screen } = await import('@testing-library/react')
+    const { default: WatchMatch } = await import('../../WatchMatch.jsx')
+    globalThis.fetch = async () => ({ ok: true, json: async () => s401089 })
+    render(<WatchMatch lang="en" />)
+    // 401089: team A is the away team and serves first in set 1
+    expect(await screen.findByText(`Coin toss: ${s401089.away} is team A. The scoresheet does not record the toss, so take team A as its winner. ${s401089.away} serves first in set 1.`)).toBeTruthy()
+  })
+})

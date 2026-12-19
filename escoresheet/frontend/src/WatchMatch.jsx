@@ -32,6 +32,7 @@ const TEXT = {
       'The replay does not jump to a step: move its slider to the time shown.',
       'At the end, compare your scoresheet with OpenVolley\'s own translation of the official one.'
     ],
+    toss: (a, first) => `Coin toss: ${a} is team A. The scoresheet does not record the toss, so take team A as its winner. ${first} serves first in set 1.`,
     rosters: 'Shirt numbers',
     captain: 'captain',
     libero: 'libero',
@@ -60,6 +61,7 @@ const TEXT = {
       'Die Aufzeichnung springt nicht zu einem Schritt: zieh ihren Regler auf die angezeigte Zeit.',
       'Vergleiche am Ende dein Matchblatt mit OpenVolleys eigener Übersetzung des offiziellen.'
     ],
+    toss: (a, first) => `Auslosung: ${a} ist Team A. Das Matchblatt hält die Auslosung nicht fest, nimm deshalb Team A als Gewinner. ${first} hat in Satz 1 den ersten Aufschlag.`,
     rosters: 'Rückennummern',
     captain: 'Captain',
     libero: 'Libero',
@@ -88,6 +90,7 @@ const TEXT = {
       'L\'enregistrement ne saute pas à une étape : déplace son curseur au temps indiqué.',
       'À la fin, compare ta feuille de match avec la traduction de la feuille officielle faite par OpenVolley.'
     ],
+    toss: (a, first) => `Tirage au sort : ${a} est l’équipe A. La feuille de match n’indique pas le tirage, prends donc l’équipe A comme gagnante. ${first} sert en premier au set 1.`,
     rosters: 'Numéros de maillot',
     captain: 'capitaine',
     libero: 'libéro',
@@ -116,6 +119,7 @@ const TEXT = {
       'La registrazione non salta a un passo: sposta il suo cursore al tempo indicato.',
       'Alla fine confronta il tuo referto con la traduzione del referto ufficiale fatta da OpenVolley.'
     ],
+    toss: (a, first) => `Sorteggio: ${a} è la squadra A. Il referto non riporta il sorteggio, quindi prendi la squadra A come vincitrice. ${first} serve per prima nel set 1.`,
     rosters: 'Numeri di maglia',
     captain: 'capitano',
     libero: 'libero',
@@ -232,6 +236,7 @@ export default function WatchMatch({ lang }) {
             <CardHeading title={T.howTitle} />
             <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-stone-700">
               {T.how.map(line => <li key={line}>{line}</li>)}
+              {sheet?.sets?.[0] && <li>{T.toss(teamName('A'), teamName(sheet.sets[0].first))}</li>}
             </ol>
             {sheet?.teams && (
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
