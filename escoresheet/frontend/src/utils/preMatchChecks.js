@@ -49,7 +49,7 @@ export function isCloudBackend(url) {
  */
 export async function runConnectionChecks({
   t, backendUrl, offlineMode = false, isTest = false, seedKey = null, localMatch = null, matchId,
-  apiFrom, fetchFn = (...a) => fetch(...a), timeoutMs = 10000, onUpdate
+  apiFrom, fetchFn = (...a) => fetch(...a), timeoutMs = 10000, retryMs = 1500, onUpdate
 }) {
   const checks = {
     websocket: { status: 'pending', label: t('coinToss.checks.websocket', 'WebSocket server') },
@@ -107,23 +107,31 @@ export async function runConnectionChecks({
   }
 
   // 4. Connected devices. The relay lists a match's watchers only when asked
-  // for that match, under its room key (the seed key, not the local row id): a
-  // list without matchId is empty on a cloud relay, so a connected referee read 0.
-  const roomKey = String(seedKey || matchId)
+  // for that match, under its room key (relayMatchKey: seed_key or seedKey, a
+  // guest match has the second; never the local row id, which asked room "1"
+  // and always read 0). A list without matchId is empty on a cloud relay. A
+  // count of 0 is asked once more after a moment (a tablet's proof can lag
+  // the scorer's sync at the coin toss) before the check settles on a warning.
+  const roomKey = seedKey ? String(seedKey) : null
+  const countTablets = async () => {
+    const data = await fetchFn(`${backendUrl}/api/server/connections?matchId=${encodeURIComponent(roomKey)}`, { signal: AbortSignal.timeout(3000) }).then(r => r.json())
+    return Array.isArray(data.clients) ? data.clients.filter(c => String(c.matchId) === roomKey && c.proved !== false && (c.role === 'referee' || c.role === 'bench')).length : 0
+  }
   if (relayOff) offlineSkip(checks.devices)
-  else if (backendUrl) {
-    pending.push(
-      fetchFn(`${backendUrl}/api/server/connections?matchId=${encodeURIComponent(roomKey)}`, { signal: AbortSignal.timeout(3000) })
-        .then(r => r.json())
-        .then(data => {
-          const anyEnabled = localMatch?.refereeConnectionEnabled || localMatch?.homeTeamConnectionEnabled || localMatch?.awayTeamConnectionEnabled
-          if (!anyEnabled) { checks.devices.status = 'skip'; return }
-          const tablets = Array.isArray(data.clients) ? data.clients.filter(c => String(c.matchId) === roomKey && c.proved !== false && (c.role === 'referee' || c.role === 'bench')) : []
-          checks.devices.status = tablets.length > 0 ? 'pass' : 'warn'
-          checks.devices.detail = String(tablets.length)
-        })
-        .catch(() => { checks.devices.status = 'fail' })
-    )
+  else if (backendUrl && roomKey) {
+    const anyEnabled = localMatch?.refereeConnectionEnabled || localMatch?.homeTeamConnectionEnabled || localMatch?.awayTeamConnectionEnabled
+    if (!anyEnabled) checks.devices.status = 'skip'
+    else {
+      pending.push(
+        countTablets()
+          .then(async (n) => {
+            if (n === 0 && retryMs >= 0) { await new Promise(r => setTimeout(r, retryMs)); n = await countTablets() }
+            checks.devices.status = n > 0 ? 'pass' : 'warn'
+            checks.devices.detail = String(n)
+          })
+          .catch(() => { checks.devices.status = 'fail' })
+      )
+    }
   } else {
     checks.devices.status = 'skip'
   }
