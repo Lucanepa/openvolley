@@ -370,7 +370,8 @@ desktop_check_setup() {
     die "tauri CLI $v is older than 2.12 (no signer --app-version); cd escoresheet/frontend && npm ci"
   for t in updater.key key-password; do
     [[ -f "$DESKTOP_KEYS/$t" ]] || die "no $DESKTOP_KEYS/$t (restore it from Vaultwarden: \"OpenVolley desktop updater key\")"
-    mode=$(stat -c %a "$DESKTOP_KEYS/$t")
+    # -L: ov-release-keys (19.12) makes these links into /run/user/…/ov-release; the mode that matters is the file's
+    mode=$(stat -L -c %a "$DESKTOP_KEYS/$t")
     [[ "$mode" == 600 || "$mode" == 400 ]] || die "$DESKTOP_KEYS/$t is mode $mode; chmod 600 it"
   done
   updater pubkey --tauri-conf "$DESKTOP_TAURI_CONF" >/dev/null || die "no usable updater public key in $DESKTOP_TAURI_CONF"

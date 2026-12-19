@@ -113,6 +113,10 @@ desktop_check_setup && ok "setup: tauri CLI $("$TAURI_CLI" --version | awk '{pri
 chmod 644 "$T/keys/key-password"
 expect_fail "is mode 644; chmod 600 it" desktop_check_setup
 chmod 600 "$T/keys/key-password"
+# a link to a 600 file (ov-release-keys) passes: the link's own mode (777) does not count
+mv "$T/keys/key-password" "$T/key-password.real" && ln -s "$T/key-password.real" "$T/keys/key-password"
+desktop_check_setup && ok "setup: key file as a link to a 600 file"
+rm "$T/keys/key-password" && mv "$T/key-password.real" "$T/keys/key-password"
 cp "$OV_DESKTOP_TAURI_CONF" "$T/conf.bak"
 echo '{"plugins":{}}' > "$OV_DESKTOP_TAURI_CONF"
 expect_fail "no plugins.updater.pubkey" desktop_check_setup
