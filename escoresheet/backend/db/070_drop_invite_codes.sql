@@ -13,6 +13,12 @@
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 
+-- The operator's views on them first (roles.sql: ov_read one per table,
+-- ov_write the writable ones). roles.sql rebuilds both schemas after every
+-- migration run, from the tables that exist, so they do not come back.
+DROP VIEW IF EXISTS ov_read.invite_redemptions;
+DROP VIEW IF EXISTS ov_read.invite_codes;
+DROP VIEW IF EXISTS ov_write.invite_codes;
 DROP TABLE IF EXISTS public.invite_redemptions;
 DROP TABLE IF EXISTS public.invite_codes;
 
