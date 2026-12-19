@@ -148,6 +148,10 @@ export function auditDetailsLine(entry, opts = {}) {
   if (entry?.action === 'club_rule.set' && typeof d.enabled === 'boolean') {
     return d.enabled ? tr('manage.clubs.ruleIsOn', 'The club rule is on') : tr('manage.clubs.ruleIsOff', 'The club rule is off')
   }
+  // db/069: a region's "Sponsors on clothing": the region and the new answer
+  if (entry?.action === 'region.sponsors' && typeof d.after === 'boolean') {
+    return `${d.region} · ${d.after ? tr('common.yes', 'Yes') : tr('common.no', 'No')}`
+  }
   if (entry?.action === 'settings.final_email' && typeof d.send_final_email === 'boolean') {
     return d.send_final_email
       ? tr('manage.settings.finalEmailIsOn', 'Final scoresheets are now sent by email')

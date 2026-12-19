@@ -29,7 +29,7 @@
  * what came before stays.
  */
 
-import { fetchTodayGames } from './accountApi'
+import { fetchTodayGames, refreshSponsorRegions } from './accountApi'
 import { apiFrom } from './apiClient'
 import { cacheTodayGames, readCachedTodayGames } from './todayGamesCache'
 import { writeOfflinePrep, zurichToday } from './offlinePrep'
@@ -422,6 +422,10 @@ export async function prepareForOffline({ userId: accountId, access, signal, onP
   if (account && (!access?.canScore || access.isPending)) return { cancelled: false, record: null, results }
   const day = zurichToday(now())
   const check = { app: appCacheState, scoresheet: scoresheetState, pdfImport: pdfImportState, photo: photoFilesState, helpFiles: syncHelpFiles, ...tools }
+  // db/069: the regions asking "Sponsors on clothing", kept for a schedule
+  // pick with no connection (guests too; quiet: no row of its own)
+  await refreshSponsorRegions({ timeoutMs: 4000, signal }).catch(() => {})
+  if (aborted(signal)) return cancelled()
 
   // The tools a new match needs with no connection (web: checked in the
   // cache, loaded when not there; bundled apps carry them)

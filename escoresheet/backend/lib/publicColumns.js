@@ -40,8 +40,9 @@ const MATCH_INFO_KEYS = Object.freeze([
   'match_type_1', 'match_type_1_other', 'match_type_2', 'match_type_3', 'match_type_3_other',
   'best_of',
   // Sponsors on clothing (owner 2026-11-15): the (+)/(-) printed after each
-  // team's name on the sheet; nothing personal
-  'sponsors_home', 'sponsors_away', 'sponsors_marked',
+  // team's name on the sheet; nothing personal. sponsors_asked (db/069): the
+  // match asks about them (its region's setting when it was set up)
+  'sponsors_home', 'sponsors_away', 'sponsors_marked', 'sponsors_asked',
   // The match's LFP tracking and the zone its clocks read (owner 2026-11-16,
   // frontend/src/domain/sheetInputs.js): every device draws the same sheet
   'lfp_tracking', 'tz',

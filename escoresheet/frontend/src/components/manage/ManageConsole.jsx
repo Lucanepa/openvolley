@@ -63,8 +63,9 @@ const TABS = [
   // OpenBeach only (plan phase T1): beach competition managers and the admin
   { id: 'tournaments', icon: Medal, admin: false, apps: ['beach'] },
   // db/021: OpenVolley's switches (send the final scoresheet), admins and
-  // competition managers (the OpenBeach brand's tab list leaves it out)
-  { id: 'settings', icon: Settings, admin: false, apps: ['indoor'] },
+  // competition managers; db/069: a region's "Sponsors on clothing", admins
+  // and regional admins (the OpenBeach brand's tab list leaves it out)
+  { id: 'settings', icon: Settings, admin: false, regionAdmin: true, apps: ['indoor'] },
   // every table of the database, one row at a time (lib/dataAdmin.js): super
   // admins only (a generic editor can change any role); the OpenBeach brand's
   // tab list leaves it out
@@ -297,7 +298,7 @@ export default function ManageConsole({ tab, onTab, onClose, headerActions, phon
         {visited.has('clubs') && <ConsolePanel id="clubs" current={current}><PanelGate><ClubsPanel {...pageProps('clubs')} /></PanelGate></ConsolePanel>}
         {visited.has('myclub') && <ConsolePanel id="myclub" current={current}><PanelGate><MyClubPanel clubs={access.managedClubs} {...pageProps('myclub')} /></PanelGate></ConsolePanel>}
         {visited.has('myteams') && <ConsolePanel id="myteams" current={current}><PanelGate><MyTeamsPanel teams={access.managedTeams} {...pageProps('myteams')} /></PanelGate></ConsolePanel>}
-        {visited.has('settings') && <ConsolePanel id="settings" current={current}><PanelGate><SettingsPanel /></PanelGate></ConsolePanel>}
+        {visited.has('settings') && <ConsolePanel id="settings" current={current}><PanelGate><SettingsPanel finalEmail={accessForApp(access, brand?.app).canManageTeams} sponsorRegions={!!(access.isAdmin || access.isRegionAdmin)} /></PanelGate></ConsolePanel>}
         {/* db/067: a regional admin releases and reopens; the PIN, editors, mail and history are an admin's */}
         {visited.has('calendar') && <ConsolePanel id="calendar" current={current}><PanelGate><GameCalendarPanel /></PanelGate></ConsolePanel>}
         {visited.has('games') && <ConsolePanel id="games" current={current}><PanelGate><OfficialGamesPanel limited={!access?.isAdmin} {...pageProps('games')} /></PanelGate></ConsolePanel>}
