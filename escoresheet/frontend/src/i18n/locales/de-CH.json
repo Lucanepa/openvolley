@@ -2900,7 +2900,7 @@
       "lossGame_one": "Spiil {{game}}: {{count}} Änderig",
       "lossGame_other": "Spiil {{game}}: {{count}} Änderige",
       "lossOther_one": "Anders Spiil: {{count}} Änderig",
-      "lossOther_other": "Anderi Spiil: {{count}} Änderige",
+      "lossOther_other": "Anderi Spiil: {{count}} Änderige", "lossLocal": "Spiil {{game}}: ohni Konto gschribe, nume uf däm Grät",
       "confirmLoss": "Truugdem entfernä",
       "submit": "Spiil entfernä und abmälde"
     },

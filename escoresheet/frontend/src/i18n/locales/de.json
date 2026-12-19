@@ -2607,7 +2607,7 @@
       "lossGame_one": "Spiel {{game}}: {{count}} Änderung",
       "lossGame_other": "Spiel {{game}}: {{count}} Änderungen",
       "lossOther_one": "Anderes Spiel: {{count}} Änderung",
-      "lossOther_other": "Andere Spiele: {{count}} Änderungen",
+      "lossOther_other": "Andere Spiele: {{count}} Änderungen", "lossLocal": "Spiel {{game}}: ohne Konto geschrieben, nur auf diesem Gerät",
       "confirmLoss": "Trotzdem entfernen",
       "submit": "Spiele entfernen und abmelden"
     },

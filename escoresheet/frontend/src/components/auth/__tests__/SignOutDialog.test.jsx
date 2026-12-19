@@ -39,10 +39,12 @@ describe('sign-out dialog', () => {
   })
 
   it('ticked with unsent changes: names the game and the count, and needs the second tick', async () => {
-    const { wipe } = setup([{ game: '12', changes: 3 }])
+    const { wipe } = setup([{ game: '12', changes: 3 }, { game: '9', changes: 0, local: true }])
     tick('signout-remove-matches')
     const loss = await screen.findByTestId('signout-loss')
     expect(loss.textContent).toContain('Game 12: 3 changes')
+    // a match scored without an account is named too: only this device holds it
+    expect(loss.textContent).toContain('Game 9: scored without an account, it is only on this device')
     expect(screen.getByTestId('signout-submit').disabled).toBe(true)
     fireEvent.click(screen.getByTestId('signout-submit'))
     expect(signOut).not.toHaveBeenCalled()

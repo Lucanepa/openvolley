@@ -231,7 +231,8 @@ const stampOf = (date) => date.toISOString().slice(0, 16).replace(/[-:]/g, '').r
 /**
  * Copies each match's newest backup (latest.json, as <match folder>.json) and
  * every saved PDF into a new Documents/OpenVolley/export-<yyyymmdd-hhmm> folder.
- * sealedText(folderName) -> the text of that match's file without a readable header (null: no such match, not exported).
+ * sealedText(folderName) -> the text of that match's file without a readable header (null: no such match on the
+ * device any more: its file is copied as it is, header included).
  * @returns {Promise<{ folder: string, backups: number, scoresheets: number, failed: number }>}
  */
 export async function exportToDocuments(fs, { now = new Date(), log = console, sealedText = null } = {}) {
@@ -263,7 +264,12 @@ export async function exportToDocuments(fs, { now = new Date(), log = console, s
         // Outside the app folder a file has no readable header: it is sealed again (never the app folder's file)
         try {
           const data = await sealedText(entry.name)
-          if (data == null) throw new Error('no match for this folder')
+          if (data == null) {
+            // The match is no longer on this device, so nothing can seal it again: its file goes
+            // as it is (with its header). Leaving it out would lose the one copy a rescue needs.
+            if (await copy(`${BACKUP_SUBDIR}/${entry.name}/${LATEST_FILE}`, directory, to)) backups++
+            continue
+          }
           await Filesystem.writeFile({ path: to, directory: Directory.Documents, data, encoding: Encoding.UTF8, recursive: true })
           backups++
         } catch (e) {

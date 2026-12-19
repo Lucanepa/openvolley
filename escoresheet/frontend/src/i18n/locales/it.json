@@ -2905,7 +2905,7 @@
       "lossGame_one": "Partita {{game}}: {{count}} modifica",
       "lossGame_other": "Partita {{game}}: {{count}} modifiche",
       "lossOther_one": "Un'altra partita: {{count}} modifica",
-      "lossOther_other": "Altre partite: {{count}} modifiche",
+      "lossOther_other": "Altre partite: {{count}} modifiche", "lossLocal": "Partita {{game}}: segnata senza account, solo su questo dispositivo",
       "confirmLoss": "Rimuovi comunque",
       "submit": "Rimuovi le partite ed esci"
     },

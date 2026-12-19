@@ -2906,7 +2906,7 @@
       "lossGame_one": "Game {{game}}: {{count}} change",
       "lossGame_other": "Game {{game}}: {{count}} changes",
       "lossOther_one": "Another match: {{count}} change",
-      "lossOther_other": "Other matches: {{count}} changes",
+      "lossOther_other": "Other matches: {{count}} changes", "lossLocal": "Game {{game}}: scored without an account, it is only on this device",
       "confirmLoss": "Remove them anyway",
       "submit": "Remove matches and sign out"
     },

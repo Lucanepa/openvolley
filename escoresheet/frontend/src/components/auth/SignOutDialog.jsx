@@ -72,9 +72,11 @@ export default function SignOutDialog({ open, onClose, unsentOf = unsentOnDevice
             <ul className="m-0 mt-1 list-none p-0">
               {unsent.map((r, i) => (
                 <li key={i}>
-                  {r.game != null
-                    ? t('auth.signOutDialog.lossGame', { game: r.game, count: r.changes })
-                    : t('auth.signOutDialog.lossOther', { count: r.changes })}
+                  {r.local
+                    ? t('auth.signOutDialog.lossLocal', { game: r.game ?? '?' })
+                    : r.game != null
+                      ? t('auth.signOutDialog.lossGame', { game: r.game, count: r.changes })
+                      : t('auth.signOutDialog.lossOther', { count: r.changes })}
                 </li>
               ))}
             </ul>

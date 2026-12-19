@@ -23,7 +23,8 @@ const MATCH_TABLES = ['matches', 'sets', 'events', 'event_history', 'players', '
 
 /**
  * What the device holds that the server does not have, per game.
- * @returns {Promise<{ game: string|null, changes: number }[]>} game null: writes of a match no longer on the device
+ * @returns {Promise<{ game: string|null, changes: number, local?: boolean }[]>} game null: writes of a match no
+ *   longer on the device; local: a guest or Global match, which only this device holds
  */
 export async function unsentOnDevice(database = appDb) {
   const [matches, jobs, pending] = await Promise.all([database.matches.toArray(), database.sync_queue.toArray(), database.global_pending.toArray()])
@@ -36,7 +37,9 @@ export async function unsentOnDevice(database = appDb) {
     const jobsLost = !key || isLocalOnly(m) || counted.has(`done:${key}`) ? 0 : unsentOfMatch(jobs, key).changes
     if (key) counted.add(`done:${key}`)
     const uploads = m.globalKey ? pending.filter(p => String(p.id).startsWith(`${m.globalKey}|`)).length : 0
-    if (jobsLost + uploads) rows.push({ game: matchGameNumber(m), changes: jobsLost + uploads })
+    // a match scored without an account is on no server at all: named, whatever is waiting
+    if (isLocalOnly(m) && m.test !== true) rows.push({ game: matchGameNumber(m), changes: uploads, local: true })
+    else if (jobsLost + uploads) rows.push({ game: matchGameNumber(m), changes: jobsLost + uploads })
   }
   const orphans = jobs.filter(j => (UNSENT_JOB.includes(j.status) || SET_ASIDE_BY.includes(j.superseded_by)) && !counted.has(jobMatchKey(j)))
   if (orphans.length) rows.push({ game: null, changes: orphans.length })

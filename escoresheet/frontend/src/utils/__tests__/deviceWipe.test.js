@@ -24,11 +24,15 @@ describe('unsentOnDevice', () => {
     expect(await unsentOnDevice()).toEqual([{ game: '12', changes: 2 }, { game: null, changes: 1 }])
   })
 
-  it('a final upload waiting in global_pending counts for its match; a test match counts nothing', async () => {
-    await db.matches.bulkAdd([{ id: 1, gameN: 7, seed_key: 'g7', global: true, globalKey: 'GKEY' }, { id: 2, gameN: 8, seed_key: 't8', test: true }])
+  it('a match scored without an account is on no server: named, with what waits for it; a test match counts nothing', async () => {
+    await db.matches.bulkAdd([
+      { id: 1, gameN: 7, seed_key: 'g7', global: true, globalKey: 'GKEY' },
+      { id: 2, gameN: 8, seed_key: 't8', test: true },
+      { id: 3, gameN: 9, seed_key: 'q9', guest: true }
+    ])
     await db.global_pending.add({ id: 'GKEY|final', path: '/api/global/save', body: {}, notBefore: 0 })
     await db.sync_queue.add(job('t8'))
-    expect(await unsentOnDevice()).toEqual([{ game: '7', changes: 1 }])
+    expect(await unsentOnDevice()).toEqual([{ game: '7', changes: 1, local: true }, { game: '9', changes: 0, local: true }])
   })
 
   it('nothing unsent: no rows', async () => {
