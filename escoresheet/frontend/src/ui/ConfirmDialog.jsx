@@ -119,7 +119,7 @@ export function ConfirmDialog() {
         data-testid="confirm-dialog"
         // max-h/overflow: the body is scroll-locked, so a panel taller than the
         // viewport would otherwise push the buttons out of reach.
-        className="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6 max-h-[85vh] overflow-y-auto"
+        className={cn('bg-white rounded-xl shadow-2xl w-full p-6 max-h-[85vh] overflow-y-auto', entry.altLabel ? 'max-w-md' : 'max-w-sm')}
         onClick={(e) => e.stopPropagation()}
       >
         <h3 id={titleId} data-testid="confirm-title" className={cn('text-lg font-bold text-stone-900', hasMessage || asksText ? 'mb-3' : 'mb-6')}>
@@ -154,7 +154,8 @@ export function ConfirmDialog() {
             />
           </form>
         )}
-        <div className="flex flex-wrap justify-end gap-2">
+        {/* three answers: wider, and centred when they still wrap (owner 19.12.2026) */}
+        <div className={cn('flex flex-wrap gap-2', entry.altLabel ? 'justify-center' : 'justify-end')}>
           <button
             type="button"
             data-testid="confirm-cancel"

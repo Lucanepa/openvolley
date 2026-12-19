@@ -57,11 +57,11 @@ describe('Home by sign-in', () => {
     expect(screen.queryByTestId('home-sign-in-note')).toBeNull()
   })
 
-  it('"Prepare for offline" sits under SV match when App offers it (signed in or a guest)', () => {
+  it('"Prepare for offline" sits last, under Restore match, when App offers it (signed in or a guest)', () => {
     const prep = <div data-testid="prep-entry" />
     const { unmount } = home({ signInAvailable: true, signedIn: true, prepareOffline: prep })
-    const sv = screen.getByTestId('home-sv-match')
-    expect(sv.nextElementSibling).toBe(screen.getByTestId('prep-entry'))
+    const restore = document.querySelector('[data-help-id="home-restore-button"]')
+    expect(restore.nextElementSibling).toBe(screen.getByTestId('prep-entry'))
     unmount()
     // a guest gets the tools too (App passes the entry only when it is offered)
     home({ signInAvailable: true, signedIn: false, onGuestMatch: noop, prepareOffline: prep })

@@ -34,6 +34,7 @@ describe('StartupConnectivityModal: the Version row', () => {
     [{ status: 'updating', version: null }, 'Updating OpenVolley…'],
     [{ status: 'later', version: '26.12.4' }, 'New version 26.12.4: after the match'],
     [{ status: 'available', version: '26.12.4' }, 'New version 26.12.4 available'],
+    [{ status: 'restart', version: '26.12.8' }, 'Restart to finish the update to 26.12.8'],
     [{ status: 'offline', version: null }, 'Could not check (offline)'],
     [{ status: 'error', version: null }, 'Could not check'],
     [{ status: 'app', version: '26.12.3' }, '26.12.3']

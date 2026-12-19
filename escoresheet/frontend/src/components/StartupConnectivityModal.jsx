@@ -31,7 +31,7 @@ const isInternetFine = (status) => status === 'good' || status === 'not_checked'
 // The "Version" row (hooks/useStartupVersion, useServiceWorker
 // checkVersionAtStart): checking holds the heading as a service does;
 // updating holds the countdown, the reload into the new build comes next
-const NEW_VERSION = new Set(['updating', 'later', 'available'])
+const NEW_VERSION = new Set(['updating', 'later', 'available', 'restart'])
 
 const AUTO_DISMISS_SECONDS = 5
 
@@ -239,6 +239,7 @@ export default function StartupConnectivityModal({
     if (status === 'updating') return v ? t('connectionStatus.versionUpdating', { version: v, defaultValue: 'New version {{version}}: updating…' }) : t('update.reloading', 'Updating OpenVolley…')
     if (status === 'later') return v ? t('connectionStatus.versionLater', { version: v, defaultValue: 'New version {{version}}: after the match' }) : t('options.updateAvailable', 'Update available!')
     if (status === 'available') return v ? t('connectionStatus.versionAvailable', { version: v, defaultValue: 'New version {{version}} available' }) : t('options.updateAvailable', 'Update available!')
+    if (status === 'restart') return t('update.restartToFinish', { version: v, defaultValue: 'Restart to finish the update to {{version}}' })
     if (status === 'offline') return t('connectionStatus.versionOffline', 'Could not check (offline)')
     if (status === 'error') return t('connectionStatus.versionError', 'Could not check')
     return v || '' // the apps: their version
