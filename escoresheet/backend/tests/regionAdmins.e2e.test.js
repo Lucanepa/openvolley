@@ -195,6 +195,26 @@ describe('regional admins end to end', { skip: SKIP }, () => {
     assert.ok(own.json.data.accounts.every((a) => a.id !== users.zh.id))
   })
 
+  // owner 2026-12-19: the manager site's games calendar
+  it('GET /api/games/calendar: competition managers every region, a regional admin its own, a scorer none', async () => {
+    const nums = (r) => r.json.data.games.map((g) => g.game_number).sort()
+    const cm = await account('cm', ['competition_manager'])
+    const all = await call(cm, 'GET', '/api/games/calendar?from=2026-12-01&to=2026-12-10')
+    assert.equal(all.status, 200, all.text)
+    assert.deepEqual(nums(all), ['970001', '970002'])
+    assert.equal(all.json.data.regions, null)
+    assert.equal('claim' in all.json.data.games[0], false, 'schedule columns only')
+    const zh = await call(cm, 'GET', '/api/games/calendar?from=2026-12-01&to=2026-12-10&region=SVRZ')
+    assert.deepEqual(nums(zh), ['970002'])
+    assert.equal(zh.json.data.regions, null, 'a filter is no limit: every region tab stays')
+    const ra = await call(users.ra, 'GET', '/api/games/calendar?from=2026-12-01&to=2026-12-10')
+    assert.equal(ra.status, 200, ra.text)
+    assert.deepEqual(nums(ra), ['970001'])
+    assert.deepEqual(ra.json.data.regions, ['SVRBESO'])
+    expectCode(await call(users.member, 'GET', '/api/games/calendar?from=2026-12-01&to=2026-12-10'), 403)
+    expectCode(await call(cm, 'GET', '/api/games/calendar?from=2026-12-01&to=2027-03-01'), 400)
+  })
+
   // the escape of audit S1-2: a regional admin links an outsider to its club, then uses the link
   it('a regional admin: no outsider, no admin and no super admin changed; its region\'s join request is handled', async () => {
     expectCode(await call(users.ra, 'PUT', `/api/admin/accounts/${users.zh.id}/clubs`, { club_ids: [clubs.solothurn] }), 403, 'OV_NOT_YOUR_REGION')

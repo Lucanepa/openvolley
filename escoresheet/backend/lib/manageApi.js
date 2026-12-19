@@ -81,6 +81,9 @@
  *                                                    indoor, of the club, scorer|referee, <= 50 uses,
  *                                                    <= 90 days (lib/clubs.js clubInviteBody)
  *   POST   /api/club/:id/invites/:inviteId/revoke    the same: a code of that club only
+ *   GET    /api/games/calendar?from=&to=&region=     isAdmin, indoor canManageTeams (every region) or a
+ *                                                    regional admin (its regions): the schedule of a
+ *                                                    month view, schedule columns only
  *   GET    /api/games/today                          any signed-in account: today's home games of
  *                                                    its clubs (the scorer app's Official game);
  *                                                    no referee's date of birth (db/048); the
@@ -215,7 +218,7 @@ export function manageFamilyOf (pathname) {
   if (pathname.startsWith('/api/beach/')) return 'beach'
   if (pathname === '/api/scoresheets' || pathname.startsWith('/api/scoresheets/')) return 'scoresheets'
   if (pathname.startsWith('/api/club/')) return 'club'
-  if (pathname === '/api/games/today') return 'games'
+  if (pathname === '/api/games/today' || pathname === '/api/games/calendar') return 'games'
   if (pathname.startsWith('/api/team/')) return 'team'
   if (pathname === '/api/game-rosters' || pathname.startsWith('/api/game-rosters/')) return 'gameRosters'
   if (pathname === '/api/club-licences' || pathname.startsWith('/api/club-licences/')) return 'clubLicences'
@@ -413,6 +416,9 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     // The scorer app's Official game: today's home games of the account's clubs
     // (no referee's date of birth since db/048; their licence numbers, db/051,
     // for the accounts that fill the sheet's officials: admins, indoor scorers)
+    // the manager site's Calendar tab: admins and indoor competition managers every region, a regional admin its own
+    ['GET', /^\/api\/games\/calendar$/, async (m, c) => (c.access?.isAdmin || accessForSport(c.access, 'indoor').canManageTeams ? null : adminOr(anyRegion)(m, c)),
+      (m, c) => accounts.gameCalendar({ from: q(c.query, 'from'), to: q(c.query, 'to'), regions: listRegions(c), scope: c.regions ?? null })],
     ['GET', /^\/api\/games\/today$/, 'any', (m, c) => club((cl) => cl.todayGames({
       userId: c.user.id, licences: c.access?.isAdmin === true || accessForSport(c.access, 'indoor').canScore === true
     }))],

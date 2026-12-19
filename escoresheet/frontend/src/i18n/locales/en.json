@@ -4387,7 +4387,37 @@
       "writeRequiredHint": "Switch on write mode to change data.",
       "noColumns": "The query returned no columns."
     },
+    "calendar": {
+      "any": "all",
+      "reset": "Reset filters",
+      "previous": "Previous month",
+      "next": "Next month",
+      "today": "Today",
+      "empty": "No games on this day.",
+      "cut": "This view holds more than 5000 games: choose a region.",
+      "refs": "Referees: {{names}}",
+      "games_one": "{{count}} game",
+      "games_other": "{{count}} games",
+      "filter": {
+        "league": "League",
+        "gender": "Gender",
+        "competition": "Competition",
+        "club": "Club",
+        "team": "Team",
+        "referee": "Referee"
+      },
+      "gender": {
+        "women": "Women",
+        "men": "Men",
+        "mixed": "Mixed"
+      },
+      "competition": {
+        "championship": "Championship",
+        "cup": "Cup"
+      }
+    },
     "tabs": {
+      "calendar": "Calendar",
       "accounts": "Accounts",
       "invites": "Invite Codes",
       "games": "Official Games",

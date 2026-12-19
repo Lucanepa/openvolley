@@ -43,6 +43,7 @@ vi.mock('../../lib/apiClient', () => ({
 }))
 
 import ManageConsole, { manageTabsFor } from '../manage/ManageConsole'
+import { filterGames } from '../manage/GameCalendarPanel'
 import { ManagerBrandProvider } from '../../managerBrand'
 import InvitesPanel from '../manage/InvitesPanel'
 import { accessFromRoles } from '../../lib/access'
@@ -67,11 +68,34 @@ describe('ManageConsole', () => {
     expect(manageTabsFor(ra, { app: 'beach', tabs: ['accounts', 'invites', 'matches', 'scoresheets', 'teams', 'tournaments'] })).toEqual([])
   })
 
+  // owner 2026-12-19: the games calendar, OpenVolley's console only
+  it('the Calendar tab: competition managers, admins and regional admins in OpenVolley\'s console', () => {
+    const indoor = { app: 'indoor' }
+    expect(manageTabsFor(accessFromRoles(['competition_manager']), indoor)).toContain('calendar')
+    expect(manageTabsFor(accessFromRoles(['admin']), indoor)).toContain('calendar')
+    expect(manageTabsFor(accessFromRoles(['region_admin']), indoor)).toContain('calendar')
+    expect(manageTabsFor(accessFromRoles(['scorer']), indoor)).not.toContain('calendar')
+    expect(manageTabsFor(accessFromRoles(['admin']), { app: 'beach' })).not.toContain('calendar')
+  })
+
+  it('filterGames: every set filter must match one of the game\'s fields', () => {
+    const games = [
+      { game_number: '1', league: '2L', gender: 'women', club_home_name: 'A', club_away_name: 'B', team_home: 'A1', team_away: 'B1', referee_1: 'X', referee_2: 'Y' },
+      { game_number: '2', league: '3L', gender: 'men', club_home_name: 'B', club_away_name: 'C', team_home: 'B2', team_away: 'C1', referee_1: 'Y', referee_2: null }
+    ]
+    const n = (picks) => filterGames(games, picks).map((g) => g.game_number)
+    expect(n({})).toEqual(['1', '2'])
+    expect(n({ club: 'B' })).toEqual(['1', '2'])
+    expect(n({ club: 'B', gender: 'men' })).toEqual(['2'])
+    expect(n({ referee: 'X' })).toEqual(['1'])
+    expect(n({ team: 'C1', league: '2L' })).toEqual([])
+  })
+
   it('renders the tabs in the nav for an admin', async () => {
     asUser(['admin'])
     render(<ManageConsole tab="accounts" onTab={() => {}} onClose={() => {}} />)
     const nav = screen.getAllByRole('navigation')[0]
-    expect(within(nav).getAllByRole('button')).toHaveLength(12) // with Settings (db/021) and the open tab's two filters (Pending, All)
+    expect(within(nav).getAllByRole('button')).toHaveLength(13) // with Settings (db/021), Calendar and the open tab's two filters (Pending, All)
     await waitFor(() => expect(api.admin.listAccounts).toHaveBeenCalled())
   })
 
@@ -113,7 +137,7 @@ describe('ManageConsole', () => {
     asUser(['competition_manager'])
     render(<ManageConsole tab="accounts" onTab={() => {}} onClose={() => {}} />)
     const nav = screen.getAllByRole('navigation')[0]
-    expect(within(nav).getAllByRole('button').map(b => b.textContent)).toEqual(['manage.tabs.scoresheets', 'manage.matches.filterAll', 'manage.matches.filterClosed', 'manage.matches.filterOpen', 'manage.tabs.teams', 'manage.tabs.settings'])
+    expect(within(nav).getAllByRole('button').map(b => b.textContent)).toEqual(['manage.tabs.scoresheets', 'manage.matches.filterAll', 'manage.matches.filterClosed', 'manage.matches.filterOpen', 'manage.tabs.calendar', 'manage.tabs.teams', 'manage.tabs.settings'])
     await waitFor(() => expect(api.scoresheetsApi.list).toHaveBeenCalledWith(expect.objectContaining({ app: 'indoor' })))
     expect(api.admin.listAccounts).not.toHaveBeenCalled()
   })

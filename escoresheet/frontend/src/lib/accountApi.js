@@ -77,6 +77,11 @@ export function fetchTodayGames({ timeoutMs, signal } = {}) {
   return apiRequest('GET', '/api/games/today', undefined, timeoutMs || signal ? { ...(timeoutMs ? { timeoutMs } : {}), ...(signal ? { signal } : {}) } : undefined)
 }
 
+/** GET /api/games/calendar -> { regions: [code] | null, cut, games: [schedule row] }: the manager site's Calendar tab. */
+export function fetchGameCalendar({ from, to, region } = {}) {
+  return apiRequest('GET', `/api/games/calendar${query({ from, to, region })}`)
+}
+
 // The courtesy check before creating a match: local-first creation never waits
 // longer than this on a slow venue network (a timeout counts as "unknown").
 export const OFFICIAL_CHECK_CONFIRM_TIMEOUT_MS = 3500

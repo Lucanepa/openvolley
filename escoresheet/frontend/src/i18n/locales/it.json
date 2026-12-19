@@ -4386,7 +4386,37 @@
       "writeRequiredHint": "Attiva la modalità scrittura per modificare i dati.",
       "noColumns": "La query non ha restituito colonne."
     },
+    "calendar": {
+      "any": "tutti",
+      "reset": "Azzera i filtri",
+      "previous": "Mese precedente",
+      "next": "Mese successivo",
+      "today": "Oggi",
+      "empty": "Nessuna partita in questo giorno.",
+      "cut": "Questa vista contiene più di 5000 partite: scegli una regione.",
+      "refs": "Arbitri: {{names}}",
+      "games_one": "{{count}} partita",
+      "games_other": "{{count}} partite",
+      "filter": {
+        "league": "Lega",
+        "gender": "Genere",
+        "competition": "Competizione",
+        "club": "Società",
+        "team": "Squadra",
+        "referee": "Arbitro"
+      },
+      "gender": {
+        "women": "Donne",
+        "men": "Uomini",
+        "mixed": "Misto"
+      },
+      "competition": {
+        "championship": "Campionato",
+        "cup": "Coppa"
+      }
+    },
     "tabs": {
+      "calendar": "Calendario",
       "accounts": "Account",
       "invites": "Codici d’invito",
       "games": "Partite ufficiali",
