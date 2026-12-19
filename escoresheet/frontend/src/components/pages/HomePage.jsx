@@ -84,7 +84,7 @@ export default function HomePage({
   continueInfo = null,
   // "New here? Take the tour" (App, components/walkthrough/HomeTourCard)
   tourCard = null,
-  // "Prepare for offline" under SV match (App: signed in, Swiss tool, a scorer; components/PrepareOffline)
+  // "Prepare for offline" at the bottom of the card (App: signed in, Swiss tool, a scorer; components/PrepareOffline)
   prepareOffline = null
 }) {
   const { t, i18n } = useTranslation()
@@ -251,9 +251,6 @@ export default function HomePage({
                 {t('home.svMatch', 'SV match')}
               </Button>
             )}
-            {/* before a match day, while there is internet: what today's
-                matches need, kept on this device (owner 28.11.2026) */}
-            {!globalMode && prepareOffline}
             {/* Signed out (owner 2026-11-18): a real match in the Swiss format
                 without an account, like the Global tool's Match (domain/
                 matchKind isGuestMatch): public schedule and Einsatzliste yes,
@@ -326,6 +323,10 @@ export default function HomePage({
             {t('home.restoreMatch')}
           </Button>
 
+          {/* before a match day, while there is internet: what today's
+              matches need, kept on this device (owner 28.11.2026); last in
+              the card, right above Options (owner 19.12.2026) */}
+          {!globalMode && prepareOffline}
         </Card>
 
         {/* Two or more open official matches: the buttons above only reach the
