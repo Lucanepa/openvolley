@@ -164,6 +164,9 @@ export function createStickBackup({
    * 'failed' | 'noStick' | 'backupFailed' | 'unsupported'; results one per
    * stick ({ id, label, ok, error?, message? }). Never throws.
    */
+  // The sticks present right now ([] when the list cannot be read)
+  const sticksNow = () => platform.list().then((s) => (Array.isArray(s) ? s : []), () => [])
+
   let copying = null
   function copyMatch(matchId) {
     if (!platform) return Promise.resolve({ status: 'unsupported', results: [] })
@@ -179,6 +182,7 @@ export function createStickBackup({
         if (!file || file === before) {
           return { status: 'backupFailed', results: [], error: status?.error || 'no backup file was written' }
         }
+        if (!(await sticksNow()).length) return { status: 'noStick', results: [] }
         const tag = await deviceTag()
         // The stick's file has no readable header: it is copied from a fresh
         // sealed copy, not from the app folder's file (engine.writeExportCopy)
@@ -232,6 +236,8 @@ export function createStickBackup({
         const w = a.written
         a.lastAt = Date.now()
         try {
+          // no stick: nothing is sealed or written for one (this runs at every backup of a match)
+          if (!(await sticksNow()).length) { set({ auto: { at: now(), matchId, results: [], status: 'noStick' } }); return }
           const tag = await deviceTag()
           const engine = await getEngine()
           const out = await engine.writeExportCopy(matchId) // no readable header on the stick

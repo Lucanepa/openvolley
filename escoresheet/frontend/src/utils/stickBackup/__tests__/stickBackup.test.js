@@ -119,9 +119,10 @@ describe('copy to stick now', () => {
     expect(sb.getState().lastCopy).toBeNull()
   })
 
-  it('no stick: nothing copied', async () => {
-    const { sb } = setup([])
+  it('no stick: nothing copied, and no copy sealed for one', async () => {
+    const { engine, sb } = setup([])
     expect((await sb.copyMatch(7)).status).toBe('noStick')
+    expect(engine.writeExportCopy).not.toHaveBeenCalled()
   })
 
   it('a backup that could not be saved copies nothing', async () => {
@@ -223,10 +224,13 @@ describe('automatic copy (mirrorWritten)', () => {
     make(null).mirrorWritten(7, written(1))
     await vi.advanceTimersByTimeAsync(20000)
     expect(platform.mirror).not.toHaveBeenCalled()
-    const empty = make(fakePlatform([]))
+    const engine = fakeEngine()
+    const empty = make(fakePlatform([]), { getEngine: async () => engine })
     empty.mirrorWritten(7, written(1))
     await vi.advanceTimersByTimeAsync(0)
     expect(empty.getState().auto.status).toBe('noStick')
+    // every backup of a match passes here: without a stick nothing is sealed or written
+    expect(engine.writeExportCopy).not.toHaveBeenCalled()
   })
 
   it('a failing stick is reported, never thrown', async () => {
