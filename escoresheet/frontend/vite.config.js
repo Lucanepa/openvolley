@@ -31,7 +31,9 @@ const validPages = [
   '/upload_roster',
   '/upload_roster/',
   '/dictate',
-  '/dictate/'
+  '/dictate/',
+  '/dictate/dictation',
+  '/dictate/real-match'
 ]
 
 const __filename = fileURLToPath(import.meta.url)
@@ -135,6 +137,11 @@ export default defineConfig({
           }
           // The livescore's scoreboard page (/livescore/board): the livescore entry
           // switches to it by the path (livescore-main.jsx); the query stays
+          // The dictate page's two tabs have their own addresses (DictateApp.jsx)
+          if (url === '/dictate/dictation' || url === '/dictate/real-match') {
+            const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''
+            req.url = `/dictate/index.html${query}`
+          }
           if (url === '/livescore/board' || url === '/livescore/board/') {
             const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''
             req.url = `/livescore/index.html${query}`

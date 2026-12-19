@@ -350,9 +350,9 @@ export default function HomePage({
           href={DICTATION_PAGE}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={(e) => { e.preventDefault(); openAppWindow(DICTATION_PAGE) }}
+          onClick={(e) => { e.preventDefault(); e.currentTarget.blur(); openAppWindow(DICTATION_PAGE) }}
           data-testid="home-dictation"
-          className={cn('flex min-h-11 items-center justify-center rounded-lg px-2 text-center text-sm text-stone-600 underline decoration-stone-300 underline-offset-2 transition-colors hover:text-stone-900 hover:decoration-stone-500', FOCUS_RING)}
+          className={cn('mx-auto mt-2 flex min-h-11 w-fit max-w-full items-center justify-center rounded-lg px-3 text-center text-sm text-stone-600 underline decoration-stone-300 underline-offset-2 transition-colors hover:text-stone-900 hover:decoration-stone-500', FOCUS_RING)}
         >
           {t('home.dictation')}
         </a>
