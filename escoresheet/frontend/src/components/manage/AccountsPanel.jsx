@@ -398,6 +398,7 @@ export default function AccountsPanel({ selfId, selfIsSuperAdmin = false, app, f
                   {canEdit && canEditDetails(a, selfIsSuperAdmin) && <RowTool disabled={!online} onClick={() => setDetailsOf(a)} data-testid="edit-details">{editDetailsLabel}</RowTool>}
                   <RowTool disabled={!online} onClick={() => setEditing(a)}>{t('manage.accounts.editRoles')}</RowTool>
                   {withClubs && <RowTool disabled={!online} onClick={() => setClubsOf(a)}>{t('manage.accounts.editClubs')}</RowTool>}
+                  {canRegions && <RowTool disabled={!online} onClick={() => setRegionsOf(a)} data-testid="edit-regions">{t('manage.accounts.editRegions')}</RowTool>}
                   {offer(a) === 'delete' && (
                     <RowTool className={DELETE_TOOL} disabled={!online || busyId === a.id} onClick={() => setDeleting(a)} data-testid="delete-account">{t('manage.accounts.delete')}</RowTool>
                   )}
