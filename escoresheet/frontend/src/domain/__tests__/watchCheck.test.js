@@ -72,7 +72,7 @@ describe('the check in the Real match view', () => {
     const { default: WatchMatch } = await import('../../WatchMatch.jsx')
     globalThis.fetch = async () => ({ ok: true, json: async () => s401089 })
     const { container } = render(createElement(WatchMatch, { lang: 'en' }))
-    await screen.findByText('Check your match')
+    await screen.findByText('Compare at the end')
     const data = clone(sheetToMatchData(s401089))
     data.events = data.events.filter(e => !(e.type === 'timeout' && e.setIndex === 1))
     const input = container.querySelector('input[type=file]')
