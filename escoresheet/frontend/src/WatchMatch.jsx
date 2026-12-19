@@ -8,7 +8,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, ExternalLink, FileCheck, Play, Printer } from 'lucide-react'
 import { Card, CardHeading } from './ui/Card.jsx'
-import { SegmentedControl } from './ui/SegmentedControl.jsx'
 import { SectionHeader } from './ui/SectionHeader.jsx'
 import { cn } from './ui/cn.js'
 import { setTimeline } from './domain/swissSheet.js'
@@ -18,8 +17,8 @@ import { isEncryptedBackup } from './utils/backupCrypto/envelope.js'
 import { matchBackupFromFile } from './utils/backupManager.js'
 
 export const WATCH_GAMES = [
-  { game: 401100, event: 80102 },
-  { game: 401089, event: 80097 }
+  { game: 401100, event: 80102, teams: 'TSV Jona Volleyball – Colombier Volley', date: '21.11.2026' },
+  { game: 401089, event: 80097, teams: 'Chênois Genève Volleyball – Axpo Volley Näfels', date: '07.11.2026' }
 ]
 
 const TEXT = {
@@ -49,7 +48,7 @@ const TEXT = {
     practiceNote: 'Or start a test match and import these lists in Match setup: print one (or save it as PDF) and import it like a real Einsatzliste.',
     practiceTitle: 'Practice Einsatzliste',
     practiceHead: ['No.', 'Last name', 'First name', 'Date of birth', 'C / L'],
-    practiceFoot: 'Made for practice: no real names. C = captain, L = libero (mark them in the roster).',
+    practiceFoot: 'Made for practice: no real names, the dates of birth are made up. C = captain, L = libero (mark them in the roster).',
     checkTitle: 'Check your match',
     checkLead: 'At the end (or any time), download your match data in OpenVolley and pick the file here. It is read on this device only.',
     checkPick: 'Pick your match file',
@@ -103,7 +102,7 @@ const TEXT = {
     practiceNote: 'Oder starte ein Testspiel und importiere diese Listen in der Spielvorbereitung: druck eine aus (oder speichere sie als PDF) und importiere sie wie eine echte Einsatzliste.',
     practiceTitle: 'Übungs-Einsatzliste',
     practiceHead: ['Nr.', 'Nachname', 'Vorname', 'Geburtsdatum', 'C / L'],
-    practiceFoot: 'Zum Üben: keine echten Namen. C = Captain, L = Libero (markiere sie im Kader).',
+    practiceFoot: 'Zum Üben: keine echten Namen, die Geburtsdaten sind erfunden. C = Captain, L = Libero (markiere sie im Kader).',
     checkTitle: 'Prüf dein Spiel',
     checkLead: 'Am Ende (oder jederzeit) lädst du in OpenVolley die Spieldaten herunter und wählst die Datei hier. Sie wird nur auf diesem Gerät gelesen.',
     checkPick: 'Deine Spieldatei wählen',
@@ -157,7 +156,7 @@ const TEXT = {
     practiceNote: 'Ou lance un match test et importe ces listes dans la préparation du match : imprime-en une (ou enregistre-la en PDF) et importe-la comme une vraie Einsatzliste.',
     practiceTitle: 'Einsatzliste d’entraînement',
     practiceHead: ['N°', 'Nom', 'Prénom', 'Date de naissance', 'C / L'],
-    practiceFoot: 'Pour s’entraîner : pas de vrais noms. C = capitaine, L = libéro (marque-les dans la liste).',
+    practiceFoot: 'Pour s’entraîner : pas de vrais noms, les dates de naissance sont inventées. C = capitaine, L = libéro (marque-les dans la liste).',
     checkTitle: 'Vérifie ton match',
     checkLead: 'À la fin (ou à tout moment), télécharge les données de ton match dans OpenVolley et choisis le fichier ici. Il est lu sur cet appareil seulement.',
     checkPick: 'Choisir ton fichier de match',
@@ -211,7 +210,7 @@ const TEXT = {
     practiceNote: 'Oppure avvia una partita di prova e importa questi elenchi nella preparazione: stampane uno (o salvalo come PDF) e importalo come una vera Einsatzliste.',
     practiceTitle: 'Einsatzliste di prova',
     practiceHead: ['N.', 'Cognome', 'Nome', 'Data di nascita', 'C / L'],
-    practiceFoot: 'Per esercitarsi: nessun nome vero. C = capitano, L = libero (segnali nell’elenco).',
+    practiceFoot: 'Per esercitarsi: nessun nome vero, le date di nascita sono inventate. C = capitano, L = libero (segnali nell’elenco).',
     checkTitle: 'Controlla la tua partita',
     checkLead: 'Alla fine (o in qualsiasi momento) scarica i dati della partita in OpenVolley e scegli il file qui. Viene letto solo su questo dispositivo.',
     checkPick: 'Scegli il file della tua partita',
@@ -356,13 +355,23 @@ export default function WatchMatch({ lang }) {
   const embed = `https://volleyballarena.tv/event/${meta.event}/embed`
   return (
     <>
-      <div className="mb-4">
-        <SegmentedControl
-          ariaLabel={T.game}
-          value={game}
-          onChange={setGame}
-          options={WATCH_GAMES.map(g => ({ value: g.game, label: String(g.game) }))}
-        />
+      {/* the games by their teams: a name per choice, so a strip of segments would not fit a phone */}
+      <div role="group" aria-label={T.game} className="mb-4 flex flex-wrap gap-2">
+        {WATCH_GAMES.map(g => (
+          <button
+            key={g.game}
+            type="button"
+            aria-pressed={g.game === game}
+            onClick={() => setGame(g.game)}
+            className={cn(
+              'flex min-h-11 flex-col items-start justify-center rounded-xl border px-3 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1',
+              g.game === game ? 'border-slate-900 bg-slate-900 text-white' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
+            )}
+          >
+            <span className="text-sm font-medium">{g.teams}</span>
+            <span className={cn('text-xs tabular-nums', g.game === game ? 'text-stone-300' : 'text-stone-500')}>{g.date}</span>
+          </button>
+        ))}
       </div>
       <p className="mb-4 max-w-3xl text-sm text-stone-600">{T.lead}</p>
 

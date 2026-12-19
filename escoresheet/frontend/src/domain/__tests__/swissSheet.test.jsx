@@ -154,3 +154,15 @@ describe('the real-match player', () => {
     expect(container.querySelector('iframe').getAttribute('src')).toBe('https://volleyballarena.tv/event/80102/embed')
   })
 })
+
+describe('the real-match game picker', () => {
+  it('names the games by their teams and date, matching the sheets', async () => {
+    const { WATCH_GAMES } = await import('../../WatchMatch.jsx')
+    const sheets = { 401089: s401089, 401100: s401100 }
+    for (const g of WATCH_GAMES) {
+      const s = sheets[g.game]
+      expect(g.teams).toBe(`${s.home} – ${s.away}`)
+      expect(g.date).toBe(s.date.split('-').reverse().join('.'))
+    }
+  })
+})

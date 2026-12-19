@@ -119,12 +119,15 @@ export const numberWord = (n) => (n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + 
 /**
  * A practice Einsatzliste of one team, in the simple list form the
  * Einsatzliste import reads ("<no.>. <last name> <first name> <date of birth>"):
- * no names, every player is "Player <number in words>", and the date of birth
- * is 01.01.2000, the placeholder the roster editor points out.
+ * no names, every player is "Player <number in words>". The import needs a
+ * date of birth on every row: 15.06.2000, made up, and not a 1 January
+ * (the roster editor flags those as placeholders, domain/januaryFirstDob).
  * @returns {{ no: number, lastName: string, firstName: string, dob: string, libero: boolean, captain: boolean }[]}
  */
+export const PRACTICE_DOB = '15.06.2000'
+
 export function practiceRoster (sheet, letter) {
   const t = sheet.teams?.[letter] || { players: [], liberos: [] }
   const rows = [...t.players.map(p => ({ no: p.no, captain: !!p.captain, libero: false })), ...t.liberos.map(l => ({ no: l.no, captain: false, libero: true }))]
-  return rows.sort((a, b) => a.no - b.no).map(r => ({ ...r, lastName: 'Player', firstName: numberWord(r.no), dob: '01.01.2000' }))
+  return rows.sort((a, b) => a.no - b.no).map(r => ({ ...r, lastName: 'Player', firstName: numberWord(r.no), dob: PRACTICE_DOB }))
 }

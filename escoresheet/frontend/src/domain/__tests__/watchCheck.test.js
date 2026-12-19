@@ -58,6 +58,9 @@ describe('the practice Einsatzliste', () => {
     expect(read.map(p => p.number)).toEqual(rows.map(r => r.no))
     expect(read.every(p => p.lastName === 'Player')).toBe(true)
     expect(rows.find(r => r.libero).no).toBe(20)
+    // a date the roster editor does not flag as a placeholder
+    const { isJanuaryFirstDob } = await import('../januaryFirstDob.js')
+    expect(read.every(p => p.dob && !isJanuaryFirstDob(p.dob))).toBe(true)
   })
 })
 
