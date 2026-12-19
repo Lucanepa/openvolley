@@ -119,7 +119,7 @@ import { Maximize } from 'lucide-react'
 import ToolModeChooser from './components/ToolModeChooser'
 import { newGlobalKey, loadGlobal, isGlobalKey, markGlobalMatch, globalRestoreData, upgradeGlobalMatches } from './utils/globalCloud'
 import { startGlobalPendingRetry } from './utils/globalPending'
-import { useToolMode, getToolMode, setToolMode, toolModeLocked, impliedToolMode, toolModeFromIp } from './utils/toolMode'
+import { useToolMode, getToolMode, setToolMode, toolModeLocked, impliedToolMode, toolModeFromIp, ipToolModeToApply } from './utils/toolMode'
 import { Button, cn, FormError, Input, ScreenLoading, toast } from './ui'
 import { getBackendOverride, getCloudApiUrl, getLocalServerStatusUrl, isCloudBlockedOnThisPort, isNativeApp, isStaticHost } from './utils/backendConfig'
 // the Android app (Capacitor): its own plugin hides the system bars
@@ -1174,19 +1174,27 @@ export default function App() {
     const implied = impliedToolMode(currentOfficialMatch) || impliedToolMode(currentTestMatch)
     if (implied) setToolMode(implied)
   }, [toolMode, matchesLoaded, currentOfficialMatch, currentTestMatch])
-  // First open with nothing implied: the IP country picks the tool (owner
-  // 02.12.2026); the chooser shows only when that lookup gives no answer.
+  // The IP country picks the tool at every start while no match is on the
+  // device (owner 19.12.2026: a scorer abroad gets Global without asking;
+  // it overrides a choice made in Options); first open with nothing implied
+  // too. The chooser shows only when the tool is still unknown and the lookup
+  // gives no answer. A match started meanwhile keeps its tool.
   const [toolGeoDone, setToolGeoDone] = useState(false)
+  const toolLockedRef = useRef(toolLocked)
+  toolLockedRef.current = toolLocked
+  const toolLockKnown = lockingTestMatch !== undefined
   useEffect(() => {
-    if (toolMode || toolGeoDone || !matchesLoaded) return
+    if (toolGeoDone || !matchesLoaded || !toolLockKnown) return
+    if (toolMode && toolLocked) { setToolGeoDone(true); return }
     let alive = true
     toolModeFromIp(getCloudApiUrl('/api/geo')).then((mode) => {
       if (!alive) return
-      if (mode && !getToolMode()) setToolMode(mode)
+      const next = ipToolModeToApply(mode, getToolMode(), toolLockedRef.current)
+      if (next) setToolMode(next)
       setToolGeoDone(true)
     })
     return () => { alive = false }
-  }, [toolMode, toolGeoDone, matchesLoaded])
+  }, [toolMode, toolLocked, toolGeoDone, matchesLoaded, toolLockKnown])
   // not over the plain Scoreboard (openvolley.app/scoreboard): asked on Home after "Back"
   const toolChooserOpen = toolMode === null && toolGeoDone && matchesLoaded && !matchId && !homeOptionsModal && !simpleBoardOpen
 

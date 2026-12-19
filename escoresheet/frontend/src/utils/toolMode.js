@@ -55,3 +55,6 @@ export async function toolModeFromIp(url, fetchImpl = fetch, timeoutMs = 3000) {
     return res.ok ? toolModeForCountry(body?.data?.country) : null
   } catch { return null } finally { clearTimeout(timer) }
 }
+
+/** The tool the IP lookup sets, or null: a known country, a different tool, and no match on the device unless nothing was chosen yet. */
+export const ipToolModeToApply = (ipMode, current, locked) => (ipMode && ipMode !== current && (!current || !locked) ? ipMode : null)
