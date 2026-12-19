@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
-// db/018: the manager's clubs (admins), an account's clubs and an invite's club
+// db/018: the manager's clubs (admins) and an account's clubs
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key, opts) => (typeof opts === 'string' ? opts : key), i18n: { language: 'en' } })
 }))
 
 const api = vi.hoisted(() => ({
-  clubs: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), vmTeams: vi.fn(), svClubs: vi.fn(), setRule: vi.fn(), managerCandidates: vi.fn(), inviteManager: vi.fn() },
-  admin: { listAccounts: vi.fn(), setRoles: vi.fn(), setAccountClubs: vi.fn(), listInvites: vi.fn(), createInvite: vi.fn(), releaseGame: vi.fn() }
+  clubs: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), vmTeams: vi.fn(), svClubs: vi.fn(), setRule: vi.fn(), managerCandidates: vi.fn() },
+  admin: { listAccounts: vi.fn(), setRoles: vi.fn(), setAccountClubs: vi.fn(), releaseGame: vi.fn() }
 }))
 vi.mock('../../lib/accountApi', async (orig) => ({ ...(await orig()), clubsApi: api.clubs, admin: api.admin }))
 const ui = vi.hoisted(() => ({ confirm: vi.fn(async () => true), toasts: [] }))
@@ -24,7 +24,6 @@ vi.mock('../../ui', async (orig) => {
 
 import ClubsPanel from '../manage/ClubsPanel'
 import AccountsPanel from '../manage/AccountsPanel'
-import InvitesPanel from '../manage/InvitesPanel'
 import ClubManagersField from '../manage/ClubManagersField'
 
 const VBCM = { id: 'c1', name: 'VBC Musterdorf', teams: ['VBC Musterdorf H1'], scorers: 2 }
@@ -283,23 +282,7 @@ describe('AccountsPanel: clubs', () => {
   })
 })
 
-describe('InvitesPanel: a code\'s club', () => {
-  it('an indoor code can carry a club', async () => {
-    api.admin.listInvites.mockResolvedValue({ data: { invites: [] }, error: null, status: 200 })
-    api.admin.createInvite.mockResolvedValue({ data: { code: 'ABCD-EFGH-JKMN', invite: { label: 'VBCM 2026', club: 'VBC Musterdorf', role: 'scorer' } }, error: null, status: 201 })
-    render(<InvitesPanel app="indoor" />)
-    fireEvent.click(await screen.findByRole('button', { name: /manage\.invites\.new/ }))
-    const dialog = await screen.findByRole('dialog')
-    fireEvent.change(within(dialog).getAllByRole('textbox')[0], { target: { value: 'VBCM 2026' } })
-    const club = await within(dialog).findByTestId('invite-club')
-    fireEvent.change(club, { target: { value: 'c1' } })
-    fireEvent.click(within(dialog).getByTestId('create-invite'))
-    await waitFor(() => expect(api.admin.createInvite).toHaveBeenCalled())
-    expect(api.admin.createInvite.mock.calls[0][0]).toMatchObject({ label: 'VBCM 2026', club: null, club_id: 'c1', sport: 'indoor' })
-  })
-})
-
-describe('ClubManagersField: managers from the club\'s accounts, a link for anyone else', () => {
+describe('ClubManagersField: managers from the club\'s accounts', () => {
   const ADA = { id: 'u1', email: 'ada@example.ch', name: 'Ada Scorer', via: ['scorer'] }
   const BEA = { id: 'u2', email: 'bea@example.ch', name: '', via: ['teamManager'] }
 
@@ -327,32 +310,5 @@ describe('ClubManagersField: managers from the club\'s accounts, a link for anyo
     expect(screen.getByText('manage.clubs.saveFirst')).toBeInTheDocument()
     expect(screen.queryByTestId('club-manager-invite-email')).toBeNull()
     expect(api.clubs.managerCandidates).not.toHaveBeenCalled()
-  })
-
-  it('mails a club manager link to another address and shows the link', async () => {
-    api.clubs.inviteManager.mockResolvedValue({ data: { link: 'https://app.example.org/manage#club=abc', mailed: true }, error: null, status: 201 })
-    render(<ClubManagersField club={{ id: 'c1' }} picked={[]} onChange={vi.fn()} />)
-    expect(await screen.findByText('manage.clubs.noCandidates')).toBeInTheDocument()
-    const email = screen.getByTestId('club-manager-invite-email')
-    const send = screen.getByTestId('club-manager-invite-send')
-    fireEvent.change(email, { target: { value: 'not-an-address' } })
-    expect(send).toBeDisabled()
-    fireEvent.change(email, { target: { value: ' new.manager@example.ch ' } })
-    fireEvent.click(send)
-    await waitFor(() => expect(api.clubs.inviteManager).toHaveBeenCalledWith('c1', { email: 'new.manager@example.ch', lang: 'en' }))
-    const sent = await screen.findByTestId('club-manager-invite-sent')
-    expect(within(sent).getByText('manage.clubs.inviteMailed')).toBeInTheDocument()
-    expect(within(sent).getByText('https://app.example.org/manage#club=abc')).toBeInTheDocument()
-  })
-
-  it('shows the server\'s refusal and keeps the address', async () => {
-    api.clubs.inviteManager.mockResolvedValue({ data: null, error: { status: 0, network: true }, status: 0 })
-    render(<ClubManagersField club={{ id: 'c1' }} picked={[]} onChange={vi.fn()} />)
-    const email = await screen.findByTestId('club-manager-invite-email')
-    fireEvent.change(email, { target: { value: 'new.manager@example.ch' } })
-    fireEvent.click(screen.getByTestId('club-manager-invite-send'))
-    expect(await screen.findByRole('alert')).toHaveTextContent('manage.errors.offline')
-    expect(email).toHaveValue('new.manager@example.ch')
-    expect(screen.queryByTestId('club-manager-invite-sent')).toBeNull()
   })
 })

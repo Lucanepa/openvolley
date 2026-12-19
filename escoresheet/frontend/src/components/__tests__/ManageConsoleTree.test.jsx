@@ -27,7 +27,7 @@ describe('My club in the menu', () => {
     render(<ManageConsole tab="myclub/c1" onTab={() => {}} onClose={() => {}} />)
     const group = screen.getAllByRole('group', { name: 'manage.tabs.myclub' })[0]
     expect(within(group).getAllByRole('button').map((b) => b.textContent))
-      .toEqual(['requests', 'members', 'teams', 'licences', 'invites', 'api'].map((p) => `manage.myClub.nav.${p}`))
+      .toEqual(['requests', 'members', 'teams', 'licences', 'api'].map((p) => `manage.myClub.nav.${p}`))
   })
 
   it('a part opens the club\'s page of that part; the open part is marked', () => {

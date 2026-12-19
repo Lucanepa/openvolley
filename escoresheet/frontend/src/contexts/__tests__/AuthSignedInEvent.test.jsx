@@ -19,7 +19,7 @@ vi.mock('../../lib/apiClient', () => ({
   apiFrom: () => ({}),
 }))
 vi.mock('../../db/savedTeams', () => ({ clearSavedTeams: vi.fn(), refreshSavedTeams: vi.fn(() => Promise.resolve()) }))
-vi.mock('../../lib/accountApi', () => ({ redeemInvite: vi.fn() }))
+vi.mock('../../lib/accountApi', () => ({ requestAccess: vi.fn() }))
 vi.mock('../../utils/logger', () => ({ discardUnsentLogs: vi.fn() }))
 
 import { AuthProvider } from '../AuthContext'

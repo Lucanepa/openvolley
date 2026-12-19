@@ -12,9 +12,6 @@ const api = vi.hoisted(() => ({
   admin: {
     listAccounts: vi.fn(async () => ({ data: { accounts: [] }, error: null, status: 200 })),
     setRoles: vi.fn(),
-    listInvites: vi.fn(async () => ({ data: { invites: [] }, error: null, status: 200 })),
-    createInvite: vi.fn(),
-    revokeInvite: vi.fn(),
     listOfficialGames: vi.fn(async () => ({ data: { games: [] }, error: null, status: 200 })),
     listMatches: vi.fn(async () => ({ data: { matches: [] }, error: null, status: 200 })),
     reopenMatch: vi.fn(),
@@ -45,7 +42,6 @@ vi.mock('../../lib/apiClient', () => ({
 import ManageConsole, { manageTabsFor } from '../manage/ManageConsole'
 import { filterGames, sideOf } from '../manage/GameCalendarPanel'
 import { ManagerBrandProvider } from '../../managerBrand'
-import InvitesPanel from '../manage/InvitesPanel'
 import { accessFromRoles } from '../../lib/access'
 
 const asUser = (roles) => { auth.value = { user: { id: 'u-1', email: 'a@b.ch' }, access: { ...accessFromRoles(roles), known: true } } }
@@ -53,8 +49,8 @@ const asUser = (roles) => { auth.value = { user: { id: 'u-1', email: 'a@b.ch' },
 describe('ManageConsole', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('an admin sees nine tabs (clubs: db/018), a competition manager the scoresheets and saved teams, others none', () => {
-    expect(manageTabsFor(accessFromRoles(['admin']))).toEqual(['accounts', 'invites', 'clubs', 'games', 'matches', 'scoresheets', 'audit', 'activity', 'teams'])
+  it('an admin sees eight tabs (clubs: db/018), a competition manager the scoresheets and saved teams, others none', () => {
+    expect(manageTabsFor(accessFromRoles(['admin']))).toEqual(['accounts', 'clubs', 'games', 'matches', 'scoresheets', 'audit', 'activity', 'teams'])
     expect(manageTabsFor(accessFromRoles(['competition_manager']))).toEqual(['scoresheets', 'teams'])
     expect(manageTabsFor(accessFromRoles(['scorer']))).toEqual([])
   })
@@ -65,7 +61,7 @@ describe('ManageConsole', () => {
     expect(ra.isRegionAdmin).toBe(true)
     expect(ra.isPending).toBe(false)
     expect(manageTabsFor(ra)).toEqual(['accounts', 'clubs', 'myclub', 'games', 'matches'])
-    expect(manageTabsFor(ra, { app: 'beach', tabs: ['accounts', 'invites', 'matches', 'scoresheets', 'teams', 'tournaments'] })).toEqual([])
+    expect(manageTabsFor(ra, { app: 'beach', tabs: ['accounts', 'matches', 'scoresheets', 'teams', 'tournaments'] })).toEqual([])
   })
 
   // owner 2026-12-19: the games calendar, OpenVolley's console only
@@ -103,7 +99,7 @@ describe('ManageConsole', () => {
     asUser(['admin'])
     render(<ManageConsole tab="accounts" onTab={() => {}} onClose={() => {}} />)
     const nav = screen.getAllByRole('navigation')[0]
-    expect(within(nav).getAllByRole('button')).toHaveLength(13) // with Settings (db/021), Calendar and the open tab's two filters (Pending, All)
+    expect(within(nav).getAllByRole('button')).toHaveLength(12) // with Settings (db/021), Calendar and the open tab's two filters (Pending, All)
     await waitFor(() => expect(api.admin.listAccounts).toHaveBeenCalled())
   })
 
@@ -118,16 +114,14 @@ describe('ManageConsole', () => {
     await waitFor(() => expect(api.admin.listAccounts).toHaveBeenCalled())
   })
 
-  it('OpenVolley\'s console scopes accounts, invites and audit to ?app=indoor (S2 review: no OpenBeach data)', async () => {
+  it('OpenVolley\'s console scopes accounts and audit to ?app=indoor (S2 review: no OpenBeach data)', async () => {
     asUser(['admin'])
     const { rerender } = render(<ManageConsole tab="accounts" onTab={() => {}} onClose={() => {}} />)
     await waitFor(() => expect(api.admin.listAccounts).toHaveBeenCalledWith({ filter: 'pending', q: undefined, app: 'indoor' }))
     expect(api.admin.listAccounts).toHaveBeenCalledWith({ filter: 'pending', app: 'indoor' })
-    rerender(<ManageConsole tab="invites" onTab={() => {}} onClose={() => {}} />)
-    await waitFor(() => expect(api.admin.listInvites).toHaveBeenCalledWith({ app: 'indoor' }))
     rerender(<ManageConsole tab="audit" onTab={() => {}} onClose={() => {}} />)
     await waitFor(() => expect(api.admin.listAudit).toHaveBeenCalledWith({ limit: 50, before: undefined, app: 'indoor' }))
-    for (const fn of [api.admin.listAccounts, api.admin.listInvites, api.admin.listAudit]) {
+    for (const fn of [api.admin.listAccounts, api.admin.listAudit]) {
       expect(fn.mock.calls.every(([o]) => o?.app === 'indoor')).toBe(true)
     }
   })
@@ -136,8 +130,8 @@ describe('ManageConsole', () => {
   // tab is the part before it
   it('opens the tab named before a slash in the route', async () => {
     asUser(['admin'])
-    render(<ManageConsole tab="invites/some/page" onTab={() => {}} onClose={() => {}} />)
-    await waitFor(() => expect(api.admin.listInvites).toHaveBeenCalledWith({ app: 'indoor' }))
+    render(<ManageConsole tab="audit/some/page" onTab={() => {}} onClose={() => {}} />)
+    await waitFor(() => expect(api.admin.listAudit).toHaveBeenCalledWith({ limit: 50, before: undefined, app: 'indoor' }))
     expect(api.admin.listAccounts).not.toHaveBeenCalled()
   })
 
@@ -187,70 +181,5 @@ describe('ManageConsole', () => {
     expect(screen.getByText('manage.errors.forbidden')).toBeInTheDocument()
     fireEvent.click(screen.getByText('manage.backToApp'))
     expect(onClose).toHaveBeenCalled()
-  })
-})
-
-describe('InvitesPanel', () => {
-  beforeEach(() => vi.clearAllMocks())
-
-  it('shows a new invite code once, and never again after closing', async () => {
-    asUser(['admin'])
-    api.admin.createInvite.mockResolvedValue({
-      data: { code: 'ABCD-EFGH-JKMN', invite: { id: 'i1', label: 'VBC 26/27', club: null, role: 'scorer', code_hint: 'JKMN', state: 'active', uses: 0, max_uses: 1 } },
-      error: null,
-      status: 201
-    })
-    render(<InvitesPanel />)
-    fireEvent.click(await screen.findByText('manage.invites.new'))
-    fireEvent.change(screen.getByLabelText('manage.invites.label'), { target: { value: 'VBC 26/27' } })
-    fireEvent.click(screen.getByTestId('create-invite'))
-    expect(await screen.findByTestId('invite-code')).toHaveTextContent('ABCD-EFGH-JKMN')
-    expect(api.admin.createInvite).toHaveBeenCalledWith(expect.objectContaining({ label: 'VBC 26/27', role: 'scorer', max_uses: 1 }))
-    // Close: the plaintext code is gone from the page
-    const closeButtons = screen.getAllByText('Close')
-    fireEvent.click(closeButtons[closeButtons.length - 1])
-    await waitFor(() => expect(screen.queryByTestId('invite-code')).toBeNull())
-    expect(document.body.textContent).not.toContain('ABCD-EFGH-JKMN')
-  })
-
-  it('a code made in OpenVolley\'s console is an indoor code (sport: indoor)', async () => {
-    asUser(['admin'])
-    api.admin.createInvite.mockResolvedValue({
-      data: { code: 'ABCD-EFGH-JKMN', invite: { id: 'i1', label: 'VBC', club: null, role: 'scorer', sport: 'indoor', code_hint: 'JKMN', state: 'active', uses: 0, max_uses: 1 } },
-      error: null,
-      status: 201
-    })
-    render(<InvitesPanel app="indoor" />)
-    await waitFor(() => expect(api.admin.listInvites).toHaveBeenCalledWith({ app: 'indoor' }))
-    fireEvent.click(await screen.findByText('manage.invites.new'))
-    fireEvent.change(screen.getByLabelText('manage.invites.label'), { target: { value: 'VBC' } })
-    fireEvent.click(screen.getByTestId('create-invite'))
-    await waitFor(() => expect(api.admin.createInvite).toHaveBeenCalledWith(expect.objectContaining({ label: 'VBC', role: 'scorer', sport: 'indoor' })))
-  })
-
-  it('activity tab: opened from a match, filtered by it, a row opens its JSON; the match lists its corrections', async () => {
-    asUser(['admin'])
-    api.admin.listActivity.mockResolvedValue({
-      data: { entries: [{ id: 5, uid: 'u', client_ts: '2026-10-07T10:00:00.000Z', kind: 'event.undo', level: 'info', match_external_id: 'match_1_a', game_n: 12, data: { type: 'point', seq: 3, reason: 'undo' }, device_id: 'abcdef1234', app_version: '2.4.0', platform: 'web', account_email: 'anna@example.ch' }], next: null },
-      error: null,
-      status: 200
-    })
-    api.admin.listMatches.mockResolvedValue({ data: { matches: [{ id: '11111111-1111-4111-8111-111111111111', external_id: 'match_1_a', game_n: 12, status: 'final', closed_at: '2026-10-07T12:00:00Z' }] }, error: null, status: 200 })
-    let tab = 'matches'
-    const onTab = vi.fn((x) => { tab = x })
-    const { rerender } = render(<ManageConsole tab={tab} onTab={onTab} onClose={() => {}} />)
-    fireEvent.click(await screen.findByRole('button', { name: 'manage.matches.activity' }))
-    // the activity tab's page of that match (#activity/<external id>)
-    expect(onTab).toHaveBeenCalledWith('activity/match_1_a', { push: true })
-    rerender(<ManageConsole tab={tab} onTab={onTab} onClose={() => {}} />)
-    await waitFor(() => expect(api.admin.listActivity).toHaveBeenCalledWith(expect.objectContaining({ match: 'match_1_a' })))
-    const row = await screen.findByRole('button', { name: 'event.undo' })
-    expect(row.textContent).toContain('anna@example.ch')
-    fireEvent.click(row)
-    expect(await screen.findByText(/"abcdef1234"/)).toBeInTheDocument()
-
-    // the corrections are on the match's own page (#matches/<match id>)
-    rerender(<ManageConsole tab="matches/11111111-1111-4111-8111-111111111111" onTab={onTab} onClose={() => {}} />)
-    await waitFor(() => expect(api.admin.listRevisions).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111'))
   })
 })

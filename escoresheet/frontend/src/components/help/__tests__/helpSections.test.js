@@ -26,7 +26,7 @@ const placeholders = (s) => [...String(s).matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map(
 const IDS = [
   'home', 'setup', 'rosters', 'roster-details', 'coin-toss', 'scoring', 'subs-timeouts', 'sanctions', 'set-end', 'match-end',
   'corrections', 'connections', 'hall-server', 'referee', 'bench', 'livescore', 'handover', 'sync-offline', 'install-updates',
-  'global', 'club-manager', 'team-links', 'requests', 'team-manager', 'club-licences', 'club-api', 'manager-accounts'
+  'global', 'club-manager', 'requests', 'team-manager', 'club-licences', 'club-api', 'manager-accounts'
 ]
 
 const PANEL_KEYS = ['helpButton', 'noHelp', 'showMe', 'moreHelp', 'contactSupport', 'videoLabel', 'videoOffline', 'videoUnavailable', 'videoOnSite']

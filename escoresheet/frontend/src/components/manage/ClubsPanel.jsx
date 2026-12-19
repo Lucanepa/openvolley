@@ -10,15 +10,15 @@ import { ListFilterBar, PageFooter, regionLabel, useListFilter, usePaged } from 
 /**
  * Clubs (admins, OpenVolley; db/018, lib/clubs.js): a scorer scores the home
  * games of its own club(s). A club is a name and the VolleyManager team names
- * that play for it; accounts get their clubs in Accounts or through an invite
- * code. The rule is on unless it is switched off here (db/034): then every
+ * that play for it; accounts get their clubs in Accounts or by asking for a
+ * role and an approval. The rule is on unless it is switched off here (db/034): then every
  * scorer without a club is blocked from official games, so set the clubs up
  * first. While it is off a warning says so, and the official matches that an
  * account outside the home club holds are listed to release (with the rule
  * on, a scorer of the home club takes over such a game still in setup).
  * db/020: each club may have managers (they run the club's codes and members
- * in their own My club tab), picked from the accounts linked to the club or
- * invited with a club manager link (db/029, ClubManagersField), and a contact
+ * in their own My club tab), picked from the accounts linked to the club
+ * (ClubManagersField), and a contact
  * address (the final scoresheets of its games).
  *
  * A club is a page of its own (owner 2026-11-10): #clubs/<club id>, and

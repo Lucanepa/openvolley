@@ -1,11 +1,10 @@
 import { Suspense, lazy, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Activity, ArrowLeft, Bug, CalendarDays, CircleHelp, ClipboardList, Database, FileText, SquareTerminal, House, KeyRound, Medal, ScrollText, Settings, ShieldCheck, Shirt, Trophy, Users } from 'lucide-react'
+import { Activity, ArrowLeft, Bug, CalendarDays, CircleHelp, ClipboardList, Database, FileText, SquareTerminal, House, Medal, ScrollText, Settings, ShieldCheck, Shirt, Trophy, Users } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { ConsoleShell, ConsolePanel, RowListCards, cn, consoleHeaderBtn } from '../../ui'
 import { PageLoadGate, PageSpinner } from './common'
 import AccountsPanel from './AccountsPanel'
-import InvitesPanel from './InvitesPanel'
 import ClubsPanel from './ClubsPanel'
 import MyClubPanel from './MyClubPanel'
 import MyTeamsPanel from './MyTeamsPanel'
@@ -40,7 +39,6 @@ function PanelGate({ children }) {
 const TABS = [
   // db/067: a regional admin (isRegionAdmin) gets the tabs marked regionAdmin, its regions only
   { id: 'accounts', icon: Users, admin: true, regionAdmin: true },
-  { id: 'invites', icon: KeyRound, admin: true },
   // db/018: scorers score the home games of their own club (OpenVolley; the
   // OpenBeach brand's tab list leaves it out)
   { id: 'clubs', icon: House, admin: true, regionAdmin: true },
@@ -90,7 +88,7 @@ const TABS = [
 // My club is a tree (owner 2026-11-15): its own page (the contact address) and
 // one page per part, #myclub/<club id>/<part>; a person of the licence lists
 // is a page of Licences (#myclub/<club id>/person/<id>)
-export const MYCLUB_PARTS = ['requests', 'members', 'teams', 'licences', 'invites', 'api']
+export const MYCLUB_PARTS = ['requests', 'members', 'teams', 'licences', 'api']
 const partOf = (route) => {
   const kind = String(route || '').split('/')[1] || ''
   return kind === 'person' ? 'licences' : MYCLUB_PARTS.includes(kind) ? kind : ''
@@ -153,7 +151,7 @@ export default function ManageConsole({ tab, onTab, onClose, headerActions, phon
   const brand = useManagerBrand()
   // waiting sign-ups, reported by the accounts panel, for the tree's Pending label
   const [pendingAccounts, setPendingAccounts] = useState(null)
-  // the account lists, invites, audit and saved teams of this brand's app
+  // the account lists, audit and saved teams of this brand's app
   // (OpenVolley: ?app=indoor, OpenBeach: ?app=beach; saved teams only narrow for beach)
   const scope = brand.scope || undefined
   const allowed = useMemo(() => manageTabsFor(access, brand), [access, brand])
@@ -294,7 +292,6 @@ export default function ManageConsole({ tab, onTab, onClose, headerActions, phon
         {/* every list of the console: one card per item (owner 2026-11-10) */}
         <RowListCards.Provider value>
         {visited.has('accounts') && <ConsolePanel id="accounts" current={current}><PanelGate><AccountsPanel onPendingCount={setPendingAccounts} filter={filterOf('accounts')} selfId={user.id} selfIsSuperAdmin={!!access?.isSuperAdmin} app={scope} {...pageProps('accounts')} /></PanelGate></ConsolePanel>}
-        {visited.has('invites') && <ConsolePanel id="invites" current={current}><PanelGate><InvitesPanel app={scope} /></PanelGate></ConsolePanel>}
         {visited.has('clubs') && <ConsolePanel id="clubs" current={current}><PanelGate><ClubsPanel {...pageProps('clubs')} /></PanelGate></ConsolePanel>}
         {visited.has('myclub') && <ConsolePanel id="myclub" current={current}><PanelGate><MyClubPanel clubs={access.managedClubs} {...pageProps('myclub')} /></PanelGate></ConsolePanel>}
         {visited.has('myteams') && <ConsolePanel id="myteams" current={current}><PanelGate><MyTeamsPanel teams={access.managedTeams} {...pageProps('myteams')} /></PanelGate></ConsolePanel>}

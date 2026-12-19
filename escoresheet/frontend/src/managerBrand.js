@@ -7,8 +7,8 @@
  *
  * The entry chooses the brand (ManagerBrandProvider); everything else reads
  * it with useManagerBrand(). A brand sets the name, the logo, the scorer app
- * it links to, the tabs of the console, the `app` the account lists, invites
- * and audit are scoped to, and the `app` the auth calls send (which only
+ * it links to, the tabs of the console, the `app` the account lists and audit
+ * are scoped to, and the `app` the auth calls send (which only
  * chooses the mail's brand and link host: the server never authorises by it).
  *
  * Without a provider the brand is OpenVolley's: every screen outside the
@@ -34,8 +34,8 @@ export const MANAGER_BRANDS = Object.freeze({
     scorerAppUrl: 'https://app.openvolley.app',
     // every tab of the console (ManageConsole filters by role)
     tabs: null,
-    // the account lists, invites and audit of this console: ?app=indoor, so
-    // OpenBeach's members, codes and entries stay out of it (plan 1.4, 1.6;
+    // the account lists and audit of this console: ?app=indoor, so
+    // OpenBeach's members and entries stay out of it (plan 1.4, 1.6;
     // a 2.1/2.2 client sends no ?app= and keeps the old, unscoped answer)
     scope: 'indoor'
   }),
@@ -48,7 +48,7 @@ export const MANAGER_BRANDS = Object.freeze({
     scorerAppUrl: 'https://beach.openvolley.app',
     // No official games (VolleyManager) and no closed-match list here: those
     // stay in OpenVolley's console. Tournaments: phase T1.
-    tabs: Object.freeze(['accounts', 'invites', 'scoresheets', 'audit', 'activity', 'teams', 'tournaments']),
+    tabs: Object.freeze(['accounts', 'scoresheets', 'audit', 'activity', 'teams', 'tournaments']),
     scope: 'beach'
   })
 })

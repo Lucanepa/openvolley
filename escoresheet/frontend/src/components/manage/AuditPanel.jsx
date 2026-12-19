@@ -41,7 +41,7 @@ export function auditActionLabel(action, t = null) {
  *   as everywhere else there); without it roles show as stored;
  * - `t` words the switches, counts and clubs.
  * `entry.club_name` is the club of details.club_id as the backend lists it
- * (GET /api/admin/audit): a club entry, an invite code of a club.
+ * (GET /api/admin/audit): a club entry, or an entry of an earlier invite code.
  */
 export function auditDetailsLine(entry, opts = {}) {
   const { roleLabel, t = null } = typeof opts === 'function' ? { t: opts } : (opts || {})
@@ -140,8 +140,8 @@ export function auditDetailsLine(entry, opts = {}) {
     return parts.join(' · ')
   }
   if (entry?.action === 'account.clubs') {
-    // an admin's whole list (names), or the club of an invite code (club_name)
-    if (Array.isArray(d.names)) parts.push(d.names.length ? d.names.map(String).join(', ') : tr('manage.invites.noClub', 'No club'))
+    // an admin's whole list (names), or the club of an earlier invite code (club_name)
+    if (Array.isArray(d.names)) parts.push(d.names.length ? d.names.map(String).join(', ') : tr('manage.audit.noClub', 'No club'))
     else if (club) parts.push(`+ ${club}`)
     return parts.join(' · ')
   }
@@ -188,7 +188,7 @@ export function auditDetailsLine(entry, opts = {}) {
   if (d.via) parts.push(String(d.via))
   if (d.email) parts.push(String(d.email))
   if (d.reason) parts.push(`“${String(d.reason).slice(0, 120)}”`)
-  // invite.create / invite.redeem of a club's code
+  // invite.create / invite.redeem entries of earlier codes (no new ones)
   if (club) parts.push(club)
   return parts.join(' · ')
 }

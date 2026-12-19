@@ -1020,7 +1020,7 @@ function installAuthListener() {
   _authListenerInstalled = true
   const onSession = (session) => { if (session) resumeAfterSignIn() }
   window.addEventListener(AUTH_TOKEN_CHANGE_EVENT, (e) => onSession(e.detail))
-  // A pending account was approved (admin or invite code), or its clubs
+  // A pending account was approved (admin or manager), or its clubs
   // changed: the jobs the server refused (OV_SCORER_REQUIRED, the club codes)
   // can go now.
   window.addEventListener(ACCESS_CHANGED_EVENT, (e) => { if (e?.detail?.canScore) resumeAfterSignIn() })

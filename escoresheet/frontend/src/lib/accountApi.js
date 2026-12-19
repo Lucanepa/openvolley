@@ -19,29 +19,7 @@ function query(params) {
   return parts.length ? `?${parts.join('&')}` : ''
 }
 
-/** Normalise a typed invite code for display: uppercase, groups of four. */
-export function formatInviteCode(raw) {
-  const clean = String(raw || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 12)
-  return clean.replace(/(.{4})(?=.)/g, '$1-')
-}
-
 // ── Account and match ──
-
-/** POST /api/account/redeem-invite → { roles, role_granted, already_had } */
-export function redeemInvite(code) {
-  return apiRequest('POST', '/api/account/redeem-invite', { code: String(code || '').trim() }, { fallbackError: 'Invite code not accepted' })
-}
-
-/**
- * POST /api/account/invite-preview → what redeeming the code would do for the
- * signed-in account, nothing kept: { role_granted, already_had, team?, club?,
- * preview: true } and the redeem's own refusals (the manager asks "Manage
- * <team> with <account>?" before it redeems a team or club manager link). An
- * older server answers 404 without an OV_INVITE_* code.
- */
-export function previewInvite(code) {
-  return apiRequest('POST', '/api/account/invite-preview', { code: String(code || '').trim() }, { fallbackError: 'Invite code not accepted' })
-}
 
 /**
  * GET /api/me -> { roles, ...indoor flags, apps: { indoor: {member, ...}, beach: {member, ...} } }
@@ -74,6 +52,15 @@ export async function refreshSponsorRegions({ timeoutMs = 6000, signal } = {}) {
 /** POST /api/account/join { app } -> { app, member: true, already_member }: "Join OpenBeach with your existing password". */
 export function joinApp(app) {
   return apiRequest('POST', '/api/account/join', { app })
+}
+
+/**
+ * POST /api/account/requests { requests: [{ kind, club_id?, team_id? }] }: an
+ * account that is already signed in asks for a role (the sign-up's request
+ * shape). An approver decides; nothing is granted here. -> { added, requests }
+ */
+export function requestAccess(requests) {
+  return apiRequest('POST', '/api/account/requests', { requests }, { fallbackError: 'Request not sent' })
 }
 
 /** POST /api/match/official-check → { taken: false } | { taken: true, claim } */
@@ -137,10 +124,6 @@ export const clubsApi = {
   managerCandidates(id) {
     return apiRequest('GET', `/api/admin/clubs/${enc(id)}/manager-candidates`)
   },
-  /** db/029: a club manager link mailed to `email` -> { invite, link, code, mailed } */
-  inviteManager(id, { email, lang } = {}) {
-    return apiRequest('POST', `/api/admin/clubs/${enc(id)}/manager-invites`, { email, ...(lang ? { lang } : {}) })
-  }
 }
 
 // ── Settings (db/021): the app's switches, admins and competition managers ──
@@ -210,18 +193,6 @@ export const clubApi = {
   removeMember(clubId, userId) {
     return apiRequest('DELETE', `/api/club/${enc(clubId)}/members/${enc(userId)}`)
   },
-  listInvites(clubId) {
-    return apiRequest('GET', `/api/club/${enc(clubId)}/invites`)
-  },
-  /** { label, role: scorer|referee, max_uses <= 50, expires_at <= 90 days }; the club is the path's. */
-  createInvite(clubId, { label, role = 'scorer', max_uses = 1, expires_at } = {}) {
-    const body = { label, role, max_uses }
-    if (expires_at) body.expires_at = expires_at
-    return apiRequest('POST', `/api/club/${enc(clubId)}/invites`, body)
-  },
-  revokeInvite(clubId, inviteId) {
-    return apiRequest('POST', `/api/club/${enc(clubId)}/invites/${enc(inviteId)}/revoke`, {})
-  },
   /** db/044: the club's API tokens (never the secret), a new one (the token is shown once), revoke. */
   apiTokens(clubId) {
     return apiRequest('GET', `/api/club/${enc(clubId)}/api-tokens`)
@@ -236,13 +207,6 @@ export const clubApi = {
   /** db/023: the club's teams with ids, their team managers and open links. */
   teams(clubId) {
     return apiRequest('GET', `/api/club/${enc(clubId)}/teams`)
-  },
-  /** A team link: { max_uses <= 10, expires_at <= 90 days } -> { invite, code } (the code is shown once). */
-  createTeamLink(clubId, teamId, { max_uses, expires_at } = {}) {
-    const body = {}
-    if (max_uses) body.max_uses = max_uses
-    if (expires_at) body.expires_at = expires_at
-    return apiRequest('POST', `/api/club/${enc(clubId)}/teams/${enc(teamId)}/invites`, body)
   },
   /** Takes the account off the team only. */
   removeTeamManager(clubId, teamId, userId) {
@@ -503,21 +467,6 @@ export const admin = {
   setRegions(userId, regions = []) {
     return apiRequest('PUT', `/api/admin/accounts/${enc(userId)}/regions`, { regions })
   },
-  listInvites({ app } = {}) {
-    return apiRequest('GET', `/api/admin/invites${query({ app })}`)
-  },
-  /** sport 'beach': a code that grants beach:<role> (left out: indoor, as before). */
-  createInvite({ label, club = null, club_id = null, role = 'scorer', max_uses = 1, expires_at, sport } = {}) {
-    const body = { label, club, role, max_uses }
-    // db/018: the club whoever redeems the code joins (indoor)
-    if (club_id) body.club_id = club_id
-    if (expires_at !== undefined) body.expires_at = expires_at
-    if (sport) body.sport = sport
-    return apiRequest('POST', '/api/admin/invites', body)
-  },
-  revokeInvite(id) {
-    return apiRequest('POST', `/api/admin/invites/${enc(id)}/revoke`, {})
-  },
   listOfficialGames({ from, to, q, region } = {}) {
     return apiRequest('GET', `/api/admin/official-games${query({ from, to, q, region })}`)
   },
@@ -680,12 +629,8 @@ export function errorKeyOf(error) {
   switch (error.code) {
     case 'OV_MATCH_CLOSED': return 'manage.errors.matchClosed'
     case 'OV_PASSWORD_INVALID': return 'passkeys.errors.wrongPassword'
-    case 'OV_INVITE_INVALID': return 'access.errors.inviteInvalid'
-    case 'OV_INVITE_EXPIRED': return 'access.errors.inviteExpired'
-    case 'OV_INVITE_USED_UP': return 'access.errors.inviteUsedUp'
-    // db/036: taken off the club or team the code was for; a club manager link of another address
-    case 'OV_INVITE_REMOVED': return 'access.errors.inviteRemoved'
-    case 'OV_INVITE_OTHER_ACCOUNT': return 'access.errors.inviteOtherAccount'
+    // invite codes are gone: the old endpoints answer this (an installed app that still calls them)
+    case 'OV_INVITES_REMOVED': return 'access.errors.invitesRemoved'
     case 'OV_TOO_MANY_ATTEMPTS': return 'access.errors.tooManyAttempts'
     case 'OV_SELF_DEMOTE': return 'manage.accounts.selfDemote'
     // deleting an account (admin.deleteAccount / rejectAccount)
@@ -693,7 +638,7 @@ export function errorKeyOf(error) {
     case 'OV_LAST_SUPER_ADMIN': return 'manage.accounts.lastSuperAdmin'
     case 'OV_NOT_PENDING': return 'manage.accounts.notPending'
     case 'OV_CONFIRM_MISMATCH': return 'manage.accounts.confirmMismatch'
-    // redeem-invite of an account whose address is not confirmed yet
+    // an account whose address is not confirmed yet (no role, no requests)
     case 'OV_EMAIL_UNCONFIRMED': return 'access.errors.emailUnconfirmed'
     case 'OV_DUPLICATE': return 'savedTeams.duplicateTeam'
     case 'OV_FORBIDDEN': return 'manage.errors.forbidden'

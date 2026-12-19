@@ -8,7 +8,7 @@ const auth = vi.hoisted(() => ({ value: null }))
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => auth.value }))
 vi.mock('../auth/ProfileModal', () => ({ default: () => null }))
 vi.mock('../auth/MatchHistory', () => ({ default: () => null }))
-vi.mock('../auth/RedeemInviteModal', () => ({ default: ({ open }) => (open ? <div data-testid="redeem-modal" /> : null) }))
+vi.mock('../auth/RequestAccessForm', () => ({ RequestAccessModal: ({ open }) => (open ? <div data-testid="request-modal" /> : null) }))
 
 import UserButton from '../auth/UserButton'
 import { accessFromRoles } from '../../lib/access'
@@ -28,17 +28,17 @@ describe('UserButton access rows', () => {
     fireEvent.click(screen.getByText('manage.menuAdmin'))
     window.removeEventListener('ov-open-manage', on)
     expect(seen).toEqual([{ tab: 'accounts' }])
-    expect(screen.queryByText('manage.menuInviteCode')).toBeNull()
+    expect(screen.queryByText('manage.menuAskAccess')).toBeNull()
     expect(screen.getByText('access.roles.admin')).toBeInTheDocument()
   })
 
-  it('a pending account gets the amber chip and "Enter invite code"', () => {
+  it('a pending account gets the amber chip and "Ask for access"', () => {
     asUser([])
     render(<UserButton inline />)
     expect(screen.getByText('access.roles.pending')).toBeInTheDocument()
     expect(screen.queryByText('manage.menuAdmin')).toBeNull()
-    fireEvent.click(screen.getByText('manage.menuInviteCode'))
-    expect(screen.getByTestId('redeem-modal')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('manage.menuAskAccess'))
+    expect(screen.getByTestId('request-modal')).toBeInTheDocument()
   })
 
   it('a scorer sees the scorer chip and no manage rows', () => {
@@ -47,15 +47,15 @@ describe('UserButton access rows', () => {
     expect(screen.getByText('access.roles.scorer')).toBeInTheDocument()
     expect(screen.queryByText('manage.menuAdmin')).toBeNull()
     expect(screen.queryByText('manage.menuSavedTeams')).toBeNull()
-    expect(screen.queryByText('manage.menuInviteCode')).toBeNull()
+    expect(screen.queryByText('manage.menuAskAccess')).toBeNull()
   })
 
-  it('a referee or competition manager without the scorer role can enter an invite code too', () => {
+  it('a referee or competition manager without the scorer role can ask for access too', () => {
     for (const roles of [['referee'], ['competition_manager']]) {
       asUser(roles)
       const { unmount } = render(<UserButton inline />)
       expect(screen.queryByText('access.roles.pending')).toBeNull()
-      expect(screen.getByText('manage.menuInviteCode')).toBeInTheDocument()
+      expect(screen.getByText('manage.menuAskAccess')).toBeInTheDocument()
       unmount()
     }
   })
@@ -71,6 +71,6 @@ describe('UserButton access rows', () => {
     asUser([], false)
     render(<UserButton inline />)
     expect(screen.queryByText('access.roles.pending')).toBeNull()
-    expect(screen.queryByText('manage.menuInviteCode')).toBeNull()
+    expect(screen.queryByText('manage.menuAskAccess')).toBeNull()
   })
 })

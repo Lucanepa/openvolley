@@ -304,20 +304,11 @@ export const HELP_SECTIONS = [
     q('clubManager', 'noTab'),
     q('clubManager', 'contact'),
     q('clubManager', 'members'),
-    q('clubManager', 'inviteCodes'),
+    q('clubManager', 'askAccess'),
     q('clubManager', 'otherManagers'),
     q('clubManager', 'bell'),
     q('clubManager', 'myTeams'),
     q('clubManager', 'missingTeam')
-  ]),
-  section('team-links', [
-    q('teamLinks', 'what'),
-    q('teamLinks', 'create'),
-    q('teamLinks', 'once'),
-    q('teamLinks', 'limits'),
-    q('teamLinks', 'who'),
-    q('teamLinks', 'open'),
-    q('teamLinks', 'otherAccount')
   ]),
   section('requests', [
     q('requests', 'what'),
@@ -359,7 +350,6 @@ export const HELP_SECTIONS = [
     q('managerAccounts', 'oneAccount'),
     q('managerAccounts', 'whoSees'),
     q('managerAccounts', 'allSet'),
-    q('managerAccounts', 'inviteCode'),
     q('managerAccounts', 'approve'),
     q('managerAccounts', 'club'),
     q('managerAccounts', 'savedTeams')
@@ -402,13 +392,13 @@ export const HELP_SCREENS = {
   bench: { app: 'bench', nameKey: 'contextHelp.pageNames.bench', sections: ['bench', 'connections', 'hall-server'] },
   livescore: { app: 'livescore', nameKey: 'contextHelp.pageNames.livescore', sections: ['livescore', 'connections', 'hall-server'] },
   // The manager console (ManageConsole: manageHelpScreen picks one by the open page)
-  manageMyClub: { app: 'manager', nameKey: 'contextHelp.pageNames.manager', sections: ['club-manager', 'requests', 'team-links', 'club-licences', 'club-api', 'team-manager', 'manager-accounts'] },
-  manageMyClubTeams: { app: 'manager', nameKey: 'contextHelp.pageNames.manager', sections: ['team-links', 'club-manager', 'team-manager', 'requests'] },
+  manageMyClub: { app: 'manager', nameKey: 'contextHelp.pageNames.manager', sections: ['club-manager', 'requests', 'club-licences', 'club-api', 'team-manager', 'manager-accounts'] },
+  manageMyClubTeams: { app: 'manager', nameKey: 'contextHelp.pageNames.manager', sections: ['club-manager', 'team-manager', 'requests'] },
   manageMyClubLicences: { app: 'manager', nameKey: 'contextHelp.pageNames.manager', sections: ['club-licences', 'club-manager'] },
   manageMyClubApi: { app: 'manager', nameKey: 'contextHelp.pageNames.manager', sections: ['club-api', 'club-manager'] },
   manageMyClubRequests: { app: 'manager', nameKey: 'contextHelp.pageNames.manager', sections: ['requests', 'club-manager'] },
-  manageMyTeams: { app: 'manager', nameKey: 'contextHelp.pageNames.manager', sections: ['team-manager', 'team-links', 'requests', 'club-licences'] },
-  manageAdmin: { app: 'manager', nameKey: 'contextHelp.pageNames.manager', sections: ['manager-accounts', 'requests', 'club-manager', 'team-links'] }
+  manageMyTeams: { app: 'manager', nameKey: 'contextHelp.pageNames.manager', sections: ['team-manager', 'requests', 'club-licences'] },
+  manageAdmin: { app: 'manager', nameKey: 'contextHelp.pageNames.manager', sections: ['manager-accounts', 'requests', 'club-manager'] }
 }
 
 /** The console's help screen for its open tab and My club part (ManageConsole). */

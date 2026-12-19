@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { Clock } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
-import InviteCodeForm from './InviteCodeForm'
 
 /**
- * Amber "waiting for approval" banner with the invite-code field. Shown to a
+ * Amber "waiting for approval" banner. Shown to a
  * signed-in account without a recognised role (HomePage, ProfileModal).
  */
 export default function PendingApprovalBanner({ className = '' }) {
@@ -28,7 +27,6 @@ export default function PendingApprovalBanner({ className = '' }) {
           <div className="min-w-0 flex-1">
             <h3 id="ov-pending-title" className="text-sm font-semibold text-amber-900">{t('access.pendingTitle')}</h3>
             <p className="mt-0.5 text-xs text-amber-900/90">{t('access.pendingBody')}</p>
-            <InviteCodeForm className="mt-3" />
           </div>
         </div>
       </section>

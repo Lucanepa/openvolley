@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
-// db/020: club managers. The My club tab (contact address, members, the
-// club's invite codes) and the admin's managers / contact fields
+// db/020: club managers. The My club tab (contact address, members) and the
+// admin's managers / contact fields
 
 const tr = vi.hoisted(() => vi.fn((key, opts) => (typeof opts === 'string' ? opts : key)))
 vi.mock('react-i18next', () => ({
@@ -11,9 +11,9 @@ vi.mock('react-i18next', () => ({
 }))
 
 const api = vi.hoisted(() => ({
-  club: { get: vi.fn(), setContact: vi.fn(), members: vi.fn(), removeMember: vi.fn(), listInvites: vi.fn(), createInvite: vi.fn(), revokeInvite: vi.fn(), teams: vi.fn(), createTeamLink: vi.fn(), removeTeamManager: vi.fn(), licences: vi.fn(), putLicences: vi.fn(), requests: vi.fn(), decideRequests: vi.fn(), apiTokens: vi.fn(), createApiToken: vi.fn(), revokeApiToken: vi.fn() },
-  clubs: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), vmTeams: vi.fn(), setRule: vi.fn(), setManagers: vi.fn(), managerCandidates: vi.fn(), inviteManager: vi.fn() },
-  admin: { listInvites: vi.fn(), createInvite: vi.fn(), revokeInvite: vi.fn() }
+  club: { get: vi.fn(), setContact: vi.fn(), members: vi.fn(), removeMember: vi.fn(), teams: vi.fn(), removeTeamManager: vi.fn(), licences: vi.fn(), putLicences: vi.fn(), requests: vi.fn(), decideRequests: vi.fn(), apiTokens: vi.fn(), createApiToken: vi.fn(), revokeApiToken: vi.fn() },
+  clubs: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), vmTeams: vi.fn(), setRule: vi.fn(), setManagers: vi.fn(), managerCandidates: vi.fn() },
+  admin: {}
 }))
 vi.mock('../../lib/accountApi', async (orig) => ({ ...(await orig()), clubApi: api.club, clubsApi: api.clubs, admin: api.admin }))
 const ui = vi.hoisted(() => ({ confirm: vi.fn(async () => true), toasts: [] }))
@@ -41,13 +41,12 @@ beforeEach(() => {
   ui.confirm.mockResolvedValue(true)
   api.club.apiTokens.mockResolvedValue({ data: { tokens: [] }, error: null, status: 200 })
   api.club.get.mockResolvedValue(okRes({ club: { ...VBCM, teams: ['VBC Musterdorf H1'], contact_email: 'info@vbc-musterdorf.ch', managers: [], scorers: 1 } }))
-  // db/023: the club's teams and their team links
+  // db/023: the club's teams and their team managers
   api.club.teams.mockResolvedValue(okRes({ teams: [{ id: 'team-h1', name: 'VBC Musterdorf H1', managers: [], open_links: 0 }] }))
   api.club.members.mockResolvedValue(okRes({ members: [
     { id: 'u1', email: 'ada@example.ch', name: 'Ada Scorer', roles: ['scorer'], manager: false, joined_at: '2026-10-20T10:00:00Z' },
     { id: 'u2', email: 'new@example.ch', name: null, roles: [], manager: false, joined_at: '2026-10-28T10:00:00Z' }
   ] }))
-  api.club.listInvites.mockResolvedValue(okRes({ invites: [] }))
   // db/025: the club's sign-up requests (none open)
   api.club.requests.mockResolvedValue(okRes({ requests: [] }))
   // db/024: the club's licence lists (none yet)
@@ -100,59 +99,6 @@ describe('MyClubPanel', () => {
     expect(api.club.removeMember).not.toHaveBeenCalled()
   })
 
-  it('a new code is the club\'s: the club fixed, scorer or referee only, sent to the club endpoint', async () => {
-    api.club.createInvite.mockResolvedValue(okRes({ code: 'ABCD-EFGH-JKMN', invite: { label: 'H1', club: 'VBC Musterdorf', role: 'referee' } }, 201))
-    render(<Routed start="c1/invites" clubs={[VBCM]} />)
-    await waitFor(() => expect(api.club.listInvites).toHaveBeenCalledWith('c1'))
-    expect(api.admin.listInvites).not.toHaveBeenCalled()
-    fireEvent.click(await screen.findByRole('button', { name: /manage\.invites\.new/ }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByTestId('invite-fixed-club')).toHaveValue('VBC Musterdorf')
-    const role = within(dialog).getAllByRole('combobox').find((s) => [...s.options].some((o) => o.value === 'referee'))
-    expect([...role.options].map((o) => o.value)).toEqual(['scorer', 'referee'])
-    fireEvent.change(within(dialog).getAllByRole('textbox')[0], { target: { value: 'H1' } })
-    fireEvent.change(role, { target: { value: 'referee' } })
-    fireEvent.change(within(dialog).getByRole('spinbutton'), { target: { value: '51' } })
-    expect(within(dialog).getByTestId('create-invite')).toBeDisabled() // over the club's cap
-    fireEvent.change(within(dialog).getByRole('spinbutton'), { target: { value: '12' } })
-    fireEvent.click(within(dialog).getByTestId('create-invite'))
-    await waitFor(() => expect(api.club.createInvite).toHaveBeenCalledWith('c1', expect.objectContaining({ label: 'H1', role: 'referee', max_uses: 12 })))
-    expect(api.admin.createInvite).not.toHaveBeenCalled()
-    expect(await screen.findByTestId('invite-code')).toHaveTextContent('ABCD-EFGH-JKMN')
-  })
-
-  it('a team link comes as an invitation: team, club, limits, then the link; Share keeps the link in the text', async () => {
-    api.club.createTeamLink.mockResolvedValue(okRes({ code: 'ABCD-EFGH-JKMN', invite: { max_uses: 3, expires_at: '2026-12-09T12:00:00Z' } }, 201))
-    // the test setup's navigator.clipboard (not redefinable); jsdom has no navigator.share
-    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined)
-    const share = vi.fn(async () => {})
-    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
-    try {
-      render(<Routed start="c1/teams" clubs={[VBCM]} />)
-      fireEvent.click(await screen.findByTestId('club-team-link'))
-      await waitFor(() => expect(api.club.createTeamLink).toHaveBeenCalledWith('c1', 'team-h1'))
-      const box = await screen.findByTestId('team-link-message')
-      const url = within(box).getByTestId('team-link-url').textContent
-      expect(url).toMatch(/\/#team=ABCD-EFGH-JKMN$/)
-      const call = tr.mock.calls.find(([key]) => key === 'manage.clubTeams.inviteText')
-      // the team's name already says the club: no "(VBC Musterdorf)" after it
-      expect(call[1]).toEqual(expect.objectContaining({ team: 'VBC Musterdorf H1', count: 3 }))
-      expect(call[1].date).toBeTruthy()
-      const message = `manage.clubTeams.inviteText\n${url}`
-      fireEvent.click(screen.getByTestId('team-link-copy-message'))
-      await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(message))
-      fireEvent.click(screen.getByTestId('team-link-copy-link'))
-      await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(url))
-      fireEvent.click(screen.getByTestId('team-link-share'))
-      await waitFor(() => expect(share).toHaveBeenCalledTimes(1))
-      // the link inside the text, no separate url: WhatsApp on Android keeps only one of the two
-      expect(share.mock.calls[0][0]).toEqual({ title: 'manage.clubTeams.shareTitle', text: message })
-    } finally {
-      delete navigator.share
-      writeText.mockRestore()
-    }
-  })
-
   it('an account that manages several clubs picks one', async () => {
     const other = { id: 'c2', name: 'VBC Other' }
     render(<Routed start="c1/members" clubs={[VBCM, other]} />)
@@ -196,22 +142,6 @@ describe('ClubsPanel: managers and contact', () => {
     fireEvent.click(within(page).getByTestId('save-club'))
     await waitFor(() => expect(api.clubs.setManagers).toHaveBeenCalledWith('c1', ['u-sc']))
     expect(api.clubs.update).toHaveBeenCalledWith('c1', expect.objectContaining({ contact_email: 'info@vbc-musterdorf.ch' }))
-  })
-
-  it('anyone else gets a club manager link by email; the link is shown to pass on', async () => {
-    setup()
-    api.clubs.inviteManager.mockResolvedValue(okRes({ link: 'https://manager.openvolley.app/#club=ABCD-EFGH-JKLM', mailed: true, invite: {} }))
-    const page = await openClub()
-    const send = within(page).getByTestId('club-manager-invite-send')
-    expect(send).toBeDisabled()
-    fireEvent.change(within(page).getByTestId('club-manager-invite-email'), { target: { value: 'new@vbc-musterdorf.ch' } })
-    fireEvent.click(send)
-    await waitFor(() => expect(api.clubs.inviteManager).toHaveBeenCalledWith('c1', expect.objectContaining({ email: 'new@vbc-musterdorf.ch' })))
-    const sent = await within(page).findByTestId('club-manager-invite-sent')
-    expect(sent).toHaveTextContent('manage.clubs.inviteMailed')
-    expect(sent).toHaveTextContent('https://manager.openvolley.app/#club=ABCD-EFGH-JKLM')
-    // the link does not change the managers saved with the club
-    expect(api.clubs.setManagers).not.toHaveBeenCalled()
   })
 
   it('a refused pick (not a member any more) is named', async () => {

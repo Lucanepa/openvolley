@@ -26,7 +26,7 @@ export const MIN_PASSWORD_LENGTH = 10
  * (`email_confirmation: 'sent'`, see ./signUpResult). The user is signed in
  * right away and `onSignedUp({ signedIn: true, linkSentTo })` runs, with
  * `linkSentTo` the address the link went to (null when none was mailed); the
- * page then follows the account (pending -> invite code step) and says where
+ * page then follows the account (pending -> waiting for approval) and says where
  * the link went. Otherwise the form shows "check your email" (or where the
  * link went, or "you can sign in now") with a sign-in button.
  *
