@@ -378,7 +378,7 @@ const ToggleSwitch = memo(function ToggleSwitch({ on, onToggle, label }) {
     <Switch
       checked={on}
       onCheckedChange={() => onToggle()}
-      className="p-0 stack:after:absolute stack:after:-inset-x-1 stack:after:-inset-y-3 stack:after:content-['']"
+      className="stack:after:absolute stack:after:-inset-x-1 stack:after:-inset-y-3 stack:after:content-['']"
       aria-label={label}
       title={label}
     />
