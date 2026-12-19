@@ -6,8 +6,8 @@
  *      beach (matches, children, scoresheets, the official-game check); the
  *      sport is the row's, whatever the app sends
  *   2. a match cannot change its sport
- *   3. invite codes per sport; a beach code grants beach:<role> and the
- *      membership; the admin lists filter by ?app=
+ *   3. an admin's grant of a beach role makes the beach membership; the admin
+ *      lists filter by ?app=
  *   4. "Join OpenBeach with your existing password": POST /api/account/join
  *   5. GET /api/me: the indoor flags on top (2.1/2.2 clients), apps per app
  *
@@ -192,51 +192,29 @@ describe('indoor / beach separation end to end', { skip: SKIP }, () => {
     assert.deepEqual([admin.apps.indoor.canScore, admin.apps.beach.canScore, admin.apps.indoor.member, admin.apps.beach.member], [true, true, true, true])
   })
 
-  it('invite codes per sport: a beach code grants beach:<role> and the beach membership', async () => {
-    const indoorCode = await call(users.admin, 'POST', '/api/admin/invites', { label: 'Indoor club' })
-    assert.equal(indoorCode.status, 201, indoorCode.text)
-    assert.equal(indoorCode.json.data.invite.sport, 'indoor')
-    const beachCode = await call(users.admin, 'POST', '/api/admin/invites?app=beach', { label: 'Seeblick tour volunteers', max_uses: 30 })
-    assert.equal(beachCode.status, 201, beachCode.text)
-    assert.equal(beachCode.json.data.invite.sport, 'beach')
-    assert.equal(beachCode.json.data.invite.role, 'scorer')
-    const body = await call(users.admin, 'POST', '/api/admin/invites', { label: 'Beach refs', role: 'referee', sport: 'beach' })
-    assert.equal(body.json.data.invite.sport, 'beach')
-    expectCode(await call(users.admin, 'POST', '/api/admin/invites?app=beach', { label: 'x', sport: 'indoor' }), 400, 'OV_INVALID_REQUEST')
-    expectCode(await call(users.admin, 'POST', '/api/admin/invites', { label: 'x', sport: 'snow' }), 400, 'OV_INVALID_REQUEST')
-    expectCode(await call(users.admin, 'POST', '/api/admin/invites', { label: 'x', role: 'beach:scorer' }), 400, 'OV_INVALID_ROLE')
-
-    const beachList = (await call(users.admin, 'GET', '/api/admin/invites?app=beach')).json.data.invites
-    assert.ok(beachList.length >= 2 && beachList.every((i) => i.sport === 'beach'))
-    const indoorList = (await call(users.admin, 'GET', '/api/admin/invites?app=indoor')).json.data.invites
-    assert.ok(indoorList.some((i) => i.id === indoorCode.json.data.invite.id))
-    assert.equal(indoorList.some((i) => i.sport === 'beach'), false)
-    const allList = (await call(users.admin, 'GET', '/api/admin/invites')).json.data.invites
-    assert.ok(allList.length >= beachList.length + indoorList.length, 'no ?app=: every code, as before')
-    expectCode(await call(users.admin, 'GET', '/api/admin/invites?app=snow'), 400, 'OV_INVALID_REQUEST')
+  it('an admin grants a beach role: the beach membership, the audit per app; the admin lists filter by ?app=', async () => {
+    expectCode(await call(users.admin, 'GET', '/api/admin/accounts?app=snow'), 400, 'OV_INVALID_REQUEST')
+    expectCode(await call(users.admin, 'POST', '/api/admin/accounts/00000000-0000-4000-8000-000000000000/roles', { add: ['beach:scorer'] }), 404, 'OV_NOT_FOUND')
 
     const v = await account('volunteer')
-    const red = await call(v, 'POST', '/api/account/redeem-invite', { code: beachCode.json.data.code })
-    assert.equal(red.status, 200, red.text)
-    assert.deepEqual(red.json.data, { roles: ['beach:scorer'], role_granted: 'beach:scorer', already_had: false, sport: 'beach' })
+    const granted = await call(users.admin, 'POST', `/api/admin/accounts/${v.id}/roles`, { add: ['beach:scorer'] })
+    assert.equal(granted.status, 200, granted.text)
+    assert.deepEqual(granted.json.data.roles, ['beach:scorer'])
     assert.deepEqual(await memberships(v.id), ['beach', 'indoor'], 'joined beach; its implicit indoor membership is kept')
     const me = (await call(v, 'GET', '/api/me')).json.data
     assert.deepEqual([me.apps.beach.canScore, me.apps.beach.member, me.isPending, me.canScore], [true, true, true, false])
     // it scores beach, not indoor
     assert.equal((await insert(v, match('beach'))).status, 200)
     expectCode(await insert(v, match('indoor')), 403, 'OV_SCORER_REQUIRED')
-    // a second redemption is idempotent
-    assert.equal((await call(v, 'POST', '/api/account/redeem-invite', { code: beachCode.json.data.code })).json.data.already_had, true)
 
     // the audit per app
     const beachAudit = (await call(users.admin, 'GET', '/api/admin/audit?app=beach&limit=200')).json.data.entries
-    assert.ok(beachAudit.some((e) => e.action === 'invite.create' && e.details.invite_id === beachCode.json.data.invite.id))
-    const redeem = beachAudit.find((e) => e.action === 'invite.redeem' && e.target_email === v.email)
-    assert.deepEqual(redeem.details, { invite_id: beachCode.json.data.invite.id, label: 'Seeblick tour volunteers', role: 'beach:scorer', sport: 'beach' })
+    const grant = beachAudit.find((e) => e.action === 'account.roles' && e.target_email === v.email)
+    assert.ok(grant, 'the grant is audited in beach')
+    assert.deepEqual(grant.details.added, ['beach:scorer'])
     assert.ok(beachAudit.every((e) => e.app === 'beach'))
     const indoorAudit = (await call(users.admin, 'GET', '/api/admin/audit?app=indoor&limit=200')).json.data.entries
-    assert.ok(indoorAudit.some((e) => e.action === 'invite.create' && e.details.invite_id === indoorCode.json.data.invite.id))
-    assert.equal(indoorAudit.some((e) => e.app === 'beach' || e.details.invite_id === beachCode.json.data.invite.id), false)
+    assert.equal(indoorAudit.some((e) => e.app === 'beach'), false)
     expectCode(await call(users.admin, 'GET', '/api/admin/audit?app=snow'), 400, 'OV_INVALID_REQUEST')
   })
 
@@ -321,7 +299,6 @@ describe('indoor / beach separation end to end', { skip: SKIP }, () => {
     assert.equal(all.length, beach.length + indoor.length)
     for (const u of [users.bea, users.ivan, users.target]) {
       expectCode(await call(u, 'GET', '/api/admin/accounts?app=beach'), 403, 'OV_FORBIDDEN')
-      expectCode(await call(u, 'GET', '/api/admin/invites?app=beach'), 403, 'OV_FORBIDDEN')
     }
   })
 

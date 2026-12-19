@@ -1,7 +1,7 @@
 /**
  * Club managers (db/020, lib/clubs.js, ~/ov-ops/club-manager-home-email-PLAN.md
  * step 2), end to end: admins name a club's managers; a manager sees and runs
- * its own club only (contact address, members, invite codes within limits);
+ * its own club only (contact address, members, the sign-ups it approves);
  * taking someone off a club removes the club link only.
  *
  * Needs PG_TEST_URL (see tests/helpers/pgTestDb.js) or OV_E2E_DOCKER=1.
@@ -12,9 +12,8 @@ import { randomBytes } from 'node:crypto'
 import pg from 'pg'
 import { SKIP, bootServer, api, provisionDatabase, sleep } from './helpers/e2eServer.js'
 import { grantRoles } from './helpers/pgTestDb.js'
-import { CLUB_INVITE_MAX_DAYS, clubInviteBody, contactEmail } from '../lib/clubs.js'
-
-const DAY_MS = 24 * 60 * 60 * 1000
+import { accountWithApprovedRequests, approveAllRequests, signUpWithRequests } from './helpers/approvedAccess.js'
+import { contactEmail } from '../lib/clubs.js'
 
 describe('club managers (unit)', () => {
   it('a contact address: trimmed and lower-case; empty clears it; anything else is refused', () => {
@@ -24,22 +23,6 @@ describe('club managers (unit)', () => {
     assert.equal(contactEmail('no-at-sign'), undefined)
     assert.equal(contactEmail('a@b'), undefined)
     assert.equal(contactEmail(7), undefined)
-  })
-
-  it('an invite code body within a club manager\'s limits', () => {
-    const now = Date.parse('2026-10-29T12:00:00Z')
-    const d = clubInviteBody({ label: 'H1' }, now)
-    assert.equal(d.body.role, 'scorer')
-    assert.equal(d.body.max_uses, 1)
-    assert.equal(d.body.expires_at, new Date(now + 30 * DAY_MS).toISOString())
-    assert.equal(clubInviteBody({ label: 'x', role: 'referee', max_uses: 50 }, now).body.max_uses, 50)
-    assert.match(clubInviteBody({ label: 'x', role: 'competition_manager' }, now).error, /role/)
-    assert.match(clubInviteBody({ label: 'x', role: 'admin' }, now).error, /role/)
-    assert.match(clubInviteBody({ label: 'x', max_uses: 51 }, now).error, /max_uses/)
-    assert.match(clubInviteBody({ label: 'x', max_uses: 0 }, now).error, /max_uses/)
-    assert.match(clubInviteBody({ label: 'x', max_uses: '5' }, now).error, /max_uses/)
-    assert.match(clubInviteBody({ label: 'x', expires_at: new Date(now + (CLUB_INVITE_MAX_DAYS + 1) * DAY_MS).toISOString() }, now).error, /expires_at/)
-    assert.match(clubInviteBody([], now).error, /body/)
   })
 })
 
@@ -89,7 +72,6 @@ describe('club managers end to end', { skip: SKIP }, () => {
       ('910003', 'VBC Musterdorf H1', 'VBC Third H1', '2L', '2026-10-31T16:00:00Z'),
       ('910004', 'VBC Other H1', 'VBC Third H1', '2L', '2026-11-07T16:00:00Z')`)
     await account('admin', ['admin'])
-    await account('boss', null) // becomes VBCM's club manager: no role at all
     await account('scorer', ['scorer'])
     await account('cm', ['competition_manager'])
     musterdorf = (await call(users.admin, 'POST', '/api/admin/clubs', { name: 'VBC Musterdorf', teams: ['VBC Musterdorf H1'] })).json.data.club
@@ -102,7 +84,8 @@ describe('club managers end to end', { skip: SKIP }, () => {
     await db?.drop()
   })
 
-  it('admins pick a club\'s managers from its accounts; anyone else gets a club manager link; non-admins refused; audited', async () => {
+  it('admins pick a club\'s managers from its accounts; a manager is an account the club asked for and an admin approved; non-admins refused; audited', async () => {
+    users.boss = await signUpWithRequests(srv.base, { name: 'boss', requests: [{ kind: 'club_manager', club_id: musterdorf.id }] })
     const put = (user, body) => call(user, 'PUT', `/api/admin/clubs/${musterdorf.id}/managers`, body)
     const candidates = async () => (await call(users.admin, 'GET', `/api/admin/clubs/${musterdorf.id}/manager-candidates`)).json.data.candidates
     expectCode(await put(users.cm, { user_ids: [users.boss.id] }), 403, 'OV_FORBIDDEN')
@@ -110,38 +93,12 @@ describe('club managers end to end', { skip: SKIP }, () => {
     expectCode(await put(users.admin, { user_ids: 'x' }), 400, 'OV_INVALID_REQUEST')
     // the old body (any address) is gone
     expectCode(await put(users.admin, { emails: [users.boss.email] }), 400, 'OV_INVALID_REQUEST')
-    // the boss is not linked to the club: not pickable
+    // the boss asked, but no admin has approved it yet: not pickable
     assert.deepEqual(await candidates(), [])
     expectCode(await put(users.admin, { user_ids: [users.boss.id] }), 422, 'OV_NOT_A_CLUB_MEMBER')
-
-    // a club manager link instead (no SMTP here: not mailed, answered)
-    expectCode(await call(users.admin, 'POST', `/api/admin/clubs/${musterdorf.id}/manager-invites`, { email: 'not an address' }), 400, 'OV_INVALID_REQUEST')
-    expectCode(await call(users.cm, 'POST', `/api/admin/clubs/${musterdorf.id}/manager-invites`, { email: users.boss.email }), 403, 'OV_FORBIDDEN')
-    const inv = await call(users.admin, 'POST', `/api/admin/clubs/${musterdorf.id}/manager-invites`, { email: users.boss.email })
-    assert.equal(inv.status, 201, inv.text)
-    assert.equal(inv.json.data.mailed, false)
-    assert.match(inv.json.data.link, /\/#club=[A-Z0-9-]+$/)
-    assert.equal(inv.json.data.invite.role, 'club_manager')
-    assert.equal(inv.json.data.invite.max_uses, 1)
-    // db/036 (delta-fe-manage-3): for the invited address only; another account
-    // is refused before the use is counted, also in a preview
-    expectCode(await call(users.scorer, 'POST', '/api/account/invite-preview', { code: inv.json.data.code }), 403, 'OV_INVITE_OTHER_ACCOUNT')
-    expectCode(await call(users.scorer, 'POST', '/api/account/redeem-invite', { code: inv.json.data.code }), 403, 'OV_INVITE_OTHER_ACCOUNT')
-    assert.equal(await count1(`SELECT count(*)::int AS n FROM public.club_managers WHERE user_id = '${users.scorer.id}'`), 0)
-    const peek = await call(users.boss, 'POST', '/api/account/invite-preview', { code: inv.json.data.code })
-    assert.equal(peek.status, 200, peek.text)
-    assert.deepEqual([peek.json.data.preview, peek.json.data.role_granted, peek.json.data.club], [true, 'club_manager', { id: musterdorf.id, name: 'VBC Musterdorf' }])
-    assert.equal(await count1(`SELECT count(*)::int AS n FROM public.club_managers WHERE user_id = '${users.boss.id}'`), 0, 'a preview grants nothing')
-    assert.equal(await count1(`SELECT uses AS n FROM public.invite_codes WHERE id = '${inv.json.data.invite.id}'`), 0, 'nor counts a use')
-    const red = await call(users.boss, 'POST', '/api/account/redeem-invite', { code: inv.json.data.code })
-    assert.equal(red.status, 200, red.text)
-    assert.equal(red.json.data.role_granted, 'club_manager')
-    assert.deepEqual(red.json.data.club, { id: musterdorf.id, name: 'VBC Musterdorf' })
-    // db/030: the club manager role, and the club
-    assert.deepEqual(red.json.data.roles, ['club_manager'])
-    assert.equal(await count1(`SELECT count(*)::int AS n FROM public.account_clubs WHERE user_id = '${users.boss.id}' AND club_id = '${musterdorf.id}'`), 1)
-    // used once: nobody else becomes manager with it
-    expectCode(await call(users.scorer, 'POST', '/api/account/redeem-invite', { code: inv.json.data.code }), 403, 'OV_INVITE_OTHER_ACCOUNT')
+    // the approval of its sign-up request makes it the club's manager
+    await approveAllRequests(srv.base, users.admin, users.boss)
+    assert.equal((await call(users.boss, 'GET', '/api/me')).json.data.roles.includes('club_manager'), true)
 
     // now linked (as its manager): the list keeps it
     assert.deepEqual((await candidates()).map((x) => [x.id, x.via]), [[users.boss.id, ['club_manager']]])
@@ -179,7 +136,7 @@ describe('club managers end to end', { skip: SKIP }, () => {
     assert.equal(mine.json.data.club.name, 'VBC Musterdorf')
     expectCode(await call(users.boss, 'GET', `/api/club/${other.id}`), 403, 'OV_FORBIDDEN')
     expectCode(await call(users.scorer, 'GET', `/api/club/${musterdorf.id}/members`), 403, 'OV_FORBIDDEN')
-    expectCode(await call(users.cm, 'GET', `/api/club/${musterdorf.id}/invites`), 403, 'OV_FORBIDDEN')
+    expectCode(await call(users.cm, 'GET', `/api/club/${musterdorf.id}/requests`), 403, 'OV_FORBIDDEN')
     assert.equal((await call(users.admin, 'GET', `/api/club/${other.id}`)).status, 200)
     expectCode(await call(users.admin, 'GET', '/api/club/00000000-0000-4000-8000-000000000000'), 404, 'OV_NOT_FOUND')
   })
@@ -197,34 +154,8 @@ describe('club managers end to end', { skip: SKIP }, () => {
     assert.equal((await call(users.admin, 'PATCH', `/api/admin/clubs/${other.id}`, { contact_email: null })).json.data.club.contact_email, null)
   })
 
-  let code, otherCode
-  it('invite codes: the club and the sport fixed, scorer or referee, capped; the club\'s own codes only', async () => {
-    expectCode(await call(users.boss, 'POST', `/api/club/${musterdorf.id}/invites`, { label: 'x', role: 'competition_manager' }), 400, 'OV_INVALID_REQUEST')
-    expectCode(await call(users.boss, 'POST', `/api/club/${musterdorf.id}/invites`, { label: 'x', max_uses: 500 }), 400, 'OV_INVALID_REQUEST')
-    expectCode(await call(users.boss, 'POST', `/api/club/${musterdorf.id}/invites`, { label: '' }), 400, 'OV_INVALID_REQUEST')
-    expectCode(await call(users.boss, 'POST', `/api/club/${other.id}/invites`, { label: 'x' }), 403, 'OV_FORBIDDEN')
-    // a club or a sport in the body is ignored: the route's club, indoor
-    const made = await call(users.boss, 'POST', `/api/club/${musterdorf.id}/invites`, { label: 'H1 scorers', max_uses: 10, club_id: other.id, sport: 'beach' })
-    assert.equal(made.status, 201, made.text)
-    assert.equal(made.json.data.invite.club_id, musterdorf.id)
-    assert.equal(made.json.data.invite.sport, 'indoor')
-    assert.equal(made.json.data.invite.role, 'scorer')
-    assert.equal(made.json.data.invite.max_uses, 10)
-    code = made.json.data.code
-    otherCode = (await call(users.admin, 'POST', '/api/admin/invites', { label: 'Other scorers', club_id: other.id })).json.data
-
-    const list = await call(users.boss, 'GET', `/api/club/${musterdorf.id}/invites`)
-    assert.deepEqual(list.json.data.invites.map((i) => i.label), ['H1 scorers'])
-    // the admin's club manager link (its label names the invitee) is not the club manager's to see
-    expectCode(await call(users.boss, 'POST', `/api/club/${musterdorf.id}/invites/${otherCode.invite.id}/revoke`), 404, 'OV_NOT_FOUND')
-    const [entry] = (await auditOf('invite.create')).filter((e) => e.details.label === 'H1 scorers')
-    assert.equal(entry.details.club_id, musterdorf.id)
-    assert.equal(entry.actor_id, users.boss.id)
-  })
-
-  it('whoever redeems the code becomes a member; the manager sees the members', async () => {
-    const fresh = await account('fresh', null)
-    assert.equal((await call(fresh, 'POST', '/api/account/redeem-invite', { code })).status, 200)
+  it('an approved scorer becomes a member; the manager sees the members', async () => {
+    const fresh = await accountWithApprovedRequests(srv.base, users.admin, { name: 'fresh', requests: [{ kind: 'scorer', club_id: musterdorf.id }] })
     const members = await call(users.boss, 'GET', `/api/club/${musterdorf.id}/members`)
     assert.equal(members.status, 200, members.text)
     const row = members.json.data.members.find((m) => m.id === fresh.id)
@@ -234,9 +165,7 @@ describe('club managers end to end', { skip: SKIP }, () => {
   })
 
   it('taking someone off a club removes the club link only: roles and other clubs stay; with the rule on, the club\'s games are refused', async () => {
-    const multi = await account('multi', null)
-    assert.equal((await call(multi, 'POST', '/api/account/redeem-invite', { code })).status, 200)
-    assert.equal((await call(multi, 'POST', '/api/account/redeem-invite', { code: otherCode.code })).status, 200)
+    const multi = await accountWithApprovedRequests(srv.base, users.admin, { name: 'multi', requests: [{ kind: 'scorer', club_id: musterdorf.id }, { kind: 'scorer', club_id: other.id }] })
     assert.deepEqual((await call(multi, 'GET', '/api/me')).json.data.clubs.map((c) => c.name), ['VBC Musterdorf', 'VBC Other'])
 
     expectCode(await call(users.boss, 'DELETE', `/api/club/${other.id}/members/${multi.id}`), 403, 'OV_FORBIDDEN')
@@ -267,7 +196,7 @@ describe('club managers end to end', { skip: SKIP }, () => {
     assert.equal(await count1(`SELECT count(*)::int AS n FROM public.account_clubs WHERE user_id = '${users.boss.id}' AND club_id = '${musterdorf.id}'`), 0)
   })
 
-  it('the audit list names the club of each club entry and of a club\'s invite code; a deleted club keeps the name in its details', async () => {
+  it('the audit list names the club of each club entry; a deleted club keeps the name in its details', async () => {
     const gone = (await call(users.admin, 'POST', '/api/admin/clubs', { name: 'VBC Gone' })).json.data.club
     assert.equal((await call(users.admin, 'DELETE', `/api/admin/clubs/${gone.id}`)).status, 200)
     const r = await call(users.admin, 'GET', '/api/admin/audit?limit=200')
@@ -280,8 +209,6 @@ describe('club managers end to end', { skip: SKIP }, () => {
       for (const e of live) assert.equal(e.club_name, clubOf(e) === musterdorf.id ? 'VBC Musterdorf' : 'VBC Other', action)
     }
     assert.deepEqual(of('club.member_remove').map((e) => e.club_name), ['VBC Musterdorf'])
-    assert.equal(of('invite.create').find((e) => e.details.label === 'H1 scorers').club_name, 'VBC Musterdorf')
-    assert.ok(of('invite.redeem').some((e) => e.club_name === 'VBC Musterdorf'))
     // gone: no name from the list, its own in the delete entry
     const [deleted] = of('club.delete')
     assert.equal(deleted.club_name, null)

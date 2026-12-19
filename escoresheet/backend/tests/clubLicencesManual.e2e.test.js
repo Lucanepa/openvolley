@@ -19,6 +19,7 @@ import { randomBytes } from 'node:crypto'
 import pg from 'pg'
 import { SKIP, bootServer, api, provisionDatabase, sleep } from './helpers/e2eServer.js'
 import { grantRoles } from './helpers/pgTestDb.js'
+import { askAndApprove } from './helpers/approvedAccess.js'
 
 // made-up people of VBC Musterdorf (no real person)
 const ANNA = { sv_number: '100001', last_name: 'Beispiel', first_name: 'Anna', dob: '2004-05-06', gender: 'f' }
@@ -82,11 +83,8 @@ describe('club licence lists: people added by hand', { skip: SKIP }, () => {
     d1 = teams.find((t) => t.name === 'VBC Musterdorf D1')
     otherH1 = (await call(users.othermgr, 'GET', `/api/club/${other.id}/teams`)).json.data.teams[0]
     // the coach manages H1 only, the other coach VBC Other H1 (team links)
-    for (const [mgr, clubId, teamId, coach] of [[users.clubmgr, musterdorf.id, h1.id, users.coach], [users.othermgr, other.id, otherH1.id, users.othercoach]]) {
-      const link = await call(mgr, 'POST', `/api/club/${clubId}/teams/${teamId}/invites`, { max_uses: 1 })
-      assert.equal(link.status, 201, link.text)
-      assert.equal((await call(coach, 'POST', '/api/account/redeem-invite', { code: link.json.data.code })).status, 200)
-    }
+    await askAndApprove(srv.base, users.admin, users.coach, [{ kind: 'team_manager', team_id: h1.id }])
+    await askAndApprove(srv.base, users.admin, users.othercoach, [{ kind: 'team_manager', team_id: otherH1.id }])
     // the club's uploads: Anna and Lea players, Tina a coach
     assert.equal((await put(users.clubmgr, musterdorf.id, 'players', [ANNA, LEA])).status, 200)
     assert.equal((await put(users.clubmgr, musterdorf.id, 'coaches', [COACH])).status, 200)

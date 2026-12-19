@@ -117,14 +117,14 @@ const GET_ROUTES = [
   '/api/public/clubs', '/api/public/beach/t/:x', '/api/public/sponsor-regions',
   '/api/public/v1/matches', '/api/public/v1/matches/:x', '/api/public/v1/matches/:x/live', '/api/public/v1/matches/:x/stats',
   '/api/scoresheet-view/:x', '/api/storage/:x', '/api/storage/backup/:x/:x',
-  '/api/games/today', '/api/games/calendar', '/api/me', '/api/settings', '/api/notifications', '/api/account/invite-preview',
+  '/api/games/today', '/api/games/calendar', '/api/me', '/api/settings', '/api/notifications',
   '/embed/livescore.js', '/sign', '/api/:x', '/:x'
 ]
 const POST_ROUTES = [
   '/api/match/validate-pin', '/api/match/validate-connection-pin', '/api/match/restore-by-pin', '/api/match/restore',
   '/api/match/claim', '/api/match/known', '/api/match/official-check', '/api/match/send-info', '/api/match/send-pin', '/api/match/scorer',
   '/api/match/upload-roster', '/api/match/event-revisions', '/api/db', '/api/db/rpc', '/api/activity', '/api/contact',
-  '/api/account/join', '/api/account/redeem-invite', '/api/account/invite-preview',
+  '/api/account/join', '/api/account/requests',
   '/api/auth/sign-up', '/api/auth/sign-in', '/api/auth/reset-password', '/api/auth/resend-confirmation',
   '/api/auth/confirm-email', '/api/auth/get-user', '/api/auth/sign-out', '/api/auth/:x',
   '/api/sign/start', '/api/sign/open', '/api/sign/submit', '/api/sign/wait', '/api/sign/close',

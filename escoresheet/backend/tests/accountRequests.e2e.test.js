@@ -433,24 +433,6 @@ describe('sign-up requests and their approval', { skip: SKIP }, () => {
     assert.equal(await count('SELECT count(*)::int AS n FROM public.account_requests WHERE user_id = $1', [emil.id]), 0)
   })
 
-  it('invite codes and team links still skip the approval', async () => {
-    const fritz = await account('fritz', { requests: [{ kind: 'referee' }] })
-    const inv = await call(users.clubmgr, 'POST', `/api/club/${must.id}/invites`, { label: 'Scorers', role: 'scorer' })
-    assert.equal(inv.status, 201, inv.text)
-    const red = await call(fritz, 'POST', '/api/account/redeem-invite', { code: inv.json.data.code })
-    assert.equal(red.status, 200, red.text)
-    assert.deepEqual(await rolesOf(fritz), ['scorer'])
-    assert.deepEqual((await me(fritz)).clubs.map((c) => c.name), ['VBC Musterdorf'])
-    // its own request stays for the admin
-    assert.deepEqual((await me(fritz)).requests.map((x) => x.kind), ['referee'])
-    const link = await call(users.clubmgr, 'POST', `/api/club/${must.id}/teams/${mustD2.id}/invites`, {})
-    const gina = await account('gina')
-    assert.equal((await call(gina, 'POST', '/api/account/redeem-invite', { code: link.json.data.code })).status, 200)
-    assert.deepEqual((await me(gina)).managedTeams.map((t) => t.name), ['VBC Musterdorf D2'])
-    // a team link account approved nobody needs: not pending for the admin, and deleted, not rejected
-    assert.equal((await pendingList()).some((a) => a.id === gina.id), false)
-  })
-
   it('a scorer the club approved, taken off its only club, loses that role; the admin\'s referee stays (be-clubs-teams-7)', async () => {
     const jana = await account('jana', { requests: [{ kind: 'scorer', club_id: must.id }, { kind: 'referee' }] })
     const p = (await me(jana)).requests

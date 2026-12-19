@@ -2,8 +2,8 @@
  * The SQL tab's write mode never gives out a secret column (audit SEC-40).
  * Write mode ran as the app role, which reads every column; only names were
  * checked, so `SELECT * FROM matches` (and t.*, a whole row, row_to_json)
- * returned game_pin and connection_pins, club_api_tokens.token_hash and
- * invite_codes.code_hash, even in a preview. From the audit's
+ * returned game_pin and connection_pins, club_api_tokens.token_hash (and
+ * invite_codes.code_hash, the table db/070 drops), even in a preview. From the audit's
  * poc/sql-admin/sql.mjs.
  *
  * A first fix read each statement's plan and left the secret columns out of
@@ -144,13 +144,13 @@ describe('sqlWorkspace write mode: secret columns end to end', { skip: SKIP }, (
       neverSecret(x, text)
     }
     // the tables of the other secret columns too
-    for (const table of ['club_api_tokens', 'invite_codes', 'match_approvals', 'game_rosters', 'global_matches']) {
+    for (const table of ['club_api_tokens', 'match_approvals', 'game_rosters', 'global_matches']) {
       const x = await write(`SELECT * FROM ${table} LIMIT 1`)
       assert.equal(x.status, 200, x.text)
       neverSecret(x, table)
     }
     // the table itself: Postgres refuses the secret columns
-    for (const text of ['SELECT * FROM public.matches', 'SELECT * FROM public.club_api_tokens', 'TABLE public.invite_codes']) {
+    for (const text of ['SELECT * FROM public.matches', 'SELECT * FROM public.club_api_tokens']) {
       expectCode(await write(text), 400, '42501')
     }
   })

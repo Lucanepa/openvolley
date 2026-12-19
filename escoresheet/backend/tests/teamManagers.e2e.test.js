@@ -11,6 +11,7 @@ import { randomBytes } from 'node:crypto'
 import pg from 'pg'
 import { SKIP, bootServer, api, provisionDatabase, sleep } from './helpers/e2eServer.js'
 import { grantRoles } from './helpers/pgTestDb.js'
+import { askAndApprove } from './helpers/approvedAccess.js'
 import { zurichDay } from '../lib/clubs.js'
 import { seasonOf } from '../lib/officialGame.js'
 
@@ -94,10 +95,6 @@ describe('team managers and sent game rosters', { skip: SKIP }, () => {
     d2 = r.json.data.teams.find((t) => t.name === 'VBC Musterdorf D2')
     assert.deepEqual(h1.managers, [])
     assert.equal((await call(users.scorer, 'GET', `/api/club/${musterdorf.id}/teams`)).status, 403)
-    // another club's team through this club's path is unknown
-    const otherTeams = (await call(users.admin, 'GET', `/api/club/${other.id}/teams`)).json.data.teams
-    const r2 = await call(users.clubmgr, 'POST', `/api/club/${musterdorf.id}/teams/${otherTeams[0].id}/invites`, {})
-    assert.equal(r2.status, 404, r2.text)
   })
 
   it('/api/me gives the club manager every team of its club (via club)', async () => {
@@ -109,37 +106,8 @@ describe('team managers and sent game rosters', { skip: SKIP }, () => {
     assert.deepEqual(r.json.data.managedTeams.map((t) => [t.name, t.gender, t.active]), [['VBC Musterdorf D2', 'f', true], ['VBC Musterdorf H1', 'm', true]])
   })
 
-  let code
-  it('a team link: within limits, shown once, listed with the club\'s codes', async () => {
-    assert.equal((await call(users.clubmgr, 'POST', `/api/club/${musterdorf.id}/teams/${h1.id}/invites`, { max_uses: 11 })).status, 400)
-    const far = new Date(Date.now() + 91 * 24 * 3600 * 1000).toISOString()
-    assert.equal((await call(users.clubmgr, 'POST', `/api/club/${musterdorf.id}/teams/${h1.id}/invites`, { expires_at: far })).status, 400)
-    const r = await call(users.clubmgr, 'POST', `/api/club/${musterdorf.id}/teams/${h1.id}/invites`, { max_uses: 1 })
-    assert.equal(r.status, 201, r.text)
-    code = r.json.data.code
-    assert.match(code, /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/)
-    assert.equal(r.json.data.invite.role, 'team_manager')
-    assert.equal(r.json.data.invite.team_id, h1.id)
-    assert.equal(r.json.data.invite.team_name, 'VBC Musterdorf H1')
-    assert.equal(r.json.data.invite.club_id, musterdorf.id)
-    const list = await call(users.clubmgr, 'GET', `/api/club/${musterdorf.id}/invites`)
-    assert.ok(list.json.data.invites.some((i) => i.team_id === h1.id && i.team_name === 'VBC Musterdorf H1'))
-    const teams = (await call(users.clubmgr, 'GET', `/api/club/${musterdorf.id}/teams`)).json.data.teams
-    assert.equal(teams.find((t) => t.id === h1.id).open_links, 1)
-  })
-
-  it('redeeming it makes the account a manager of that team: the team manager role (db/030), no club (db/036)', async () => {
-    const r = await call(users.coach, 'POST', '/api/account/redeem-invite', { code })
-    assert.equal(r.status, 200, r.text)
-    assert.equal(r.json.data.role_granted, 'team_manager')
-    assert.equal(r.json.data.team.id, h1.id)
-    assert.deepEqual(r.json.data.roles, ['team_manager'])
-    const again = await call(users.coach, 'POST', '/api/account/redeem-invite', { code })
-    assert.equal(again.status, 200, again.text)
-    assert.equal(again.json.data.already_had, true)
-    // single use: used up for anyone else
-    const used = await call(users.stranger, 'POST', '/api/account/redeem-invite', { code })
-    assert.equal(used.status, 409, used.text)
+  it('an approved team manager: the team manager role (db/030), no club (db/036)', async () => {
+    await askAndApprove(srv.base, users.admin, users.coach, [{ kind: 'team_manager', team_id: h1.id }])
     const me = (await call(users.coach, 'GET', '/api/me')).json.data
     assert.deepEqual(me.managedTeams, [{ id: h1.id, name: 'VBC Musterdorf H1', club_id: musterdorf.id, club_name: 'VBC Musterdorf', region: null, via: 'team', gender: 'm', active: true }])
     assert.deepEqual(me.roles, ['team_manager'])
@@ -458,50 +426,17 @@ describe('team managers and sent game rosters', { skip: SKIP }, () => {
     assert.ok(rows.some((x) => x.action === 'team.managers' && x.details.removed === true))
   })
 
-  it('a team manager taken off does not come back with its link, nor does anyone it passes the link to (be-clubs-teams-5)', async () => {
-    const link = await call(users.clubmgr, 'POST', `/api/club/${musterdorf.id}/teams/${h1.id}/invites`, { max_uses: 3 })
-    assert.equal(link.status, 201, link.text)
-    const linkCode = link.json.data.code
-    // a preview tells the team and grants nothing
-    const peek = await call(users.coach2, 'POST', '/api/account/invite-preview', { code: linkCode })
-    assert.equal(peek.status, 200, peek.text)
-    assert.deepEqual([peek.json.data.preview, peek.json.data.role_granted, peek.json.data.team.name, peek.json.data.already_had], [true, 'team_manager', 'VBC Musterdorf H1', false])
-    assert.equal((await call(users.coach2, 'GET', `/api/team/${h1.id}/games`)).status, 403)
-    assert.equal((await sql.query('SELECT uses FROM public.invite_codes WHERE id = $1', [link.json.data.invite.id])).rows[0].uses, 0)
-    const r = await call(users.coach2, 'POST', '/api/account/redeem-invite', { code: linkCode })
-    assert.equal(r.status, 200, r.text)
+  it('a team manager taken off loses the team at once (be-clubs-teams-5)', async () => {
+    await askAndApprove(srv.base, users.admin, users.coach2, [{ kind: 'team_manager', team_id: h1.id }])
     assert.equal((await call(users.coach2, 'GET', `/api/team/${h1.id}/games`)).status, 200)
     const off = await call(users.clubmgr, 'DELETE', `/api/club/${musterdorf.id}/teams/${h1.id}/managers/${users.coach2.id}`)
     assert.equal(off.status, 200, off.text)
-    assert.equal(off.json.data.links_revoked, 1)
-    // the same link again: refused, and nothing comes back
-    const again = await call(users.coach2, 'POST', '/api/account/redeem-invite', { code: linkCode })
-    assert.equal(again.status, 404, again.text)
     assert.equal((await call(users.coach2, 'GET', `/api/team/${h1.id}/games`)).status, 403)
     assert.equal((await call(users.coach2, 'GET', `/api/team/${h1.id}/club-players`)).status, 403)
     const me = (await call(users.coach2, 'GET', '/api/me')).json.data
     assert.deepEqual([me.managedTeams, me.clubs, me.roles], [[], [], []])
-    // passed on to someone else: revoked for them too
-    assert.equal((await call(users.friend, 'POST', '/api/account/redeem-invite', { code: linkCode })).status, 404)
     const teams = (await call(users.clubmgr, 'GET', `/api/club/${musterdorf.id}/teams`)).json.data.teams
-    assert.deepEqual(teams.find((t) => t.id === h1.id).managers.map((m) => m.user_id).filter((id) => id === users.coach2.id || id === users.friend.id), [])
-    const { rows: [inv] } = await sql.query('SELECT uses, revoked_at FROM public.invite_codes WHERE id = $1', [link.json.data.invite.id])
-    assert.equal(inv.uses, 1)
-    assert.ok(inv.revoked_at)
-    const { rows: audit } = await sql.query("SELECT details FROM public.audit_log WHERE action = 'invite.revoke' AND details ->> 'invite_id' = $1", [link.json.data.invite.id])
-    assert.equal(audit[0]?.details.reason, 'team_manager_removed')
-  })
-
-  it('a link not revoked (made again for the same team): the account taken off it is still refused', async () => {
-    const link = await call(users.clubmgr, 'POST', `/api/club/${musterdorf.id}/teams/${h1.id}/invites`, { max_uses: 3 })
-    const linkCode = link.json.data.code
-    assert.equal((await call(users.coach2, 'POST', '/api/account/redeem-invite', { code: linkCode })).status, 200)
-    await sql.query('DELETE FROM public.team_managers WHERE team_id = $1 AND user_id = $2', [h1.id, users.coach2.id])
-    const again = await call(users.coach2, 'POST', '/api/account/redeem-invite', { code: linkCode })
-    assert.equal(again.status, 409, again.text)
-    assert.equal(again.json.error.code, 'OV_INVITE_REMOVED')
-    assert.equal((await call(users.coach2, 'GET', `/api/team/${h1.id}/games`)).status, 403)
-    assert.equal((await sql.query('SELECT uses FROM public.invite_codes WHERE id = $1', [link.json.data.invite.id])).rows[0].uses, 1)
+    assert.deepEqual(teams.find((t) => t.id === h1.id).managers.map((m) => m.user_id).filter((id) => id === users.coach2.id), [])
   })
 
   it('a team manager deletes a sent roster', async () => {

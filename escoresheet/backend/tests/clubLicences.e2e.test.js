@@ -14,6 +14,7 @@ import { randomBytes } from 'node:crypto'
 import pg from 'pg'
 import { SKIP, bootServer, api, provisionDatabase, sleep } from './helpers/e2eServer.js'
 import { grantRoles } from './helpers/pgTestDb.js'
+import { askAndApprove } from './helpers/approvedAccess.js'
 import { zurichDay } from '../lib/clubs.js'
 
 const dayPlus = (day, n) => { const t = new Date(`${day}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10) }
@@ -87,9 +88,7 @@ describe('club licence lists', { skip: SKIP }, () => {
     d1 = teams.find((t) => t.name === 'VBC Musterdorf D1')
     mixed = teams.find((t) => t.name === 'VBC Musterdorf X1')
     // the coach manages H1 only (a team link)
-    const link = await call(users.clubmgr, 'POST', `/api/club/${musterdorf.id}/teams/${h1.id}/invites`, { max_uses: 1 })
-    assert.equal(link.status, 201, link.text)
-    assert.equal((await call(users.coach, 'POST', '/api/account/redeem-invite', { code: link.json.data.code })).status, 200)
+    await askAndApprove(srv.base, users.admin, users.coach, [{ kind: 'team_manager', team_id: h1.id }])
   })
 
   after(async () => {

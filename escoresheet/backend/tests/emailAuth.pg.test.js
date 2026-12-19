@@ -542,15 +542,12 @@ describe('email links (db/010) against Postgres', { skip: SKIP_PG }, () => {
       assert.match(reset.subject, /Reset your OpenVolley password/)
     })
 
-    it('an unconfirmed account (signed up with a link) cannot redeem an invite or be given a role until it confirms', async () => {
+    it('an unconfirmed account (signed up with a link) cannot be given a role until it confirms', async () => {
       const { mailer, sent } = stubbedMailer()
       const auth = makeAuth({ mailer })
       const accounts = createAccounts({ pool, logger: silent })
       const { rows: [adminRow] } = await pool.query("INSERT INTO auth.users (email, email_confirmed_at) VALUES ('roles-admin@example.ch', now()) RETURNING id")
-      // a code stands while its creator may make it (an admin)
       await pool.query("INSERT INTO public.profiles (user_id, roles) VALUES ($1, '{admin}')", [adminRow.id])
-      const inv = await accounts.createInvite({ actorId: adminRow.id, body: { label: 'Club', role: 'scorer', max_uses: 1 } })
-      assert.equal(inv.status, 201, JSON.stringify(inv.body))
 
       const up = await auth.handleAuthRequest('sign-up', { email: 'someone.else@club.example', password: PW }, { ip: nextV6() })
       assert.equal(up.status, 200)
@@ -560,11 +557,6 @@ describe('email links (db/010) against Postgres', { skip: SKIP_PG }, () => {
       assert.equal(s.status, 200, 'may still sign in')
       assert.equal(s.body.data.user.email_confirmed_at, null)
 
-      const redeem = await accounts.redeemInvite({ userId, code: inv.body.data.code })
-      assert.equal(redeem.status, 409)
-      assert.equal(redeem.body.error.code, 'OV_EMAIL_UNCONFIRMED')
-      const { rows: [code] } = await pool.query('SELECT uses FROM public.invite_codes WHERE id = $1', [inv.body.data.invite.id])
-      assert.equal(code.uses, 0, 'the code is not used up')
       const { rows: [p] } = await pool.query('SELECT roles FROM public.profiles WHERE user_id = $1', [userId])
       assert.deepEqual(p?.roles ?? [], [])
 
@@ -579,24 +571,24 @@ describe('email links (db/010) against Postgres', { skip: SKIP_PG }, () => {
       assert.equal(cf.status, 200)
       // without the sign-up's password the address is confirmed only with the
       // clicker's new password (audit 2611 SEC-15, review I-3)
-      assert.equal((await accounts.redeemInvite({ userId, code: inv.body.data.code })).status, 409, 'still unconfirmed until the new password is set')
+      assert.equal((await accounts.setRoles({ actor: adminActor, userId, body: { add: ['scorer'] } })).status, 409, 'still unconfirmed until the new password is set')
       const set = await auth.handleAuthRequest('reset-password/confirm', { token: cf.body.data.set_password_token, password: 'the-owners-password-1' }, { ip: nextV6() })
       assert.equal(set.status, 200, JSON.stringify(set.body))
-      const ok = await accounts.redeemInvite({ userId, code: inv.body.data.code })
+      const ok = await accounts.setRoles({ actor: adminActor, userId, body: { add: ['scorer'] } })
       assert.equal(ok.status, 200, JSON.stringify(ok.body))
-      assert.deepEqual(ok.body.data.roles, ['scorer'])
+      assert.deepEqual((await pool.query('SELECT roles FROM public.profiles WHERE user_id = $1', [userId])).rows[0].roles, ['scorer'])
     })
 
-    it('accounts confirmed at sign-up (no mailer) and legacy accounts redeem as before', async () => {
+    it('accounts confirmed at sign-up (no mailer) and legacy accounts can be given a role as before', async () => {
       const auth = makeAuth()
       const accounts = createAccounts({ pool, logger: silent })
       const up = await auth.handleAuthRequest('sign-up', { email: 'nomail-roles@example.ch', password: PW }, { ip: nextV6() })
       const legacy = await addUser('legacy-roles@example.ch', { confirmed: false })
       const { rows: [adminRow] } = await pool.query("INSERT INTO auth.users (email, email_confirmed_at) VALUES ('roles-admin-2@example.ch', now()) RETURNING id")
       await pool.query("INSERT INTO public.profiles (user_id, roles) VALUES ($1, '{admin}')", [adminRow.id])
-      const inv = await accounts.createInvite({ actorId: adminRow.id, body: { label: 'Club 2', role: 'referee', max_uses: 5 } })
+      const adminActor = { id: adminRow.id, access: { isSuperAdmin: false } }
       for (const userId of [up.body.data.user.id, legacy]) {
-        const r = await accounts.redeemInvite({ userId, code: inv.body.data.code })
+        const r = await accounts.setRoles({ actor: adminActor, userId, body: { add: ['referee'] } })
         assert.equal(r.status, 200, JSON.stringify(r.body))
       }
     })

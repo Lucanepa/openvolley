@@ -29,6 +29,7 @@ import { randomBytes } from 'node:crypto'
 import pg from 'pg'
 import { SKIP, bootServer, api, provisionDatabase, sleep } from './helpers/e2eServer.js'
 import { grantRoles, quietLogger } from './helpers/pgTestDb.js'
+import { askAndApprove } from './helpers/approvedAccess.js'
 import { zurichDay } from '../lib/clubs.js'
 import { seasonOf } from '../lib/officialGame.js'
 import { seasonLabel } from '../lib/teams.js'
@@ -74,11 +75,7 @@ describe('club data: only what each role needs', { skip: SKIP }, () => {
     return u
   }
   const call = (user, method, path, body) => api(srv.base, path, { method, token: user?.token, body, proto: method === 'GET' ? null : '2' })
-  const teamLink = async (clubId, teamId, coach) => {
-    const link = await call(users.admin, 'POST', `/api/club/${clubId}/teams/${teamId}/invites`, { max_uses: 1 })
-    assert.equal(link.status, 201, link.text)
-    assert.equal((await call(coach, 'POST', '/api/account/redeem-invite', { code: link.json.data.code })).status, 200)
-  }
+  const teamLink = (teamId, coach) => askAndApprove(srv.base, users.admin, coach, [{ kind: 'team_manager', team_id: teamId }])
   const savedTeam = async (competitionId, name, p) => {
     const t = await call(users.cm, 'POST', '/api/saved-teams/teams', { competition_id: competitionId, name, svrz_team_name: name })
     assert.equal(t.status, 201, t.text)
@@ -115,8 +112,8 @@ describe('club data: only what each role needs', { skip: SKIP }, () => {
     await sql.query('INSERT INTO public.club_managers (club_id, user_id) VALUES ($1, $2), ($3, $4)', [clubs.Alpha.id, users.clubmgrA.id, clubs.Beta.id, users.clubmgrB.id])
     assert.equal((await call(admin, 'PUT', `/api/admin/accounts/${users.scorerA.id}/clubs`, { club_ids: [clubs.Alpha.id] })).status, 200)
     for (const t of (await call(admin, 'GET', `/api/club/${clubs.Alpha.id}/teams`)).json.data.teams) teams[t.name] = t
-    await teamLink(clubs.Alpha.id, teams['VBC Alpha U16'].id, users.coachU16)
-    await teamLink(clubs.Alpha.id, teams['VBC Alpha H1'].id, users.coachH1)
+    await teamLink(teams['VBC Alpha U16'].id, users.coachU16)
+    await teamLink(teams['VBC Alpha H1'].id, users.coachH1)
     // the club's lists
     assert.equal((await call(users.clubmgrA, 'PUT', `/api/club/${clubs.Alpha.id}/licences/players`, { people: [ALICE, BEA, CARL, DORA] })).status, 200)
     assert.equal((await call(users.clubmgrA, 'PUT', `/api/club/${clubs.Alpha.id}/licences/coaches`, { people: [COACHY, ...helpers] })).status, 200)

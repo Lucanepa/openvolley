@@ -9,11 +9,11 @@
  *      the typed address must be the account's
  *   2. what goes: the account, its sessions, profile, roles, memberships,
  *      club links, club manager entries, My Matches links, editor rights,
- *      approval PIN, invite redemptions and its backup files (the deletion
+ *      approval PIN and its backup files (the deletion
  *      of delete-account, README "Deleting an account")
  *   3. what stays: its official matches (created_by NULL) with their events
  *      and the scorer named on the scoresheet, the audit entries it wrote or
- *      was the target of (actor / target NULL), its club, its invite codes
+ *      was the target of (actor / target NULL), its club
  *   4. the audit entry: account.delete / account.reject, without the address
  *   5. reject: a sign-up without any role only
  */
@@ -189,13 +189,11 @@ describe('an admin deletes an account', { skip: SKIP }, () => {
     assert.equal(om.status, 200, om.text)
     assert.equal((await call(users.admin, 'POST', `/api/admin/matches/${om.json.data.id}/editors`, { email: leaver.email })).status, 200)
     assert.equal((await api(srv.base, '/api/db', { token: leaver.token, body: { table: 'user_matches', action: 'insert', params: { data: { match_external_id: ext, role: 'scorer' } } } })).status, 200)
-    // a club it scores for and manages, an invite code it redeemed, OpenBeach joined, an approval PIN
+    // a club it scores for and manages, a role an admin gave, OpenBeach joined, an approval PIN
     const club = (await call(users.admin, 'POST', '/api/admin/clubs', { name: 'VBCM Delete', teams: ['VBCM Delete H1'] })).json.data.club
     assert.equal((await call(users.admin, 'PUT', `/api/admin/accounts/${leaver.id}/clubs`, { club_ids: [club.id] })).status, 200)
     await sql.query('INSERT INTO public.club_managers (club_id, user_id) VALUES ($1, $2)', [club.id, leaver.id])
-    const invite = await call(users.admin, 'POST', '/api/admin/invites', { label: 'del test', role: 'referee', max_uses: 5 })
-    assert.equal(invite.status, 201, invite.text)
-    assert.equal((await call(leaver, 'POST', '/api/account/redeem-invite', { code: invite.json.data.code })).status, 200)
+    assert.equal((await call(users.admin, 'POST', `/api/admin/accounts/${leaver.id}/roles`, { add: ['referee'] })).status, 200)
     assert.equal((await call(leaver, 'POST', '/api/account/join', { app: 'beach' })).status, 200)
     await sql.query('INSERT INTO auth.approval_pins (user_id, salt, mac) VALUES ($1, $2, $3)', [leaver.id, randomBytes(16), randomBytes(32)])
     // its backups (go) and a scoresheet it uploaded (stays as the record)
@@ -220,7 +218,6 @@ describe('an admin deletes an account', { skip: SKIP }, () => {
       ['SELECT count(*)::int AS n FROM public.club_managers WHERE user_id = $1', 'club manager entries'],
       ['SELECT count(*)::int AS n FROM public.user_matches WHERE user_id = $1', 'My Matches links'],
       ['SELECT count(*)::int AS n FROM public.match_editors WHERE user_id = $1', 'editor rights'],
-      ['SELECT count(*)::int AS n FROM public.invite_redemptions WHERE user_id = $1', 'invite redemptions'],
       ['SELECT count(*)::int AS n FROM auth.approval_pins WHERE user_id = $1', 'approval PIN'],
       ['SELECT count(*)::int AS n FROM public.audit_log WHERE actor_id = $1 OR target_user_id = $1', 'audit links to the account']
     ]) assert.equal(await count(q, [leaver.id]), 0, what)
@@ -237,7 +234,6 @@ describe('an admin deletes an account', { skip: SKIP }, () => {
     assert.equal(await count('SELECT count(*)::int AS n FROM public.matches WHERE id = $1', [om.json.data.id]), 1)
     assert.equal(existsSync(join(storageRoot, 'scoresheets', sheet)), true, 'the uploaded scoresheet stays')
     assert.equal(await count('SELECT count(*)::int AS n FROM public.clubs WHERE id = $1', [club.id]), 1, 'the club stays')
-    assert.equal(await count('SELECT count(*)::int AS n FROM public.invite_codes WHERE id = $1', [invite.json.data.invite.id]), 1)
     // every audit row stays (the account's own entries without it), plus the deletion's
     const { rows: entries } = await sql.query("SELECT action, actor_id, target_user_id, details, app FROM public.audit_log WHERE action = 'account.delete' AND details->>'account_id' = $1 ORDER BY id", [leaver.id])
     assert.equal(await count('SELECT count(*)::int AS n FROM public.audit_log'), auditBefore + entries.length)
