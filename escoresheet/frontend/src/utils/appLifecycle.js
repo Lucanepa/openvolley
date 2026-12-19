@@ -55,6 +55,7 @@ import { desktopWindowRoleOnce, knownDesktopWindowRole } from '../diagnostics/po
 
 import { emitActivity, flushActivityNow } from './activity/bus'
 import { flushNativeBackups, QUIT_BACKUP_WAIT_MS } from './nativeBackup'
+import { shownModals } from './openModal.js'
 export { allowLeaving } from './leaveGuard.js'
 
 export const LIFECYCLE_EVENT = 'ov-app-lifecycle'
@@ -500,8 +501,9 @@ function closeOpenDialog(win) {
     return true
   }
   const doc = win.document
-  const modals = doc?.querySelectorAll?.('[aria-modal="true"]')
-  if (!modals || modals.length === 0) return false
+  // only the ones on screen (not the hidden tablet header menu: openModal.js)
+  const modals = doc ? shownModals(doc) : []
+  if (modals.length === 0) return false
   const modal = modals[modals.length - 1]
   const close = modal.querySelector?.('[data-modal-close]')
   if (close) {

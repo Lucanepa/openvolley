@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { isTouchEcho, trackPresses } from '../utils/pointerPresses'
 import { NO_MOTION_ATTR } from '../utils/lookSettings'
+import { openModalShown } from '../utils/openModal.js'
 
 /**
  * Hold to confirm: an action that a button gives only after it has been held
@@ -114,7 +115,7 @@ function createHoldEngine(elRef, latest) {
     const h = stop()
     if (!h) return
     // a dialog came up over the button while it was held: not under it
-    if (el?.ownerDocument?.querySelector?.('[aria-modal="true"]')) return
+    if (el?.ownerDocument && openModalShown(el.ownerDocument)) return
     try {
       globalThis.navigator?.vibrate?.(HOLD_VIBRATE_MS)
     } catch {

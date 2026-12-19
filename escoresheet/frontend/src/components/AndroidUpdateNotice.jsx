@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { Download } from 'lucide-react'
 import useAndroidUpdate from '../hooks/useAndroidUpdate'
 import { Button, Modal } from '../ui'
+import { openModalShown } from '../utils/openModal.js'
 
 const currentVersion = __APP_VERSION__
 
 // The opt-in question waits until no other dialog is open (the startup
 // connectivity check, a restore prompt...), so it never stacks on one.
 const ASK_DELAY_MS = 1500
-const otherDialogOpen = () => !!document.querySelector('[aria-modal="true"]')
+const otherDialogOpen = () => openModalShown()
 
 /**
  * Android app, home screen only (App.jsx mounts it next to UpdateBanner, so
