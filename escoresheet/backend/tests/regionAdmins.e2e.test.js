@@ -195,6 +195,30 @@ describe('regional admins end to end', { skip: SKIP }, () => {
     assert.ok(own.json.data.accounts.every((a) => a.id !== users.zh.id))
   })
 
+  // owner 2026-12-19: the manager site's games calendar
+  it('GET /api/games/calendar: one region at a time: competition managers any, a regional admin its own, a scorer none', async () => {
+    const nums = (r) => r.json.data.games.map((g) => g.game_number).sort()
+    const cm = await account('cm', ['competition_manager'])
+    expectCode(await call(cm, 'GET', '/api/games/calendar?from=2026-12-01&to=2026-12-10'), 400)
+    const be = await call(cm, 'GET', '/api/games/calendar?from=2026-12-01&to=2026-12-10&region=SVRBESO')
+    assert.equal(be.status, 200, be.text)
+    assert.deepEqual(nums(be), ['970001'])
+    assert.equal(be.json.data.regions, null)
+    assert.equal('claim' in be.json.data.games[0], false, 'schedule columns only')
+    const zh = await call(cm, 'GET', '/api/games/calendar?from=2026-12-01&to=2026-12-10&region=SVRZ')
+    assert.deepEqual(nums(zh), ['970002'])
+    // a regional admin: its own region; another one answers nothing, with its regions for the picker
+    const ra = await call(users.ra, 'GET', '/api/games/calendar?from=2026-12-01&to=2026-12-10&region=SVRBESO')
+    assert.equal(ra.status, 200, ra.text)
+    assert.deepEqual(nums(ra), ['970001'])
+    assert.deepEqual(ra.json.data.regions, ['SVRBESO'])
+    const raOther = await call(users.ra, 'GET', '/api/games/calendar?from=2026-12-01&to=2026-12-10&region=SVRZ')
+    assert.deepEqual(raOther.json.data.games, [])
+    assert.deepEqual(raOther.json.data.regions, ['SVRBESO'])
+    expectCode(await call(users.member, 'GET', '/api/games/calendar?from=2026-12-01&to=2026-12-10&region=SVRZ'), 403)
+    expectCode(await call(cm, 'GET', '/api/games/calendar?from=2026-12-01&to=2027-03-01&region=SVRZ'), 400)
+  })
+
   // the escape of audit S1-2: a regional admin links an outsider to its club, then uses the link
   it('a regional admin: no outsider, no admin and no super admin changed; its region\'s join request is handled', async () => {
     expectCode(await call(users.ra, 'PUT', `/api/admin/accounts/${users.zh.id}/clubs`, { club_ids: [clubs.solothurn] }), 403, 'OV_NOT_YOUR_REGION')

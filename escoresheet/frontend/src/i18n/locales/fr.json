@@ -4380,7 +4380,37 @@
       "writeRequiredHint": "Active le mode écriture pour modifier des données.",
       "noColumns": "La requête n’a renvoyé aucune colonne."
     },
+    "calendar": {
+      "any": "tous",
+      "reset": "Réinitialiser les filtres",
+      "previous": "Mois précédent",
+      "next": "Mois suivant",
+      "today": "Aujourd'hui",
+      "empty": "Aucun match ce jour-là.",
+      "cut": "Ce mois contient plus de 5000 matchs : ils ne sont pas tous affichés.",
+      "refs": "Arbitres : {{names}}",
+      "games_one": "{{count}} match",
+      "games_other": "{{count}} matchs",
+      "filter": {
+        "league": "Ligue",
+        "gender": "Genre",
+        "competition": "Compétition",
+        "club": "Club",
+        "team": "Équipe",
+        "referee": "Arbitre"
+      },
+      "gender": {
+        "women": "Femmes",
+        "men": "Hommes",
+        "mixed": "Mixte"
+      },
+      "competition": {
+        "championship": "Championnat",
+        "cup": "Coupe"
+      }
+    },
     "tabs": {
+      "calendar": "Calendrier",
       "accounts": "Comptes",
       "invites": "Codes d’invitation",
       "games": "Matchs officiels",

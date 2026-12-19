@@ -4381,7 +4381,37 @@
       "writeRequiredHint": "Schalte den Schreibmodus ein, um Daten zu ändern.",
       "noColumns": "Die Abfrage hat keine Spalten zurückgegeben."
     },
+    "calendar": {
+      "any": "alle",
+      "reset": "Filter zurücksetzen",
+      "previous": "Vorheriger Monat",
+      "next": "Nächster Monat",
+      "today": "Heute",
+      "empty": "Keine Spiele an diesem Tag.",
+      "cut": "Dieser Monat hat mehr als 5000 Spiele: Nicht alle werden gezeigt.",
+      "refs": "Schiris: {{names}}",
+      "games_one": "{{count}} Spiel",
+      "games_other": "{{count}} Spiele",
+      "filter": {
+        "league": "Liga",
+        "gender": "Geschlecht",
+        "competition": "Wettbewerb",
+        "club": "Verein",
+        "team": "Team",
+        "referee": "Schiri"
+      },
+      "gender": {
+        "women": "Frauen",
+        "men": "Männer",
+        "mixed": "Mixed"
+      },
+      "competition": {
+        "championship": "Meisterschaft",
+        "cup": "Cup"
+      }
+    },
     "tabs": {
+      "calendar": "Kalender",
       "accounts": "Konten",
       "invites": "Einladungscodes",
       "games": "Offizielle Spiele",

@@ -117,7 +117,7 @@ const GET_ROUTES = [
   '/api/public/clubs', '/api/public/beach/t/:x',
   '/api/public/v1/matches', '/api/public/v1/matches/:x', '/api/public/v1/matches/:x/live', '/api/public/v1/matches/:x/stats',
   '/api/scoresheet-view/:x', '/api/storage/:x', '/api/storage/backup/:x/:x',
-  '/api/games/today', '/api/me', '/api/settings', '/api/notifications', '/api/account/invite-preview',
+  '/api/games/today', '/api/games/calendar', '/api/me', '/api/settings', '/api/notifications', '/api/account/invite-preview',
   '/embed/livescore.js', '/sign', '/api/:x', '/:x'
 ]
 const POST_ROUTES = [

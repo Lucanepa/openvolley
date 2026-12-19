@@ -515,7 +515,7 @@ function manageFamilyOf(pathname) {
   if (pathname.startsWith('/api/beach/')) return 'beach'
   if (pathname === '/api/scoresheets' || pathname.startsWith('/api/scoresheets/')) return 'scoresheets'
   if (pathname.startsWith('/api/club/')) return 'club'
-  if (pathname === '/api/games/today') return 'games'
+  if (pathname === '/api/games/today' || pathname === '/api/games/calendar') return 'games'
   if (pathname.startsWith('/api/team/')) return 'team'
   if (pathname === '/api/game-rosters' || pathname.startsWith('/api/game-rosters/')) return 'gameRosters'
   if (pathname === '/api/club-licences' || pathname.startsWith('/api/club-licences/')) return 'clubLicences'
