@@ -1,0 +1,7 @@
+OpenVolley 26.12.8
+- Éditeur d'effectif : demande « Annuler les modifications ? » avant de perdre les joueurs saisis
+- Pas de connexion : un bandeau dit que tu peux continuer
+- « Vérification des connexions » après le tirage au sort compte bien les tablettes connectées
+- Restaurer un match qu'un autre appareil saisit demande deux fois
+- Sauvegardes sur clé USB ou exportées : équipes et score seulement avec le PIN
+- À la déconnexion, tu peux supprimer les matchs de cet appareil
