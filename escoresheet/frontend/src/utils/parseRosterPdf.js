@@ -307,7 +307,115 @@ export function parseRosterContent(text, items = []) {
   if (fromColumns.length > 0 && fromColumns.length >= result.players.length) {
     result.players = fromColumns.map(p => ({ ...p, ...moveNameParticles(p.firstName, p.lastName) }))
   }
+  // Any other list (owner 19.12.2026: "like, anything"): every line that looks
+  // like a player and is not one of those found above is added, after them
+  const lines = items.length
+    ? textRows(items).map(r => r.items.map(it => it.str).join(' '))
+    : String(text ?? '').slice(0, ROSTER_TEXT_MAX_CHARS).split('\n')
+  for (const p of playersFromLines(lines)) {
+    if (!result.players.some(q => samePlayer(p, q))) result.players.push(p)
+  }
   return result
+}
+
+// Words of a line that make it no player's: titles, labels, officials, a club
+const NOISE_WORDS = new Set([
+  'saison', 'season', 'stagione', 'runde', 'round', 'tour', 'turno', 'spiel', 'spieltag', 'match', 'partita', 'game', 'halle', 'hall', 'salle', 'palestra',
+  'coach', 'trainer', 'trainerin', 'entraineur', 'entraîneur', 'allenatore', 'allenatrice', 'assistant', 'assistent', 'assistentin', 'assistente', 'adjoint', 'betreuer', 'betreuerin', 'physio', 'arzt', 'doctor', 'médecin', 'medico', 'manager',
+  'team', 'mannschaft', 'équipe', 'equipe', 'squadra', 'kader', 'roster', 'einsatzliste', 'liste', 'list', 'liga', 'league', 'ligue', 'lega', 'damen', 'herren', 'dames', 'hommes', 'donne', 'uomini', 'women', 'men', 'junioren', 'juniorinnen',
+  'volley', 'volleyball', 'vbc', 'vc', 'vb', 'tv', 'stv', 'ksc', 'club', 'verein', 'schiedsrichter', 'referee', 'arbitre', 'arbitro',
+  'name', 'vorname', 'nachname', 'nom', 'prénom', 'prenom', 'nome', 'cognome', 'nr', 'no', 'geburtsdatum', 'jahrgang', 'lizenz', 'licence', 'license', 'licenza', 'datum', 'date', 'data',
+  'seite', 'page', 'pagina', 'total', 'unterschrift', 'signature', 'firma', 'generiert', 'generated',
+  'lista', 'elenco', 'formazione', 'formation', 'aufstellung', 'composition', 'spieler', 'spielerinnen', 'joueurs', 'joueuses', 'giocatori', 'giocatrici', 'players'
+])
+const LINE_SHIRT_FIRST = /^#?(\d{1,2})[.)]?$/
+const LINE_SHIRT_LAST = /^#?(\d{1,2})$/
+const LINE_NAME_WORD = /^\p{L}[\p{L}\p{M}'’.-]*$/u
+const LINE_PARTICLE = /^(von|vom|van|zu|zur|zum|de|des|du|di|da|del|della|dalla|dello|degli|dei|dos|das|le|la|lo|ten|ter|den|der|af|av|y)$/
+
+/**
+ * The players of a list in lines of text, whatever its format: a line is one
+ * player when it holds two to five name words and, maybe, a shirt number
+ * (first or last), an SV number, a gender letter, a date of birth, an LFP X,
+ * a C or K (captain) or an L (libero), and nothing else. Not: a line with a
+ * colon, another number (a match date, a time, a year, "H1"), a title, label
+ * or club word (NOISE_WORDS). The order of the names: the header line's
+ * (Vorname / Name), else a last name in capitals or before a comma, else
+ * first name first.
+ */
+export function playersFromLines(lines) {
+  let firstNameFirst = true
+  for (const line of lines) {
+    const words = String(line).toLowerCase().split(/[\s|]+/)
+    const f = words.findIndex(w => FIRST_NAME_HEADER.test(w))
+    const l = words.findIndex(w => LAST_NAME_HEADER.test(w) && !FIRST_NAME_HEADER.test(w))
+    if (f >= 0 && l >= 0) { firstNameFirst = f < l; break }
+  }
+  const out = []
+  for (const line of lines) {
+    // (a date the PDF split: "07.10 .2007")
+    const tokens = String(line).replace(/(\d)\s*([./])\s*(?=\d)/g, '$1$2').split(/[\s|;]+/).filter(Boolean)
+    if (tokens.length < 2 || tokens.length > 10 || tokens.some(t => t.includes(':'))) continue
+    const p = { number: null, licence: '', names: [], comma: -1, dob: '', isLfp: false, isCaptain: false, isLibero: false }
+    let ok = true
+    tokens.forEach((raw, i) => {
+      if (!ok) return
+      const t = raw.replace(/^[([]|[)\]]$/g, '')
+      if (/^[-–•*]*$/.test(t)) return
+      if (/^x$/i.test(t)) { p.isLfp = true; return }
+      if (/^[MFHW]$/.test(t)) return
+      if (/^[CK]$/.test(t)) { p.isCaptain = true; return }
+      if (t === 'L') { p.isLibero = true; return }
+      if (/^\d{5,6}$/.test(t) && !p.licence) { p.licence = t; return }
+      const shirt = (i === 0 ? LINE_SHIRT_FIRST : i === tokens.length - 1 ? LINE_SHIRT_LAST : null)?.exec(t)
+      if (shirt && p.number === null && Number(shirt[1]) >= 1) { p.number = Number(shirt[1]); return }
+      if (/\d/.test(t)) {
+        const dob = !p.dob && DATE_IN_RE.test(t) ? dobOf(t) : null
+        if (dob) p.dob = dob
+        else ok = false
+        return
+      }
+      const word = t.replace(/,$/, '')
+      if (!LINE_NAME_WORD.test(word) || NOISE_WORDS.has(word.toLowerCase())) { ok = false; return }
+      p.names.push(word)
+      if (word !== t && p.comma < 0) p.comma = p.names.length
+    })
+    const names = p.names
+    // (a small word that is no particle, beside capitalised ones: a title's words, "Lista di formazione")
+    const small = names.filter(w => /^\p{Ll}/u.test(w))
+    if (!ok || names.length < 2 || names.length > 5 || small.length === names.length || small.some(w => !LINE_PARTICLE.test(w))) continue
+    const caps = names.map(w => w.length >= 2 && w === w.toUpperCase() && w !== w.toLowerCase())
+    let firstName
+    let lastName
+    if (p.comma > 0 && p.comma < names.length) {
+      lastName = names.slice(0, p.comma).join(' ')
+      firstName = names.slice(p.comma).join(' ')
+    } else if (caps.some(Boolean) && !caps.every(Boolean)) {
+      lastName = names.filter((_, k) => caps[k]).join(' ')
+      firstName = names.filter((_, k) => !caps[k]).join(' ')
+    } else if (firstNameFirst) {
+      // the last name starts at a particle ("Tim von Muster"), else it is the last word
+      const at = names.findIndex((w, k) => k > 0 && LINE_PARTICLE.test(w))
+      const cut = at > 0 ? at : names.length - 1
+      firstName = names.slice(0, cut).join(' ')
+      lastName = names.slice(cut).join(' ')
+    } else {
+      lastName = names.slice(0, -1).join(' ')
+      firstName = names[names.length - 1]
+    }
+    out.push({ number: p.number, licence: p.licence, firstName, lastName, dob: p.dob, isLfp: p.isLfp, isCaptain: p.isCaptain, isLibero: p.isLibero })
+  }
+  return out
+}
+
+/** The same player: the same SV number, else the words of one name all in the other's. */
+function samePlayer(a, b) {
+  if (a.licence && b.licence) return a.licence === b.licence
+  const words = (p) => `${p.firstName} ${p.lastName}`.toLowerCase().split(/\s+/).filter(Boolean)
+  const [x, y] = [words(a), words(b)]
+  if (!x.length || !y.length) return false
+  const [small, big] = x.length <= y.length ? [x, y] : [y, x]
+  return small.every(w => big.includes(w))
 }
 
 // ---------------------------------------------------------------- columns
@@ -412,7 +520,9 @@ export function playersFromColumns(items) {
       // a name's second line (the cell wrapped: "Ramírez-Cortés" / "Delgado") joins the name above it, in its cell
       const wrapped = last?.entry && row.items.every(it => HAS_LETTER.test(it.str) && !GENDER_RE.test(it.str) && !LEAGUE_RE.test(it.str) && it.str !== 'X')
       const drop = wrapped ? last.row.y - row.y : 0
-      const sameCell = wrapped && last.entry.names.some(n => Math.abs(n.x - key.x) < X_TOLERANCE)
+      // (all in that one cell: a line reaching into another name cell is a row of its own, "Lea | Beispiel")
+      const sameCell = wrapped && last.entry.names.some(n => Math.abs(n.x - key.x) < X_TOLERANCE) &&
+        !rest.some(it => last.entry.names.some(n => Math.abs(n.x - it.x) < X_TOLERANCE && Math.abs(n.x - key.x) >= X_TOLERANCE))
       if (sameCell && drop >= Y_TOLERANCE && drop <= WRAP_LINE) {
         last.entry.names.push(...row.items)
         last.row = row

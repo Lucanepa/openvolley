@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseRosterContent, parseRosterText, playersFromColumns } from '../parseRosterPdf'
+import { parseRosterContent, parseRosterText, playersFromColumns, playersFromLines } from '../parseRosterPdf'
 import { importedRosterOf, fieldIssues } from '../../domain/importedRoster'
 
 // Owner 19.12.2026: "do not block an import if no licence or no bdates.
@@ -83,5 +83,66 @@ describe('rows without a date of birth or a licence are imported', () => {
     const issues = fieldIssues(roster)
     expect(issues.players[0].licence).toEqual({ level: 'low', reason: 'missingLicence' })
     expect(issues.blocking).toBe(false)
+  })
+})
+
+// Owner 19.12.2026, "like, anything": any list, a junk row the scorer deletes
+// is better than a missing player
+const pick = (r) => r.players.map((p) => [p.number, p.licence || '', p.firstName, p.lastName])
+
+describe('any list: one player per line that looks like one', () => {
+  it('a plain name list, no numbers: first name first, a last name in capitals or before a comma', () => {
+    const r = parseRosterContent(['Damen 2', 'Anna Muster', 'MUSTER Lea', 'Beispiel, Noa Maria', 'Tim von Exemple'].join('\n'))
+    expect(pick(r)).toEqual([
+      [null, '', 'Anna', 'Muster'], [null, '', 'Lea', 'MUSTER'], [null, '', 'Noa Maria', 'Beispiel'], [null, '', 'Tim', 'von Exemple']
+    ])
+  })
+
+  it('a numbered list without dates, number first or last; the header orders the names', () => {
+    const r = parseRosterContent(['Nr Nachname Vorname', '7 Muster Anna', '12. Beispiel Lea', 'Exemple Noa 3'].join('\n'))
+    expect(pick(r)).toEqual([[7, '', 'Anna', 'Muster'], [12, '', 'Lea', 'Beispiel'], [3, '', 'Noa', 'Exemple']])
+  })
+
+  it('a list mixing formats: licence, number, date, marks, nothing; never a birth date kept for a dateless row', () => {
+    const r = parseRosterContent([
+      '123456 Anna Muster F 14.03.2004 X',
+      '7 Lea Beispiel C',
+      'Noa Exemple',
+      '234567 Mia Vorbild',
+      '9 Eva Probst 02.07.2007 L'
+    ].join('\n'))
+    // (the dated shirt row as the text pattern always read it, last name first; the other lines after it)
+    expect(pick(r)).toEqual([
+      [9, '', 'Probst', 'Eva'],
+      [null, '123456', 'Anna', 'Muster'], [7, '', 'Lea', 'Beispiel'], [null, '', 'Noa', 'Exemple'], [null, '234567', 'Mia', 'Vorbild']
+    ])
+    expect(r.players[1]).toMatchObject({ isLfp: true })
+    expect(r.players[2]).toMatchObject({ isCaptain: true, dob: '' })
+  })
+
+  it('noise stays out: titles, labels, officials, dates, times, years, club lines, sentences', () => {
+    const noise = [
+      'Saison 2026', 'Runde 3 Volley Musterdorf 01.09.2026', 'Spiel Beginn 19:30', 'Halle Nord',
+      'Coach: Hans Vorbild', 'Coach Hans Vorbild', 'Trainerin Eva Probst', 'VBC Musterdorf H1', 'Volley Musterdorf',
+      'Einsatzliste Damen', 'Lista di formazione', 'Seite 1 von 2', 'Anna Muster 01.09.2026', '7 Anna Muster 1999',
+      'Vorname Nachname Geburtsdatum', 'Muster', 'Generiert am: 01.12.2026', 'Bitte bis Freitag zurück senden'
+    ]
+    expect(playersFromLines(noise)).toEqual([])
+  })
+
+  it('complete rows read as before: the columns\' and patterns\' players first, no line twice', () => {
+    const items = [
+      ...at(760, [[40, 'SV-Nr'], [100, 'Vorname'], [200, 'Name'], [330, 'G'], [360, 'Geburtsdatum'], [450, 'LFP']]),
+      ...at(740, [[40, '123456'], [100, 'Sofia'], [200, 'Garcia'], [237, 'Lopez'], [330, 'F'], [360, '14.03.2008'], [452, 'X']]),
+      ...at(720, [[40, '234567'], [100, 'Anna'], [200, 'Muster'], [330, 'F'], [360, '02.07.2007']]),
+      // a line in no column: added after
+      ...at(700, [[60, 'Lea Beispiel']])
+    ]
+    const r = parseRosterContent(text(items), items)
+    expect(r.players.map((p) => [p.licence || '', p.firstName, p.lastName, p.dob, p.isLfp])).toEqual([
+      ['123456', 'Sofia', 'Garcia Lopez', '14/03/2008', true],
+      ['234567', 'Anna', 'Muster', '02/07/2007', false],
+      ['', 'Lea', 'Beispiel', '', false]
+    ])
   })
 })

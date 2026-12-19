@@ -778,7 +778,10 @@ export function rosterFromOcr (data, { circled, ringAt, struck } = {}) {
       result.struck.push({ firstName, lastName: rest.join(' '), licence: l.licence })
     }
   }
-  result.players = result.players.filter((p) => !p.struck)
+  // (a struck row the reader's any-list lines took as a player is none either)
+  const strikes = (p) => !rows.has(p.licence) && lostStruck.some((l) => l.names.length &&
+    l.names.every((n) => `${p.firstName} ${p.lastName}`.split(/\s+/).includes(n)))
+  result.players = result.players.filter((p) => !p.struck && !strikes(p))
   return result
 }
 
