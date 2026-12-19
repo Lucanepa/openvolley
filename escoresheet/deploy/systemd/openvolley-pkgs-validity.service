@@ -1,0 +1,31 @@
+# lenovoserver. Key-less watch on the published APT index of get.openvolley.app:
+# publish-pkgs.sh --check-validity reads the public Release file and fails (ntfy
+# and, with OV_PKGS_KUMA_PUSH_URL, Uptime Kuma down) when fewer than 30 days of
+# its Valid-Until (180 days after each publish) are left. It signs nothing and
+# needs no passphrase; the signing itself happens only at releases (or a manual
+# publish-pkgs.sh --resign). It replaces openvolley-pkgs-resign (retired 19.12.2026).
+# Install (the checkout holds the script, any detached main will do; read-only use):
+#   git -C ~/repos/openvolley worktree add --detach ~/ov-ops/pkgs-validity origin/main
+#   sudo install -m 644 openvolley-pkgs-validity.service openvolley-pkgs-validity.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now openvolley-pkgs-validity.timer
+#   sudo systemctl start openvolley-pkgs-validity.service   # once, then: journalctl -u openvolley-pkgs-validity
+# Remove the old re-sign units first:
+#   sudo systemctl disable --now openvolley-pkgs-resign.timer
+#   sudo rm /etc/systemd/system/openvolley-pkgs-resign.service /etc/systemd/system/openvolley-pkgs-resign.timer
+# Adjust User= and the checkout path if it lives elsewhere.
+[Unit]
+Description=OpenVolley APT index validity watch (key-less)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=lucanepa
+# The owner's alerts on this host (as ov-backup-pull); validity.env may override it
+Environment=OV_PKGS_NTFY_URL=http://127.0.0.1:8445/homelab
+# Optional overrides (OV_PKGS_KUMA_PUSH_URL, OV_PKGS_RELEASE_URLS, ...).
+EnvironmentFile=-/home/lucanepa/.config/openvolley-pkgs/validity.env
+ExecStart=/home/lucanepa/ov-ops/pkgs-validity/escoresheet/deploy/publish-pkgs.sh --check-validity
+TimeoutStartSec=2min
+Nice=10
+NoNewPrivileges=yes

@@ -2,7 +2,7 @@ import { getCloudApiUrl } from './backendConfig'
 import { db } from '../db/db'
 import { usesKeyStore } from '../domain/matchKind'
 import { GUEST_MOVED } from './guestHandover'
-import { isRetryableRefusal, keepGlobalPending, retryAfterOf } from './globalPending'
+import { fetchRetryingBusy, isRetryableRefusal, keepGlobalPending, retryAfterOf } from './globalPending'
 
 /**
  * The Global tool's server side (backend lib/globalStore.js): a match's backup
@@ -45,7 +45,7 @@ async function post(action, payload) {
   const url = getCloudApiUrl(`/api/global/${action}`)
   if (!url || offline()) return { ok: false, reason: 'offline' }
   try {
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    const res = await fetchRetryingBusy(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
     const json = await res.json().catch(() => null)
     if (!res.ok || json?.error) return { ok: false, reason: json?.error?.code || `HTTP ${res.status}`, status: res.status, retryAfter: retryAfterOf(res), permanent: res.status >= 400 && res.status < 500 && res.status !== 429 }
     return { ok: true, data: json?.data ?? null }

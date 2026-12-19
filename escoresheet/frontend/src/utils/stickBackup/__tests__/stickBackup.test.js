@@ -14,7 +14,10 @@ function fakeEngine() {
       last = { dir: 'game7-seed', name: `20261112T10000${n}.000Z-0000${n}.json`, at: new Date() }
       return { error: null }
     }),
-    lastWrittenOf: vi.fn(() => last)
+    lastWrittenOf: vi.fn(() => last),
+    // the stick gets a fresh copy without the readable header, never the app folder's file
+    writeExportCopy: vi.fn(async () => ({ dir: 'game7-seed', name: 'export-abc.json' })),
+    removeExportCopy: vi.fn(async () => {})
   }
 }
 
@@ -93,7 +96,8 @@ describe('copy to stick now', () => {
     expect(out.status).toBe('ok')
     expect(engine.backupNow).toHaveBeenCalledWith(7)
     const [first, second] = platform.mirror.mock.calls.map(c => c[0])
-    expect(first).toMatchObject({ stickIds: null, matchDir: 'game7-seed', sourceFile: '20261112T100001.000Z-00001.json', destFile: 'abcd1234-latest.json', verify: true })
+    expect(first).toMatchObject({ stickIds: null, matchDir: 'game7-seed', sourceFile: 'export-abc.json', destFile: 'abcd1234-latest.json', verify: true })
+    expect(engine.removeExportCopy).toHaveBeenCalled()
     expect(second).toMatchObject({ stickIds: ['a1', 'b2'], destFile: 'abcd1234-manual-20261112T101507Z.json', verify: true })
     expect(sb.getState().lastCopy).toMatchObject({ at: NOW, matchId: 7, dir: 'game7-seed' })
     expect(sb.getState().writing).toBe(false)
@@ -115,9 +119,10 @@ describe('copy to stick now', () => {
     expect(sb.getState().lastCopy).toBeNull()
   })
 
-  it('no stick: nothing copied', async () => {
-    const { sb } = setup([])
+  it('no stick: nothing copied, and no copy sealed for one', async () => {
+    const { engine, sb } = setup([])
     expect((await sb.copyMatch(7)).status).toBe('noStick')
+    expect(engine.writeExportCopy).not.toHaveBeenCalled()
   })
 
   it('a backup that could not be saved copies nothing', async () => {
@@ -184,7 +189,7 @@ describe('stick list polling', () => {
 describe('automatic copy (mirrorWritten)', () => {
   const written = (n) => ({ dir: 'game7-seed', name: `2026111210000${n}.000Z-0000${n}.json`, at: NOW })
   const make = (platform, extra = {}) =>
-    createStickBackup({ platform, getEngine: async () => null, deviceTag: async () => 'abcd1234', now: () => NOW, autoMs: 10000, autoEnabled: () => true, doc: undefined, log: { warn() {}, error() {} }, ...extra })
+    createStickBackup({ platform, getEngine: async () => fakeEngine(), deviceTag: async () => 'abcd1234', now: () => NOW, autoMs: 10000, autoEnabled: () => true, doc: undefined, log: { warn() {}, error() {} }, ...extra })
 
   it('copies the newest file as <tag>-latest.json to every stick, at once for the first file', async () => {
     vi.useFakeTimers()
@@ -193,7 +198,7 @@ describe('automatic copy (mirrorWritten)', () => {
     store.mirrorWritten(7, written(1))
     await vi.advanceTimersByTimeAsync(0)
     expect(platform.mirror).toHaveBeenCalledTimes(1)
-    expect(platform.mirror).toHaveBeenCalledWith({ stickIds: null, matchDir: 'game7-seed', sourceFile: written(1).name, destFile: 'abcd1234-latest.json', verify: true })
+    expect(platform.mirror).toHaveBeenCalledWith({ stickIds: null, matchDir: 'game7-seed', sourceFile: 'export-abc.json', destFile: 'abcd1234-latest.json', verify: true })
     expect(store.getState().auto.status).toBe('ok')
   })
 
@@ -209,7 +214,7 @@ describe('automatic copy (mirrorWritten)', () => {
     expect(platform.mirror).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(5100)
     expect(platform.mirror).toHaveBeenCalledTimes(2)
-    expect(platform.mirror.mock.calls[1][0].sourceFile).toBe(written(3).name)
+    expect(platform.mirror.mock.calls[1][0].sourceFile).toBe('export-abc.json')
   })
 
   it('does nothing with the switch off, without a stick platform, or reports noStick', async () => {
@@ -219,10 +224,13 @@ describe('automatic copy (mirrorWritten)', () => {
     make(null).mirrorWritten(7, written(1))
     await vi.advanceTimersByTimeAsync(20000)
     expect(platform.mirror).not.toHaveBeenCalled()
-    const empty = make(fakePlatform([]))
+    const engine = fakeEngine()
+    const empty = make(fakePlatform([]), { getEngine: async () => engine })
     empty.mirrorWritten(7, written(1))
     await vi.advanceTimersByTimeAsync(0)
     expect(empty.getState().auto.status).toBe('noStick')
+    // every backup of a match passes here: without a stick nothing is sealed or written
+    expect(engine.writeExportCopy).not.toHaveBeenCalled()
   })
 
   it('a failing stick is reported, never thrown', async () => {

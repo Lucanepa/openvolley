@@ -10,8 +10,9 @@
  *   that PIN matches the stored one. An unchecked PIN is never mailed.
  * - The rest of the text comes from the stored match, never from the request.
  *
- * send-info stays as it is: the match information without the PIN (it once
- * mailed any typed address a text with the game PIN; that is gone for good).
+ * send-info (lib/matchInfoMail.js) is the match information without the PIN
+ * (it once mailed any typed address a text with the game PIN; that is gone
+ * for good).
  */
 
 /** The sentence of the PIN notice (frontend pinNotice.writeDown). */

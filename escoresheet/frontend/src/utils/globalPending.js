@@ -46,6 +46,25 @@ export function retryAfterOf(res) {
   return Number.isFinite(at) ? Math.max(0, Math.round((at - Date.now()) / 1000)) : null
 }
 
+export const BUSY_TRIES = 3
+
+/**
+ * fetch that asks again by itself when the server answers 503 "Server busy,
+ * retry shortly" (`error.retryable`, Retry-After: 5: one address sending
+ * several at once; R3 18.12.2026): after the Retry-After (1 to 10 s), up to
+ * BUSY_TRIES more times, then the last answer is returned as it is. Any other
+ * answer is returned at once.
+ */
+export async function fetchRetryingBusy(url, init, { fetchImpl = (...a) => fetch(...a), sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  for (let i = 0; ; i++) {
+    const res = await fetchImpl(url, init)
+    if (res.status !== 503 || i >= BUSY_TRIES) return res
+    const body = await (res.clone?.() ?? res).json().catch(() => null)
+    if (body?.error?.retryable !== true) return res
+    await sleep(Math.min(10, Math.max(1, retryAfterOf(res) ?? 5)) * 1000)
+  }
+}
+
 const offline = () => {
   try { return localStorage.getItem('offlineMode') === 'true' || (typeof navigator !== 'undefined' && navigator.onLine === false) } catch { return false }
 }

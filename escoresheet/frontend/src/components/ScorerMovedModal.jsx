@@ -35,7 +35,7 @@ const PLATFORM_KEYS = {
  *   onTakeBack: () => Promise<{ok?: boolean, error?: string}|void>|void, onClose: () => void,
  *   onPreview?: () => Promise<{score?: object, error?: string}>, onScoresheet?: () => void }} props
  */
-export default function ScorerMovedModal({ scorer, closed = false, guest = false, unsent = null, onTakeBack, onClose, onPreview = null, onScoresheet = null, onKeepLocal = null }) {
+export default function ScorerMovedModal({ scorer, closed = false, deleted = false, guest = false, unsent = null, onTakeBack, onClose, onPreview = null, onScoresheet = null, onKeepLocal = null }) {
   const { t, i18n } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -52,7 +52,7 @@ export default function ScorerMovedModal({ scorer, closed = false, guest = false
   // At once, without the claim: what the server has now (another device may
   // have restored an older copy, and the actions this device sent are gone)
   useEffect(() => {
-    if (!onPreview || closed) return
+    if (!onPreview || closed || deleted) return
     let live = true
     Promise.resolve().then(onPreview).then((r) => { if (live && r && !r.error && r.unsent?.count > 0) setPreviewUnsent(r.unsent) }).catch(() => {})
     return () => { live = false }
@@ -60,7 +60,9 @@ export default function ScorerMovedModal({ scorer, closed = false, guest = false
   const platformKey = PLATFORM_KEYS[scorer?.platform] || null
   const platform = platformKey ? t(`scorerMoved.platforms.${platformKey}`) : null
   const time = formatTakeOver(scorer?.at, i18n.language)
-  const body = closed
+  const body = deleted
+    ? t('scorerMoved.deletedElsewhere')
+    : closed
     ? t('scorerMoved.bodyClosed')
     : platform && time
       ? t('scorerMoved.body', { platform, time })
@@ -86,13 +88,13 @@ export default function ScorerMovedModal({ scorer, closed = false, guest = false
     : run(onTakeBack))
 
   return (
-    <Modal title={t('scorerMoved.title')} open={true} hideCloseButton={true} width={460} zIndex={3000} helpScreen="takeBack">
+    <Modal title={t(deleted ? 'scorerMoved.deletedTitle' : 'scorerMoved.title')} open={true} hideCloseButton={true} width={460} zIndex={3000} helpScreen="takeBack">
       <div className="ov-kit" data-testid="scorer-moved-modal">
         <div role="alert" className="flex items-start gap-3 text-sm text-stone-700">
           <MonitorSmartphone size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-amber-700" />
           <p className="m-0">{body}</p>
         </div>
-        {!closed && unsentCount > 0 && (
+        {!closed && !deleted && unsentCount > 0 && (
           <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3" data-testid="scorer-moved-unsent">
             <p className="m-0 text-sm font-medium text-amber-900">{t(shownUnsent.olderCopy ? 'scorerMoved.olderCopyTitle' : 'scorerMoved.unsentTitle', { count: unsentCount })}</p>
             <ul className="mt-1 mb-0 list-disc pl-5 text-xs text-amber-900">
@@ -101,7 +103,7 @@ export default function ScorerMovedModal({ scorer, closed = false, guest = false
             <p className="mt-1 mb-0 text-xs font-medium text-amber-900">{t(shownUnsent.olderCopy ? 'scorerMoved.olderCopyTell' : 'scorerMoved.unsentTell')}</p>
           </div>
         )}
-        {!closed && !preview && <p className="mt-2 text-xs text-stone-500">{t(guest ? 'scorerMoved.guestTakeBackHint' : 'scorerMoved.takeBackHint')}</p>}
+        {!closed && !deleted && !preview && <p className="mt-2 text-xs text-stone-500">{t(guest ? 'scorerMoved.guestTakeBackHint' : 'scorerMoved.takeBackHint')}</p>}
         {preview && (
           <div data-testid="scorer-moved-preview" className="mt-3 rounded-xl border border-stone-200/70 bg-stone-50/60 px-4 py-3">
             <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">{t('scorerMoved.serverScore')}</div>
@@ -115,7 +117,9 @@ export default function ScorerMovedModal({ scorer, closed = false, guest = false
           </div>
         )}
         <div className="mt-4 flex flex-wrap justify-end gap-2">
-          {preview ? (
+          {deleted ? (
+            <Button variant="dark" size="lg" onClick={onClose}>{t('scorerMoved.deletedClose')}</Button>
+          ) : preview ? (
             <Button variant="secondary" size="lg" onClick={() => setPreview(null)} disabled={busy}>
               {t('common.cancel')}
             </Button>
@@ -136,9 +140,9 @@ export default function ScorerMovedModal({ scorer, closed = false, guest = false
               {t('scorerMoved.keepLocal')}
             </Button>
           )}
-          <Button variant="dark" size="lg" onClick={takeBack} disabled={busy} aria-busy={busy || undefined}>
+          {!deleted && <Button variant="dark" size="lg" onClick={takeBack} disabled={busy} aria-busy={busy || undefined}>
             {t(closed ? 'scorerMoved.showResult' : preview ? 'scorerMoved.confirmTakeBack' : 'scorerMoved.takeBack')}
-          </Button>
+          </Button>}
         </div>
       </div>
     </Modal>

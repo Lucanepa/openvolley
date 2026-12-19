@@ -1,6 +1,6 @@
 // utils/restoreCompare: the R1 re-test (18.12.2026) restore of a stale backup
 import { describe, it, expect } from 'vitest'
-import { actionCount, serverAheadOf, byStateThenTime, latestSetScore } from '../restoreCompare'
+import { actionCount, serverAheadOf, byStateThenTime, latestSetScore, liveRoomAhead } from '../restoreCompare'
 
 const point = (seq, extra = {}) => ({ type: 'point', seq, ...extra })
 const KEY = 'match_1_restore'
@@ -28,5 +28,20 @@ describe('restore compare', () => {
       { name: 'same-later', setIndex: 1, homeScore: 0, awayScore: 0, at: 12 }
     ]
     expect(rows.sort(byStateThenTime((r) => r.at)).map((r) => r.name)).toEqual(['db', 'set2', 'stale', 'same-later', 'toss'])
+  })
+})
+
+describe('liveRoomAhead', () => {
+  const sets = [{ index: 2, homePoints: 3, awayPoints: 1 }]
+  it('ahead: a later set, or the same set with more points', () => {
+    expect(liveRoomAhead({ set: 2, home: 5, away: 3 }, sets)).toBe(true)
+    expect(liveRoomAhead({ set: 3, home: 0, away: 0 }, sets)).toBe(true)
+  })
+  it('not ahead: the same score, a lower one, no room, no backup score', () => {
+    expect(liveRoomAhead({ set: 2, home: 3, away: 1 }, sets)).toBe(false)
+    expect(liveRoomAhead({ set: 2, home: 1, away: 1 }, sets)).toBe(false)
+    expect(liveRoomAhead({ set: 1, home: 25, away: 20 }, sets)).toBe(false)
+    expect(liveRoomAhead(null, sets)).toBe(false)
+    expect(liveRoomAhead({ set: 2, home: 5, away: 3 }, [])).toBe(false)
   })
 })

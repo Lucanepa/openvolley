@@ -22,6 +22,19 @@ export function latestSetScore(sets) {
   return { set: last.index ?? null, home: last.homePoints ?? last.home_points ?? 0, away: last.awayPoints ?? last.away_points ?? 0 }
 }
 
+/**
+ * Is the live room (the relay's { set, home, away } of a match scored on another
+ * device now) ahead of the backup's sets? Later set, or the same set with more
+ * points. False without a room, without a backup score or when they are equal.
+ */
+export function liveRoomAhead(room, sets) {
+  const mine = latestSetScore(sets)
+  if (!room || !mine) return false
+  const rs = Number(room.set); const ms = Number(mine.set)
+  if (Number.isFinite(rs) && Number.isFinite(ms) && rs !== ms) return rs > ms
+  return (Number(room.home) || 0) + (Number(room.away) || 0) > mine.home + mine.away
+}
+
 const keyOf = (m) => m?.external_id ?? m?.seed_key ?? m?.seedKey ?? null
 
 /**

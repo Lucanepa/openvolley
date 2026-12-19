@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest'
+import { vi } from 'vitest'
 import {
   retireSupersededMatches, retireIfSuperseded, retireStaleGameCopies, takeBackScoring, serverScoreForTakeBack,
   noteScorerMoved, scorerClaimJob, isScorerMoved, SCORER_MOVED, markScorerMoved, setAsideMovedJobs,
   hasUnsentClaim, closeMovedMatches, setAsideClosedJobs, setAsideClosedCopies, requeueClosedJobs, MATCH_CLOSED, SERVER_CLOSED_BY,
   unsentActionsOf,
-  lostToServerOf
+  lostToServerOf,
+  resyncRelayWhenDrained
 } from '../matchHandover'
 
 // A Dexie table stand-in: what utils/matchHandover uses of it
@@ -433,5 +435,32 @@ describe('actions the server lost (R1 18.12: another device restored an older co
       { type: 'point', set: 1, scoreA: 5, scoreB: 0 }, { type: 'point', set: 1, scoreA: 4, scoreB: 0 }, { type: 'point', set: 1, scoreA: 3, scoreB: 0 }
     ] })
     expect(lostToServerOf(server, local)).toBeNull()
+  })
+})
+
+describe('resyncRelayWhenDrained (B5b 19.12: the relay named the other device after a take-back)', () => {
+  const drained = (target, pending) => target.dispatchEvent(new CustomEvent('sync-queue-drained', { detail: { sent: 1, pending } }))
+  it('syncs once when the queue is through, not while retries are left, and tells the scoreboard', () => {
+    const target = new EventTarget(); const sync = vi.fn(); const told = vi.fn()
+    target.addEventListener('ov-relay-reclaimed', told)
+    resyncRelayWhenDrained(sync, { target })
+    drained(target, true)
+    expect(sync).not.toHaveBeenCalled()
+    drained(target, false)
+    drained(target, false)
+    expect(sync).toHaveBeenCalledTimes(1)
+    expect(told).toHaveBeenCalledTimes(1)
+  })
+  it('syncs after the timeout when no drain comes; cancel stops it', () => {
+    vi.useFakeTimers()
+    try {
+      const target = new EventTarget(); const sync = vi.fn()
+      resyncRelayWhenDrained(sync, { target, timeoutMs: 15000 })
+      vi.advanceTimersByTime(14999); expect(sync).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(2); expect(sync).toHaveBeenCalledTimes(1)
+      const cancel = resyncRelayWhenDrained(sync, { target })
+      cancel(); vi.advanceTimersByTime(20000); drained(target, false)
+      expect(sync).toHaveBeenCalledTimes(1)
+    } finally { vi.useRealTimers() }
   })
 })

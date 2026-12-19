@@ -40,7 +40,7 @@ import { takesUploadedRoster } from './domain/uploadedRoster'
 import HomeOptionsModal from './components/options/HomeOptionsModal'
 import ConnectTabletsModal from './components/connect/ConnectTabletsModal'
 import { useSyncQueue, useUserMatchLink, checkScorerMoved, askScoringDevice, matchEndUpdateNeeded, isClosedHere, hasStoredSessionToken, noteMatchClosedOnServer } from './hooks/useSyncQueue'
-import { isScorerMoved, takeBackScoring, relaySyncDevice, serverScoreForTakeBack } from './utils/matchHandover'
+import { isScorerMoved, takeBackScoring, relaySyncDevice, serverScoreForTakeBack, resyncRelayWhenDrained } from './utils/matchHandover'
 import { GUEST_MOVED, handoverOf, lockForClaim, takeBackGuestScoring, markHandoverPending, previewGuestCopy } from './utils/guestHandover'
 import GuestHandoverModal from './components/GuestHandoverModal'
 import ScorerMovedModal from './components/ScorerMovedModal'
@@ -54,15 +54,16 @@ import { isKnownClosedOnServer, isStaleClosedCopy, wasClosedOnServer } from './u
 import { readHomeMatchStatus } from './utils/homeMatchStatus'
 import { BACKGROUND_HOME_MS, SERVER_CHECK_TIMEOUT_MS, checkCopiesOnServer, cleanUpDuplicateCopies, clearOpenMatch, findDuplicateCopies, copyState, duplicateCopyIds, hasOtherLocalCopy, isOpenOfficialCopy, lastActivityAt, matchToReopen, newestEventOf, noteOpenMatch, readOpenMatch, readServerMatchRows, runDeviceSelfCheck, trackBackground, unsentOfMatch, withinTimeout } from './utils/deviceSelfCheck'
 import SyncSignInBanner from './components/auth/SyncSignInBanner'
+import OfflineNotice from './components/OfflineNotice'
 import useAutoBackup from './hooks/useAutoBackup'
 import { useLatestCallback } from './hooks/useLatestCallback'
-import { pickNativeBackupFile } from './utils/nativeBackup'
+import { pickNativeBackupFile, removeNativeBackupsOfMatch } from './utils/nativeBackup'
 import { useBackupUnlock } from './hooks/useBackupUnlock'
 import { useDashboardServer } from './hooks/useDashboardServer'
 import { publishEndedLiveStates } from './utils/matchEndLiveState'
 import ballFallback from './ball_fallback.png'
 import { isLocalOnly, usesKeyStore, deletesOnServer } from './domain/matchKind'
-import { serverAheadOf, latestSetScore } from './utils/restoreCompare'
+import { serverAheadOf, latestSetScore, liveRoomAhead } from './utils/restoreCompare'
 import { formatZurichDateTime } from './utils/dateFormatter'
 
 // The scoring screen renders on its own state, data and contexts only: App's
@@ -748,6 +749,10 @@ export default function App() {
 
   // The open match's cloud block: OV_SCORER_MOVED shows ScorerMovedModal on
   // every scoring screen of the match (another device scores it now, db/019)
+  // A match deleted on the device that took it over (the relay says so): this
+  // device's copy tells it, with the way home (ScorerMovedModal deleted)
+  const [deletedElsewhereId, setDeletedElsewhereId] = useState(null)
+  const scorerMovedRef = useRef(false)
   const openMatchBlock = useLiveQuery(async () => {
     if (!matchId) return null
     try {
@@ -756,6 +761,8 @@ export default function App() {
       return null
     }
   }, [matchId])
+
+  scorerMovedRef.current = !!matchId && isScorerMoved({ cloudBlock: openMatchBlock })
 
   // A copy the server has closed (utils/matchReopen isStaleClosedCopy): the
   // one Continue asked for, else the open match (scored here when the first
@@ -1871,9 +1878,15 @@ export default function App() {
           // (detail { matchId, count }) for the take-over dialogs, and a notice
           window.dispatchEvent(new CustomEvent('ov-scorer-unsent', { detail: { matchId: message.matchId, count: message.count } }))
           if (Number(message.count) > 0) toast.info(t('scorerMoved.otherDeviceUnsent', { count: Number(message.count) }))
+        } else if (message.type === 'match-deleted' && message.matchId === relayKeyOfCurrent()) {
+          // The relay dropped the match: a device that no longer scores it (the
+          // one it moved to deleted it) says so. The scorer's own device ends
+          // or deletes the match itself and never lands here.
+          if (scorerMovedRef.current) setDeletedElsewhereId(matchId)
         } else if (message.type === 'error' && message.code === 'match-deleted' && message.matchId === relayKeyOfCurrent()) {
           // This match was deleted on the other device: the relay keeps it so (#488 leftover)
-          toast.error(t('scorerMoved.deletedElsewhere'))
+          if (scorerMovedRef.current) setDeletedElsewhereId(matchId)
+          else toast.error(t('scorerMoved.deletedElsewhere'))
         } else if (isRelayErrorFor(message, [relayKeyOfCurrent()])) {
           // The relay refused or lost this match: the next sync carries the PINs
           scorerRelay.pins.reset()
@@ -2208,6 +2221,8 @@ export default function App() {
     if (!r.ok) return { error: r.reason }
     openRestoredMatch(r.matchId, r.cloud)
     try { window.dispatchEvent(new Event('sync-queue-write')) } catch { /* no window */ }
+    // The relay still names the other device the scorer: sync again once the queue is through (B5b 19.12)
+    resyncRelayWhenDrained(() => relaySyncRef.current?.())
     return { ok: true }
   }
 
@@ -2895,6 +2910,11 @@ export default function App() {
     // Take the match off the relay, by its room key (the seed key); not the
     // room the other copy of the match still has, nor that of a match closed
     // on the server or scored on another device (local only)
+    // Its backups in the app folder ("Saved on this device") go with it, unless
+    // another copy of the match on this device shares the folder. Exports the
+    // user made elsewhere (stick, Documents, downloads) are not touched.
+    if (matchToDelete && !otherCopy) removeNativeBackupsOfMatch(matchToDelete, matchIdToDelete)
+
     const deletedRelayKey = otherCopy || localOnly ? null : relayMatchKey(matchToDelete)
     if (deletedRelayKey) {
       // deleted: true: the relay keeps it deleted for a device that comes back with a copy
@@ -4332,6 +4352,9 @@ export default function App() {
             helpPanelOpen={helpPanelOpen}
           />
           )}
+          {matchId && !simpleBoardShown && !showCoinToss && !showMatchSetup && !showMatchEnd && (
+            <OfflineNotice connectionStatuses={connectionStatuses} offlineMode={offlineMode} />
+          )}
           <div className="container" style={{
             minHeight: 0,
             flex: '1 1 auto',
@@ -4529,8 +4552,9 @@ export default function App() {
 
             {/* Another device scores this match now (db/019): this one stops
                 here until the scorer takes it back or goes home */}
-            {matchId && isScorerMoved({ cloudBlock: openMatchBlock }) && (
+            {matchId && (isScorerMoved({ cloudBlock: openMatchBlock }) || deletedElsewhereId === matchId) && (
               <ScorerMovedModal
+                deleted={deletedElsewhereId === matchId}
                 scorer={openMatchBlock?.scorer || null}
                 closed={openMatchBlock?.closed === true}
                 guest={openMatchBlock?.guest === true}
@@ -5068,6 +5092,29 @@ export default function App() {
                         </button>
                       )}
                     </>
+                  ) : liveRoomAhead(restorePreviewData.liveRoom, restorePreviewData.data?.sets) ? (
+                    // A device scores this match now and is ahead of this copy: never one tap.
+                    // A dead tablet's room may linger, so the second step still restores.
+                    <button
+                      onClick={() => {
+                        const room = restorePreviewData.liveRoom
+                        const mine = latestSetScore(restorePreviewData.data?.sets)
+                        setConfirmModal({
+                          message: t('settings.backup.liveOlderConfirm', {
+                            live: `${room.set ? `${t('scoreboard.set', 'Set')} ${room.set}, ` : ''}${room.home}:${room.away}`,
+                            backup: `${mine.set ? `${t('scoreboard.set', 'Set')} ${mine.set}, ` : ''}${mine.home}:${mine.away}`,
+                            defaultValue: 'The other device is at {{live}} now, this copy only at {{backup}}. Restore this older copy anyway? That device then stops scoring this match, and what only it has is lost.'
+                          }),
+                          onConfirm: () => { setConfirmModal(null); runHomeRestore() },
+                          onCancel: () => setConfirmModal(null)
+                        })
+                      }}
+                      disabled={restoreLoading}
+                      data-testid="restore-older-anyway-live"
+                      className="col-span-2 inline-flex h-11 items-center justify-center rounded-xl border border-red-200 bg-white px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1"
+                    >
+                      {t('settings.backup.restoreOlderAnyway', 'Restore the older copy')}
+                    </button>
                   ) : (
                     <button
                       onClick={() => runHomeRestore()}
