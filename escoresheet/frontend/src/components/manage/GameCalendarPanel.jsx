@@ -58,6 +58,8 @@ export default function GameCalendarPanel() {
   const [picks, setPicks] = useState({})
   // the game whose details are open (owner 2026-12-19: "click on it for details")
   const [openGame, setOpenGame] = useState(null)
+  // the day whose games all show in a window (owner 2026-12-19: the "+N" opens them)
+  const [openDay, setOpenDay] = useState(null)
 
   const [y, m] = month.split('-').map(Number)
   // the weeks that hold a day of the month (five or six, like kscw.ch)
@@ -167,7 +169,15 @@ export default function GameCalendarPanel() {
                       <GameChip g={g} side={sideOf(g, picks)} />
                     </button>
                   ))}
-                  {list.length > 3 && <span className="hidden text-center text-[11px] text-stone-500 sm:block">+{list.length - 3}</span>}
+                  {list.length > 3 && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setPicked(day); setOpenDay(day) }}
+                      aria-label={`${longDayLabel(day, lang)}: ${t('manage.calendar.games', { count: list.length })}`}
+                      data-testid={`calendar-more-${day}`}
+                      className="hidden rounded text-center text-[11px] font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900 sm:block"
+                    >+{list.length - 3}</button>
+                  )}
                 </div>
               )
             })}
@@ -204,6 +214,21 @@ export default function GameCalendarPanel() {
           })}
         </RowList>
       )}
+      <KitModal open={!!openDay} onClose={() => setOpenDay(null)} title={openDay ? longDayLabel(openDay, lang) : ''} description={openDay ? t('manage.calendar.games', { count: (byDay.get(openDay) || []).length }) : ''} closeLabel={t('common.close', 'Close')}>
+        <div className="flex flex-col gap-1" data-testid="calendar-day-games">
+          {(byDay.get(openDay) || []).map((g) => (
+            <button
+              key={g.game_number}
+              type="button"
+              onClick={() => { setOpenDay(null); setOpenGame(g) }}
+              data-testid={`calendar-day-game-${g.game_number}`}
+              className={cn('truncate rounded border-l-2 px-2 py-1 text-left text-sm text-stone-800 hover:brightness-95', TONE[g.gender] || 'border-stone-400 bg-stone-50')}
+            >
+              <GameChip g={g} side={sideOf(g, picks)} />
+            </button>
+          ))}
+        </div>
+      </KitModal>
       <GameDetails game={openGame} lang={lang} label={label} onClose={() => setOpenGame(null)} />
     </section>
   )
