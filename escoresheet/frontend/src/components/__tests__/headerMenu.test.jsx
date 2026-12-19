@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key, fallback) => (typeof fallback === 'string' ? fallback : key) })
@@ -117,12 +117,14 @@ describe('account rows in the menu', () => {
     expect(container.contains(dialog)).toBe(false)
   })
 
-  it('sign out closes the menu and signs out', async () => {
+  it('sign out closes the menu and asks (the dialog signs out)', async () => {
     const onAction = vi.fn()
     render(<UserButton inline onAction={onAction} />)
     fireEvent.click(screen.getByRole('button', { name: /Sign out/ }))
     expect(onAction).toHaveBeenCalled()
-    expect(auth.value.signOut).toHaveBeenCalled()
+    expect(auth.value.signOut).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByTestId('signout-submit'))
+    await waitFor(() => expect(auth.value.signOut).toHaveBeenCalled())
   })
 })
 

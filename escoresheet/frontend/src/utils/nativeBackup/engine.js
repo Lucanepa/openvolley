@@ -393,6 +393,74 @@ export function createNativeBackupEngine({
       startCleanup()
       return cleanup.promise
     },
+    /**
+     * A fresh backup of the match as it leaves the app's own folder (USB stick,
+     * Documents export): sealed like the others, but without the readable header
+     * (owner 19.12.2026: no file outside the app shows teams or scores before the
+     * PIN). Resolves to the text.
+     */
+    async sealedForExport(matchId) {
+      const data = await exportMatch(matchId)
+      if (!data?.match) throw new Error('Match not found')
+      const iso = now().toISOString()
+      const { text } = await sealer.seal(matchId, data, serializeBackup(data).build(iso), iso, { hideReadable: true })
+      return text
+    },
+    /**
+     * sealedForExport written into the match's folder under a name of its own,
+     * for a copy that reads a file of the app folder (the stick). Resolves to
+     * { dir, name }; remove it with removeExportCopy once copied.
+     */
+    async writeExportCopy(matchId) {
+      const data = await exportMatch(matchId)
+      if (!data?.match) throw new Error('Match not found')
+      const dir = matchFolderName(data.match, matchId)
+      const name = `export-${Math.random().toString(36).slice(2, 10)}.json`
+      await store.write(dir, name, await this.sealedForExport(matchId), { latest: false })
+      return { dir, name }
+    },
+    /**
+     * The match was deleted on this device (owner 19.12.2026): its backup files
+     * in the app folder go too, so "Saved on this device" no longer lists it.
+     * Files the user exported elsewhere (USB stick, Documents, downloads) stay.
+     * Waits for a write in flight, so none lands after the removal. Never throws.
+     * @param {object} match the match row as it was before the delete
+     */
+    async removeMatchBackups(match, matchId) {
+      try {
+        pending.delete(matchId)
+        lastKey.delete(matchId)
+        lastWritten.delete(matchId)
+        warmed.delete(matchId)
+        if (running) await Promise.resolve(running).catch(() => {})
+        const dir = matchFolderName(match, matchId)
+        known.delete(dir)
+        writtenDirs.delete(dir)
+        const found = (await store.list()).find(d => d.dir === dir)
+        if (found?.files?.length) await store.remove(dir, found.files.map(f => f.name))
+        return true
+      } catch (e) {
+        log.warn?.('[NativeBackup] could not remove the backups of a deleted match:', e?.message || e)
+        return false
+      }
+    },
+    /** Every match's backup files in the app folder (sign-out with "Remove this device's matches"). Never throws. */
+    async removeAllBackups() {
+      try {
+        pending.clear(); lastKey.clear(); lastWritten.clear(); warmed.clear(); known.clear(); writtenDirs.clear()
+        if (running) await Promise.resolve(running).catch(() => {})
+        for (const d of await store.list()) {
+          if (d.files?.length) await store.remove(d.dir, d.files.map(f => f.name))
+        }
+        return true
+      } catch (e) {
+        log.warn?.('[NativeBackup] could not remove the backups:', e?.message || e)
+        return false
+      }
+    },
+    async removeExportCopy({ dir, name }) {
+      try { await store.remove(dir, [name]) } catch { /* an unknown file is never rotated */ }
+    },
     getStatus: () => status,
     /** The newest file this session wrote for the match: { dir, name, at } | null (the USB stick copy). */
     lastWrittenOf: (matchId) => lastWritten.get(matchId) || null,

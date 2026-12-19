@@ -2598,6 +2598,18 @@
     "signIn": "Anmelden",
     "signUp": "Registrieren",
     "signOut": "Abmelden",
+    "signOutDialog": {
+      "title": "Abmelden",
+      "removeLabel": "Spiele dieses Geräts entfernen",
+      "removeHint": "Löscht alle Spiele auf diesem Gerät mit Sätzen, Aufstellungen, Unterschriften, PINs, Sicherungen und wartenden Uploads. Dateien, die du selbst exportiert hast, bleiben.",
+      "lossTitle": "Diese Änderungen sind noch nicht an den Server gesendet und gingen verloren:",
+      "lossGame_one": "Spiel {{game}}: {{count}} Änderung",
+      "lossGame_other": "Spiel {{game}}: {{count}} Änderungen",
+      "lossOther_one": "Anderes Spiel: {{count}} Änderung",
+      "lossOther_other": "Andere Spiele: {{count}} Änderungen",
+      "confirmLoss": "Trotzdem entfernen",
+      "submit": "Spiele entfernen und abmelden"
+    },
     "login": "Anmeldung",
     "sending": "Ich schicke...",
     "resetInstructions": "Gib deine E-Mail-Adresse ein und wir senden dir einen Link zum Zurücksetzen",

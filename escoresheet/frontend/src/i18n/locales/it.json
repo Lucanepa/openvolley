@@ -2896,6 +2896,18 @@
     "signIn": "Accedi",
     "signUp": "Registrati",
     "signOut": "Esci",
+    "signOutDialog": {
+      "title": "Esci",
+      "removeLabel": "Rimuovi le partite di questo dispositivo",
+      "removeHint": "Elimina tutte le partite su questo dispositivo con set, formazioni, firme, PIN, backup e invii in attesa. I file che hai esportato tu restano.",
+      "lossTitle": "Queste modifiche non sono ancora state inviate al server e andrebbero perse:",
+      "lossGame_one": "Partita {{game}}: {{count}} modifica",
+      "lossGame_other": "Partita {{game}}: {{count}} modifiche",
+      "lossOther_one": "Un'altra partita: {{count}} modifica",
+      "lossOther_other": "Altre partite: {{count}} modifiche",
+      "confirmLoss": "Rimuovi comunque",
+      "submit": "Rimuovi le partite ed esci"
+    },
     "login": "Accesso",
     "sending": "Invio...",
     "resetInstructions": "Inserisci il tuo indirizzo e-mail e ti invieremo un link per il ripristino",

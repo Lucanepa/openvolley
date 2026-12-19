@@ -56,7 +56,7 @@ import { BACKGROUND_HOME_MS, SERVER_CHECK_TIMEOUT_MS, checkCopiesOnServer, clean
 import SyncSignInBanner from './components/auth/SyncSignInBanner'
 import useAutoBackup from './hooks/useAutoBackup'
 import { useLatestCallback } from './hooks/useLatestCallback'
-import { pickNativeBackupFile } from './utils/nativeBackup'
+import { pickNativeBackupFile, removeNativeBackupsOfMatch } from './utils/nativeBackup'
 import { useBackupUnlock } from './hooks/useBackupUnlock'
 import { useDashboardServer } from './hooks/useDashboardServer'
 import { publishEndedLiveStates } from './utils/matchEndLiveState'
@@ -2895,6 +2895,11 @@ export default function App() {
     // Take the match off the relay, by its room key (the seed key); not the
     // room the other copy of the match still has, nor that of a match closed
     // on the server or scored on another device (local only)
+    // Its backups in the app folder ("Saved on this device") go with it, unless
+    // another copy of the match on this device shares the folder. Exports the
+    // user made elsewhere (stick, Documents, downloads) are not touched.
+    if (matchToDelete && !otherCopy) removeNativeBackupsOfMatch(matchToDelete, matchIdToDelete)
+
     const deletedRelayKey = otherCopy || localOnly ? null : relayMatchKey(matchToDelete)
     if (deletedRelayKey) {
       // deleted: true: the relay keeps it deleted for a device that comes back with a copy

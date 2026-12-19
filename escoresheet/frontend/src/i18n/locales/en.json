@@ -2897,6 +2897,18 @@
     "signIn": "Sign in",
     "signUp": "Sign up",
     "signOut": "Sign out",
+    "signOutDialog": {
+      "title": "Sign out",
+      "removeLabel": "Remove this device's matches",
+      "removeHint": "Deletes every match on this device with its sets, rosters, signatures, PINs, backups and waiting uploads. Files you exported yourself stay.",
+      "lossTitle": "These changes are not sent to the server yet and would be lost:",
+      "lossGame_one": "Game {{game}}: {{count}} change",
+      "lossGame_other": "Game {{game}}: {{count}} changes",
+      "lossOther_one": "Another match: {{count}} change",
+      "lossOther_other": "Other matches: {{count}} changes",
+      "confirmLoss": "Remove them anyway",
+      "submit": "Remove matches and sign out"
+    },
     "login": "Login",
     "sending": "Sending...",
     "resetInstructions": "Enter your email and we'll send you a reset link",
