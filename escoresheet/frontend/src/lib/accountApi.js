@@ -6,6 +6,7 @@
 
 import { apiRequest, apiDownload } from './apiClient'
 import { getCloudApiUrl } from '../utils/backendConfig'
+import { keepSponsorRegions } from '../domain/sponsors'
 
 const enc = encodeURIComponent
 
@@ -59,6 +60,17 @@ export function fetchPublicClubs({ timeoutMs } = {}) {
   return apiRequest('GET', '/api/public/clubs', undefined, timeoutMs ? { timeoutMs } : undefined)
 }
 
+/**
+ * GET /api/public/sponsor-regions (db/069) -> { yes: [region] }: the regions
+ * whose schedule games ask "Sponsors on clothing", kept on this device for
+ * the next schedule pick, offline too (domain/sponsors.js). No account needed.
+ */
+export async function refreshSponsorRegions({ timeoutMs = 6000, signal } = {}) {
+  const res = await apiRequest('GET', '/api/public/sponsor-regions', undefined, { timeoutMs, ...(signal ? { signal } : {}) })
+  if (!res.error) keepSponsorRegions(res.data?.yes)
+  return res
+}
+
 /** POST /api/account/join { app } -> { app, member: true, already_member }: "Join OpenBeach with your existing password". */
 export function joinApp(app) {
   return apiRequest('POST', '/api/account/join', { app })
@@ -75,6 +87,11 @@ export function officialCheck({ game_n, scheduled_at = null, sport_type = 'indoo
  */
 export function fetchTodayGames({ timeoutMs, signal } = {}) {
   return apiRequest('GET', '/api/games/today', undefined, timeoutMs || signal ? { ...(timeoutMs ? { timeoutMs } : {}), ...(signal ? { signal } : {}) } : undefined)
+}
+
+/** GET /api/games/calendar -> { regions: [code] | null, cut, games: [schedule row] }: the manager site's Calendar tab. */
+export function fetchGameCalendar({ from, to, region } = {}) {
+  return apiRequest('GET', `/api/games/calendar${query({ from, to, region })}`)
 }
 
 // The courtesy check before creating a match: local-first creation never waits
@@ -149,6 +166,14 @@ export const settingsApi = {
   },
   setFinalEmail(on) {
     return apiRequest('PUT', '/api/settings', { send_final_email: !!on })
+  },
+  /** db/069: { yes: [region], editable: [region] | null (every region) } (admins, regional admins) */
+  sponsorRegions() {
+    return apiRequest('GET', '/api/admin/region-settings')
+  },
+  /** -> { region, sponsors_on_clothing, yes } */
+  setSponsorRegion(region, on) {
+    return apiRequest('PUT', '/api/admin/region-settings', { region, sponsors_on_clothing: !!on })
   }
 }
 

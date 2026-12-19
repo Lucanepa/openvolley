@@ -410,7 +410,7 @@ services:
       traefik.enable: "false"
 
   ov-tunnel:
-    image: ${OV_CLOUDFLARED_IMAGE:-cloudflare/cloudflared:2026.10.3}
+    image: ${OV_CLOUDFLARED_IMAGE:-cloudflare/cloudflared:2026.12.2}
     # Started only with COMPOSE_PROFILES=tunnel (the production host's .env)
     profiles: [tunnel]
     restart: unless-stopped
@@ -456,7 +456,7 @@ services:
   # signing key ever reaches this VM. Caddy runs with no admin API, no ACME
   # and nothing writable but small tmpfs dirs.
   ov-pkgs:
-    image: ${OV_PKGS_IMAGE:-caddy:2.11.7-alpine}
+    image: ${OV_PKGS_IMAGE:-caddy:2.11.9-alpine}
     restart: unless-stopped
     user: "65534:65534"
     volumes:

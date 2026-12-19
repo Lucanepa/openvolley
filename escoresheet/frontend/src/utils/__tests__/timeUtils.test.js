@@ -175,3 +175,16 @@ describe('the Zürich clock on a device in any zone', () => {
     expect(parseLocalToISO('2026-10-26T25:00')).toBeNull()
   })
 })
+
+describe('displayDate', () => {
+  it('writes the date as the UI language does (final human test 18.12.2026)', async () => {
+    const { displayDate } = await import('../timeUtils')
+    expect(displayDate('2027-01-07', 'de')).toBe('07.01.2027')
+    expect(displayDate('2027-01-07', 'de-CH')).toBe('07.01.2027')
+    expect(displayDate('2027-01-07', 'fr')).toBe('07.01.2027')
+    expect(displayDate('2027-1-7', 'it')).toBe('07.01.2027')
+    expect(displayDate('2027-01-07', 'en')).toBe('07/01/2027')
+    expect(displayDate('', 'de')).toBeNull()
+    expect(displayDate('soon', 'de')).toBe('soon')
+  })
+})

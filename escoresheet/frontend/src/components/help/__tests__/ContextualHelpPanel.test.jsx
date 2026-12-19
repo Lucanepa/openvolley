@@ -138,9 +138,9 @@ describe('ContextualHelpPanel: the video', () => {
     expect(tracks.map(t => [t.getAttribute('srclang'), t.getAttribute('src')])).toEqual(['en', 'de', 'fr', 'it'].map(l => [l, `https://openvolley.app/support/videos/coin-toss.${l}.vtt`]))
     // the app speaks German (mocked i18n): its subtitles are on
     expect(tracks.filter(t => t.hasAttribute('default')).map(t => t.getAttribute('srclang'))).toEqual(['de'])
-    // its title in the app's language and its length (75.3 s), from the recording
+    // its title in the app's language and its length (85 s), from the recording
     expect(video.getAttribute('aria-label')).toBe('contextHelp.videoLabel:Auslosung und Aufstellung')
-    expect(screen.getByTestId('help-video-caption').textContent).toBe('contextHelp.videoLabel:Auslosung und Aufstellung1:15')
+    expect(screen.getByTestId('help-video-caption').textContent).toBe('contextHelp.videoLabel:Auslosung und Aufstellung1:25')
     // the box has the video's shape
     const { width, height } = HELP_VIDEOS['coin-toss']
     expect(video.style.aspectRatio).toBe(`${width} / ${height}`)
@@ -167,7 +167,7 @@ describe('ContextualHelpPanel: the video', () => {
       expect(screen.queryByTestId('help-video')).toBeNull()
       expect(screen.queryByTestId('help-video-offline')).toBeNull()
       // its questions and links stay
-      expect(screen.getByText('contextHelp.moreHelp')).toBeTruthy()
+      expect(screen.getAllByText('contextHelp.moreHelp')[0]).toBeTruthy()
     } finally {
       HELP_VIDEOS['coin-toss'] = saved
     }
@@ -252,7 +252,7 @@ describe('ContextualHelpPanel: the video', () => {
 describe('ContextualHelpPanel: More help and Contact support', () => {
   it('More help opens the section on openvolley.app/support outside the app, in the app\'s language', () => {
     panel({ screen: 'coinToss' })
-    const link = screen.getByText('contextHelp.moreHelp').closest('a')
+    const link = screen.getAllByText('contextHelp.moreHelp')[0].closest('a')
     expect(link.getAttribute('href')).toBe('https://openvolley.app/support?lang=de#coin-toss')
     fireEvent.click(link)
     expect(openAppWindow).toHaveBeenCalledWith('https://openvolley.app/support?lang=de#coin-toss')
@@ -278,14 +278,14 @@ describe('ContextualHelpPanel: More help and Contact support', () => {
 
   it('works on a page without a ScaleProvider (bench, livescore)', () => {
     panel({ screen: 'livescore' })
-    fireEvent.click(screen.getByText('contextHelp.contactSupport'))
+    fireEvent.click(screen.getAllByText('contextHelp.contactSupport')[0])
     expect(screen.getByTestId('support-modal').dataset.area).toBe('livescore')
   })
 
   it('Escape leaves the panel open while the support form is on top', () => {
     const onClose = vi.fn()
     render(<ContextualHelpPanel open onClose={onClose} screen="referee" />)
-    fireEvent.click(screen.getByText('contextHelp.contactSupport'))
+    fireEvent.click(screen.getAllByText('contextHelp.contactSupport')[0])
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).not.toHaveBeenCalled()
   })

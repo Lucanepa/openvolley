@@ -248,11 +248,16 @@ export default function StartupConnectivityModal({
 
   // data-startup-check: a tap in here is no work on the app, the update at
   // start goes on (useServiceWorker checkVersionAtStart)
+  // Everything fine: this notice only counts down and goes by itself. Then it
+  // has no backdrop and lets taps through, so a tap meant for the screen below
+  // is not lost to it (A5-F20).
+  const selfClosing = settledOk
   return (
     <div
       data-startup-check=""
-      className="ov-kit fixed inset-0 flex items-center justify-center bg-stone-900/50 p-4 backdrop-blur-sm"
-      style={{ zIndex: 2000, pointerEvents: 'auto' }}
+      data-self-closing={selfClosing ? '' : undefined}
+      className={`ov-kit fixed inset-0 flex items-center justify-center p-4 ${selfClosing ? '' : 'bg-stone-900/50 backdrop-blur-sm'}`}
+      style={{ zIndex: 2000, pointerEvents: selfClosing ? 'none' : 'auto' }}
       onClick={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
     >

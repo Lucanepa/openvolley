@@ -63,11 +63,11 @@ export const HOWTO = [
     shots: ['delay-1', 'delay-2'],
     en: {
       title: 'Delay warning and delay penalty',
-      do: ['Tap "Delay warning" under the team\'s TO and SUB boxes and confirm with "Yes".', 'After a delay warning the same button reads "Delay penalty": the next delay is a penalty, a point for the other team.']
+      do: ['Tap "Delay warning" under the team\'s TO and SUB boxes and confirm with "Record it (only if the referee says so)".', 'After a delay warning the same button reads "Delay penalty": the next delay is a penalty, a point for the other team.']
     },
     de: {
       title: 'Verwarnung wegen Verzögerung und Bestrafung wegen Verzögerung',
-      do: ['Tippe unter den TO- und SUB-Feldern des Teams auf «Delay warning» und bestätige mit «Yes».', 'Nach einer Verwarnung wegen Verzögerung heisst der gleiche Knopf «Delay penalty»: die nächste Verzögerung ist eine Bestrafung, ein Punkt für das andere Team.']
+      do: ['Tippe unter den TO- und SUB-Feldern des Teams auf «Delay warning» und bestätige mit «Record it (only if the referee says so)».', 'Nach einer Verwarnung wegen Verzögerung heisst der gleiche Knopf «Delay penalty»: die nächste Verzögerung ist eine Bestrafung, ein Punkt für das andere Team.']
     }
   },
   {
@@ -102,11 +102,11 @@ export const HOWTO = [
     shots: ['set5-1'],
     en: {
       title: 'Set 5: new coin toss',
-      do: ['Before set 5 OpenVolley shows the set 5 setup.', 'LUZERN must be on the right and serve first: use "Switch sides" and "Switch serve" until it is so.', 'Tap "Confirm set 5 setup". At 8 points the teams change sides by themselves.']
+      do: ['Before set 5 OpenVolley shows the set 5 setup.', 'BEISPIELSTADT must be on the right and serve first: use "Switch sides" and "Switch serve" until it is so.', 'Tap "Confirm set 5 setup". At 8 points the teams change sides by themselves.']
     },
     de: {
       title: 'Satz 5: neue Auslosung',
-      do: ['Vor Satz 5 zeigt OpenVolley die Einstellung für Satz 5.', 'LUZERN muss rechts sein und den ersten Aufschlag haben: mit «Switch sides» und «Switch serve» einstellen.', 'Tippe auf «Confirm set 5 setup». Bei 8 Punkten wechseln die Teams die Seiten von selbst.']
+      do: ['Vor Satz 5 zeigt OpenVolley die Einstellung für Satz 5.', 'BEISPIELSTADT muss rechts sein und den ersten Aufschlag haben: mit «Switch sides» und «Switch serve» einstellen.', 'Tippe auf «Confirm set 5 setup». Bei 8 Punkten wechseln die Teams die Seiten von selbst.']
     }
   },
   {
@@ -143,11 +143,11 @@ export const HOWTO = [
     shots: ['excs-1', 'excs-2'],
     en: {
       title: 'Exceptional substitution after an expulsion or a disqualification',
-      do: ['Enter the expulsion (ZÜRICH #1) or the disqualification (LUZERN #4) as usual and confirm.', 'With no legal substitute left, "No legal substitution available" opens by itself: choose "Exceptional substitution", pick the player (#10, #2) and confirm.', 'When the team captain is the one who leaves, OpenVolley then asks for the game captain (#2).']
+      do: ['Enter the expulsion (MUSTERAU #1) or the disqualification (BEISPIELSTADT #4) as usual and confirm.', 'With no legal substitute left, "No legal substitution available" opens by itself: choose "Exceptional substitution", pick the player (#10, #2) and confirm.', 'When the team captain is the one who leaves, OpenVolley then asks for the game captain (#2).']
     },
     de: {
       title: 'Ausnahmsweise Auswechslung nach Hinausstellung oder Disqualifikation',
-      do: ['Erfasse die Hinausstellung (ZÜRICH #1) oder die Disqualifikation (LUZERN #4) wie gewohnt und bestätige.', 'Ohne regulären Ersatz öffnet sich «No legal substitution available» von selbst: wähle «Exceptional substitution», dann den Spieler (#10, #2), und bestätige.', 'Ist es der Mannschaftskapitän, der raus muss, fragt OpenVolley danach nach dem Spielkapitän (#2).']
+      do: ['Erfasse die Hinausstellung (MUSTERAU #1) oder die Disqualifikation (BEISPIELSTADT #4) wie gewohnt und bestätige.', 'Ohne regulären Ersatz öffnet sich «No legal substitution available» von selbst: wähle «Exceptional substitution», dann den Spieler (#10, #2), und bestätige.', 'Ist es der Mannschaftskapitän, der raus muss, fragt OpenVolley danach nach dem Spielkapitän (#2).']
     }
   }
 ]

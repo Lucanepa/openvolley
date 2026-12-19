@@ -430,11 +430,18 @@ export function recordGate (record) {
   if (!finished.length) return no('no_finished_set')
   if (finished.length !== sets.length) return no('unfinished_set')
   const match = record?.match && typeof record.match === 'object' ? record.match : {}
+  const events = (Array.isArray(record?.events) ? record.events : []).filter((e) => e && typeof e === 'object')
+  const payloadOf = (e) => jsonOf(e.payload) || {}
+  // a set played after a corrected set decided the match is not counted: its
+  // set end says so (the app's "Set lost", owner 18.12.2026); the set row has
+  // no such column. It is in no result, its points are still checked.
+  const notCounted = new Set(events.filter((e) => e.type === 'set_end' && payloadOf(e).notCounted === true).map((e) => Number(e.set_index)))
+  const counted = finished.filter((x) => !notCounted.has(Number(x.index)))
   const results = jsonOf(match.set_results)
   if (!Array.isArray(results) || !results.length) return no('no_set_results')
-  if (results.length !== finished.length) return no('set_results_count')
-  const byIndex = new Map(finished.map((s) => [Number(s.index), s]))
-  if (byIndex.size !== finished.length) return no('set_results_count')
+  if (results.length !== counted.length) return no('set_results_count')
+  const byIndex = new Map(counted.map((s) => [Number(s.index), s]))
+  if (byIndex.size !== counted.length) return no('set_results_count')
   const seen = new Set()
   for (const r of results) {
     const idx = Number(r?.set ?? r?.index)
@@ -444,7 +451,7 @@ export function recordGate (record) {
     if (Number(r.home ?? r.home_points) !== Number(s.home_points) || Number(r.away ?? r.away_points) !== Number(s.away_points)) return no('set_score')
   }
   const won = { home: 0, away: 0 }
-  for (const s of finished) {
+  for (const s of counted) {
     if (Number(s.home_points) > Number(s.away_points)) won.home++
     else if (Number(s.away_points) > Number(s.home_points)) won.away++
   }
@@ -452,8 +459,6 @@ export function recordGate (record) {
   if (!fs || Number(fs[1]) !== won.home || Number(fs[2]) !== won.away) return no('final_score')
   const leader = won.home > won.away ? 'home' : won.away > won.home ? 'away' : null
   if (!leader || match.winner !== leader) return no('winner')
-  const events = (Array.isArray(record?.events) ? record.events : []).filter((e) => e && typeof e === 'object')
-  const payloadOf = (e) => jsonOf(e.payload) || {}
   const inDefault = events.some((e) => e.type === 'forfait' && payloadOf(e).scope === 'match' && payloadOf(e).inDefault === true)
   const seqOf = (e) => (Number.isFinite(Number(e.seq)) && e.seq !== null ? Number(e.seq) : -Infinity)
   for (const s of finished) {

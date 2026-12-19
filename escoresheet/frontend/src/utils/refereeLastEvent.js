@@ -14,7 +14,10 @@
 
 export const DISPLAYABLE_EVENTS = [
   'point', 'timeout', 'substitution', 'libero_entry', 'libero_exit', 'libero_exchange',
-  'libero_redesignation', 'set_end', 'sanction', 'court_captain_designation'
+  'libero_redesignation', 'set_end', 'sanction', 'court_captain_designation',
+  // a Go back names itself (final human test 18.12.2026: the footer showed
+  // the libero entry left last in the log, "Libero in A")
+  'rectification'
 ]
 
 // Scorer pushes after which the last action can be another, older one or none
@@ -211,6 +214,7 @@ export function refereeEventLabel(lastEvent, ctx) {
       }
       return [short, teamInfo, memberInfo].filter(Boolean).join(' ')
     }
+    case 'rectification': return `${t('refereeDashboard.events.rectification')} (${courtScore(ctx)})`
     case 'court_captain_designation':
       return `${withTeam(t('refereeDashboard.events.courtCaptainDesignation'))} #${data.playerNumber || '?'}`
     default:

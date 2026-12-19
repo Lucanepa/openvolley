@@ -1,0 +1,7 @@
+OpenVolley 26.12.9
+- Importazione rosa: vengono importati anche i giocatori senza licenza o data di nascita
+- Allenati su una vera partita di lega nazionale (Dettatura › Partita reale)
+- Calendario Manager: dettagli delle partite e vista giornaliera con «+N»
+- Impostazione partita: il PIN della partita è in Info partita e si può scaricare
+- La pagina Manager non salta più sui telefoni
+- Cambiando lingua non compare più l'inglese per un attimo

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileText, MonitorSmartphone } from 'lucide-react'
 import Modal from './Modal'
@@ -35,18 +35,34 @@ const PLATFORM_KEYS = {
  *   onTakeBack: () => Promise<{ok?: boolean, error?: string}|void>|void, onClose: () => void,
  *   onPreview?: () => Promise<{score?: object, error?: string}>, onScoresheet?: () => void }} props
  */
-export default function ScorerMovedModal({ scorer, closed = false, onTakeBack, onClose, onPreview = null, onScoresheet = null, onKeepLocal = null }) {
+export default function ScorerMovedModal({ scorer, closed = false, deleted = false, guest = false, unsent = null, onTakeBack, onClose, onPreview = null, onScoresheet = null, onKeepLocal = null }) {
   const { t, i18n } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   // the server's score, shown before the take-back (onPreview)
   const [preview, setPreview] = useState(null)
-  // this device's points the server never got (onPreview): offered to keep
-  const [unsent, setUnsent] = useState(0)
+  // the actions this device holds the server does not (unsent: set when the
+  // device found itself moved; a guest copy finds them at the preview)
+  const [previewUnsent, setPreviewUnsent] = useState(null)
+  // the larger of the two: the server may also have lost actions this device sent
+  // (an older copy stored a bare count)
+  const stored = typeof unsent === 'number' ? { count: unsent, last: [] } : unsent
+  const shownUnsent = (previewUnsent?.count || 0) >= (stored?.count || 0) ? (previewUnsent || stored) : stored
+  const unsentCount = shownUnsent?.count || 0
+  // At once, without the claim: what the server has now (another device may
+  // have restored an older copy, and the actions this device sent are gone)
+  useEffect(() => {
+    if (!onPreview || closed || deleted) return
+    let live = true
+    Promise.resolve().then(onPreview).then((r) => { if (live && r && !r.error && r.unsent?.count > 0) setPreviewUnsent(r.unsent) }).catch(() => {})
+    return () => { live = false }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const platformKey = PLATFORM_KEYS[scorer?.platform] || null
   const platform = platformKey ? t(`scorerMoved.platforms.${platformKey}`) : null
   const time = formatTakeOver(scorer?.at, i18n.language)
-  const body = closed
+  const body = deleted
+    ? t('scorerMoved.deletedElsewhere')
+    : closed
     ? t('scorerMoved.bodyClosed')
     : platform && time
       ? t('scorerMoved.body', { platform, time })
@@ -68,25 +84,31 @@ export default function ScorerMovedModal({ scorer, closed = false, onTakeBack, o
   }
   // the final result of a closed match needs no comparison
   const takeBack = () => (onPreview && !closed && !preview
-    ? run(onPreview, (r) => { setPreview(r?.score || {}); setUnsent(r?.unsent || 0) })
+    ? run(onPreview, (r) => { setPreview(r?.score || {}); setPreviewUnsent(r?.unsent || null) })
     : run(onTakeBack))
 
   return (
-    <Modal title={t('scorerMoved.title')} open={true} hideCloseButton={true} width={460} zIndex={3000} helpScreen="takeBack">
+    <Modal title={t(deleted ? 'scorerMoved.deletedTitle' : 'scorerMoved.title')} open={true} hideCloseButton={true} width={460} zIndex={3000} helpScreen="takeBack">
       <div className="ov-kit" data-testid="scorer-moved-modal">
         <div role="alert" className="flex items-start gap-3 text-sm text-stone-700">
           <MonitorSmartphone size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-amber-700" />
           <p className="m-0">{body}</p>
         </div>
-        {!closed && !preview && <p className="mt-2 text-xs text-stone-500">{t('scorerMoved.takeBackHint')}</p>}
+        {!closed && !deleted && unsentCount > 0 && (
+          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3" data-testid="scorer-moved-unsent">
+            <p className="m-0 text-sm font-medium text-amber-900">{t(shownUnsent.olderCopy ? 'scorerMoved.olderCopyTitle' : 'scorerMoved.unsentTitle', { count: unsentCount })}</p>
+            <ul className="mt-1 mb-0 list-disc pl-5 text-xs text-amber-900">
+              {(shownUnsent.last || []).map((a, i) => <li key={i}>{unsentLabel(t, a)}</li>)}
+            </ul>
+            <p className="mt-1 mb-0 text-xs font-medium text-amber-900">{t(shownUnsent.olderCopy ? 'scorerMoved.olderCopyTell' : 'scorerMoved.unsentTell')}</p>
+          </div>
+        )}
+        {!closed && !deleted && !preview && <p className="mt-2 text-xs text-stone-500">{t(guest ? 'scorerMoved.guestTakeBackHint' : 'scorerMoved.takeBackHint')}</p>}
         {preview && (
           <div data-testid="scorer-moved-preview" className="mt-3 rounded-xl border border-stone-200/70 bg-stone-50/60 px-4 py-3">
             <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">{t('scorerMoved.serverScore')}</div>
             <div className="mt-0.5 text-lg font-bold tabular-nums text-stone-900">{scoreText(t, preview)}</div>
             <p className="mt-1 mb-0 text-xs text-stone-600">{t('scorerMoved.compareHint')}</p>
-            {unsent > 0 && onKeepLocal && (
-              <p className="mt-1 mb-0 text-xs font-medium text-amber-800" data-testid="scorer-moved-unsent">{t('scorerMoved.unsentHere', { count: unsent })}</p>
-            )}
           </div>
         )}
         {error && (
@@ -95,7 +117,9 @@ export default function ScorerMovedModal({ scorer, closed = false, onTakeBack, o
           </div>
         )}
         <div className="mt-4 flex flex-wrap justify-end gap-2">
-          {preview ? (
+          {deleted ? (
+            <Button variant="dark" size="lg" onClick={onClose}>{t('scorerMoved.deletedClose')}</Button>
+          ) : preview ? (
             <Button variant="secondary" size="lg" onClick={() => setPreview(null)} disabled={busy}>
               {t('common.cancel')}
             </Button>
@@ -111,18 +135,25 @@ export default function ScorerMovedModal({ scorer, closed = false, onTakeBack, o
               )}
             </>
           )}
-          {preview && unsent > 0 && onKeepLocal && (
+          {preview && unsentCount > 0 && onKeepLocal && (
             <Button variant="secondary" size="lg" onClick={() => run(onKeepLocal)} disabled={busy}>
               {t('scorerMoved.keepLocal')}
             </Button>
           )}
-          <Button variant="dark" size="lg" onClick={takeBack} disabled={busy} aria-busy={busy || undefined}>
+          {!deleted && <Button variant="dark" size="lg" onClick={takeBack} disabled={busy} aria-busy={busy || undefined}>
             {t(closed ? 'scorerMoved.showResult' : preview ? 'scorerMoved.confirmTakeBack' : 'scorerMoved.takeBack')}
-          </Button>
+          </Button>}
         </div>
       </div>
     </Modal>
   )
+}
+
+// One action the device holds and the server does not (unsentActionsOf)
+export function unsentLabel(t, a) {
+  const set = a.set ?? '–'
+  if (a.type === 'point' && a.scoreA != null && a.scoreB != null) return t('scorerMoved.unsentPoint', { set, score: `${a.scoreA}:${a.scoreB}` })
+  return t('scorerMoved.unsentOther', { set })
 }
 
 // takeBackScoring's reasons (utils/matchHandover) with a message

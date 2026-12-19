@@ -212,6 +212,34 @@ describe('CorrectionBoard', () => {
     expect(readCorrectionView()).toBe('board')
   })
 
+  // owner 18.12.2026 (Q116, CB 4.22): a set lost by the team at fault, found after it
+  it('at the match end: "Set lost" re-scores a finished set and says what the match becomes', async () => {
+    const ended = { ...MATCH, status: 'ended' }
+    const built = buildMatch({ match: ended, sets: [{ points: pointsFor(25, 12), finished: true }, { points: pointsFor(25, 20), finished: true }, { points: pointsFor(20, 25), finished: true }, { points: pointsFor(25, 23), finished: true }] })
+    render(<CorrectionBoard mode="review" matchId={1} events={built.events} match={ended} sets={built.sets}
+      homeTeam={HOME_TEAM} awayTeam={AWAY_TEAM} homePlayers={HOME_PLAYERS} awayPlayers={AWAY_PLAYERS} onClose={() => {}} onShowList={() => {}} />)
+    fireEvent.click(screen.getAllByRole('radio').find(r => /1/.test(r.textContent)))
+    fireEvent.click(screen.getByTestId('board-lose-set'))
+    // the winner (A) at fault; no substitution in the set: no score chosen, nothing to apply yet
+    const moment = screen.getByTestId('board-lose-set-moment')
+    expect(moment.value).toBe('')
+    expect(screen.getByTestId('board-lose-set-apply').disabled).toBe(true)
+    expect(screen.getByTestId('board-lose-set-preview').textContent).toMatch(/Choose the score at which the fault happened/)
+    // the final score is no moment of the fault
+    expect([...moment.querySelectorAll('option')].some(o => /A 25:12 B/.test(o.textContent))).toBe(false)
+    const at17 = [...moment.querySelectorAll('option')].find(o => /A 17:\d+ B/.test(o.textContent))
+    fireEvent.change(moment, { target: { value: at17.value } })
+    expect(screen.getByTestId('board-lose-set-preview').textContent).toMatch(/Set 1: A 25:12 B → A 17:25 B · match 3:1 → 2:2/)
+    expect(screen.getByTestId('board-lose-set-preview').textContent).toMatch(/goes on with the next set/)
+    fireEvent.click(screen.getByTestId('board-lose-set-apply'))
+    expect(screen.getByTestId('board-score-left').textContent + screen.getByTestId('board-score-right').textContent).toMatch(/^(1725|2517)$/)
+    fireEvent.click(screen.getByTestId('board-save'))
+    fireEvent.click(await screen.findByTestId('board-save-confirm'))
+    await vi.waitFor(() => expect(applied.plans).toHaveLength(1))
+    expect(applied.plans[0].matchPatch).toMatchObject({ status: 'live' })
+    expect(applied.plans[0].logs[0].text).toMatch(/Set 1 lost by team A/)
+  })
+
   // owner 22.11.2026: the board's taps are technical remarks; ticked in the
   // review, a step goes on the scoresheet too, with its (editable) line
   it('a match with technical remarks: each change may go on the scoresheet too', async () => {

@@ -60,7 +60,7 @@ export function liveSetResultsOf(sets, { teamAKey = 'home', endingSetIndex = nul
   const rows = (Array.isArray(sets) ? sets : []).filter((s) => s && typeof s === 'object' && Number.isFinite(Number(s.index)))
   const byIndex = new Map()
   for (const s of rows) {
-    if (s.finished === true) byIndex.set(Number(s.index), { home: num(s.homePoints), away: num(s.awayPoints) })
+    if (s.finished === true && !s.notCounted) byIndex.set(Number(s.index), { home: num(s.homePoints), away: num(s.awayPoints) })
   }
   const ending = Number(endingSetIndex)
   if (endingSetIndex != null && Number.isFinite(ending) && !byIndex.has(ending)) {

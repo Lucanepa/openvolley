@@ -71,6 +71,57 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.8" date="2026-12-19">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.8</url>
+      <description>
+        <ul>
+          <li>Roster editor: asks "Discard the changes?" before typed players are lost</li>
+          <li>No connection: a strip on the scoreboard says you can keep scoring</li>
+          <li>"Connection checks" after the coin toss counts the connected tablets correctly</li>
+          <li>Restoring a match that another device is scoring asks twice</li>
+          <li>Backup files on a USB stick or exported no longer show teams and scores without the PIN</li>
+          <li>Signing out can remove this device's matches</li>
+        </ul>
+      </description>
+    </release>
+    <release version="26.12.7" date="2026-12-18">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.7</url>
+      <description>
+        <ul>
+          <li>New correction "Set lost (fault found later)": a set goes to the other team after the fact</li>
+          <li>The result on the scoresheet lists only the sets played</li>
+          <li>Matches without an account: your own match number, found again with match number and game PIN; backups a few seconds after each action</li>
+          <li>"Restore" shows the server's state first and warns before an older copy</li>
+          <li>The app starts in your device's language</li>
+          <li>Third time-out: a notice only, nothing is recorded by itself</li>
+        </ul>
+      </description>
+    </release>
+    <release version="26.12.6" date="2026-12-17">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.6</url>
+      <description>
+        <ul>
+          <li>No account needed for anything any more: an account only saves you steps</li>
+          <li>Without an account: pick any game from the official schedule in "SV match", "Download match info", the scoresheet, "Saved teams" on this device</li>
+          <li>"Sign on phone" and "Connect tablets" over the internet with the game PIN</li>
+          <li>Coaches send their roster with the "Upload PIN"</li>
+          <li>"Continue on another device" moves a match</li>
+          <li>Fix: crash when sending match info without an account</li>
+        </ul>
+      </description>
+    </release>
+    <release version="26.12.5" date="2026-12-17">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.5</url>
+      <description>
+        <ul>
+          <li>Help: the help panel always shows "More help" (support page) and "Contact support" at the bottom</li>
+          <li>Home has a link to the test match with the dictation video and steps</li>
+          <li>Smoother menus, button presses and toasts</li>
+          <li>Browser translation no longer breaks the page</li>
+          <li>Smaller stored scoresheet files</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.4" date="2026-12-09">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.4</url>
       <description>

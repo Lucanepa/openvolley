@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { cn } from '../ui'
 import { summarizeBackup } from '../utils/backupPreview'
+import { sanctionLabel } from '../domain/describe'
+import { formatZurichDateTime } from '../utils/dateFormatter'
 
 // Body of the Restore preview dialog (App.jsx keeps the dialog and its
 // footer): what the chosen backup holds, home on the left, away on the right.
@@ -59,9 +61,15 @@ export default function RestorePreview({ data, source, backupName }) {
   const name = (side) => s.teams[side] || t(side === 'home' ? 'common.homeTeam' : 'common.awayTeam')
   const tp = (key, opts) => t(`settings.backup.preview.${key}`, opts)
 
+  // 'global': the online backup of a match without an account (backup code or
+  // match number + game PIN), never shown as a word of its own
+  const online = backupName === 'global'
   const sourceLabel = source === 'database' ? t('settings.backup.fromDatabase', 'From database')
-    : source === 'cloud' ? t('settings.backup.restoreFromCloudBackup')
-      : t('settings.backup.fromLocalFile')
+    : online ? t('settings.backup.fromOnlineBackup', 'Online backup of the match')
+      : source === 'cloud' ? t('settings.backup.restoreFromCloudBackup')
+        : t('settings.backup.fromLocalFile')
+  // when the copy was saved: a backup is a moment, not the match now
+  const savedAt = source !== 'database' && data?.lastUpdated ? formatZurichDateTime(data.lastUpdated) : null
   const hasSubs = s.substitutions.home.length > 0 || s.substitutions.away.length > 0
 
   return (
@@ -71,7 +79,12 @@ export default function RestorePreview({ data, source, backupName }) {
         <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium', SOURCE_PILL[source] || SOURCE_PILL.local)}>
           {sourceLabel}
         </span>
-        {backupName && (
+        {savedAt && (
+          <span className="text-[11px] text-stone-500" data-testid="restore-preview-saved-at">
+            {t('settings.backup.savedAt', { time: savedAt, defaultValue: 'Saved {{time}}' })}
+          </span>
+        )}
+        {backupName && !online && (
           // One unbroken word: allowed to break anywhere, or it ran off both
           // edges of a phone's dialog (2026-10-13)
           <span className="max-w-full break-all rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 text-center font-mono text-[11px] text-stone-600">
@@ -167,7 +180,7 @@ export default function RestorePreview({ data, source, backupName }) {
                       : 'border-stone-200 bg-white text-stone-700'
                 )}
               >
-                {name(e.payload?.team === 'away' ? 'away' : 'home')}{e.payload?.playerNumber ? ` #${e.payload.playerNumber}` : ''} – {e.payload?.type || 'sanction'}
+                {name(e.payload?.team === 'away' ? 'away' : 'home')}{e.payload?.playerNumber ? ` #${e.payload.playerNumber}` : ''} – {sanctionLabel(e.payload?.type, t)}
               </span>
             ))}
           </div>

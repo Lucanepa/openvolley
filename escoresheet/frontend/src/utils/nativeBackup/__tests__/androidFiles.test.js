@@ -204,6 +204,22 @@ describe('Export to Documents', () => {
     expect((await exportToDocuments(fs, { now: at, log: quiet })).folder).toBe('Documents/OpenVolley/export-20261113-1200 (1)')
   })
 
+  it('with sealedText the backup in Documents is the re-sealed text, not the app folder\'s file; a folder whose match is gone goes as it is', async () => {
+    const { fs, store } = fakeFs({
+      files: {
+        [`DATA:${BACKUP_SUBDIR}/game7-s1/latest.json`]: 'with header',
+        [`DATA:${BACKUP_SUBDIR}/game9-s9/latest.json`]: 'deleted match'
+      }
+    })
+    fs.Encoding = { UTF8: 'utf8' }
+    const sealedText = vi.fn(async (folder) => (folder === 'game7-s1' ? 'no header' : null))
+    const result = await exportToDocuments(fs, { now: new Date(NOW), log: quiet, sealedText })
+    expect(result).toMatchObject({ backups: 2, failed: 0 })
+    expect(store.get('DOCUMENTS:OpenVolley/export-20261113-1200/backups/game7-s1.json').data).toBe('no header')
+    // nothing on the device can seal it again, and leaving it out would lose the copy a rescue needs
+    expect(store.get('DOCUMENTS:OpenVolley/export-20261113-1200/backups/game9-s9.json').data).toBe('deleted match')
+  })
+
   it('one PDF from the PDF view, under a free name', async () => {
     const { fs, store } = fakeFs({ files: { [`DATA:${PDF_SUBDIR}/a.pdf`]: 'a', [`DOCUMENTS:${EXPORTED_PDF_SUBDIR}/a.pdf`]: 'earlier copy' } })
     expect(await exportPdfToDocuments(fs, 'a.pdf')).toBe('Documents/OpenVolley/exported/a (1).pdf')

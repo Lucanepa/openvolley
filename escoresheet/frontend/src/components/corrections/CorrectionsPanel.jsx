@@ -9,7 +9,7 @@
 // "Check these entries", each with its Edit, never refused.
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, X, Pencil, Undo2, Repeat, ArrowLeftRight, RotateCw, RotateCcw, ListRestart, Hash, AlertTriangle } from 'lucide-react'
+import { Plus, X, Pencil, Undo2, Repeat, ArrowLeftRight, RotateCw, RotateCcw, ListRestart, Hash, AlertTriangle, Ban } from 'lucide-react'
 import { db } from '../../db/db'
 import { cn } from '../../ui/cn.js'
 import { Button } from '../../ui/Button.jsx'
@@ -35,6 +35,8 @@ import { SectionCard, EmptyLine, TeamDot, CourtMini, HIT, NewIssues } from './sh
 import { TimeoutForm, SubstitutionForm, SanctionForm, RemarkForm, SetTimesForm, FinalScoreForm, playedSets } from './forms.jsx'
 import { LineupForm, PointForm, EntryForm, CoinTossForm, GameCaptainForm, RenumberForm, lineupSummary } from './moreForms.jsx'
 import CorrectionLog from './CorrectionLog.jsx'
+import LoseSetCard from './LoseSetCard.jsx'
+import { setLostHeadOfRemark, setLostRemovalSummary } from '../../domain/rectify'
 import EventLogAdvanced from './EventLogAdvanced.jsx'
 
 // The live action buttons: left-aligned, a long team name wraps inside the button
@@ -154,7 +156,8 @@ export default function CorrectionsPanel({
         if (plan.followUp?.awardPointTo) await hooks.addPoint?.(plan.followUp.awardPointTo, { penaltySeq: plan.followUp.penaltySeq ?? null })
         if (res.signaturesCleared) setSignaturesCleared(true)
         await hooks.afterApply?.(res, plan)
-        toast.success(plan.log?.text || tr(t, 'corrections.saved', 'Correction saved'))
+        const text = plan.log?.text || tr(t, 'corrections.saved', 'Correction saved')
+        toast.success(plan.log?.action === 'loseSet' ? `${text} ${tr(t, 'correctionBoard.loseSetSaved', 'To take it back: remove it in “Corrections”.')}` : text)
         setForm(null)
         saved = true
       } finally {
@@ -280,6 +283,14 @@ export default function CorrectionsPanel({
   }
 
   const removeRemark = async ({ line, index }) => {
+    // the remark of a set lost is part of it: Remove takes the whole correction back
+    const head = setLostHeadOfRemark(sorted, line)
+    if (head) {
+      return confirmAndApply(planRemoveEntry(sorted, head.id, ctx), {
+        title: tr(t, 'corrections.confirm.removeTitle', 'Remove this entry?'),
+        lines: [tr(t, 'corrections.confirm.removes', 'Removes:'), setLostRemovalSummary(sorted, head, ctx)]
+      })
+    }
     const lines = String(match?.remarks || '').split('\n')
     lines.splice(index, 1)
     const p = emptyPlan()
@@ -332,6 +343,7 @@ export default function CorrectionsPanel({
     if (form.kind === 'coinToss') return <CoinTossForm {...common} deciding={!!form.deciding} />
     if (form.kind === 'gameCaptain') return <GameCaptainForm {...common} preset={form.preset || {}} />
     if (form.kind === 'renumber') return <RenumberForm {...common} preset={form.preset || {}} />
+    if (form.kind === 'loseSet') return <LoseSetCard t={t} ctx={ctx} events={sorted} sets={sets} setIndex={form.setRow.index} busy={busy} onClose={() => setForm(null)} onConfirm={apply} />
   }
 
   const filterOptions = [
@@ -475,11 +487,15 @@ export default function CorrectionsPanel({
                     <span className="font-semibold text-stone-900">{tr(t, 'corrections.term.set', 'Set {{n}}', { n: displaySetNumber(s.index, match) })}</span>
                     <span className="text-stone-800 tabular-nums"> · {formatScore({ home: sc.homePoints, away: sc.awayPoints }, null, ctx)}</span>
                     {times && <span className="text-stone-500 tabular-nums"> · {times}</span>}
+                    {s.notCounted && <span className="ml-2 inline-block" data-testid="list-set-not-counted"><Chip tone="amber">{tr(t, 'matchEnd.setNotCounted', 'Not counted')}</Chip></span>}
                   </div>
                   {editable && (
                     <div className="flex flex-wrap gap-2">
                       <Button variant="secondary" size="md" className={HIT} onClick={() => setForm({ kind: 'finalScore', setRow: s })}>{tr(t, 'corrections.action.correctFinalScore', 'Correct final score')}</Button>
                       <Button variant="secondary" size="md" className={HIT} onClick={() => setForm({ kind: 'setTimes', setRow: s })}>{tr(t, 'corrections.action.setTimes', 'Set times')}</Button>
+                      {s.index !== liveSetIndex && (
+                        <Button variant="secondary" size="md" icon={Ban} className={HIT} onClick={() => setForm({ kind: 'loseSet', setRow: s })} data-testid="list-lose-set">{tr(t, 'correctionBoard.loseSet', 'Set lost (fault found later)')}</Button>
+                      )}
                       {live && hooks.reopenSet && s.index !== liveSetIndex && (
                         <Button variant="danger-outline" size="md" icon={ListRestart} className={HIT} onClick={() => hooks.reopenSet(s)}>{tr(t, 'corrections.action.reopenSet', 'Reopen set')}</Button>
                       )}

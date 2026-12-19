@@ -69,6 +69,8 @@ afterAll(() => {
 
 const settle = () => new Promise(r => setTimeout(r, GHOST_CLICK_MS + 150))
 const button = (text, root = document) => [...root.querySelectorAll('button')].find(b => b.textContent.trim() === text && !b.disabled)
+// the team-sanction confirm's explicit record button (owner D3: "Record it (only if the referee says so)")
+const recordSanction = (root) => root.querySelector('[data-testid="team-sanction-record"]')
 const ofType = async (type) => (await db.events.toArray()).filter(e => e.type === type).sort((a, b) => a.seq - b.seq)
 
 // Set 1 at 3:3, both line-ups 1-6, 12 players a team (no libero). #9 of the
@@ -156,7 +158,7 @@ describe('Scoreboard: the bench menu keeps the starter-substitute pairing (FIVB 
     expect(dialog.textContent).toContain('FIVB 15.10.4 · 16.1.3')
     expect(dialog.textContent).toContain('Record a delay warning for')
     await settle()
-    fireEvent.click(button('Yes', dialog))
+    fireEvent.click(recordSanction(dialog))
     await waitFor(async () => expect(await ofType('sanction')).toHaveLength(1), { timeout: 5000 })
     const sanction = (await ofType('sanction'))[0].payload
     expect(sanction.type).toBe('delay_warning')
@@ -178,7 +180,7 @@ describe('Scoreboard: the bench menu keeps the starter-substitute pairing (FIVB 
     let dialog = await waitFor(() => screen.getByTestId('team-sanction-confirm'))
     fireEvent.click(screen.getByTestId('ir-kind-illegal'))
     await settle()
-    fireEvent.click(button('Yes', dialog))
+    fireEvent.click(recordSanction(dialog))
     await waitFor(async () => expect(await ofType('sanction')).toHaveLength(1), { timeout: 5000 })
     const team = (await ofType('sanction'))[0].payload.team
     await waitFor(() => expect(screen.queryByTestId('team-sanction-confirm')).toBeNull())
@@ -190,7 +192,7 @@ describe('Scoreboard: the bench menu keeps the starter-substitute pairing (FIVB 
     await waitFor(() => expect(dialog.textContent).toContain('Record a delay penalty for'))
     expect(dialog.textContent).toContain('The team already has a delay warning, so this delay is a penalty.')
     await settle()
-    fireEvent.click(button('Yes', dialog))
+    fireEvent.click(recordSanction(dialog))
     await waitFor(async () => expect(await ofType('sanction')).toHaveLength(2), { timeout: 5000 })
     expect((await ofType('sanction'))[1].payload).toMatchObject({ team, type: 'delay_penalty' })
   }, 60000)
@@ -206,7 +208,7 @@ describe('Scoreboard: the bench menu keeps the starter-substitute pairing (FIVB 
     fireEvent.click(screen.getByTestId('ir-kind-improper'))
     await waitFor(() => expect(dialog.textContent).toContain('Record an improper request for'))
     await settle()
-    fireEvent.click(button('Yes', dialog))
+    fireEvent.click(recordSanction(dialog))
     await waitFor(async () => expect(await ofType('sanction')).toHaveLength(1), { timeout: 5000 })
     expect((await ofType('sanction'))[0].payload.type).toBe('improper_request')
   }, 60000)

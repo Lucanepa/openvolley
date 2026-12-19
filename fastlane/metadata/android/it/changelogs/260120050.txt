@@ -1,0 +1,6 @@
+OpenVolley 26.12.5
+- Aiuto: il pannello di aiuto mostra sempre «Altro aiuto» (pagina di supporto) e «Contatta il supporto» in fondo
+- Home: link alla partita di prova con video e passaggi della dettatura
+- Menu, pulsanti e messaggi più fluidi
+- La traduzione del browser non blocca più la pagina
+- File del foglio partita salvati più piccoli

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { QRCodeSVG } from 'qrcode.react'
 import { Keyboard, Loader2, Smartphone, Unlink, X } from 'lucide-react'
 import { Button, SegmentedControl, Skeleton, Switch } from '../../ui'
-import { usePhoneSignTransports } from '../signature/PhoneSignPanel'
+import { usePhoneSignTransports, useLocalOnlyMatch } from '../signature/PhoneSignPanel'
 import { rememberTransport } from '../../utils/phoneSignTransport'
 import { displayCode, phonePairPageUrl, phonePairUrl } from '../../lib/phonePairApi'
 import { phonePairController, usePhonePairState } from './phonePairStore'
@@ -21,9 +21,9 @@ function formatLeft(ms) {
 }
 
 /** What to say when a pairing could not start (the Sign on phone rules). */
-export function pairFailureKey(err, transport) {
+export function pairFailureKey(err, transport, localOnly = false) {
   if (err?.status === 401 || err?.code === 'OV_AUTH_REQUIRED') return 'phonePair.reasonSignIn'
-  if (transport === 'cloud' && err?.code === 'OV_PAIR_FORBIDDEN') return 'phonePair.reasonRole'
+  if (transport === 'cloud' && !localOnly && err?.code === 'OV_PAIR_FORBIDDEN') return 'phonePair.reasonRole'
   if (transport === 'cloud' && err?.code === 'OV_PAIR_MATCH') return 'phonePair.notOnServer'
   return 'phonePair.startFailed'
 }
@@ -41,7 +41,9 @@ export default function PhonePairPanel({ match, onClose, controller = phonePairC
   const { t } = useTranslation()
   const state = usePhonePairState()
   const [hallIp, setHallIp] = useState(null)
-  const { loading, transports } = usePhoneSignTransports(true, { hallIp })
+  // A guest or Global match pairs over the cloud with its game PIN, no account
+  const localOnly = match?.localOnly === true
+  const { loading, transports } = usePhoneSignTransports(true, { hallIp, localOnly })
   const [transport, setTransport] = useState(null)
   const [now, setNow] = useState(() => Date.now())
   const way = transport || transports.default
@@ -52,7 +54,7 @@ export default function PhonePairPanel({ match, onClose, controller = phonePairC
   // A new pairing when the panel opens and none is live (or the way changed)
   const start = (w = way, cur = current) => {
     if (!cur?.ok) return
-    controller.start({ transport: w, apiBase: cur.apiBase, phoneBase: cur.phoneBase, matchKey: match?.matchKey, context: match?.context, gamePin: match?.gamePin, matchId: match?.matchId })
+    controller.start({ transport: w, apiBase: cur.apiBase, phoneBase: cur.phoneBase, matchKey: match?.matchKey, context: match?.context, gamePin: match?.gamePin, matchId: match?.matchId, localOnly: w === 'cloud' && cur.localOnly === true })
   }
   useEffect(() => {
     if (loading || live || state.status === 'starting' || state.status === 'error') return
@@ -147,7 +149,7 @@ export default function PhonePairPanel({ match, onClose, controller = phonePairC
       ) : !noWay ? (
         <div className="flex flex-col gap-2">
           <p className="m-0 font-medium text-stone-700" role="status" data-testid="phone-pair-status">
-            {state.status === 'error' ? t(pairFailureKey(state.error, way)) : state.ended === 'unpaired' ? t('phonePair.ended') : state.ended === 'stopped' ? t('phonePair.stopped') : t('phonePair.expired')}
+            {state.status === 'error' ? t(pairFailureKey(state.error, way, localOnly)) : state.ended === 'unpaired' ? t('phonePair.ended') : state.ended === 'stopped' ? t('phonePair.stopped') : t('phonePair.expired')}
           </p>
           <div>
             <Button variant="secondary" size="xl" icon={Keyboard} onClick={() => { controller.reset(); start() }} data-testid="phone-pair-again">{t('phonePair.newPairing')}</Button>

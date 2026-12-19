@@ -1294,7 +1294,10 @@ export function createPgQuery (options = {}) {
     }
 
     // RETURNING: all visible columns when anything needs rows, else just a count.
-    const needRows = wantReturning || collectChanges || postCheck
+    // A deleted match takes its user_matches links (My matches) with it: they
+    // are keyed by external_id with no foreign key, and no migration may add one here.
+    const linkCleanup = action === 'delete' && t.name === cfg.ownership?.parent && t.name === 'matches'
+    const needRows = wantReturning || collectChanges || postCheck || linkCleanup
     // (never a null column: its value is never read; returningCols answers it as null)
     let retCols = needRows ? visibleColumns(t, secrets).filter(c => !nullsFor(t.name).has(c)) : []
     // Server code may narrow the change rows (e.g. a restore deleting thousands of events).
@@ -1306,6 +1309,7 @@ export function createPgQuery (options = {}) {
       for (const c of [childSpec.ext, childSpec.fk]) if (!retCols.includes(c)) retCols.push(c)
     }
     let returning = needRows ? retCols.map(c => `t.${quoteIdent(c)}`).join(', ') : '1 AS one'
+    if (linkCleanup) returning += (returning ? ', ' : '') + 't."external_id" AS "__ext"'
     if (needRows && action === 'upsert') returning += (returning ? ', ' : '') + '(t.xmax = 0) AS "__inserted"'
     if (needRows && !returning) returning = '1 AS one'
     // A test-only account: the rows it wrote are judged by the rule too
@@ -1348,6 +1352,9 @@ export function createPgQuery (options = {}) {
       }
       const rows = res.rows[0].rows || []
       const n = Number(res.rows[0].n)
+      if (linkCleanup && rows.length) {
+        await client.query('DELETE FROM public.user_matches WHERE match_external_id = ANY($1::text[])', [rows.map(r => r.__ext).filter(Boolean)])
+      }
       // Upsert rows skipped by a guard: the conflicting row belongs to another
       // match, or to a match the caller does not own, or is a match the
       // test-only rule refuses (the recheck answers that one).
@@ -1373,7 +1380,7 @@ export function createPgQuery (options = {}) {
       result.changes = out.rows.map(r => {
         const row = {}
         for (const [k, v] of Object.entries(r)) {
-          if (k !== '__inserted' && k !== '__nontest' && !secretAll.has(k.toLowerCase())) row[k] = v
+          if (k !== '__inserted' && k !== '__nontest' && k !== '__ext' && !secretAll.has(k.toLowerCase())) row[k] = v
         }
         const eventType = action === 'delete' ? 'DELETE'
           : action === 'update' ? 'UPDATE'

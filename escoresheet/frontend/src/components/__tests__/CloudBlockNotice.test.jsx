@@ -55,6 +55,9 @@ describe('the notice of a refused restore', () => {
   it('names the game and the server\'s reason', () => {
     expect(cloudBlockMessage(block, { gameN: 4711, cloudBlock: block }, t)).toEqual({ key: 'cloudBlock.restoreNotSent', params: { game: 4711, reason: 'OV_BODY_TOO_LARGE' }, join: false, parts: true })
     expect(cloudBlockMessage(block, { cloudBlock: block }, t).key).toBe('cloudBlock.restoreNotSentNoGame')
+    // the server has a newer state than the copy restored here (R1 18.12): said plainly, no code
+    const older = { code: 'OV_RESTORE_REFUSED', reason: 'OV_RESTORE_OLDER', at: 1 }
+    expect(cloudBlockMessage(older, { gameN: 4711, cloudBlock: older }, t)).toEqual({ key: 'cloudBlock.restoreOlder', params: {}, join: false })
   })
 
   it('says what to do, and sends the restore in parts on request', async () => {

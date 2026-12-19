@@ -24,6 +24,8 @@ import {
   uploadLogsToCloud,
   uploadBackupToCloud,
   triggerContinuousBackup,
+  flushContinuousBackup,
+  NO_ACCOUNT_BACKUP_DEBOUNCE_MS,
   persistPendingLogs,
   restorePendingLogs,
   discardUnsentLogs,
@@ -432,5 +434,94 @@ describe('every-action backup', () => {
     captureConsole('warn', ['set end'], sink())
     expect(await uploadLogsToCloud('m1', 7)).not.toBeNull()
     expect(storage.uploads).toHaveLength(2)
+  })
+})
+
+// A guest or Global match (no account): the backup follows each action a few
+// seconds after it, one at a time. getBackupData counts the exports (one per
+// backup); its data has no key-store flag, so the upload needs no session.
+describe('no-account backup debounce', () => {
+  const dataFor = (state) => ({ match: { test: true }, sets: [{ index: 1, homePoints: state.points, awayPoints: 0 }] })
+
+  it('a burst of actions makes one backup, about 5 s after the last one', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-18T10:00:00Z') })
+    const state = { points: 0 }
+    const getBackupData = vi.fn(async () => dataFor(state))
+    for (let i = 1; i <= 5; i++) {
+      state.points = i
+      await triggerContinuousBackup('g1', getBackupData, 3, { noAccount: true })
+      await vi.advanceTimersByTimeAsync(1000)
+    }
+    // 4 s after the last action: nothing yet
+    await vi.advanceTimersByTimeAsync(NO_ACCOUNT_BACKUP_DEBOUNCE_MS - 1001)
+    expect(getBackupData).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(getBackupData).toHaveBeenCalledTimes(1)
+    expect(NO_ACCOUNT_BACKUP_DEBOUNCE_MS).toBe(5000)
+  })
+
+  it('an action during an upload gets one more backup after it, with the newest data', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-18T10:00:00Z') })
+    const state = { points: 1 }
+    const exported = []
+    let release
+    const getBackupData = vi.fn(async () => {
+      const data = dataFor(state)
+      exported.push(data.sets[0].homePoints)
+      if (exported.length === 1) await new Promise((r) => { release = r })
+      return data
+    })
+    await triggerContinuousBackup('g2', getBackupData, 3, { noAccount: true })
+    await vi.advanceTimersByTimeAsync(NO_ACCOUNT_BACKUP_DEBOUNCE_MS)
+    expect(getBackupData).toHaveBeenCalledTimes(1) // in flight now
+    // two actions while the first export is still running
+    state.points = 2
+    await triggerContinuousBackup('g2', getBackupData, 3, { noAccount: true })
+    state.points = 3
+    await triggerContinuousBackup('g2', getBackupData, 3, { noAccount: true })
+    await vi.advanceTimersByTimeAsync(NO_ACCOUNT_BACKUP_DEBOUNCE_MS * 2)
+    expect(getBackupData).toHaveBeenCalledTimes(1) // still one at a time
+    release()
+    await vi.advanceTimersByTimeAsync(NO_ACCOUNT_BACKUP_DEBOUNCE_MS + 10)
+    expect(getBackupData).toHaveBeenCalledTimes(2)
+    expect(exported).toEqual([1, 3])
+  })
+
+  it('flush (a set or match end, the app hidden) goes up at once', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-18T10:00:00Z') })
+    const getBackupData = vi.fn(async () => dataFor({ points: 7 }))
+    await triggerContinuousBackup('g3', getBackupData, 3, { noAccount: true })
+    expect(getBackupData).not.toHaveBeenCalled()
+    flushContinuousBackup()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(getBackupData).toHaveBeenCalledTimes(1)
+    // the timer was cleared: no second run later
+    await vi.advanceTimersByTimeAsync(NO_ACCOUNT_BACKUP_DEBOUNCE_MS * 2)
+    expect(getBackupData).toHaveBeenCalledTimes(1)
+  })
+
+  it('a no-account match is backed up without a session (a signed-in one is not)', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-18T10:00:00Z') })
+    const getBackupData = vi.fn(async () => dataFor({ points: 1 }))
+    await triggerContinuousBackup('g4', getBackupData, 3)
+    await vi.advanceTimersByTimeAsync(BACKUP_MIN_INTERVAL_MS)
+    expect(getBackupData).not.toHaveBeenCalled()
+    await triggerContinuousBackup('g4', getBackupData, 3, { noAccount: true })
+    await vi.advanceTimersByTimeAsync(NO_ACCOUNT_BACKUP_DEBOUNCE_MS)
+    expect(getBackupData).toHaveBeenCalledTimes(1)
+  })
+})
+
+// Security audit 18.12.2026 (L5): uploaded console lines hold no PINs,
+// birth dates or licences printed as object fields (e-mails were already masked)
+describe('cleanLogLine: secrets printed as fields', () => {
+  it('masks PIN, dob and licence values, keeps the rest', async () => {
+    const { cleanLogLine } = await import('../logger')
+    const line = cleanLogLine('[x] match {"gameN":"7","gamePin":"123456","referee_pin":"654321","dob":"01.02.2003","licenceNumber":"317644","name":"Muster","playerIn":"4"} a@b.ch')
+    expect(line).not.toMatch(/123456|654321|01\.02\.2003|317644|a@b\.ch/)
+    expect(line).toContain('"gameN":"7"')
+    expect(line).toContain('"name":"Muster"')
+    expect(line).toContain('"playerIn":"4"')
+    expect(line).toContain('"gamePin":"[redacted]"')
   })
 })

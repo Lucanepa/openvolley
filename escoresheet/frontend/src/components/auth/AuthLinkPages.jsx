@@ -18,7 +18,7 @@ const MIN_PASSWORD = 10 // as SignUpForm MIN_PASSWORD_LENGTH and the server's mi
 const MAX_PASSWORD_BYTES = 72
 
 const quietLink = cn('inline-flex min-h-11 w-full items-center justify-center rounded-lg text-sm text-stone-500 transition-colors hover:text-stone-800', FOCUS_RING)
-const heroLink = cn('inline-flex w-full items-center justify-center', BUTTON_VARIANTS.hero, FOCUS_RING)
+const heroLink = cn('inline-flex w-full items-center justify-center ov-press', BUTTON_VARIANTS.hero, FOCUS_RING)
 
 function Heading({ icon: Icon, tone = 'stone', title, children }) {
   const ring = tone === 'green' ? 'bg-green-50 text-green-600' : 'bg-stone-100 text-stone-500'

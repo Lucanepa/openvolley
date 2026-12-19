@@ -5,6 +5,7 @@ import { getCloudApiUrl } from '../utils/backendConfig'
 import { useAlert } from '../contexts/AlertContext'
 import { useScaledLayout } from '../hooks/useScaledLayout'
 import { apiFrom } from '../lib/apiClient'
+import { refreshSponsorRegions } from '../lib/accountApi'
 import { selectAll } from '../lib/selectAll'
 import { AlertTriangle, ChevronDown, Loader2, Search, X } from 'lucide-react'
 import { cn, FOCUS_RING, IconButton, Select } from '../ui'
@@ -281,6 +282,12 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
     if (!open) return
     fetchLeaguesConfig()
   }, [open, region])
+
+  // db/069: the regions asking "Sponsors on clothing" (no account needed),
+  // kept on the device for the game picked here (domain/sponsors.js)
+  useEffect(() => {
+    if (open) refreshSponsorRegions().catch(() => {})
+  }, [open])
 
   const fetchLeaguesFromSupabase = async () => {
     // svrz_games holds more rows than the backend's per-select cap: read them

@@ -308,6 +308,13 @@ const DEFAULTS = Object.freeze({
     // morning's sign-ups.
     signUpEmail: { max: 3, windowMs: 60 * 60 * 1000 },
     signUpGlobal: { max: 300, windowMs: 60 * 60 * 1000 },
+    // Per wide network (ipNetKey: an IPv6 /48, an IPv4 /24; 30, as a mobile
+    // carrier's shared /24 holds many people), created accounts only, and
+    // past half of signUpGlobal one per network and hour: the rest
+    // of the hour's budget stays for networks that created none (chaos test
+    // 2026-12-18 F6: 62 IPv4 addresses, or one IPv6 /58, used up the whole
+    // budget and nobody could sign up for an hour)
+    signUpNet: { max: 30, windowMs: 60 * 60 * 1000 },
     sessionIp: { max: 300, windowMs: 60 * 1000 },
     // Reset links: per client and per delivered inbox (inboxKey: plus-tags
     // removed, Gmail dots ignored), whether or not the account exists (so
@@ -577,6 +584,20 @@ export function createConcurrencyGate({ maxConcurrent, maxQueue = 0, maxWaitMs =
     resetPeak() { peak = active }
   }
 }
+
+/**
+ * The wide network of a client for the sign-up budget: an IPv6 /48 (what one
+ * site or tunnel account holds), an IPv4 /24 (one rented block).
+ */
+export function ipNetKey(ip) {
+  const k = ipBucketKey(ip)
+  if (k.endsWith('::/64')) return k.split(':').slice(0, 3).join(':') + '::/48'
+  const v4 = /^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/.exec(k)
+  return v4 ? `${v4[1]}.0/24` : k
+}
+// When a network that signed up an account this hour waits while the
+// hour's budget is more than half used
+const SIGN_UP_BUSY_RETRY_SEC = 15 * 60
 
 /**
  * The fairness lane of a client (the bcrypt gate, createFairGate): IPv4 as is,
@@ -1059,6 +1080,7 @@ export function createAuth(options = {}) {
     signUpIp: resolveLimiter(cfg.limits.signUpIp),
     signUpEmail: resolveLimiter(cfg.limits.signUpEmail),
     signUpGlobal: resolveLimiter(cfg.limits.signUpGlobal),
+    signUpNet: resolveLimiter(cfg.limits.signUpNet),
     sessionIp: resolveLimiter(cfg.limits.sessionIp),
     resetIp: resolveLimiter(cfg.limits.resetIp),
     resetEmail: resolveLimiter(cfg.limits.resetEmail),
@@ -2023,17 +2045,28 @@ export function createAuth(options = {}) {
     if (pwProblem) return fail(422, pwProblem, 'weak_password')
     const blockedEmail = limit('signUpEmail', mailboxKey(email))
     if (blockedEmail) return blockedEmail
-    // Last, so requests refused above never use up the global budget; and
-    // refunded below unless an account is created.
-    const blockedGlobal = limit('signUpGlobal', '*')
-    if (blockedGlobal) return blockedGlobal
+    // Last, so requests refused above never use up the network's or the global
+    // budget; both refunded below unless an account is created.
+    const net = ipNetKey(ctx.ip)
+    const netHit = limits.signUpNet ? limits.signUpNet.hit(net) : null
+    if (netHit?.limited) return rateLimited(netHit.retryAfterSec)
+    const giveBackNet = () => { if (netHit) limits.signUpNet.refund?.(net) }
+    const globalHit = limits.signUpGlobal ? limits.signUpGlobal.hit('*') : null
+    if (globalHit?.limited) { giveBackNet(); return rateLimited(globalHit.retryAfterSec) }
+    const giveBack = () => { giveBackNet(); if (globalHit) limits.signUpGlobal.refund?.('*') }
+    // past half of the hour's budget: one account per network (its first)
+    if (globalHit && netHit && limits.signUpGlobal.max > 1 &&
+        globalHit.remaining < limits.signUpGlobal.max / 2 && netHit.remaining < limits.signUpNet.max - 1) {
+      giveBack()
+      return rateLimited(SIGN_UP_BUSY_RETRY_SEC)
+    }
     let created = false
     try {
       const out = await createAccount(body, email, ctx)
       created = out.status === 200
       return out
     } finally {
-      if (!created) limits.signUpGlobal?.refund?.('*')
+      if (!created) giveBack()
     }
   }
 

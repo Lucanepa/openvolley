@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2, X } from 'lucide-react'
 import Modal from './Modal'
-import { fetchTodayGames } from '../lib/accountApi'
+import { fetchTodayGames, refreshSponsorRegions } from '../lib/accountApi'
 import { refreshGameRosters } from '../db/gameRosters'
 import { mapSupabaseToMatchFormat, matchDataFromSchedule } from './LoadOfficialMatchModal'
 import { Button, Chip, cn, FOCUS_RING, IconButton, Notice } from '../ui'
@@ -21,9 +21,11 @@ const zurichToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Z
  * picker's, matchDataFromSchedule) to onPick; "Not in the list?" to onManual
  * (a blank match setup: schedule search, typing, Einsatzliste). Offline or on
  * a failed request the day's last list is shown, else only the manual way.
- * ("Prepare for offline" is on Home, not here.)
+ * ("Prepare for offline" is on Home, not here.) "As test" (onPickTest, owner
+ * 2026-12-19) hands the same match data for a test match: the game scored for
+ * practice beside the real one, never in the database.
  */
-export default function TodayGamesModal({ open, userId, onPick, onManual, onClose }) {
+export default function TodayGamesModal({ open, userId, onPick, onPickTest, onManual, onClose }) {
   const { t } = useTranslation()
   const [state, setState] = useState({ loading: true, data: null, failed: false, cached: false })
 
@@ -37,6 +39,8 @@ export default function TodayGamesModal({ open, userId, onPick, onManual, onClos
     // db/023: the rosters teams sent for these games, kept for Match Setup
     // (offline first: this only adds to the device's copy, nothing waits)
     refreshGameRosters({ userId, force: true }).catch(() => {})
+    // db/069: the regions asking "Sponsors on clothing", kept for the pick (offline too)
+    refreshSponsorRegions().catch(() => {})
     fetchTodayGames({ timeoutMs: 6000 }).then((res) => {
       if (gone) return
       if (res?.error || !res?.data) {
@@ -56,7 +60,8 @@ export default function TodayGamesModal({ open, userId, onPick, onManual, onClos
   const preparedAt = prep?.items?.games?.state === 'ok' ? timeLabel(prep.at) : ''
   const games = state.data?.games || []
   const clubs = state.data?.clubs || []
-  const pick = (row) => onPick(matchDataFromSchedule(mapSupabaseToMatchFormat(row)))
+  const dataOf = (row) => matchDataFromSchedule(mapSupabaseToMatchFormat(row))
+  const pick = (row) => onPick(dataOf(row))
 
   return (
     <Modal title="" open={open} onClose={onClose} width={520} hideCloseButton>
@@ -84,12 +89,12 @@ export default function TodayGamesModal({ open, userId, onPick, onManual, onClos
         ) : (
           <ul className="divide-y divide-stone-200/70 overflow-hidden rounded-xl border border-stone-200/70 bg-white">
             {games.map((g) => (
-              <li key={g.game_number}>
+              <li key={g.game_number} className="flex items-stretch">
                 <button
                   type="button"
                   onClick={() => pick(g)}
                   data-testid="today-game"
-                  className={cn('flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-stone-50', FOCUS_RING)}
+                  className={cn('flex min-w-0 flex-1 items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-stone-50', FOCUS_RING)}
                 >
                   <span className="w-12 shrink-0 pt-0.5 text-base font-bold tabular-nums text-stone-900">{g.datetime ? timeLabel(g.datetime) : '–'}</span>
                   <span className="min-w-0 flex-1">
@@ -106,11 +111,23 @@ export default function TodayGamesModal({ open, userId, onPick, onManual, onClos
                     )}
                   </span>
                 </button>
+                {onPickTest && (
+                  <button
+                    type="button"
+                    onClick={() => onPickTest(dataOf(g))}
+                    data-testid="today-game-test"
+                    className={cn('shrink-0 border-l border-stone-200/70 px-3 text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-50', FOCUS_RING)}
+                  >
+                    {t('home.todayGames.asTest')}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
         )}
-
+        {onPickTest && games.length > 0 && !state.failed && clubs.length > 0 && (
+          <p className="mt-2 text-xs text-stone-500">{t('home.todayGames.asTestHint')}</p>
+        )}
 
         <div className="mt-4 flex flex-col gap-2 border-t border-stone-200/70 pt-3">
           <p className="text-xs text-stone-500">{t('home.todayGames.notListed')}</p>

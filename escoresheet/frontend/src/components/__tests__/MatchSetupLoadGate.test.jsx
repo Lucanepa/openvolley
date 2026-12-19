@@ -155,7 +155,7 @@ describe('Match Setup appears whole', () => {
     expect(screen.getByTestId('schedule-load-spinner')).toBeInTheDocument()
     checks.resolve()
     await waitFor(() => expect(screen.queryByTestId('schedule-load-spinner')).toBeNull())
-    expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue(930001)
+    expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue('930001')
   })
 
   it('a check that hangs: the form shows after the wait', async () => {
@@ -165,7 +165,7 @@ describe('Match Setup appears whole', () => {
     render(<Setup matchId={1} initialOfficialGame={game} onInitialOfficialGameUsed={() => {}} />)
     expect(await screen.findByTestId('schedule-load-spinner')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByTestId('schedule-load-spinner')).toBeNull(), { timeout: SCHEDULE_LOAD_WAIT_MS + 2000 })
-    expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue(930002)
+    expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue('930002')
   }, SCHEDULE_LOAD_WAIT_MS + 5000)
 
   it('Back while the pick loads drops the spinner (a late answer applies nothing)', async () => {

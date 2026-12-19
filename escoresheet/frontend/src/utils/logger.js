@@ -3,7 +3,7 @@
  *
  * Debug output: production builds keep console.log/console.debug out of the
  * browser console unless debug logging is on (dev server, localStorage
- * `ov_debug` = '1', `?ov_debug=1` in the URL, or window.ovSetDebug(true) in
+ * `ov_debug` = '1' (Options), or window.ovSetDebug(true) in
  * the browser console). Warnings, errors and console.info always reach the
  * console. Plain console.log lines stay in the in-memory buffer as
  * breadcrumbs for the log upload, except the per-rally debug traces
@@ -39,8 +39,6 @@ const MAX_BUFFER_SIZE = 1000
 
 // Last backup tracking to avoid duplicate uploads
 let lastBackupTime = 0
-let isBackupInProgress = false
-let trailingBackup = null // { timer, matchId, getBackupData }: the every-action backup due at the end of the interval
 
 // ── Debug flag ──────────────────────────────────────────────────────────────
 
@@ -57,9 +55,7 @@ function readDebugFlag() {
   try {
     if (typeof localStorage !== 'undefined' && localStorage.getItem(DEBUG_STORAGE_KEY) === '1') return true
   } catch { /* storage blocked */ }
-  try {
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location?.search || '').get(DEBUG_STORAGE_KEY) === '1') return true
-  } catch { /* no location */ }
+  // a link (?ov_debug=1) no longer switches it on (security audit L6)
   return false
 }
 
@@ -132,9 +128,14 @@ const EMAIL_RE = /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,6
 const DATA_URL_RE = /data:[a-z]+\/[a-z0-9.+-]+(?:;[a-z0-9=.+-]+)*,[A-Za-z0-9+/=%._-]*/gi
 
 /** A console line as the buffer keeps it: no email address or data URL, at most MESSAGE_MAX_CHARS. */
+// a PIN, birth date, licence, password or token printed as a JSON field (an
+// object handed to console.*): its value goes (security audit L5, 18.12.2026)
+const SECRET_FIELD_RE = /"(\w*(?:[Pp]in|PIN)|dob|birth\w*|licen[cs]e\w*|password|token|access_token|refresh_token)"\s*:\s*"[^"]*"/g
+
 export function cleanLogLine(text) {
   let s = String(text).replace(DATA_URL_RE, '[data URL]')
   if (s.includes('@')) s = s.replace(EMAIL_RE, '[email]')
+  if (s.includes('":')) s = s.replace(SECRET_FIELD_RE, '"$1":"[redacted]"')
   return s.length > MESSAGE_MAX_CHARS ? `${s.slice(0, MESSAGE_MAX_CHARS)} [${s.length - MESSAGE_MAX_CHARS} characters cut]` : s
 }
 
@@ -559,9 +560,10 @@ export function resetLoggerForTests() {
   logUploadInFlight = false
   queuedLogUpload = null
   lastBackupTime = 0
-  isBackupInProgress = false
-  if (trailingBackup) clearTimeout(trailingBackup.timer)
-  trailingBackup = null
+  pendingBackup = null
+  if (backupTimer) clearTimeout(backupTimer)
+  backupTimer = null
+  backupRunning = null
   debugOverride = null
   debugEnabled = false
 }
@@ -605,7 +607,7 @@ export async function uploadBackupToCloud(matchId, backupData) {
 
   try {
     const { backupFileText } = await import('./backupFile')
-    const body = await backupFileText(matchId, backupData, now, { keepConnectionPins: true })
+    const body = await backupFileText(matchId, backupData, now, { keepConnectionPins: true, hideReadable: true })
     const { data, error } = await apiStorage
       .from('backup')
       // Compact: a match's snapshots pretty-printed were about a third bigger
@@ -736,31 +738,61 @@ export function formatBackupTimestamp(date, time, ms) {
 }
 
 /**
- * The every-action cloud backup goes up at most this often. An action inside
- * the interval sets one up for its end, which exports the match as it is then:
- * the bucket's newest copy is at most a minute behind the device. Every event
- * also reaches the database through the sync queue, and set and match ends
- * upload at once (uploadBackupToCloud). Each backup is the whole match as a
- * new file: one per action (a 2 s throttle) wrote about 105 MB per 5-set
- * match, a 13-match evening 1.4 GB of the 15 GB storage volume, which refuses
- * backups below 2 GiB free and sweeps them after 30 days (national peak load
- * test 2026-10-26).
+ * A signed-in match's every-action cloud backup goes up at most this often.
+ * An action inside the interval sets one up for its end, which exports the
+ * match as it is then: the bucket's newest copy is at most a minute behind the
+ * device. Every event also reaches the database through the sync queue, and
+ * set and match ends upload at once (uploadBackupToCloud). Each backup is the
+ * whole match as a new file: one per action (a 2 s throttle) wrote about
+ * 105 MB per 5-set match, a 13-match evening 1.4 GB of the 15 GB storage
+ * volume, which refuses backups below 2 GiB free and sweeps them after 30 days
+ * (national peak load test 2026-10-26).
  */
 export const BACKUP_MIN_INTERVAL_MS = 60 * 1000
 
 /**
- * Backup after an action (non-blocking): at once when the last one is a
- * minute old, else at the end of that minute (BACKUP_MIN_INTERVAL_MS). The
+ * A match without an account (guest, Global) keeps its backups in the key
+ * store, which holds no account quota and replaces nothing: its backup follows
+ * each action this long after the last one (a burst makes one backup), so a
+ * device that is lost or restored by the backup code has the score of a few
+ * seconds ago, not of a minute ago. shortcut: a debounce, not a rate limit; a
+ * match scored for hours still writes one file per pause of 5 s.
+ */
+export const NO_ACCOUNT_BACKUP_DEBOUNCE_MS = 5 * 1000
+
+// The newest backup request waits here; a newer action replaces it (last one
+// wins). At most one export+upload runs at a time: a request that arrives
+// meanwhile runs when it finishes, with the newest data.
+let pendingBackup = null // { matchId, getBackupData, noAccount }
+let backupTimer = null
+let backupRunning = null // promise of the export+upload in progress
+let hideListenerAdded = false
+
+function listenForHide() {
+  if (hideListenerAdded || typeof window === 'undefined') return
+  hideListenerAdded = true
+  // The tab may be gone next: the waiting backup goes up now
+  window.addEventListener('pagehide', flushContinuousBackup)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushContinuousBackup()
+  })
+}
+
+/**
+ * Backup after an action (non-blocking). `noAccount` is true for a guest or
+ * Global match (its key store takes the backup without a session); those are
+ * debounced, the others at most once a minute (BACKUP_MIN_INTERVAL_MS). The
  * logs go up alongside, at most once a minute.
  * @param {number} matchId - Match ID
  * @param {function} getBackupData - Async function that returns backup data
  * @param {string|number|null} gameNumber - Game number for human-readable paths
+ * @param {{ noAccount?: boolean }} [options]
  */
-export async function triggerContinuousBackup(matchId, getBackupData, gameNumber = null) {
+export async function triggerContinuousBackup(matchId, getBackupData, gameNumber = null, { noAccount = false } = {}) {
   // Signed out: the cloud would refuse it (a Global match has its own store)
   // (a synchronous answer: a read here would delay every action's backup; the
   // first action of a match not asked about yet only warms the answer)
-  if (!hasStoredSession() && peekGlobalMatch(matchId) !== true) {
+  if (!noAccount && !hasStoredSession() && peekGlobalMatch(matchId) !== true) {
     if (peekGlobalMatch(matchId) === undefined) isGlobalMatchId(matchId)
     return
   }
@@ -773,46 +805,55 @@ export async function triggerContinuousBackup(matchId, getBackupData, gameNumber
     // Silent fail - don't block UI
   })
 
-  const wait = lastBackupTime + BACKUP_MIN_INTERVAL_MS - Date.now()
-  if (isBackupInProgress || wait > 0) {
-    // The newest state goes up at the end of the interval
-    if (trailingBackup) {
-      trailingBackup.matchId = matchId
-      trailingBackup.getBackupData = getBackupData
-    } else {
-      trailingBackup = { matchId, getBackupData, timer: setTimeout(runTrailingBackup, Math.max(wait, 1000)) }
-    }
+  listenForHide()
+  pendingBackup = { matchId, getBackupData, noAccount }
+  if (backupRunning) return // runs again when the export in progress is done
+  const wait = backupDelay(pendingBackup)
+  if (wait <= 0) {
+    await runPendingBackup()
     return
   }
-  await runContinuousBackup(matchId, getBackupData)
+  if (backupTimer) clearTimeout(backupTimer)
+  backupTimer = setTimeout(runPendingBackup, wait)
 }
 
-function runTrailingBackup() {
-  const due = trailingBackup
-  trailingBackup = null
-  if (!due || (!hasStoredSession() && peekGlobalMatch(due.matchId) !== true)) return
-  if (isBackupInProgress) {
-    trailingBackup = { ...due, timer: setTimeout(runTrailingBackup, 1000) }
-    return
-  }
-  runContinuousBackup(due.matchId, due.getBackupData)
+function backupDelay(request) {
+  if (request.noAccount) return NO_ACCOUNT_BACKUP_DEBOUNCE_MS
+  return Math.max(0, lastBackupTime + BACKUP_MIN_INTERVAL_MS - Date.now())
+}
+
+/** Runs the waiting backup now (a page hide, or a set/match end that is about to upload anyway). */
+export function flushContinuousBackup() {
+  if (!pendingBackup || backupRunning) return
+  if (backupTimer) clearTimeout(backupTimer)
+  backupTimer = null
+  runPendingBackup()
+}
+
+async function runPendingBackup() {
+  backupTimer = null
+  const request = pendingBackup
+  if (!request || backupRunning) return
+  pendingBackup = null
+  backupRunning = runContinuousBackup(request.matchId, request.getBackupData).finally(() => {
+    backupRunning = null
+    // An action came in while this one ran: its backup follows, with the newest data
+    if (pendingBackup) {
+      const wait = backupDelay(pendingBackup)
+      if (wait <= 0) runPendingBackup()
+      else backupTimer = setTimeout(runPendingBackup, wait)
+    }
+  })
+  await backupRunning
 }
 
 async function runContinuousBackup(matchId, getBackupData) {
-  isBackupInProgress = true
   lastBackupTime = Date.now()
-
   try {
     const backupData = await getBackupData()
-    if (backupData) {
-      // Upload in the background (non-blocking)
-      uploadBackupToCloud(matchId, backupData).catch(() => {
-        // Silent fail - don't block UI
-      })
-    }
+    // Export and upload both count as in progress (one upload at a time)
+    if (backupData) await uploadBackupToCloud(matchId, backupData)
   } catch (err) {
     // Silent fail
-  } finally {
-    isBackupInProgress = false
   }
 }

@@ -14,6 +14,11 @@ describe('sendMatchInfoMail', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2)
     expect(sleep).toHaveBeenCalledWith(10)
     expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({ externalId: 'm-1' })
+    // the app's language goes along for the mail's labels
+    const one = vi.fn().mockResolvedValueOnce(reply(200, { success: true }))
+    await sendMatchInfoMail({ url: '/api/match/send-info', headers: {}, externalId: 'm-2', lang: 'de-CH', delaysMs: [], fetchImpl: one, sleep })
+    expect(JSON.parse(one.mock.calls[0][1].body)).toEqual({ externalId: 'm-2', lang: 'de-CH' })
+
     expect(fetchImpl.mock.calls[0][1].headers.Authorization).toBe('Bearer t')
   })
 

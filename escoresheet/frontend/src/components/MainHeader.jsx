@@ -110,7 +110,7 @@ const languages = [
   { code: 'en', Flag: FlagGB, label: 'EN' },
   { code: 'it', Flag: FlagIT, label: 'IT' },
   { code: 'de', Flag: FlagDE, label: 'DE' },
-  { code: 'de-CH', Flag: FlagCH, label: 'DE' },
+  { code: 'de-CH', Flag: FlagCH, label: 'DE-CH' },
   { code: 'fr', Flag: FlagFR, label: 'FR' }
 ]
 
@@ -245,9 +245,11 @@ export default function MainHeader({
   }, [isCompactBar, effectivelyCollapsed, viewportSize.width, scaleFactor])
 
   // The phone scoring layout fills the screen: the header starts folded
-  // away (its thin bar opens it again)
+  // away (its thin bar opens it again). Leaving it, the header is open again:
+  // a fold is kept only within the layout it was made in (retest R1
+  // 18.12.2026: back at 1280x800 the header stayed a 16 px strip)
   useEffect(() => {
-    if (startCollapsed) setIsCollapsed(true)
+    setIsCollapsed(!!startCollapsed)
   }, [startCollapsed])
 
   // Handle touch events for swipe to show/hide header (compact mode only for touch)
@@ -493,7 +495,8 @@ export default function MainHeader({
               setMatchInfoMenuOpen(!matchInfoMenuOpen)
             }}
             className={cn(
-              'inline-flex h-7 items-center justify-center gap-1 rounded-full border text-xs font-semibold tabular-nums transition-colors cursor-pointer',
+              // a 44 px tap area around the 28 px chip (A5-F17)
+              "relative inline-flex h-7 items-center justify-center gap-1 rounded-full border text-xs font-semibold tabular-nums transition-colors cursor-pointer before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']",
               isCompactBar ? 'min-w-0 px-2' : 'min-w-[100px] px-3',
               FOCUS_RING,
               isTest
@@ -713,7 +716,8 @@ export default function MainHeader({
               onClick={() => setOfflineMode(!offlineMode)}
               data-connection-down={connectionDown ? '' : undefined}
               title={offlineMode ? t('header.switchToOnline') : connectionDown ? t('header.onlineButNoConnection') : t('header.switchToOffline')}
-              className={cn(HEADER_SWITCH, isCompactBar && 'pl-1.5')}
+              // room to its right before the connection chip: a mis-tap there went offline (A5-F17)
+              className={cn(HEADER_SWITCH, isCompactBar ? 'pl-1.5' : 'mr-2')}
             >
               <span className={isCompactBar ? 'sr-only' : undefined}>{offlineMode ? t('header.offline') : t('header.online')}</span>
               {/* Toggle Switch: emerald when online (no brand red on the scoreboard, R4).

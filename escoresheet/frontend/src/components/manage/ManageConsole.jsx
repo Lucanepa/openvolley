@@ -1,6 +1,6 @@
 import { Suspense, lazy, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Activity, ArrowLeft, Bug, CircleHelp, ClipboardList, Database, FileText, SquareTerminal, House, KeyRound, Medal, ScrollText, Settings, ShieldCheck, Shirt, Trophy, Users } from 'lucide-react'
+import { Activity, ArrowLeft, Bug, CalendarDays, CircleHelp, ClipboardList, Database, FileText, SquareTerminal, House, KeyRound, Medal, ScrollText, Settings, ShieldCheck, Shirt, Trophy, Users } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { ConsoleShell, ConsolePanel, RowListCards, cn, consoleHeaderBtn } from '../../ui'
 import { PageLoadGate, PageSpinner } from './common'
@@ -11,6 +11,7 @@ import MyClubPanel from './MyClubPanel'
 import MyTeamsPanel from './MyTeamsPanel'
 import SettingsPanel from './SettingsPanel'
 import OfficialGamesPanel from './OfficialGamesPanel'
+import GameCalendarPanel from './GameCalendarPanel'
 import ClosedMatchesPanel from './ClosedMatchesPanel'
 import ScoresheetsPanel from './ScoresheetsPanel'
 import AuditPanel from './AuditPanel'
@@ -53,6 +54,8 @@ const TABS = [
   { id: 'matches', icon: ShieldCheck, admin: true, regionAdmin: true },
   // every match's stored scoresheet PDF: admins and the sport's competition managers
   { id: 'scoresheets', icon: FileText, admin: false },
+  // every official game as a month calendar: competition managers and admins every region, a regional admin its own (OpenVolley only)
+  { id: 'calendar', icon: CalendarDays, admin: false, regionAdmin: true, apps: ['indoor'] },
   { id: 'audit', icon: ScrollText, admin: true },
   // the scoring devices' activity log (db/016)
   { id: 'activity', icon: Activity, admin: true },
@@ -60,8 +63,9 @@ const TABS = [
   // OpenBeach only (plan phase T1): beach competition managers and the admin
   { id: 'tournaments', icon: Medal, admin: false, apps: ['beach'] },
   // db/021: OpenVolley's switches (send the final scoresheet), admins and
-  // competition managers (the OpenBeach brand's tab list leaves it out)
-  { id: 'settings', icon: Settings, admin: false, apps: ['indoor'] },
+  // competition managers; db/069: a region's "Sponsors on clothing", admins
+  // and regional admins (the OpenBeach brand's tab list leaves it out)
+  { id: 'settings', icon: Settings, admin: false, regionAdmin: true, apps: ['indoor'] },
   // every table of the database, one row at a time (lib/dataAdmin.js): super
   // admins only (a generic editor can change any role); the OpenBeach brand's
   // tab list leaves it out
@@ -131,7 +135,7 @@ export function manageTabsFor(access, brand = null) {
       ? (access.managedClubs?.length > 0)
       : tab.teamManager
         ? (access.managedTeams?.length > 0)
-        : tab.admin ? (own.isAdmin || (tab.regionAdmin && !!access.isRegionAdmin && brand?.app !== 'beach')) : own.canManageTeams))
+        : tab.admin ? (own.isAdmin || (tab.regionAdmin && !!access.isRegionAdmin && brand?.app !== 'beach')) : (own.canManageTeams || (tab.regionAdmin && !!access.isRegionAdmin))))
     .map(tab => tab.id)
 }
 
@@ -294,8 +298,9 @@ export default function ManageConsole({ tab, onTab, onClose, headerActions, phon
         {visited.has('clubs') && <ConsolePanel id="clubs" current={current}><PanelGate><ClubsPanel {...pageProps('clubs')} /></PanelGate></ConsolePanel>}
         {visited.has('myclub') && <ConsolePanel id="myclub" current={current}><PanelGate><MyClubPanel clubs={access.managedClubs} {...pageProps('myclub')} /></PanelGate></ConsolePanel>}
         {visited.has('myteams') && <ConsolePanel id="myteams" current={current}><PanelGate><MyTeamsPanel teams={access.managedTeams} {...pageProps('myteams')} /></PanelGate></ConsolePanel>}
-        {visited.has('settings') && <ConsolePanel id="settings" current={current}><PanelGate><SettingsPanel /></PanelGate></ConsolePanel>}
+        {visited.has('settings') && <ConsolePanel id="settings" current={current}><PanelGate><SettingsPanel finalEmail={accessForApp(access, brand?.app).canManageTeams} sponsorRegions={!!(access.isAdmin || access.isRegionAdmin)} /></PanelGate></ConsolePanel>}
         {/* db/067: a regional admin releases and reopens; the PIN, editors, mail and history are an admin's */}
+        {visited.has('calendar') && <ConsolePanel id="calendar" current={current}><PanelGate><GameCalendarPanel /></PanelGate></ConsolePanel>}
         {visited.has('games') && <ConsolePanel id="games" current={current}><PanelGate><OfficialGamesPanel limited={!access?.isAdmin} {...pageProps('games')} /></PanelGate></ConsolePanel>}
         {visited.has('matches') && <ConsolePanel id="matches" current={current}><PanelGate><ClosedMatchesPanel state={filterOf('matches')} limited={!access?.isAdmin} onShowActivity={access?.isAdmin ? showActivity : null} {...pageProps('matches')} /></PanelGate></ConsolePanel>}
         {visited.has('scoresheets') && <ConsolePanel id="scoresheets" current={current}><PanelGate><ScoresheetsPanel state={filterOf('scoresheets')} app={brand.app} canRebuild={brand?.app !== 'beach' && accessForApp(access, brand?.app).isAdmin === true} /></PanelGate></ConsolePanel>}

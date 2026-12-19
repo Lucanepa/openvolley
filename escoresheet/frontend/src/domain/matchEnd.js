@@ -35,6 +35,7 @@ import { setsToWin, getNextSetIndex, isMatchFinished, displaySetNumber } from '.
 import { substitutionBarsForMatch } from './substitutions'
 import { sanctionedPlayerNumber } from './sanctions'
 import { pointsToWinFor, DEFAULT_SET_TARGETS, setTargetsOf, scoreFromPointEvents } from './rules'
+import { remarkClock } from './remarks'
 
 /** Match statuses that mean "no more rallies will be played". */
 export const MATCH_OVER_STATUSES = Object.freeze(['ended', 'approved', 'final'])
@@ -84,12 +85,25 @@ export function clearedPostMatchSignatures() {
 const otherTeam = (teamKey) => (teamKey === 'home' ? 'away' : 'home')
 const pointsKey = (teamKey) => (teamKey === 'home' ? 'homePoints' : 'awayPoints')
 
+/**
+ * The sets marked not counted by their set end (played after a corrected set
+ * decided the match, domain/rectify planLoseSet): the set row of a copy from
+ * the server has no such column, its set end's payload carries it. Events in
+ * the app's shape (setIndex) or the server's (set_index).
+ */
+export function notCountedSetIndexes(events) {
+  return new Set((events || [])
+    .filter(e => e?.type === 'set_end' && e.payload?.notCounted === true)
+    .map(e => Number(e.setIndex ?? e.set_index ?? e.payload?.setIndex ?? 1)))
+}
+
 /** Sets won by each team, counting finished sets only. */
 export function countSetsWon(sets) {
   let home = 0
   let away = 0
   for (const s of sets || []) {
-    if (!s?.finished) continue
+    // a set played after the match was decided by a corrected set (domain/rectify planLoseSet)
+    if (!s?.finished || s.notCounted) continue
     const h = s.homePoints || 0
     const a = s.awayPoints || 0
     if (h > a) home++
@@ -147,10 +161,17 @@ export function resultIssues({ sets = [], events = [], match = {} } = {}) {
   const forfeitSets = new Set((events || [])
     .filter(e => e?.type === 'set_end' && e.payload?.reason === 'forfait')
     .map(e => e.setIndex))
-  const finished = (sets || []).filter(s => s?.finished).sort((a, b) => a.index - b.index)
+  const finished = (sets || []).filter(s => s?.finished && !s.notCounted).sort((a, b) => a.index - b.index)
   const issues = []
   const won = { home: 0, away: 0 }
   for (const s of finished) {
+    // a set that starts after it ends (final tests 18.12.2026: "Start 21:00 ·
+    // End 14:37" was approvable): named, corrected in Corrections › Set times
+    const startAt = Date.parse(s.startTime || '')
+    const endAt = Date.parse(s.endTime || '')
+    if (Number.isFinite(startAt) && Number.isFinite(endAt) && startAt > endAt) {
+      issues.push({ key: 'setStartAfterEnd', params: { set: displaySetNumber(s.index, bestOf), start: remarkClock(new Date(startAt)), end: remarkClock(new Date(endAt)) } })
+    }
     const pts = { home: s.homePoints || 0, away: s.awayPoints || 0 }
     const leader = pts.home > pts.away ? 'home' : pts.away > pts.home ? 'away' : null
     if (s.forfeitCreated || forfeitSets.has(s.index)) {

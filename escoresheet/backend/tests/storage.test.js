@@ -233,9 +233,31 @@ describe('storage operations', () => {
     assert.equal(res.path, '2026-10-05/game1_final.json')
     assert.equal(res.fullPath, 'scoresheets/2026-10-05/game1_final.json')
     assert.equal(res.id, objectId('scoresheets', '2026-10-05/game1_final.json'))
+    // too small to gain from gzip: stored as sent
     assert.equal(await fs.readFile(path.join(root, 'scoresheets/2026-10-05/game1_final.json'), 'utf8'), '{"a":1}')
     const buf = await s.download({ bucket: 'scoresheets', path: '2026-10-05/game1_final.json' })
     assert.equal(buf.toString(), '{"a":1}')
+  })
+
+  it('scoresheet JSON is gzipped at rest; older plain files, backups and PDFs are read as they are', async () => {
+    const s = make()
+    const big = JSON.stringify({ events: Array.from({ length: 300 }, (_, i) => ({ seq: i, stateSnapshot: { score: [i, i + 1], players: 'x'.repeat(200) } })) })
+    await s.upload({ bucket: 'scoresheets', path: '2026-10-05/game2_k1.json', data: Buffer.from(big), contentType: 'application/json' })
+    const disk = await fs.readFile(path.join(root, 'scoresheets/2026-10-05/game2_k1.json'))
+    assert.deepEqual([...disk.subarray(0, 2)], [0x1f, 0x8b])
+    assert.ok(disk.length * 10 < big.length, `${big.length} -> ${disk.length}`)
+    assert.equal((await s.download({ bucket: 'scoresheets', path: '2026-10-05/game2_k1.json' })).toString(), big)
+    assert.equal((await s.readTrusted({ bucket: 'scoresheets', path: '2026-10-05/game2_k1.json' })).toString(), big)
+    // a file stored before this change
+    await fs.writeFile(path.join(root, 'scoresheets/2026-10-05/game3_k1.json'), '{"old":true}')
+    assert.equal((await s.download({ bucket: 'scoresheets', path: '2026-10-05/game3_k1.json' })).toString(), '{"old":true}')
+    // the backup bucket stays plain (the app sizes its restores from the listed size)
+    await s.upload({ bucket: 'backup', path: 'backups/b/x.json', fileBase64: b64('{"b":1}'), contentType: 'application/json' })
+    assert.equal(await fs.readFile(path.join(root, 'backup/backups/b/x.json'), 'utf8'), '{"b":1}')
+    // a PDF that happens to start with the gzip bytes is not touched
+    const pdfish = Buffer.from([0x1f, 0x8b, 1, 2, 3])
+    await s.upload({ bucket: 'scoresheets', path: 'd/game4.pdf', data: pdfish, contentType: 'application/pdf' })
+    assert.ok((await s.download({ bucket: 'scoresheets', path: 'd/game4.pdf' })).equals(pdfish))
   })
 
   it('binary content (PDF) survives byte-for-byte', async () => {

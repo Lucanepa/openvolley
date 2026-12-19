@@ -29,7 +29,7 @@
  * what came before stays.
  */
 
-import { fetchTodayGames } from './accountApi'
+import { fetchTodayGames, refreshSponsorRegions } from './accountApi'
 import { apiFrom } from './apiClient'
 import { cacheTodayGames, readCachedTodayGames } from './todayGamesCache'
 import { writeOfflinePrep, zurichToday } from './offlinePrep'
@@ -52,6 +52,9 @@ export const PREP_TOOLS = ['app', 'scoresheet', 'pdfImport', 'photo']
 export const PREP_EXTRAS = ['games', 'rosters', 'savedTeams', 'clubLists', 'helpFiles']
 /** The checklist's items, in the order they run. */
 export const PREP_ITEMS = [...PREP_TOOLS, ...PREP_EXTRAS]
+
+// The record's owner for a guest (no account): the device's tools are the same for everyone
+export const GUEST_PREP_ID = 'guest'
 // The saved teams and licence lists are not asked again while the device's copy is this fresh
 export const PREP_FRESH_MS = 10 * 60 * 1000
 // A service worker installing (the app's on a first visit, the scoresheet's): how long its files may take to arrive
@@ -398,7 +401,10 @@ async function clubListsOnDevice(userId) {
  * @param {{ userId: string, access: object, signal?: AbortSignal, onProgress?: Function, now?: () => Date, tools?: object, lang?: string }} opts
  * @returns {Promise<{ cancelled: boolean, record: object|null, results: object }>}
  */
-export async function prepareForOffline({ userId, access, signal, onProgress, now = () => new Date(), tools = {}, lang } = {}) {
+export async function prepareForOffline({ userId: accountId, access, signal, onProgress, now = () => new Date(), tools = {}, lang } = {}) {
+  // a guest (no account) gets the tools only: the extras are the account's data
+  const account = !!accountId
+  const userId = accountId || GUEST_PREP_ID
   const results = {}
   const step = async (item, run) => {
     onProgress?.({ item })
@@ -413,9 +419,13 @@ export async function prepareForOffline({ userId, access, signal, onProgress, no
     return result
   }
   const cancelled = () => ({ cancelled: true, record: null, results })
-  if (!userId || !access?.canScore || access.isPending) return { cancelled: false, record: null, results }
+  if (account && (!access?.canScore || access.isPending)) return { cancelled: false, record: null, results }
   const day = zurichToday(now())
   const check = { app: appCacheState, scoresheet: scoresheetState, pdfImport: pdfImportState, photo: photoFilesState, helpFiles: syncHelpFiles, ...tools }
+  // db/069: the regions asking "Sponsors on clothing", kept for a schedule
+  // pick with no connection (guests too; quiet: no row of its own)
+  await refreshSponsorRegions({ timeoutMs: 4000, signal }).catch(() => {})
+  if (aborted(signal)) return cancelled()
 
   // The tools a new match needs with no connection (web: checked in the
   // cache, loaded when not there; bundled apps carry them)
@@ -432,6 +442,7 @@ export async function prepareForOffline({ userId, access, signal, onProgress, no
   // 5. today's games, into their cache (the device's list of the day when the server is not reached)
   let list = null
   await step('games', async () => {
+    if (!account) return { state: 'na' }
     const res = await fetchTodayGames({ timeoutMs: 8000, signal })
     if (!res?.error && res?.data) {
       cacheTodayGames(userId, res.data)
@@ -449,7 +460,7 @@ export async function prepareForOffline({ userId, access, signal, onProgress, no
   // this device (what is not there is named, as information only)
   let rostersAsked = false
   await step('rosters', async () => {
-    if (!access.canReadTeams) return { state: 'na' }
+    if (!account || !access.canReadTeams) return { state: 'na' }
     let status = 'refreshed'
     if (numbers.length) status = await refreshGameRosters({ access, userId, games: numbers, timeoutMs: 10000, signal })
     if (status === 'cancelled' || aborted(signal)) return { state: 'cancelled' }
@@ -465,7 +476,7 @@ export async function prepareForOffline({ userId, access, signal, onProgress, no
 
   // 7. the saved teams ("Load saved team"), unless the device's copy is fresh
   await step('savedTeams', async () => {
-    if (!access.canReadTeams) return { state: 'na' }
+    if (!account || !access.canReadTeams) return { state: 'na' }
     const r = await refreshSavedTeams({ access, userId, signal })
     if (r.status === 'cancelled') return { state: 'cancelled' }
     if (r.status === 'forbidden' || r.status === 'skipped') return { state: 'na' }
@@ -479,7 +490,7 @@ export async function prepareForOffline({ userId, access, signal, onProgress, no
 
   // 8. the clubs' licence lists ("Add from club"), unless the device's copy is fresh
   await step('clubLists', async () => {
-    if (!access.canReadTeams) return { state: 'na' }
+    if (!account || !access.canReadTeams) return { state: 'na' }
     const before = await clubListsOnDevice(userId)
     const fresh = before.clubs > 0 && now().getTime() - before.newest < PREP_FRESH_MS
     const r = fresh ? 'fresh' : await refreshClubPlayers({ access, userId, force: true, signal })

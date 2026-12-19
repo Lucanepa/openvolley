@@ -38,7 +38,7 @@ import { startDobCleanup } from './db/dobCleanup'
 setAppEntry('scorer')
 setErrorTool('scorer')
 
-// Diagnostics mode (off unless Options, ?diag=1 or OPENVOLLEY_DIAGNOSTICS=1
+// Diagnostics mode (off unless Options or OPENVOLLEY_DIAGNOSTICS=1; ?diag=1 only asks
 // in the desktop app): first, so it sees this load and the database opening.
 // Off, the always-on technical log (taps, keys, dialogs, scorer actions; a
 // signed-in device uploads it, src/diagnostics/upload.js)

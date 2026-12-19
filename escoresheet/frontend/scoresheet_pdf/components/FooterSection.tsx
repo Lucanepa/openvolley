@@ -227,6 +227,7 @@ interface SetResult {
   teamATimeouts: number | null;
   teamASubstitutions: number | null;
   teamAWon: number | null;
+  notCounted?: boolean;
   teamAPoints: number;
   teamBTimeouts: number | null;
   teamBSubstitutions: number | null;
@@ -266,7 +267,7 @@ const SetIntervalCountdown: React.FC<{ endTime?: string; duration?: string }> = 
 const ResultsView: React.FC<ResultsProps> = ({
   teamAName = '',
   teamBName = '',
-  setResults = [],
+  setResults: allSetResults = [],
   matchStart = '',
   matchEnd = '',
   matchDuration = '',
@@ -278,6 +279,9 @@ const ResultsView: React.FC<ResultsProps> = ({
 ,
   flush = false
 }) => {
+    // A set that no longer counts (played after a corrected set decided the match) is
+    // left out like a set never played: no label, no grey row (owner 2026-12-18); the remark explains it
+    const setResults = allSetResults.filter(r => r.notCounted !== true)
     // The rows of sets never played stay blank, not struck off (owner 2026-10-20).
     // Always the sheet's five rows, cells about square (owner 2026-11-15): best
     // of 3 fills rows 1, 2 and 3 (the decider, stored at index 5, in the third
@@ -293,7 +297,13 @@ const ResultsView: React.FC<ResultsProps> = ({
     // decider (index 5, third row) "3", the 3rd set played, and leaves the two
     // empty rows unnumbered (Swiss Matchblatt numbers sets in play order;
     // displaySetNumber)
-    const rowLabel = (set: number): number | '' => (isBestOf3 ? (set === 5 ? 3 : set <= 2 ? set : '') : set);
+    const numbered = (set: number): number | '' => (isBestOf3 ? (set === 5 ? 3 : set <= 2 ? set : '') : set);
+    // Once the match has a winner, a set never played gets no number (owner 2026-12-18: 2:0 shows sets 1 and 2 only)
+    const rowLabel = (set: number): number | '' => {
+        if (!winner) return numbered(set);
+        const played = setResults.find(r => r.setNumber === set);
+        return played && (played.teamATimeouts !== null || played.teamBTimeouts !== null) ? numbered(set) : '';
+    };
     return (
         <div className={`border border-black bg-white flex flex-col h-full overflow-clip ${flush ? '' : 'mr-1'}`}>
             <div className="bg-gray-200 border-b border-black text-center font-bold text-[10px] py-0.5 shrink-0">RESULT</div>

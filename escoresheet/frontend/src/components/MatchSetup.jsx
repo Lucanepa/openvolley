@@ -1,4 +1,8 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, memo } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
+import { askConfirm } from '../utils/askConfirm.js'
+import { pushBackHandler } from '../utils/appLifecycle'
+import { cloudTabletBase } from './QRCodeModal'
 import { LicenceInfo } from './rosters/LicenceInfo.jsx'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useTranslation } from 'react-i18next'
@@ -29,7 +33,7 @@ const ballImage = ballFallback
 import { parseRosterPdf, rosterPdfErrorText } from '../utils/parseRosterPdf'
 import { importedRosterOf, importedToSetup } from '../domain/importedRoster'
 import { getCloudApiUrl } from '../utils/backendConfig'
-import { sendMatchInfoMail } from '../utils/matchInfoMail'
+import { downloadMatchInfo } from '../utils/matchInfoText'
 import MatchPinNotice from './MatchPinNotice'
 import { needsPinNotice, scorerEmailOf } from '../utils/pinNotice'
 import { exportMatchData, officialsFromCloud } from '../utils/backupManager'
@@ -43,23 +47,24 @@ import { hasStoredSessionToken, isAuthError } from '../hooks/useSyncQueue'
 import { apiFrom, authorizationHeader } from '../lib/apiClient'
 import { generateMatchSeedKey, liveStateNow } from '../utils/serverDataSync'
 import { TEST_TEAM_SEED_DATA, TEST_HOME_BENCH, TEST_AWAY_BENCH } from '../constants/testSeeds'
-import { splitLocalDateTime, parseLocalDateTimeToISO } from '../utils/timeUtils'
+import { splitLocalDateTime, parseLocalDateTimeToISO, displayDate } from '../utils/timeUtils'
 import { generateSecurePin } from '../utils/stringUtils'
 import { openAppWindow, openFailedMessageKey } from '../utils/openAppWindow'
 import { buildConnectionPins } from '../utils/connectionPins'
 import { coloursTooClose, DEFAULT_AWAY_COLOUR, DEFAULT_HOME_COLOUR, isCustomColour, isDefaultTeamColour, readableTextOn, teamBoxStyle } from '../utils/teamColours'
 import { deriveTeamShortLabel } from '../domain/teamIdentity'
 import { missingConnectionPins, connectionPinsSyncJob, fetchPendingRoster, clearPendingRosterJob, isKnownDob, cleanLicence, scorerIdentified } from '../utils/remoteRoster'
+import { ensureGuestRosterPins, takeGuestRoster, clearGuestRoster } from '../utils/guestRoster'
 import { ClipboardIcon } from './icons'
-import { AlertTriangle, Loader2 } from 'lucide-react'
+import { AlertTriangle, Download, Loader2, Send } from 'lucide-react'
 import { Button, Checkbox, DateField, Field, Input, Select, TimeField, SegmentedControl, SectionHeader, KeyValue, CountBadge, Switch, ScreenLoading, IconButton, InfoDot, cn, FOCUS_RING, confirmDialog, toast } from '../ui'
-import { showsSponsorBoxes, sponsorsOf, sponsorsToMatchInfo } from '../domain/sponsors'
+import { showsSponsorBoxes, sponsorsAskedFor, sponsorsAskedOf, sponsorsOf, sponsorsToMatchInfo } from '../domain/sponsors'
 import { sheetInputsToMatchInfo } from '../domain/sheetInputs'
 import LongIntervalSwitch from './LongIntervalSwitch'
 import { useSponsorsOption } from '../hooks/useSponsorsOption'
 import SavedTeamPickerModal, { confirmReplaceRoster } from './SavedTeamPickerModal'
 import { focusLeaves, sortedByNumber, displayOrder, readRosterSort, saveRosterSort } from '../utils/rosterOrder'
-import { isShirtNumber, shirtNumberDigits, recordNumbersMissingFrom } from '../domain/roster'
+import { isShirtNumber, typedShirtNumber, shirtNumberProblem, rosterSaveWarning, recordNumbersMissingFrom } from '../domain/roster'
 import { liberoChoices, liberoValueOf, newPlayerLibero, withLoneLiberoAsL1 } from '../domain/liberoChoices'
 import { playersWithoutNumber } from '../domain/coinTossChecks'
 import { checkUploadedRoster, takesUploadedRoster, uploadedSignaturesKept, uploadedSignaturesToTake } from '../domain/uploadedRoster'
@@ -76,6 +81,8 @@ import CloudBlockNotice from './CloudBlockNotice'
 import { savedTeamToRoster, findSavedTeamSuggestions, savedNumberFinder, clubOfMatchTeam } from '../domain/savedTeams'
 import { readRosterImportMode, saveRosterImportMode, rosterImportModeFor } from '../utils/rosterImportMode'
 import { getSavedTeams, refreshSavedTeams } from '../db/savedTeams'
+import { listGuestTeams, saveGuestTeam } from '../db/guestTeams'
+import GuestTeamsModal from './GuestTeamsModal'
 import { markGameRosterAccepted, offeredSentRosters, refreshGameRosters, rosterSearchOutcome, rowToPendingRoster, sentRostersSameAsUsed } from '../db/gameRosters'
 import { REMOTE_PANEL_CHECK_MS, useSentRosterRefresh } from '../hooks/useSentRosterRefresh'
 import { useBrowserOnline } from '../hooks/useBrowserOnline'
@@ -85,9 +92,13 @@ import { timeLabel } from '../ui/format'
 import { sameUpload, sentRosterFingerprint, takenAfter, uploadIsNewVersion } from '../domain/rosterVersions'
 import RosterCheckStatus from './RosterCheckStatus'
 import SentRosterCard from './SentRosterCard'
+import SvrzMatchblattButton from './SvrzMatchblattButton'
+import { hasSvrzMatchblatt, matchblattValues, personName } from '../domain/svrzMatchblatt'
 import BackupTargetsPanel from './BackupTargetsPanel'
 import GlobalCloudPanel from './GlobalCloudPanel'
 import ClubPlayerPickerModal from './ClubPlayerPickerModal'
+import MissingNote from './MissingNote'
+import { TEAM_NAME_MAX, PERSON_NAME_MAX, PLACE_MAX } from '../domain/textLimits'
 import ClubGenderNotice from './ClubGenderNotice'
 import JanuaryDobNotice from './JanuaryDobNotice'
 import { clubOfTeam } from '../db/clubPlayers'
@@ -109,6 +120,7 @@ import { preload, usePreloaded } from '../utils/preload'
 import { benchPlays } from '../db/matchRepository'
 import { playsChoice, withPlays } from '../domain/playerOfficials'
 import { playsAsOptions } from './rosters/playsAs'
+import { signaturePadTitle } from './signature/signaturePadTitle'
 
 // Kit field look inside the setup editors: compact label tone, and the legacy
 // `label { margin: 8px 0 }` rule neutralised so the label sits on its field.
@@ -293,7 +305,7 @@ const INFO_DRAFT_KEYS = ['date', 'time', 'hall', 'city', 'type1', 'type1Other', 
   'ref1First', 'ref1Last', 'ref1Country', 'ref1Dob', 'ref1Email', 'ref2First', 'ref2Last', 'ref2Country', 'ref2Dob', 'ref2Email',
   'scorerFirst', 'scorerLast', 'scorerCountry', 'scorerDob', 'scorerLicence', 'asstFirst', 'asstLast', 'asstCountry', 'asstDob',
   'lineJudge1', 'lineJudge2', 'lineJudge3', 'lineJudge4', 'homeContactEmail', 'awayContactEmail',
-  'homeSponsors', 'awaySponsors', 'sponsorsMarked', 'longIntervalAfterSet2', 'region']
+  'homeSponsors', 'awaySponsors', 'sponsorsMarked', 'longIntervalAfterSet2', 'region', 'sponsorsAsked']
 
 /**
  * The side-bound fields of a stored match with home and away swapped (a
@@ -329,7 +341,7 @@ function hasMatchInfoChanged(original, current) {
   if (!original) return true // No original, consider it changed
   const keys = ['date', 'time', 'hall', 'city', 'type1', 'type1Other', 'championshipType', 'championshipTypeOther',
     'type2', 'type3', 'type3Other', 'bestOf', 'pointsRegular', 'pointsDeciding', 'gameN', 'league', 'home', 'away', 'homeColor', 'awayColor',
-    'homeSponsors', 'awaySponsors', 'sponsorsMarked', 'longIntervalAfterSet2', 'region']
+    'homeSponsors', 'awaySponsors', 'sponsorsMarked', 'longIntervalAfterSet2', 'region', 'sponsorsAsked']
   for (const key of keys) {
     if (!isEqual(original[key], current[key])) return true
   }
@@ -366,7 +378,7 @@ const ToggleSwitch = memo(function ToggleSwitch({ on, onToggle, label }) {
     <Switch
       checked={on}
       onCheckedChange={() => onToggle()}
-      className="p-0 stack:after:absolute stack:after:-inset-x-1 stack:after:-inset-y-3 stack:after:content-['']"
+      className="stack:after:absolute stack:after:-inset-x-1 stack:after:-inset-y-3 stack:after:content-['']"
       aria-label={label}
       title={label}
     />
@@ -439,7 +451,7 @@ function PlaysAsSelect({ official, players, onChange, t, testId }) {
     <label className="cell-plays">
       <span className="plays-label">{t('matchSetup.playsAs', 'Plays as')}</span>
       <select aria-label={t('matchSetup.playsAs', 'Plays as')} data-testid={testId} value={value} onChange={e => onChange(e.target.value)}>
-        {playsAsOptions(players, t).map(o => <option key={o.value || 'auto'} value={o.value}>{o.label}</option>)}
+        {playsAsOptions(players, t).map(o => <option key={o.key} value={o.value}>{o.label}</option>)}
       </select>
     </label>
   )
@@ -511,8 +523,8 @@ const OfficialCard = memo(function OfficialCard({
       {!isCollapsed && (
         <div className="p-4">
           <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(120px,1fr))] stack:grid-cols-1">
-            <Field tone="compact" className={FIELD} label={t('matchSetup.lastName')}><Input aria-label={t('matchSetup.lastName')} className="capitalize" value={lastName} onChange={e => setLastName(e.target.value)} /></Field>
-            <Field tone="compact" className={FIELD} label={t('matchSetup.firstName')}><Input aria-label={t('matchSetup.firstName')} className="capitalize" value={firstName} onChange={e => setFirstName(e.target.value)} /></Field>
+            <Field tone="compact" className={FIELD} label={t('matchSetup.lastName')}><Input aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX} value={lastName} onChange={e => setLastName(e.target.value)} /></Field>
+            <Field tone="compact" className={FIELD} label={t('matchSetup.firstName')}><Input aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX} value={firstName} onChange={e => setFirstName(e.target.value)} /></Field>
             <Field tone="compact" className={FIELD} label={t('matchSetup.country')}><Input aria-label={t('matchSetup.country')} value={country} onChange={e => setCountry(e.target.value)} /></Field>
             <div className="min-w-0">
               <Field tone="compact" className={FIELD} required={dobMissing || undefined} label={dobMissing ? `${idLabel || t('matchSetup.dateOfBirth')} *` : (idLabel || t('matchSetup.dateOfBirth'))} hint={idMode === 'licence' && !dobMissing ? t('idMode.hint.licence', 'or date of birth (dd.mm.yyyy)') : undefined}>
@@ -572,10 +584,10 @@ const LineJudgesCard = memo(function LineJudgesCard({
       {!isCollapsed && (
         <div className="p-4">
           <div className="grid grid-cols-1 gap-2">
-            <Field tone="compact" className={FIELD} label={t('matchSetup.lineJudge1')}><Input aria-label={t('matchSetup.lineJudge1')} className="capitalize" value={lineJudge1} onChange={e => setLineJudge1(e.target.value)} placeholder={t('matchSetup.name')} /></Field>
-            <Field tone="compact" className={FIELD} label={t('matchSetup.lineJudge2')}><Input aria-label={t('matchSetup.lineJudge2')} className="capitalize" value={lineJudge2} onChange={e => setLineJudge2(e.target.value)} placeholder={t('matchSetup.name')} /></Field>
-            <Field tone="compact" className={FIELD} label={t('matchSetup.lineJudge3')}><Input aria-label={t('matchSetup.lineJudge3')} className="capitalize" value={lineJudge3} onChange={e => setLineJudge3(e.target.value)} placeholder={t('matchSetup.name')} /></Field>
-            <Field tone="compact" className={FIELD} label={t('matchSetup.lineJudge4')}><Input aria-label={t('matchSetup.lineJudge4')} className="capitalize" value={lineJudge4} onChange={e => setLineJudge4(e.target.value)} placeholder={t('matchSetup.name')} /></Field>
+            <Field tone="compact" className={FIELD} label={t('matchSetup.lineJudge1')}><Input aria-label={t('matchSetup.lineJudge1')} value={lineJudge1} onChange={e => setLineJudge1(e.target.value)} placeholder={t('matchSetup.name')} /></Field>
+            <Field tone="compact" className={FIELD} label={t('matchSetup.lineJudge2')}><Input aria-label={t('matchSetup.lineJudge2')} value={lineJudge2} onChange={e => setLineJudge2(e.target.value)} placeholder={t('matchSetup.name')} /></Field>
+            <Field tone="compact" className={FIELD} label={t('matchSetup.lineJudge3')}><Input aria-label={t('matchSetup.lineJudge3')} value={lineJudge3} onChange={e => setLineJudge3(e.target.value)} placeholder={t('matchSetup.name')} /></Field>
+            <Field tone="compact" className={FIELD} label={t('matchSetup.lineJudge4')}><Input aria-label={t('matchSetup.lineJudge4')} value={lineJudge4} onChange={e => setLineJudge4(e.target.value)} placeholder={t('matchSetup.name')} /></Field>
           </div>
         </div>
       )}
@@ -648,6 +660,17 @@ export function formatDobForSync(dob) {
 
 export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenOptions, onOpenCoinToss, offlineMode = false, lfpTrackingEnabled = false, initialOfficialGame = null, onInitialOfficialGameUsed, onReady, backup = null }) {
   const { t, i18n } = useTranslation()
+  // A roster about to be saved that cannot start a coin toss: the scorer
+  // confirms (default: stay in the editor). Empty, or fewer than six numbered
+  // players, saying how many have no shirt number yet (domain/roster)
+  const confirmRosterSave = async (roster, teamName) => {
+    const w = rosterSaveWarning(roster)
+    if (!w) return true
+    const unnumbered = w.kind === 'thin' && w.unnumbered > 0 ? ` ${t('roster.unnumberedPlayers', { count: w.unnumbered })}` : ''
+    return confirmDialog(w.kind === 'empty'
+      ? { title: t('roster.emptyRosterTitle'), message: t('roster.emptyRosterMessage', { team: teamName }), confirmLabel: t('roster.saveAnyway'), cancelLabel: t('common.cancel') }
+      : { title: t('roster.thinRosterTitle', { count: w.numbered }), message: `${t('roster.thinRosterMessage')}${unnumbered}`, confirmLabel: t('roster.saveAnyway'), cancelLabel: t('common.cancel') })
+  }
   const { showAlert } = useAlert()
   const { user, profile, getCachedProfile, access } = useAuth()
   const { scaleFactor: baseScaleFactor } = useScaledLayout()
@@ -734,22 +757,29 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   const [longIntervalAfterSet2, setLongIntervalAfterSet2] = useState(false)
   // The schedule game's region (svrz_games.region), '' for a match typed by hand
   const [region, setRegion] = useState('')
+  // its region's "Sponsors on clothing" when the game was loaded (db/069), null: none
+  const [sponsorsAsked, setSponsorsAsked] = useState(null)
   const [sponsorsOption] = useSponsorsOption()
-  const showSponsors = showsSponsorBoxes(sponsorsOption, { sponsorsMarked, homeSponsors, awaySponsors, region })
+  const showSponsors = showsSponsorBoxes(sponsorsOption, { sponsorsMarked, homeSponsors, awaySponsors, region, sponsorsAsked })
   const tickSponsors = (team, ticked) => {
     if (team === 'home') setHomeSponsors(ticked)
     else setAwaySponsors(ticked)
     // marked while either team is on (domain/sponsors.js): both off, nothing printed
     setSponsorsMarked(ticked || (team === 'home' ? awaySponsors : homeSponsors))
   }
-  const [notificationEmail, setNotificationEmail] = useState('')
   const [sendingEmail, setSendingEmail] = useState(false)
 
   // Match info confirmation state - other sections are disabled until confirmed
   const [matchInfoConfirmed, setMatchInfoConfirmed] = useState(false)
 
   // Check if match info can be confirmed (all required fields filled)
-  const requireEmail = import.meta.env.VITE_REQUIRE_EMAIL === 'true'
+  // Game # is digits only; a typed "-5e3" is named, never saved
+  const gameNError = gameN?.trim() && !/^\d+$/.test(gameN.trim()) ? t('matchSetup.validation.gameNumberDigits') : ''
+  // Warnings only: a date far from today or a night time is asked about, never refused
+  const dateWarning = date && !dateError && (Number(date.slice(0, 4)) < 2000 || Number(date.slice(0, 4)) > new Date().getFullYear() + 2)
+    ? t('matchSetup.validation.dateFar') : ''
+  const timeWarning = time && !timeError && (Number(time.slice(0, 2)) < 6 || Number(time.slice(0, 2)) >= 23)
+    ? t('matchSetup.validation.nightTime') : ''
   const canConfirmMatchInfo = Boolean(
     home?.trim() &&
     away?.trim() &&
@@ -757,12 +787,12 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     !dateError &&        // Date must be valid
     time?.trim() &&      // Time must be filled
     !timeError &&        // Time must be valid
+    !gameNError &&       // Game # is digits only
     gameN?.trim() &&     // Game # must be filled
     league?.trim() &&    // League must be filled
     city?.trim() &&      // City must be filled
     hall?.trim() &&      // Hall must be filled
-    (bestOf === 3 || bestOf === 5) &&  // Match format must be chosen
-    (!requireEmail || notificationEmail?.trim())  // Email required if VITE_REQUIRE_EMAIL=true
+    (bestOf === 3 || bestOf === 5)  // Match format must be chosen
   )
 
   // Generate dynamic tooltip showing which fields are missing
@@ -779,7 +809,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     if (!city?.trim()) missing.push(t('matchSetup.city') || 'City')
     if (!hall?.trim()) missing.push(t('matchSetup.hall') || 'Hall')
     if (bestOf !== 3 && bestOf !== 5) missing.push(t('matchSetup.matchFormat'))
-    if (requireEmail && !notificationEmail?.trim()) missing.push(t('matchSetup.notificationEmail') || 'Email')
     if (scorerDobMissing) missing.push(t('matchSetup.scorerDobForCoinToss'))
 
     if (missing.length === 0) return ''
@@ -791,16 +820,17 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     const missing = []
     if (!home?.trim()) missing.push(t('matchSetup.homeTeamName') || 'Home team')
     if (!away?.trim()) missing.push(t('matchSetup.awayTeamName') || 'Away team')
-    if (!date?.trim()) missing.push(t('matchSetup.date') || 'Date')
-    else if (dateError) missing.push(`${t('matchSetup.date')} (${t('common.invalid') || 'invalid'})`)
-    if (!time?.trim()) missing.push(t('matchSetup.time') || 'Time')
-    else if (timeError) missing.push(`${t('matchSetup.time')} (${t('common.invalid') || 'invalid'})`)
+    // an impossible date or time reads as empty: its reason is the one named
+    if (dateError) missing.push(`${t('matchSetup.date')}: ${dateError}`)
+    else if (!date?.trim()) missing.push(t('matchSetup.date') || 'Date')
+    if (timeError) missing.push(`${t('matchSetup.time')}: ${timeError}`)
+    else if (!time?.trim()) missing.push(t('matchSetup.time') || 'Time')
     if (!gameN?.trim()) missing.push(t('matchSetup.gameNumber') || 'Game #')
+    else if (gameNError) missing.push(`${t('matchSetup.gameNumber')}: ${gameNError}`)
     if (!league?.trim()) missing.push(t('matchSetup.league') || 'League')
     if (!city?.trim()) missing.push(t('matchSetup.city') || 'City')
     if (!hall?.trim()) missing.push(t('matchSetup.hall') || 'Hall')
     if (bestOf !== 3 && bestOf !== 5) missing.push(t('matchSetup.matchFormat'))
-    if (requireEmail && !notificationEmail?.trim()) missing.push(t('matchSetup.notificationEmail') || 'Email')
     return missing
   }
 
@@ -983,6 +1013,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // suggestions for a schedule game, and the official-game claim of another
   // scorer (spec 6.5)
   const [savedPicker, setSavedPicker] = useState(null) // 'home' | 'away' | null
+  // a guest's saved teams (this device only): the side being filled from them
+  const [guestTeamsSide, setGuestTeamsSide] = useState(null)
   const [savedSuggestion, setSavedSuggestion] = useState(null) // { home, away } | null
   // "Choose the players" (domain/playerPool): { side, pool, teamLabel,
   // savedTeam, summary } | null; and, after a schedule load, how many players
@@ -1272,9 +1304,27 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // club's lists, other matches' rosters on the device and the referee
   // directory stay out; the public schedule and the Einsatzliste import stay.
   const guestMatch = isGuestMatch(match)
-  // Roster import: Remote is not offered in a guest match (sent and uploaded
-  // rosters live on the server); an official game with a number opens on it
-  const remoteImportOffered = !guestMatch
+  // Roster import: Remote is offered in a guest match too (its upload waits in
+  // the server's memory, utils/guestRoster); an official game with a number opens on it
+  const remoteImportOffered = true
+  // A guest match's Remote panel talks to /api/guest: the match code (seedKey)
+  // and the scorer's key (globalKey, the same key its backup is stored under)
+  const guestRosterKeys = guestMatch && match?.seedKey && match?.globalKey ? { seedKey: match.seedKey, scorerKey: match.globalKey } : null
+  // The guest match's upload PINs go to the server once they exist (the
+  // coach's upload is checked there). The server takes them only while the
+  // relay holds the match (this screen publishes it) and its game PIN proves
+  // this device scores it: 'no-relay-room' is tried again for a minute, any
+  // refusal is said under the match code (it used to be only logged and the
+  // coach's upload then failed with no reason: chaos test 2026-12-18)
+  const [guestRosterRefusal, setGuestRosterRefusal] = useState(null)
+  useEffect(() => {
+    if (!guestRosterKeys || !match?.homeTeamUploadPin || !match?.awayTeamUploadPin) return undefined
+    // tried again in the background while the match is not on the relay yet,
+    // also after this screen closed (utils/guestRoster ensureGuestRosterPins)
+    return ensureGuestRosterPins(guestRosterKeys.seedKey, guestRosterKeys.scorerKey,
+      { upload_home: match.homeTeamUploadPin, upload_away: match.awayTeamUploadPin, gamePin: match.gamePin, gameNumber: match.gameN ?? match.game_n ?? match.gameNumber },
+      setGuestRosterRefusal)
+  }, [guestRosterKeys?.seedKey, guestRosterKeys?.scorerKey, match?.homeTeamUploadPin, match?.awayTeamUploadPin, match?.gamePin, match?.gameN, match?.game_n]) // eslint-disable-line react-hooks/exhaustive-deps
   const officialGameImport = !!match && !isLocalOnly(match) && !!(match.game_n || match.gameNumber || gameN)
   const importModeOf = (side) => {
     const picked = importModeBySide[side]
@@ -1296,7 +1346,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // The side whose roster editor shows its Remote panel: that panel checks
   // the server itself (every REMOTE_PANEL_CHECK_MS, below), so the screen's
   // own refresh of the sent rosters rests meanwhile
-  const remotePanelSide = !match || setupLocked || guestMatch ? null
+  const remotePanelSide = !match || setupLocked ? null
     : currentView === 'home' && importModeOf('home') === 'remote' ? 'home'
       : currentView === 'away' && importModeOf('away') === 'remote' ? 'away'
         : null
@@ -1320,6 +1370,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // shirt numbers an Einsatzliste import and "Add from club" fill in (owner
   // 2026-11-19; the server keeps the latest official match's numbers in them,
   // backend lib/rosterSaveBack.js). Read again whenever the copy changes.
+  const guestTeamRows = useLiveQuery(async () => (guestMatch ? listGuestTeams() : []), [guestMatch], [])
   const savedTeamRows = useLiveQuery(async () => (guestMatch || !access?.canReadTeams ? [] : getSavedTeams({ userId: user?.id ?? null })),
     [guestMatch, access?.canReadTeams, user?.id])
   // Online, Match Setup asks for a fresh copy (at most every 10 minutes,
@@ -1483,7 +1534,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       originalMatchInfoRef.current = {
         date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther,
         type2, type3, type3Other, bestOf, pointsRegular, pointsDeciding, gameN, league, home, away, homeColor, awayColor,
-        homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region
+        homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked
       }
       originalOfficialsRef.current = {
         ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, homeContactEmail, awayContactEmail,
@@ -1770,6 +1821,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     setHomeSponsors(!!o.homeSponsors); setAwaySponsors(!!o.awaySponsors); setSponsorsMarked(!!o.sponsorsMarked)
     setLongIntervalAfterSet2(o.longIntervalAfterSet2 === true)
     setRegion(o.region || '')
+    setSponsorsAsked(o.sponsorsAsked ?? null)
   }
 
   const restoreOfficials = () => {
@@ -1796,6 +1848,30 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     setAwayRoster(o.awayRoster)
     setBenchAway(o.benchAway)
   }
+
+  // Leaving a roster editor without Confirm drops what was typed: ask first
+  // when something changed (the Back button and Android's Back).
+  const leaveRoster = async (side) => {
+    const o = side === 'home' ? originalHomeTeamRef.current : originalAwayTeamRef.current
+    const now = side === 'home' ? [homeRoster, benchHome] : [awayRoster, benchAway]
+    const was = o && (side === 'home' ? [o.homeRoster, o.benchHome] : [o.awayRoster, o.benchAway])
+    if (was && JSON.stringify(now) !== JSON.stringify(was)) {
+      const discard = await askConfirm({
+        title: t('rosterLeave.title'), message: t('rosterLeave.message'),
+        confirmLabel: t('rosterLeave.discard'), cancelLabel: t('rosterLeave.stay'), tone: 'danger'
+      })
+      if (!discard) return
+    }
+    if (side === 'home') restoreHomeTeam(); else restoreAwayTeam()
+    restoreSideSignatures(side)
+    setCurrentView('main')
+  }
+  const leaveRosterRef = useRef(leaveRoster)
+  leaveRosterRef.current = leaveRoster
+  useEffect(() => {
+    if (currentView !== 'home' && currentView !== 'away') return undefined
+    return pushBackHandler(() => { leaveRosterRef.current(currentView); return true })
+  }, [currentView])
 
   // The form's fields from the stored match, once per match: later changes
   // of the stored match never overwrite the scorer's edits. Preloaded, in
@@ -1912,6 +1988,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         }
         setLongIntervalAfterSet2(match.longIntervalAfterSet2 === true)
         setRegion(match.region || '')
+        setSponsorsAsked(sponsorsAskedOf(match))
         if (match.game_n) setGameN(String(match.game_n))
         else if (match.gameNumber) setGameN(String(match.gameNumber))
 
@@ -2269,7 +2346,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         const matchUpdate = {
           hall,
           city,
-          homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region,
+          homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked,
           game_n: gameN ? Number(gameN) : null,
           gameNumber: gameN ? gameN : null,
           league,
@@ -2374,7 +2451,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         pointsRegular, pointsDeciding, gameN, league, home, away, homeColor, awayColor,
         ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, homeContactEmail, awayContactEmail, ref2First, ref2Last, ref2Country, ref2Dob, ref2Email,
         scorerFirst, scorerLast, scorerCountry, scorerDob, scorerLicence, asstFirst, asstLast, asstCountry, asstDob,
-        lineJudge1, lineJudge2, lineJudge3, lineJudge4, homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region
+        lineJudge1, lineJudge2, lineJudge3, lineJudge4, homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked
       }
       return { ...values, swapRosters: rosterSwapRef.current }
     }
@@ -2399,7 +2476,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
 
     return () => clearTimeout(timeoutId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther, type2, type3, type3Other, bestOf, gameN, league, home, away, homeColor, awayColor, homeRoster, awayRoster, benchHome, benchAway, ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, ref2First, ref2Last, ref2Country, ref2Dob, ref2Email, scorerFirst, scorerLast, scorerCountry, scorerDob, scorerLicence, asstFirst, asstLast, asstCountry, asstDob, lineJudge1, lineJudge2, lineJudge3, lineJudge4, homeContactEmail, awayContactEmail, homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, homeCoachSignature, homeCaptainSignature, awayCoachSignature, awayCaptainSignature, currentView, setupLocked, draftReadyFor])
+  }, [date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther, type2, type3, type3Other, bestOf, gameN, league, home, away, homeColor, awayColor, homeRoster, awayRoster, benchHome, benchAway, ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, ref2First, ref2Last, ref2Country, ref2Dob, ref2Email, scorerFirst, scorerLast, scorerCountry, scorerDob, scorerLicence, asstFirst, asstLast, asstCountry, asstDob, lineJudge1, lineJudge2, lineJudge3, lineJudge4, homeContactEmail, awayContactEmail, homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked, homeCoachSignature, homeCaptainSignature, awayCoachSignature, awayCaptainSignature, currentView, setupLocked, draftReadyFor])
 
   // Back on the main view (Save, Back, a roster confirmed): no draft left
   useEffect(() => {
@@ -2482,6 +2559,11 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     return teamCustomColourKey(isHome ? home : away, isHome ? 'home' : 'away')
   }
 
+  // What the typed date or time says: an impossible one reads as '' through
+  // onChange, so the picker's status says why (ui/DateField onStatus)
+  const dateStatusText = (st) => st === 'invalid' ? t('matchSetup.validation.invalidDate') : st === 'incomplete' ? t('picker.invalidDate', 'Enter a date as DD.MM.YYYY.') : ''
+  const timeStatusText = (st) => st === 'invalid' || st === 'incomplete' ? t('matchSetup.validation.timeFormat') : ''
+
   // Validate and set date with immediate feedback
   function handleDateChange(value) {
     setDate(value)
@@ -2491,20 +2573,20 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     }
     // Validate format YYYY-MM-DD
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      setDateError(t('matchSetup.validation.invalidFormat'))
+      setDateError(t('matchSetup.validation.invalidDate'))
       return
     }
     const [year, month, day] = value.split('-').map(Number)
     if (year < 1900 || year > 2100) {
-      setDateError(t('matchSetup.validation.invalidYear', { year }))
+      setDateError(t('matchSetup.validation.invalidDate'))
       return
     }
     if (month < 1 || month > 12) {
-      setDateError(t('matchSetup.validation.invalidMonth', { month }))
+      setDateError(t('matchSetup.validation.invalidDate'))
       return
     }
     if (day < 1 || day > 31) {
-      setDateError(t('matchSetup.validation.invalidDay', { day }))
+      setDateError(t('matchSetup.validation.invalidDate'))
       return
     }
     // Check if date is valid (e.g., Feb 30 is invalid)
@@ -2525,16 +2607,16 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     }
     // Validate format HH:MM
     if (!/^\d{2}:\d{2}$/.test(value)) {
-      setTimeError(t('matchSetup.validation.invalidFormat'))
+      setTimeError(t('matchSetup.validation.timeFormat'))
       return
     }
     const [hours, minutes] = value.split(':').map(Number)
     if (hours < 0 || hours > 23) {
-      setTimeError(t('matchSetup.validation.invalidHour', { hour: hours }))
+      setTimeError(t('matchSetup.validation.timeFormat'))
       return
     }
     if (minutes < 0 || minutes > 59) {
-      setTimeError(t('matchSetup.validation.invalidMinutes', { minutes }))
+      setTimeError(t('matchSetup.validation.timeFormat'))
       return
     }
     setTimeError('')
@@ -2587,7 +2669,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     const currentMatchInfo = {
       date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther,
       type2, type3, type3Other, bestOf, pointsRegular, pointsDeciding, gameN, league, home, away, homeColor, awayColor,
-      homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region
+      homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked
     }
     const currentOfficials = {
       ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, homeContactEmail, awayContactEmail,
@@ -2633,6 +2715,22 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         if (!claim.mine) setOfficialClaim(claim)
       } else if (claim === false) {
         setOfficialClaim(null)
+      }
+    }
+
+    // A match without an account whose number another device has live or in
+    // the cloud (A5-F2: a second match at 0:0 with a new PIN, silently): continue
+    // that one here (Restore: number + game PIN) or knowingly start a new one
+    if (gameChanged && usesKeyStore(match) && gameN?.trim()) {
+      const { numberInUse } = await import('../utils/globalLookup')
+      if (await numberInUse(gameN).catch(() => false)) {
+        const continueThere = await confirmDialog({
+          title: t('matchSetup.numberInUseTitle', { game: gameN }),
+          message: t('matchSetup.numberInUseBody', { game: gameN }),
+          confirmLabel: t('matchSetup.numberInUseContinue'),
+          cancelLabel: t('matchSetup.numberInUseNew')
+        })
+        if (continueThere) { openRestore({ gameN }); return }
       }
     }
 
@@ -2725,7 +2823,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         awayTeamId,
         homeName: home.trim(),
         awayName: away.trim(),
-        homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region,
+        homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked,
         homeColor,
         awayColor,
         scheduledAt,
@@ -2790,7 +2888,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           match_type_3_other: type3Other || '',
           best_of: bestOf,
           region: region || '',
-          ...sponsorsToMatchInfo({ homeSponsors, awaySponsors, sponsorsMarked }),
+          ...sponsorsToMatchInfo({ homeSponsors, awaySponsors, sponsorsMarked, sponsorsAsked }),
           // every key: the server replaces match_info whole (domain/sheetInputs);
           // the interval switch as just saved (localMatch is the record before)
           ...sheetInputsToMatchInfo({ ...localMatch, longIntervalAfterSet2 })
@@ -2875,24 +2973,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       if (isCreating) {
         const created = await db.matches.get(matchId)
         if (needsPinNotice(created)) setPinNoticeMatch(created)
-      }
-
-      // Match info email (non-blocking): the server mails the signed-in
-      // scorer's own confirmed address, built from the stored match, no PIN
-      // (the cloud backend sends it; a LAN relay has no mailer)
-      if (notificationEmail && notificationEmail.trim() && matchSeedKey && !isTestMatch) {
-        const sendInfoUrl = getCloudApiUrl('/api/match/send-info')
-        const auth = authorizationHeader()
-        // (the match is new: sendMatchInfoMail waits for the sync's upload)
-        if (sendInfoUrl && auth.Authorization) sendMatchInfoMail({ url: sendInfoUrl, headers: auth, externalId: matchSeedKey })
-          .then(data => {
-            if (data.success) {
-              console.log('[MatchSetup] Match info email sent successfully')
-            } else {
-              console.warn('[MatchSetup] Failed to send match info email:', data.error)
-            }
-          })
-          .catch(err => console.warn('[MatchSetup] Match info email failed:', err))
       }
 
       if (!sendsCloudBackup(match)) return
@@ -3361,6 +3441,17 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // A saved team picked (the picker or the schedule suggestion): straight in
   // when it fits and nothing else is known of the team; else the choice,
   // with all its players and those of earlier matches
+  // a guest's roster to this device's saved teams (db/guestTeams); a name and players needed
+  const saveGuestRoster = async (side) => {
+    const name = (side === 'home' ? home : away)?.trim() || ''
+    const roster = side === 'home' ? homeRoster : awayRoster
+    const bench = side === 'home' ? benchHome : benchAway
+    if (!name) { toast.error(t('guestTeams.noName')); return }
+    const saved = await saveGuestTeam({ name, roster, bench })
+    if (!saved) { toast.error(t('guestTeams.noPlayers')); return }
+    toast.success(t('guestTeams.saved', { name }))
+  }
+
   const pickSavedTeam = async (side, team) => {
     if (!team) return
     const pool = await buildPoolFor(side, { savedTeam: team, includeCurrent: false })
@@ -3594,6 +3685,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     setLeague(matchData.league)
     // this game's region, or none (a game from the old ICAL list has none)
     setRegion(matchData.region || '')
+    // its region's answer in the manager, as this device last fetched it (domain/sponsors.js)
+    setSponsorsAsked(sponsorsAskedFor(matchData.region))
     setHome(matchData.home)
     setAway(matchData.away)
 
@@ -3628,11 +3721,14 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // account's clubs): once the new match's stored fields are in, the info page
   // opens (its Back snapshot taken first, as for "Load match from schedule")
   // and the game fills it, with the same checks as a schedule pick. Never on a
-  // created or test match.
+  // created or test match, but for a test match opened for that game (Home's
+  // "As test", App createTestMatchData: the game carries asTest).
   const [pickedGamePhase, setPickedGamePhase] = useState(0)
   useEffect(() => {
     if (!initialOfficialGame || pickedGamePhase !== 0 || !matchId || storedAppliedFor !== matchId) return
-    if (match?.matchInfoConfirmedAt || isLocalOnly(match)) {
+    // a guest match is local too, but takes the schedule the guest picked
+    const forTest = initialOfficialGame.asTest === true && match?.test === true
+    if (!forTest && (match?.matchInfoConfirmedAt || (isLocalOnly(match) && !isGuestMatch(match)))) {
       onInitialOfficialGameUsed?.()
       return
     }
@@ -3701,6 +3797,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         homeSponsors: setHomeSponsors, awaySponsors: setAwaySponsors, sponsorsMarked: setSponsorsMarked,
         longIntervalAfterSet2: (v) => setLongIntervalAfterSet2(v === true),
         region: (v) => setRegion(v || ''),
+        sponsorsAsked: (v) => setSponsorsAsked(typeof v === 'boolean' ? v : null),
         ref2First: setRef2First, ref2Last: setRef2Last, ref2Country: setRef2Country, ref2Dob: setRef2Dob, ref2Email: setRef2Email,
         scorerFirst: setScorerFirst, scorerLast: setScorerLast, scorerCountry: setScorerCountry, scorerDob: setScorerDob, scorerLicence: setScorerLicence,
         asstFirst: setAsstFirst, asstLast: setAsstLast, asstCountry: setAsstCountry, asstDob: setAsstDob,
@@ -3783,6 +3880,11 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // Only that upload (`roster`): one the team made again before the job is
   // sent stays on the server for the next check (21.11.2026).
   const clearServerPendingRoster = async (team, roster = null) => {
+    if (guestRosterKeys) {
+      const r = await clearGuestRoster(guestRosterKeys.seedKey, guestRosterKeys.scorerKey, team)
+      if (!r.ok) console.warn('[MatchSetup] Guest pending roster not cleared:', r.error?.code)
+      return
+    }
     if (!match?.seed_key || !match?.matchInfoConfirmedAt) return
     try {
       await db.sync_queue.add(clearPendingRosterJob(match.seed_key, team, roster))
@@ -4077,7 +4179,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         return
       }
       const [remoteRes, sentRes] = await Promise.allSettled([
-        fetchPendingRoster(apiFrom, match.seed_key, team),
+        guestRosterKeys
+          ? takeGuestRoster(guestRosterKeys.seedKey, guestRosterKeys.scorerKey, team)
+          : fetchPendingRoster(apiFrom, match.seed_key, team),
         canAskSentRosters ? refreshSentRosters() : Promise.resolve('skipped')
       ])
       const remoteFailed = remoteRes.status === 'rejected' || !!remoteRes.value?.error
@@ -4265,6 +4369,16 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       <h1 className="m-0 text-xl sm:text-2xl font-bold tracking-tight text-stone-900">{t('roster.title')}</h1>
       {/* the other ways: beside the title on a wide screen, their own line below it otherwise */}
       <div role="group" aria-label={t('matchSetup.rosterWays')} className="order-3 flex basis-full flex-wrap gap-2 lg:order-2 lg:basis-auto" data-testid={`roster-ways-${side}`}>
+        {guestMatch && (
+          <>
+            <Button variant="secondary" size="xl" icon={<Users size={16} aria-hidden />} onClick={() => setGuestTeamsSide(side)} data-testid={`guest-load-team-${side}`}>
+              {t('guestTeams.load')}
+            </Button>
+            <Button variant="secondary" size="xl" onClick={() => saveGuestRoster(side)} data-testid={`guest-save-team-${side}`}>
+              {t('guestTeams.save')}
+            </Button>
+          </>
+        )}
         {access?.canReadTeams && !guestMatch && (
           <Button variant="secondary" size="xl" icon={<Users size={16} aria-hidden />} onClick={() => setSavedPicker(side)} data-testid={`load-saved-team-${side}`}>
             {t('savedTeams.load')}
@@ -4291,8 +4405,19 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         icon={<Trash2 size={16} aria-hidden />}
         className="order-2 ml-auto lg:order-3"
         data-testid={`delete-roster-${side}`}
-        onClick={() => {
+        onClick={async () => {
           const coachOnly = [{ role: 'Coach', firstName: '', lastName: '', dob: '' }]
+          const players = side === 'home' ? homeRoster : awayRoster
+          if (players.length > 0) {
+            const ok = await confirmDialog({
+              title: t('roster.confirmDeleteRoster', { count: players.length, team: (side === 'home' ? home : away) || t(side === 'home' ? 'common.homeTeam' : 'common.awayTeam') }),
+              message: t('roster.confirmDeleteRosterMessage'),
+              confirmLabel: t('roster.confirmDeleteRosterLabel'),
+              cancelLabel: t('common.cancel'),
+              tone: 'danger'
+            })
+            if (!ok) return
+          }
           if (side === 'home') { setHomeRoster([]); setBenchHome(coachOnly) } else { setAwayRoster([]); setBenchAway(coachOnly) }
         }}
       >
@@ -4346,12 +4471,41 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 <RosterCheckStatus side={side} state={rosterCheck[side]} online={browserOnline} preparedAt={preparedAt} />
                 <InfoDot title={t('matchSetup.rosterCheck.hint')} className="shrink-0" data-testid={`search-roster-hint-${side}`} />
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-stone-500">{t('matchSetup.gameNumber')}:</span>
-                <span className="font-mono text-sm font-semibold tabular-nums text-stone-900">
-                  {match?.game_n || match?.gameNumber || gameN || 'N/A'}
-                </span>
-              </div>
+              {guestRosterKeys ? (
+                <div className="flex flex-col gap-1">
+                  {/* What the coach types on the roster site: the match number and
+                      the upload PIN (by number since #490), never the internal match key */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-medium text-stone-500">{t('matchSetup.gameNumber')}:</span>
+                    <span className="font-mono text-sm font-semibold tabular-nums text-stone-900" data-testid="guest-match-number">
+                      {match?.game_n || match?.gameNumber || gameN || 'N/A'}
+                    </span>
+                  </div>
+                  {cloudTabletBase('roster') && (
+                    <div className="flex items-center gap-3">
+                      <QRCodeSVG value={cloudTabletBase('roster')} size={72} level="M" title={t('matchSetup.rosterSite')} />
+                      <span className="break-all text-xs font-medium text-stone-700" data-testid="roster-site-address">
+                        {cloudTabletBase('roster').replace(/^https:\/\//, '')}
+                      </span>
+                    </div>
+                  )}
+                  <p className="m-0 text-xs text-stone-500">{t('matchSetup.guestRosterHint')}</p>
+                  {guestRosterRefusal && (
+                    <p className="m-0 text-xs font-medium text-red-700" role="alert" data-testid="guest-roster-refused">
+                      {guestRosterRefusal.kind === 'not-on-server'
+                        ? t('matchSetup.guestRosterNotOnServer')
+                        : t('matchSetup.guestRosterRefused', { reason: guestRosterRefusal.reason })}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-stone-500">{t('matchSetup.gameNumber')}:</span>
+                  <span className="font-mono text-sm font-semibold tabular-nums text-stone-900">
+                    {match?.game_n || match?.gameNumber || gameN || 'N/A'}
+                  </span>
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-stone-500">{t('matchSetup.uploadPin')}:</span>
                 {s.pin && (
@@ -4509,6 +4663,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     return <ScreenLoading layer="page" label={t('common.loading')} testId="match-setup-loading" />
   }
 
+  const pinNoticeAccountEmail = user?.email && user?.email_confirmed_at ? user.email : null
   if (currentView === 'info') {
     return (
       <MatchSetupInfoView kitScale={kitScale}>
@@ -4527,19 +4682,21 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               <span className={OFFICIAL_TITLE}>{t('matchSetup.dateTime')}</span>
             </div>
             <div className="flex flex-col gap-3 p-4">
-              <Field tone="compact" className={FIELD} label={t('matchSetup.date')} error={dateError || undefined}>
+              <Field tone="compact" className={FIELD} label={t('matchSetup.date')} error={dateError || undefined} hint={dateWarning || undefined}>
                 <DateField
                   aria-label={t('matchSetup.date')}
                   value={date}
                   onChange={handleDateChange}
+                  onStatus={st => setDateError(dateStatusText(st))}
                   invalid={!!dateError}
                 />
               </Field>
-              <Field tone="compact" className={FIELD} label={t('matchSetup.time')} error={timeError || undefined}>
+              <Field tone="compact" className={FIELD} label={t('matchSetup.time')} error={timeError || undefined} hint={timeWarning || undefined}>
                 <TimeField
                   aria-label={t('matchSetup.time')}
                   value={time}
                   onChange={handleTimeChange}
+                  onStatus={st => setTimeError(timeStatusText(st))}
                   placeholder={t('matchSetup.placeholders.hhMm')}
                   invalid={!!timeError}
                 />
@@ -4554,7 +4711,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             <div className="flex flex-col gap-3 p-4">
               <Field tone="compact" className={FIELD} label={t('matchSetup.city')}>
                 <Input
-                  aria-label={t('matchSetup.city')}
+                  aria-label={t('matchSetup.city')} maxLength={PLACE_MAX}
                   value={city}
                   onChange={e => setCity(e.target.value)}
                   list="cities-zurich"
@@ -4564,7 +4721,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               <datalist id="cities-zurich">
                 {citiesZurich.map(c => <option key={c} value={c} />)}
               </datalist>
-              <Field tone="compact" className={FIELD} label={t('matchSetup.hall')}><Input aria-label={t('matchSetup.hall')} value={hall} onChange={e => setHall(e.target.value)} /></Field>
+              <Field tone="compact" className={FIELD} label={t('matchSetup.hall')}><Input aria-label={t('matchSetup.hall')} maxLength={PLACE_MAX} value={hall} onChange={e => setHall(e.target.value)} /></Field>
             </div>
           </div>
 
@@ -4647,8 +4804,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             </div>
             <div className="flex flex-col gap-3 p-4">
               <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 stack:grid-cols-1">
-                <Field tone="compact" className={FIELD} label={t('matchSetup.gameNumber')}><Input aria-label={t('matchSetup.gameNumber')} className="tabular-nums" type="number" inputMode="numeric" value={gameN} onChange={e => setGameN(e.target.value)} /></Field>
-                <Field tone="compact" className={FIELD} label={t('matchSetup.league')}><Input aria-label={t('matchSetup.league')} value={league} onChange={e => setLeague(e.target.value)} /></Field>
+                <Field tone="compact" className={FIELD} label={t('matchSetup.gameNumber')} error={gameNError || undefined}><Input aria-label={t('matchSetup.gameNumber')} className="tabular-nums" type="text" inputMode="numeric" value={gameN} onChange={e => setGameN(e.target.value)} /></Field>
+                <Field tone="compact" className={FIELD} label={t('matchSetup.league')}><Input aria-label={t('matchSetup.league')} maxLength={PLACE_MAX} value={league} onChange={e => setLeague(e.target.value)} /></Field>
               </div>
               <Field tone="compact" className={FIELD} label={t('matchSetup.matchFormat')}>
                 <Select aria-label={t('matchSetup.matchFormat')} block value={bestOf ?? ''} onChange={e => setBestOf(knownMatchFormat(e.target.value))}>
@@ -4684,6 +4841,77 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             </div>
           </div>
 
+          {match && !match.test && match.gamePin && (
+            <div data-testid="game-pin-block" className="col-span-5 grid grid-cols-2 items-start gap-x-8 gap-y-3 rounded-xl border border-stone-200/70 bg-stone-50/60 px-4 py-3 stack:col-span-1 stack:grid-cols-1">
+                <div>
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">{t('matchSetup.gamePin')}</div>
+              <div data-testid="game-pin" className="mt-0.5 cursor-text select-text font-mono text-lg font-bold tracking-[0.3em] text-stone-900">{match.gamePin}</div>
+              <p className="mt-1 text-xs text-stone-500">{t('matchSetup.gamePinDescription')}</p>
+                </div>
+                <div>
+              {/* a local file: works without internet; the PIN is in it, so the hint says so */}
+              <Button
+                variant="dark"
+                size="xl"
+                block
+                icon={Download}
+                data-testid="game-pin-download"
+                className="h-auto min-h-11 py-2 text-center leading-snug [&_svg]:shrink-0"
+                onClick={async () => {
+                  try {
+                    await downloadMatchInfo({ gameN, home, away, date, time, hall, city, league, pin: match.gamePin }, window, t)
+                  } catch (err) {
+                    console.error('[MatchSetup] match info download failed:', err)
+                    showAlert(t('matchSetup.downloadFailed', 'The file could not be saved: {{error}}', { error: err?.message || String(err) }), 'error')
+                  }
+                }}
+              >
+                {t('pinNotice.downloadInfo', 'Download PIN and match info')}
+              </Button>
+              <p className="mt-2 text-xs text-stone-500">{t('pinNotice.downloadHint')}</p>
+              {/* the server mails the account's own confirmed address, never the PIN */}
+              {pinNoticeAccountEmail && browserOnline && getCloudApiUrl('/api/match/send-info') && (
+                <div className="mt-3">
+                  <Button
+                    variant="secondary"
+                    size="xl"
+                    block
+                    icon={Send}
+                    loading={sendingEmail}
+                    data-testid="game-pin-send-info"
+                    className="h-auto min-h-11 py-2 text-center leading-snug [&_svg]:shrink-0"
+                    onClick={async () => {
+                      setSendingEmail(true)
+                      try {
+                        const res = await fetch(getCloudApiUrl('/api/match/send-info'), {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json', ...authorizationHeader() },
+                          body: JSON.stringify({ externalId: match?.seed_key || null, lang: i18n.language })
+                        })
+                        const data = await res.json()
+                        if (data.success) {
+                          showAlert(t('pinNotice.sentToAccount', 'Sent to {{email}}.', { email: pinNoticeAccountEmail }), 'success')
+                        } else {
+                          // auth errors are { message, code }: an object here crashed React (#31)
+                          showAlert((typeof data.error === 'string' ? data.error : data.error?.message) || t('matchSetup.emailFailed') || 'Failed to send email', 'error')
+                        }
+                      } catch (err) {
+                        console.error('Failed to send email:', err)
+                        showAlert(t('matchSetup.emailFailed') || 'Failed to send email. Check server connection.', 'error')
+                      } finally {
+                        setSendingEmail(false)
+                      }
+                    }}
+                  >
+                    {t('matchSetup.sendMatchInfoToAccount', 'Send match info to {{email}}', { email: pinNoticeAccountEmail })}
+                  </Button>
+                  <p className="mt-2 text-xs text-stone-500">{t('matchSetup.sendMatchInfoHint')}</p>
+                </div>
+              )}
+                </div>
+            </div>
+          )}
+
           {/* Match Officials Row */}
           <div className="col-span-5 grid grid-cols-5 items-start gap-4 stack:col-span-1 stack:grid-cols-1">
             <OfficialCard
@@ -4700,7 +4928,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               setCountry={setRef1Country}
               setDob={setRef1Dob}
               email={ref1Email}
-              setEmail={setRef1Email}
+              setEmail={user ? setRef1Email : undefined}
               hasDatabase={refereeDatabase}
               selectorKey="ref1"
               onOpenDatabase={handleOpenDatabase}
@@ -4720,7 +4948,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               setCountry={setRef2Country}
               setDob={setRef2Dob}
               email={ref2Email}
-              setEmail={setRef2Email}
+              setEmail={user ? setRef2Email : undefined}
               hasDatabase={refereeDatabase}
               selectorKey="ref2"
               onOpenDatabase={handleOpenDatabase}
@@ -4833,7 +5061,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   <Field tone="form" className={cn(FIELD, 'flex-1 stack:basis-auto')} label={t('matchSetup.teamName')}>
                     <Input
                       size="lg"
-                      aria-label={`${t('common.homeTeam')} ${t('matchSetup.teamName')}`}
+                      aria-label={`${t('common.homeTeam')} ${t('matchSetup.teamName')}`} maxLength={TEAM_NAME_MAX}
                       type="text"
                       value={home}
                       onChange={e => setHome(e.target.value)}
@@ -4843,22 +5071,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   </Field>
                 </div>
                 {/* the team's contact: gets the final scoresheet by email, as a typed referee address (domain/officials team contact) */}
-                <Field tone="compact" className={cn(FIELD, 'mt-3')} label={t('matchSetup.teamContactEmail', 'Team contact email (optional)')} hint={t('matchSetup.teamContactEmailHint', 'Gets the final scoresheet by email. Only this match\'s scorers see it.')}>
+                {user && <Field tone="compact" className={cn(FIELD, 'mt-3')} label={t('matchSetup.teamContactEmail', 'Team contact email (optional)')} hint={t('matchSetup.teamContactEmailHint', 'Gets the final scoresheet by email. Only this match\'s scorers see it.')}>
                   <Input aria-label={`${t('common.homeTeam')} ${t('matchSetup.teamContactEmail', 'Team contact email (optional)')}`} type="email" inputMode="email" autoComplete="off" value={homeContactEmail} onChange={e => setHomeContactEmail(e.target.value)} maxLength={254} />
-                </Field>
-                {/* Sponsors on clothing (domain/sponsors.js): while the option is on, or the match is marked */}
-                {showSponsors && (
-                  <div className="mt-3 flex items-center gap-3">
-                    <Switch
-                      data-testid="sponsors-home"
-                      aria-label={`${t('common.homeTeam')} ${t('options.sponsorsOnClothing')}`}
-                      checked={homeSponsors}
-                      onCheckedChange={on => tickSponsors('home', on)}
-                    />
-                    <span className="text-sm text-stone-700">{t('options.sponsorsOnClothing')}</span>
-                    <InfoDot title={t('options.sponsorsOnClothingInfo')} className="shrink-0" />
-                  </div>
-                )}
+                </Field>}
               </div>
 
               {/* VS Divider */}
@@ -4913,7 +5128,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   <Field tone="form" className={cn(FIELD, 'flex-1 stack:basis-auto')} label={t('matchSetup.teamName')}>
                     <Input
                       size="lg"
-                      aria-label={`${t('common.awayTeam')} ${t('matchSetup.teamName')}`}
+                      aria-label={`${t('common.awayTeam')} ${t('matchSetup.teamName')}`} maxLength={TEAM_NAME_MAX}
                       type="text"
                       value={away}
                       onChange={e => setAway(e.target.value)}
@@ -4923,102 +5138,45 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   </Field>
                 </div>
                 {/* the team's contact: gets the final scoresheet by email, as a typed referee address (domain/officials team contact) */}
-                <Field tone="compact" className={cn(FIELD, 'mt-3')} label={t('matchSetup.teamContactEmail', 'Team contact email (optional)')} hint={t('matchSetup.teamContactEmailHint', 'Gets the final scoresheet by email. Only this match\'s scorers see it.')}>
+                {user && <Field tone="compact" className={cn(FIELD, 'mt-3')} label={t('matchSetup.teamContactEmail', 'Team contact email (optional)')} hint={t('matchSetup.teamContactEmailHint', 'Gets the final scoresheet by email. Only this match\'s scorers see it.')}>
                   <Input aria-label={`${t('common.awayTeam')} ${t('matchSetup.teamContactEmail', 'Team contact email (optional)')}`} type="email" inputMode="email" autoComplete="off" value={awayContactEmail} onChange={e => setAwayContactEmail(e.target.value)} maxLength={254} />
-                </Field>
-                {/* Sponsors on clothing (domain/sponsors.js): while the option is on, or the match is marked */}
-                {showSponsors && (
-                  <div className="mt-3 flex items-center gap-3">
-                    <Switch
-                      data-testid="sponsors-away"
-                      aria-label={`${t('common.awayTeam')} ${t('options.sponsorsOnClothing')}`}
-                      checked={awaySponsors}
-                      onCheckedChange={on => tickSponsors('away', on)}
-                    />
-                    <span className="text-sm text-stone-700">{t('options.sponsorsOnClothing')}</span>
-                    <InfoDot title={t('options.sponsorsOnClothingInfo')} className="shrink-0" />
-                  </div>
-                )}
+                </Field>}
+                {!user && <p className="mt-3 text-xs text-stone-500">{t('matchSetup.guestFinalSheetHint', 'At the end of the match you download the scoresheet (PDF) and the match data to this device.')}</p>}
 
               </div>
 
             </div>
             {coloursTooClose(homeColor, awayColor) && <CloseColourNote className="mt-3 justify-center" />}
+            {/* Sponsors on clothing (domain/sponsors.js): while the option is on, the
+                match is marked or its region asks; a card box per team, as at the
+                match end and in Edit match info (owner 19.12.2026: the switch was bad) */}
+            {showSponsors && (
+              <div className="ov-kit mt-4" data-testid="setup-sponsors">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="text-sm font-semibold text-stone-700">{t('options.sponsorsOnClothing')}</span>
+                  <InfoDot title={t('options.sponsorsOnClothingInfo')} className="shrink-0" />
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {['home', 'away'].map(team => {
+                    const name = String((team === 'home' ? home : away) || '').trim() || t(team === 'home' ? 'common.homeTeam' : 'common.awayTeam')
+                    return (
+                      <Checkbox
+                        key={team}
+                        variant="card"
+                        data-testid={`sponsors-${team}`}
+                        aria-label={`${name} ${t('options.sponsorsOnClothing')}`}
+                        label={name}
+                        checked={team === 'home' ? homeSponsors : awaySponsors}
+                        onChange={e => tickSponsors(team, e.target.checked)}
+                      />
+                    )
+                  })}
+                </div>
+              </div>
+            )}
 
           </div>
         </div>
-        {match && !match.test && match.gamePin && (
-          <div className="flex justify-center">
-            <div className="min-w-[200px] rounded-xl border border-stone-200 bg-stone-50 px-6 py-3 text-center">
-              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">{t('matchSetup.gamePin')}</div>
-              <div className="cursor-text select-text font-mono text-lg font-bold tracking-[0.3em] text-stone-900">{match.gamePin}</div>
-              <div className="mt-1 text-[11px] text-stone-500">
-                {t('matchSetup.gamePinDescription')}
-              </div>
-              {match && !match.test && match.gamePin && (
-                <div className="mt-4 flex justify-center">
-                  <div className="w-full max-w-[400px] text-left">
-                    <label className="mt-0 mb-1.5 block text-sm font-medium text-stone-700">
-                      {t('matchSetup.notificationEmail')}
-                    </label>
-                    <div className="flex gap-2">
-                      <Input
-                        aria-label={t('matchSetup.notificationEmail')}
-                        type="email"
-                        placeholder={t('matchSetup.notificationEmailPlaceholder')}
-                        value={notificationEmail}
-                        onChange={(e) => setNotificationEmail(e.target.value)}
-                        className="h-11 flex-1"
-                      />
-                      <Button
-                        variant="dark"
-                        size="xl"
-                        loading={sendingEmail}
-                        onClick={async () => {
-                          console.log('[Email] Button clicked, email:', notificationEmail)
-                          if (!notificationEmail || !notificationEmail.includes('@')) {
-                            showAlert(t('matchSetup.invalidEmail') || 'Please enter a valid email address', 'warning')
-                            return
-                          }
-                          // The cloud backend sends the email (a LAN relay has no mailer)
-                          const sendInfoUrl = getCloudApiUrl('/api/match/send-info')
-                          if (!sendInfoUrl) {
-                            showAlert(t('matchSetup.emailFailed') || 'Failed to send email. Check server connection.', 'error')
-                            return
-                          }
-                          setSendingEmail(true)
-                          try {
-                            // the signed-in scorer's own address, from the stored match, no PIN
-                            const res = await fetch(sendInfoUrl, {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json', ...authorizationHeader() },
-                              body: JSON.stringify({ externalId: match?.seed_key || null })
-                            })
-                            const data = await res.json()
-                            if (data.success) {
-                              showAlert(t('matchSetup.emailSent') || 'Email sent successfully!', 'success')
-                            } else {
-                              showAlert(data.error || t('matchSetup.emailFailed') || 'Failed to send email', 'error')
-                            }
-                          } catch (err) {
-                            console.error('Failed to send email:', err)
-                            showAlert(t('matchSetup.emailFailed') || 'Failed to send email. Check server connection.', 'error')
-                          } finally {
-                            setSendingEmail(false)
-                          }
-                        }}
-                      >
-                        {sendingEmail ? (t('matchSetup.sending') || 'Sending...') : (t('matchSetup.send') || 'Send')}
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-          </div>
-
-        )}
 
         {/* Referee Selector */}
         <RefereeSelector
@@ -5084,9 +5242,15 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           >
             {matchInfoConfirmed ? t('matchSetup.save') : t('matchSetup.createMatch')}
             </Button>
-          {!canCreateMatch && (
-            <WarningIndicator id="confirmMatchInfo" missingItems={[...getMissingFieldsList(), ...(scorerDobMissing ? [t('matchSetup.scorerDobForCoinToss')] : [])]} position="above" />
-          )}
+          {!canCreateMatch && (() => {
+            const createMissing = [...getMissingFieldsList(), ...(scorerDobMissing ? [t('matchSetup.scorerDobForCoinToss')] : [])]
+            return (
+              <>
+                <WarningIndicator id="confirmMatchInfo" missingItems={createMissing} position="above" />
+                <MissingNote id="confirm-match-info-missing" items={createMissing} className="basis-full text-right" />
+              </>
+            )
+          })()}
         </div>
 
         {/* Color Picker Modal for Match Info view */}
@@ -5142,10 +5306,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       <MatchSetupHomeTeamView kitScale={kitScale}>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
           <div>
-            <Button variant="ghost" size="xl" className="bg-white" data-testid="roster-back-home" onClick={() => { restoreHomeTeam(); restoreSideSignatures('home'); setCurrentView('main') }}>← {t('common.back')}</Button>
+            <Button variant="ghost" size="xl" className="bg-white" data-testid="roster-back-home" onClick={() => leaveRoster('home')}>← {t('common.back')}</Button>
           </div>
           {/* a long team name wraps, never widens the page */}
-          <h2 className="m-0 min-w-0 text-center text-base font-semibold text-stone-700 [overflow-wrap:anywhere]">{home || t('matchSetup.homeTeam')}</h2>
+          <h2 title={home || undefined} className="m-0 min-w-0 line-clamp-2 text-center text-base font-semibold text-stone-700 [overflow-wrap:anywhere]">{home || t('matchSetup.homeTeam')}</h2>
           <div />
         </div>
         {renderRosterHeader('home')}
@@ -5214,11 +5378,11 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               <div className="roster-grid-row" style={{ border: 'none' }}>
                 <div></div>
                 <StackLabel head>{t('matchSetup.playerNumber', 'Player number')}</StackLabel>
-                <input aria-label={t('matchSetup.playerNumber', 'Player number')} className="cell-head" placeholder={t('matchSetup.numberPlaceholder')} type="number" inputMode="numeric" value={homeNum} onChange={e => setHomeNum(shirtNumberDigits(e.target.value))} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
+                <input aria-label={t('matchSetup.playerNumber', 'Player number')} className="cell-head" placeholder={t('matchSetup.numberPlaceholder')} type="text" inputMode="numeric" value={homeNum} aria-invalid={!!shirtNumberProblem(homeNum) || undefined} onChange={e => setHomeNum(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
-                <input aria-label={t('matchSetup.lastName')} className="capitalize cell-last" placeholder={t('matchSetup.lastName')} value={homeLast} onChange={e => setHomeLast(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
+                <input aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX} className="cell-last" placeholder={t('matchSetup.lastName')} value={homeLast} onChange={e => setHomeLast(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{t('matchSetup.firstName')}</StackLabel>
-                <input aria-label={t('matchSetup.firstName')} className="capitalize cell-first" placeholder={t('matchSetup.firstName')} value={homeFirst} onChange={e => setHomeFirst(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
+                <input aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX} className="cell-first" placeholder={t('matchSetup.firstName')} value={homeFirst} onChange={e => setHomeFirst(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{idLabel}</StackLabel>
                 <IdField idMode={idMode} rawValue={homeDob} onRawChange={v => setHomeDob(v)} size="bare" wrapperClassName={DOB_CELL} aria-label={idLabel} placeholder={idPlaceholder} value={homeDob ? formatDateToISO(homeDob) : ''} onChange={v => setHomeDob(v ? formatDateToDDMMYYYY(v) : '')} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{t('matchSetup.roleLibero')} · {t('matchSetup.captain')}</StackLabel>
@@ -5252,10 +5416,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 )}
                 <div className="cell-action">
                   <Button variant="secondary" size="md" onClick={() => {
-                    if (!homeLast || !homeFirst) return
+                    if (!homeLast || !homeFirst || shirtNumberProblem(homeNum)) return
                     setHomeRoster(list => {
                       const cleared = homeCaptain ? list.map(p => ({ ...p, isCaptain: false })) : [...list]
-                      const newPlayer = { number: homeNum ? Number(homeNum) : null, lastName: homeLast, firstName: homeFirst, dob: homeDob, libero: newPlayerLibero(cleared, homeLibero), isCaptain: homeCaptain, isLfp: homeLfp }
+                      const newPlayer = { number: typedShirtNumber(homeNum), lastName: homeLast, firstName: homeFirst, dob: homeDob, libero: newPlayerLibero(cleared, homeLibero), isCaptain: homeCaptain, isLfp: homeLfp }
                       const next = [...cleared, newPlayer].sort((a, b) => {
                         const an = a.number ?? 999
                         const bn = b.number ?? 999
@@ -5269,6 +5433,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 </div>
               </div>
             </div>
+            {shirtNumberProblem(homeNum) && <p className="text-xs font-medium text-red-700">{t(shirtNumberProblem(homeNum) === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(homeNum).trim() })}</p>}
           </div>
         )}
         {homeRoster.length > 1 && (
@@ -5309,6 +5474,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             // a photo import's marks on this row (UI only; utils/rosterPhoto/photoMarks)
             const mk = (field) => playerMarkOf(photoImport.home, p, field)
             const numberMark = mk('number')
+            const numberProblem = shirtNumberProblem(p.number)
+            const numberNote = numberProblem
+              ? t(numberProblem === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(p.number).trim() })
+              : isDuplicate ? t('matchSetup.validation.numberDuplicate', { value: p.number }) : null
 
             // Determine border style based on captain/libero status
             const isCaptain = p.isCaptain || false
@@ -5341,25 +5510,17 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 <input
                   aria-label={t('matchSetup.playerNumber', 'Player number')}
                   placeholder="#"
-                  type="number"
+                  type="text"
                   inputMode="numeric"
-                  min="1"
-                  max="99"
                   value={p.number ?? ''}
+                  aria-describedby={numberNote ? `num-note-home-${i}` : undefined}
                   className={cn('cell-head', markClass(numberMark), isDuplicate && 'border-red-400 bg-red-50 text-red-700', missingNumber && 'border-amber-400 bg-amber-50 placeholder:text-amber-700')}
                   aria-invalid={isDuplicate || missingNumber || undefined}
                   title={isDuplicate ? t('scoreboard.duplicateJersey') : missingNumber ? t('matchSetup.numberNeeded') : markAttrs(numberMark).title}
                   data-photo-mark={numberMark?.level}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
-                  onKeyPress={e => {
-                    if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
-                      e.preventDefault()
-                    }
-                  }}
                   onChange={e => {
-                    const digits = shirtNumberDigits(e.target.value)
-                    const val = digits ? Number(digits) : null
-                    if (val !== null && (val < 1 || val > 99)) return
+                    const val = typedShirtNumber(e.target.value)
                     const updated = [...homeRoster]
                     updated[i] = { ...updated[i], number: val }
                     setHomeRoster(updated)
@@ -5367,8 +5528,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 />
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
                 <input
-                  aria-label={t('matchSetup.lastName')}
-                  className={cn('capitalize cell-last', markClass(mk('lastName')))}
+                  aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX}
+                  className={cn('cell-last', markClass(mk('lastName')))}
                   {...markAttrs(mk('lastName'))}
                   placeholder={t('matchSetup.placeholders.lastName')}
                   value={p.lastName || ''}
@@ -5381,8 +5542,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 />
                 <StackLabel>{t('matchSetup.firstName')}</StackLabel>
                 <input
-                  aria-label={t('matchSetup.firstName')}
-                  className={cn('capitalize cell-first', markClass(mk('firstName')))}
+                  aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX}
+                  className={cn('cell-first', markClass(mk('firstName')))}
                   {...markAttrs(mk('firstName'))}
                   placeholder={t('matchSetup.placeholders.firstName')}
                   value={p.firstName || ''}
@@ -5478,6 +5639,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                     <Trash2 size={16} className="hidden stack:block" aria-hidden="true" /><span className="stack:sr-only">{t('common.delete')}</span>
                   </Button>
                 </div>
+                {numberNote && <p id={`num-note-home-${i}`} className="[grid-column:1/-1] text-xs font-medium text-red-700">{numberNote}</p>}
               </div>
             )
             })
@@ -5529,9 +5691,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 </select>
                 </BenchRoleCell>
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
-                <input aria-label={t('matchSetup.lastName')} className={cn('capitalize cell-last', markClass(bm('lastName')))} {...markAttrs(bm('lastName'))} placeholder={t('matchSetup.lastName')} value={m.lastName} onChange={e => setBenchHome(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], lastName: e.target.value }; return a })} />
+                <input aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX} className={cn('cell-last', markClass(bm('lastName')))} {...markAttrs(bm('lastName'))} placeholder={t('matchSetup.lastName')} value={m.lastName} onChange={e => setBenchHome(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], lastName: e.target.value }; return a })} />
                 <StackLabel>{t('matchSetup.firstName')}</StackLabel>
-                <input aria-label={t('matchSetup.firstName')} className={cn('capitalize cell-first', markClass(bm('firstName')))} {...markAttrs(bm('firstName'))} placeholder={t('matchSetup.firstName')} value={m.firstName} onChange={e => setBenchHome(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], firstName: e.target.value }; return a })} />
+                <input aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX} className={cn('cell-first', markClass(bm('firstName')))} {...markAttrs(bm('firstName'))} placeholder={t('matchSetup.firstName')} value={m.firstName} onChange={e => setBenchHome(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], firstName: e.target.value }; return a })} />
                 <StackLabel>{idLabel}</StackLabel>
                 <IdField idMode={idMode} rawValue={m.dob} onRawChange={v => setBenchHome(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], dob: v }; return a })} size="bare" wrapperClassName={DOB_CELL} className={markClass(bm('dob'))} {...markAttrs(bm('dob'))} aria-label={idLabel} placeholder={idPlaceholder} value={m.dob ? formatDateToISO(m.dob) : ''} onChange={v => setBenchHome(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], dob: v ? formatDateToDDMMYYYY(v) : '' }; return a })} />
                 {/* A player who is also this official (a playing coach,
@@ -5661,6 +5823,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
 
             // If no changes, just go back to main view
             if (!hasChanges && !pendingSentRef.current.home && !acceptedInVisitRef.current.home) {
+              // an empty roster is confirmed even unchanged (A5-F6): asked once, default stay
+              if (homeRoster.length === 0 && !(await confirmRosterSave(homeRoster, home || t('common.homeTeam')))) return
               console.log('[MatchSetup] No home roster changes, skipping sync')
               setCurrentView('main')
               return
@@ -5708,6 +5872,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               setNoticeModal({ message: t('matchSetup.validation.fixIssues', { issues: validationErrors.join('\n• ') }) })
               return
             }
+
+            // Warn, do not block: an empty roster, or one below the six numbered players
+            if (!(await confirmRosterSave(homeRoster, home || t('common.homeTeam')))) return
 
             console.log('[MatchSetup] Home roster validation passed, saving...')
 
@@ -6012,6 +6179,12 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         {playerPoolModal}
         {clubPickerFor('home')}
         {/* Saved teams: load into this roster, or save it as a saved team */}
+        <GuestTeamsModal
+          open={!!guestTeamsSide}
+          teams={guestTeamRows || []}
+          onClose={() => setGuestTeamsSide(null)}
+          onPick={(team) => { const side = guestTeamsSide; setGuestTeamsSide(null); pickSavedTeam(side, team) }}
+        />
         <SavedTeamPickerModal
           open={savedPicker === 'home'}
           club={savedPicker === 'home' ? savedTeamClubOf('home') : null}
@@ -6032,10 +6205,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           onClose={() => setOpenSignature(null)}
           onSave={handleSignatureSave}
           phone={phoneSigning(openSignature)}
-          title={openSignature === 'home-coach' ? 'Home coach signature' :
-            openSignature === 'home-captain' ? 'Home captain signature' :
-              openSignature === 'away-coach' ? 'Away coach signature' :
-                openSignature === 'away-captain' ? 'Away captain signature' : 'Sign'}
+          title={signaturePadTitle(openSignature, t)}
           // a signed slot opens read-only; replacing it is an explicit Re-sign
           existingSignature={signatureStateOf[openSignature]?.[0] || null}
           readOnly={!!signatureStateOf[openSignature]?.[0]}
@@ -6050,10 +6220,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       <MatchSetupAwayTeamView kitScale={kitScale}>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
           <div>
-            <Button variant="ghost" size="xl" className="bg-white" data-testid="roster-back-away" onClick={() => { restoreAwayTeam(); restoreSideSignatures('away'); setCurrentView('main') }}>← {t('common.back')}</Button>
+            <Button variant="ghost" size="xl" className="bg-white" data-testid="roster-back-away" onClick={() => leaveRoster('away')}>← {t('common.back')}</Button>
           </div>
           {/* a long team name wraps, never widens the page */}
-          <h2 className="m-0 min-w-0 text-center text-base font-semibold text-stone-700 [overflow-wrap:anywhere]">{away || t('matchSetup.awayTeam')}</h2>
+          <h2 title={away || undefined} className="m-0 min-w-0 line-clamp-2 text-center text-base font-semibold text-stone-700 [overflow-wrap:anywhere]">{away || t('matchSetup.awayTeam')}</h2>
           <div />
         </div>
         {renderRosterHeader('away')}
@@ -6126,18 +6296,17 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   aria-label={t('matchSetup.playerNumber', 'Player number')}
                   placeholder={t('matchSetup.numberPlaceholder')}
                   className="cell-head"
-                  type="number"
+                  type="text"
                   inputMode="numeric"
-                  min="1"
-                  max="99"
                   value={awayNum}
-                  onChange={e => setAwayNum(shirtNumberDigits(e.target.value))}
+                  aria-invalid={!!shirtNumberProblem(awayNum) || undefined}
+                  onChange={e => setAwayNum(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
                 />
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
-                <input aria-label={t('matchSetup.lastName')} className="capitalize cell-last" placeholder={t('matchSetup.lastName')} value={awayLast} onChange={e => setAwayLast(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
+                <input aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX} className="cell-last" placeholder={t('matchSetup.lastName')} value={awayLast} onChange={e => setAwayLast(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{t('matchSetup.firstName')}</StackLabel>
-                <input aria-label={t('matchSetup.firstName')} className="capitalize cell-first" placeholder={t('matchSetup.firstName')} value={awayFirst} onChange={e => setAwayFirst(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
+                <input aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX} className="cell-first" placeholder={t('matchSetup.firstName')} value={awayFirst} onChange={e => setAwayFirst(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{idLabel}</StackLabel>
                 <IdField idMode={idMode} rawValue={awayDob} onRawChange={v => setAwayDob(v)} size="bare" wrapperClassName={DOB_CELL} aria-label={idLabel} placeholder={idPlaceholder} value={awayDob ? formatDateToISO(awayDob) : ''} onChange={v => setAwayDob(v ? formatDateToDDMMYYYY(v) : '')} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} />
                 <StackLabel>{t('matchSetup.roleLibero')} · {t('matchSetup.captain')}</StackLabel>
@@ -6171,10 +6340,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 )}
                 <div className="cell-action">
                   <Button variant="secondary" size="md" onClick={() => {
-                    if (!awayLast || !awayFirst) return
+                    if (!awayLast || !awayFirst || shirtNumberProblem(awayNum)) return
                     setAwayRoster(list => {
                       const cleared = awayCaptain ? list.map(p => ({ ...p, isCaptain: false })) : [...list]
-                      const newPlayer = { number: awayNum ? Number(awayNum) : null, lastName: awayLast, firstName: awayFirst, dob: awayDob, libero: newPlayerLibero(cleared, awayLibero), isCaptain: awayCaptain, isLfp: awayLfp }
+                      const newPlayer = { number: typedShirtNumber(awayNum), lastName: awayLast, firstName: awayFirst, dob: awayDob, libero: newPlayerLibero(cleared, awayLibero), isCaptain: awayCaptain, isLfp: awayLfp }
                       const next = [...cleared, newPlayer].sort((a, b) => {
                         const an = a.number ?? 999
                         const bn = b.number ?? 999
@@ -6188,6 +6357,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 </div>
               </div>
             </div>
+            {shirtNumberProblem(awayNum) && <p className="text-xs font-medium text-red-700">{t(shirtNumberProblem(awayNum) === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(awayNum).trim() })}</p>}
           </div>
         )}
         {awayRoster.length > 1 && (
@@ -6226,6 +6396,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             // a photo import's marks on this row (UI only; utils/rosterPhoto/photoMarks)
             const mk = (field) => playerMarkOf(photoImport.away, p, field)
             const numberMark = mk('number')
+            const numberProblem = shirtNumberProblem(p.number)
+            const numberNote = numberProblem
+              ? t(numberProblem === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(p.number).trim() })
+              : isDuplicate ? t('matchSetup.validation.numberDuplicate', { value: p.number }) : null
 
             const isCaptain = p.isCaptain || false
             const isLibero = !!p.libero
@@ -6257,25 +6431,17 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 <input
                   aria-label={t('matchSetup.playerNumber', 'Player number')}
                   placeholder="#"
-                  type="number"
+                  type="text"
                   inputMode="numeric"
-                  min="1"
-                  max="99"
                   value={p.number ?? ''}
+                  aria-describedby={numberNote ? `num-note-away-${i}` : undefined}
                   className={cn('cell-head', markClass(numberMark), isDuplicate && 'border-red-400 bg-red-50 text-red-700', missingNumber && 'border-amber-400 bg-amber-50 placeholder:text-amber-700')}
                   aria-invalid={isDuplicate || missingNumber || undefined}
                   title={isDuplicate ? t('scoreboard.duplicateJersey') : missingNumber ? t('matchSetup.numberNeeded') : markAttrs(numberMark).title}
                   data-photo-mark={numberMark?.level}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
-                  onKeyPress={e => {
-                    if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
-                      e.preventDefault()
-                    }
-                  }}
                   onChange={e => {
-                    const digits = shirtNumberDigits(e.target.value)
-                    const val = digits ? Number(digits) : null
-                    if (val !== null && (val < 1 || val > 99)) return
+                    const val = typedShirtNumber(e.target.value)
                     const updated = [...awayRoster]
                     updated[i] = { ...updated[i], number: val }
                     setAwayRoster(updated)
@@ -6283,8 +6449,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 />
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
                 <input
-                  aria-label={t('matchSetup.lastName')}
-                  className={cn('capitalize cell-last', markClass(mk('lastName')))}
+                  aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX}
+                  className={cn('cell-last', markClass(mk('lastName')))}
                   {...markAttrs(mk('lastName'))}
                   placeholder={t('matchSetup.placeholders.lastName')}
                   value={p.lastName || ''}
@@ -6297,8 +6463,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 />
                 <StackLabel>{t('matchSetup.firstName')}</StackLabel>
                 <input
-                  aria-label={t('matchSetup.firstName')}
-                  className={cn('capitalize cell-first', markClass(mk('firstName')))}
+                  aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX}
+                  className={cn('cell-first', markClass(mk('firstName')))}
                   {...markAttrs(mk('firstName'))}
                   placeholder={t('matchSetup.placeholders.firstName')}
                   value={p.firstName || ''}
@@ -6392,6 +6558,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                     <Trash2 size={16} className="hidden stack:block" aria-hidden="true" /><span className="stack:sr-only">{t('common.delete')}</span>
                   </Button>
                 </div>
+                {numberNote && <p id={`num-note-away-${i}`} className="[grid-column:1/-1] text-xs font-medium text-red-700">{numberNote}</p>}
               </div>
             )
             })
@@ -6443,9 +6610,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 </select>
                 </BenchRoleCell>
                 <StackLabel>{t('matchSetup.lastName')}</StackLabel>
-                <input aria-label={t('matchSetup.lastName')} className={cn('capitalize cell-last', markClass(bm('lastName')))} {...markAttrs(bm('lastName'))} placeholder={t('matchSetup.lastName')} value={m.lastName} onChange={e => setBenchAway(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], lastName: e.target.value }; return a })} />
+                <input aria-label={t('matchSetup.lastName')} maxLength={PERSON_NAME_MAX} className={cn('cell-last', markClass(bm('lastName')))} {...markAttrs(bm('lastName'))} placeholder={t('matchSetup.lastName')} value={m.lastName} onChange={e => setBenchAway(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], lastName: e.target.value }; return a })} />
                 <StackLabel>{t('matchSetup.firstName')}</StackLabel>
-                <input aria-label={t('matchSetup.firstName')} className={cn('capitalize cell-first', markClass(bm('firstName')))} {...markAttrs(bm('firstName'))} placeholder={t('matchSetup.firstName')} value={m.firstName} onChange={e => setBenchAway(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], firstName: e.target.value }; return a })} />
+                <input aria-label={t('matchSetup.firstName')} maxLength={PERSON_NAME_MAX} className={cn('cell-first', markClass(bm('firstName')))} {...markAttrs(bm('firstName'))} placeholder={t('matchSetup.firstName')} value={m.firstName} onChange={e => setBenchAway(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], firstName: e.target.value }; return a })} />
                 <StackLabel>{idLabel}</StackLabel>
                 <IdField idMode={idMode} rawValue={m.dob} onRawChange={v => setBenchAway(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], dob: v }; return a })} size="bare" wrapperClassName={DOB_CELL} className={markClass(bm('dob'))} {...markAttrs(bm('dob'))} aria-label={idLabel} placeholder={idPlaceholder} value={m.dob ? formatDateToISO(m.dob) : ''} onChange={v => setBenchAway(arr => { const a = [...arr]; a[originalIdx] = { ...a[originalIdx], dob: v ? formatDateToDDMMYYYY(v) : '' }; return a })} />
                 {/* A player who is also this official (a playing coach,
@@ -6575,6 +6742,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
 
             // If no changes, just go back to main view
             if (!hasChanges && !pendingSentRef.current.away && !acceptedInVisitRef.current.away) {
+              // an empty roster is confirmed even unchanged (A5-F6): asked once, default stay
+              if (awayRoster.length === 0 && !(await confirmRosterSave(awayRoster, away || t('common.awayTeam')))) return
               console.log('[MatchSetup] No away roster changes, skipping sync')
               setCurrentView('main')
               return
@@ -6622,6 +6791,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               setNoticeModal({ message: t('matchSetup.validation.fixIssues', { issues: validationErrors.join('\n• ') }) })
               return
             }
+
+            // Warn, do not block: an empty roster, or one below the six numbered players
+            if (!(await confirmRosterSave(awayRoster, away || t('common.awayTeam')))) return
 
             console.log('[MatchSetup] Away roster validation passed, saving...')
 
@@ -6947,10 +7119,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           onClose={() => setOpenSignature(null)}
           onSave={handleSignatureSave}
           phone={phoneSigning(openSignature)}
-          title={openSignature === 'home-coach' ? 'Home coach signature' :
-            openSignature === 'home-captain' ? 'Home captain signature' :
-              openSignature === 'away-coach' ? 'Away coach signature' :
-                openSignature === 'away-captain' ? 'Away captain signature' : 'Sign'}
+          title={signaturePadTitle(openSignature, t)}
           // a signed slot opens read-only; replacing it is an explicit Re-sign
           existingSignature={signatureStateOf[openSignature]?.[0] || null}
           readOnly={!!signatureStateOf[openSignature]?.[0]}
@@ -7051,7 +7220,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   }
   // The signed-in scorer's own address for "Send to my email": only once it is
   // confirmed (the server mails only a confirmed address)
-  const pinNoticeAccountEmail = user?.email && user?.email_confirmed_at ? user.email : null
 
   // Returns missing items for the "Proceed to Coin Toss" button (for WarningIndicator)
   const getCoinTossMissingItems = () => {
@@ -7102,14 +7270,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     return `${lastName}, ${firstName.charAt(0)}.`
   }
 
-  const formatDisplayDate = value => {
-    if (!value) return null
-    const parts = value.split('-')
-    if (parts.length !== 3) return value
-    const [year, month, day] = parts
-    if (!year || !month || !day) return value
-    return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`
-  }
+  const formatDisplayDate = value => displayDate(value, i18n?.language)
 
   const formatDisplayTime = value => {
     if (!value) return null
@@ -7516,6 +7677,19 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             )}
           </div>
           )}
+          {/* SVRZ's paper sheet kept next to the app (domain/svrzMatchblatt.js), also after the coin toss */}
+          {matchInfoConfirmed && hasSvrzMatchblatt({ region, championshipType, type1, league }) && (
+            <div className="mt-2 flex justify-end">
+              <SvrzMatchblattButton
+                size="xl"
+                className="max-sm:w-full"
+                values={matchblattValues({
+                  league, date, time, gameN, type1, championshipType, type2, home, away, hall, city, homeRoster, awayRoster,
+                  scorer: personName(scorerFirst, scorerLast), ref1: personName(ref1First, ref1Last), ref2: personName(ref2First, ref2Last)
+                })}
+              />
+            </div>
+          )}
         </div>
       </div>
       {/* Connection toggles moved to Scoreboard Options menu (ConnectionSetupModal) */}
@@ -7807,7 +7981,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                     match_type_2: type2,
                     match_type_3: type3,
                     match_type_3_other: type3 === 'other' ? type3Other : null,
-                    homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region,
+                    homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked,
                     game_n: gameN ? Number(gameN) : null,
                     gameNumber: gameN ? gameN : null,
                     league,
@@ -7935,7 +8109,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               }
             }}>{t('matchSetup.coinToss')}</Button>
           {!canProceedToCoinToss && (
-            <WarningIndicator id="proceedCoinToss" missingItems={getCoinTossMissingItems()} />
+            <>
+              <WarningIndicator id="proceedCoinToss" missingItems={getCoinTossMissingItems()} />
+              <MissingNote id="proceed-coin-toss-missing" items={getCoinTossMissingItems()} className="basis-full text-right" />
+            </>
           )}
           </div>
         )}
@@ -8369,10 +8546,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   setEditPinType(null)
                 }}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button variant="positive" size="xl" onClick={handleSavePin}>
-                Save PIN
+                {t('matchSetup.savePin')}
               </Button>
             </div>
           </div>
@@ -8384,10 +8561,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         onClose={() => setOpenSignature(null)}
         onSave={handleSignatureSave}
         phone={phoneSigning(openSignature)}
-        title={openSignature === 'home-coach' ? 'Home coach signature' :
-          openSignature === 'home-captain' ? 'Home captain signature' :
-            openSignature === 'away-coach' ? 'Away coach signature' :
-              openSignature === 'away-captain' ? 'Away captain signature' : 'Sign'}
+        title={signaturePadTitle(openSignature, t)}
       />
       <GlobalImportModal
         open={globalImportKind !== null}

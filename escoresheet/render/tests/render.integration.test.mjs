@@ -13,7 +13,7 @@ import { tmpdir, homedir } from 'node:os'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
-import { createRenderer, LAUNCH_ARGS } from '../lib/renderPdf.mjs'
+import { compactPdf, createRenderer, LAUNCH_ARGS } from '../lib/renderPdf.mjs'
 import { fixtureRecord } from './fixture.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -76,6 +76,26 @@ test('the fixture match prints as a vector PDF with the sheet as text', { skip, 
   }
 })
 
+test('a set not counted (the app\'s "Set lost"): left out of the RESULT table without a label, RESULT and WINNER without it', { skip, timeout: 120_000 }, async () => {
+  const renderer = createRenderer({ distDir: DIST, launch: () => chromium.launch({ executablePath: exe, args: LAUNCH_ARGS }) })
+  try {
+    const out = await renderer.render({ record: fixtureRecord({ notCounted: true }), withText: true })
+    const text = (out.info.sheetText || '').toLowerCase()
+    // owner 18.12.2026: no "not counted" on the sheet (this fixture has no remark that says it)
+    assert.ok(!text.includes('not counted'), 'no "not counted" label on the sheet')
+    if (has('pdftotext')) {
+      const dir = mkdtempSync(join(tmpdir(), 'ov-vector-'))
+      const file = join(dir, 'sheet.pdf')
+      writeFileSync(file, out.pdf)
+      const pdf = execFileSync('pdftotext', ['-raw', file, '-']).toString().toLowerCase()
+      assert.ok(!pdf.includes('not counted'), 'no "not counted" in the PDF')
+      assert.ok(pdf.includes('away volley club'), 'the winner')
+    }
+  } finally {
+    await renderer.close()
+  }
+})
+
 test('REMARKS that do not fit go on further pages as text', { skip, timeout: 120_000 }, async () => {
   const renderer = createRenderer({ distDir: DIST, launch: () => chromium.launch({ executablePath: exe, args: LAUNCH_ARGS }) })
   try {
@@ -122,3 +142,21 @@ test('technical remarks are not printed (remarks model 2)', { skip, timeout: 120
   }
 })
 
+
+test('qpdf makes the printed sheet smaller and leaves every pixel as it was', { skip: skip || (!has('qpdf') ? 'no qpdf' : !has('pdftoppm') ? 'no pdftoppm' : false), timeout: 120_000 }, async () => {
+  const renderer = createRenderer({ distDir: DIST, launch: () => chromium.launch({ executablePath: exe, args: LAUNCH_ARGS }), compact: async (pdf) => pdf })
+  try {
+    const { pdf: raw } = await renderer.render({ record: fixtureRecord(), withText: true })
+    const small = await compactPdf(raw)
+    assert.ok(small.length < raw.length * 0.8, `only ${raw.length} -> ${small.length} bytes`)
+    const dir = mkdtempSync(join(tmpdir(), 'ov-compact-'))
+    const pixels = (name, bytes) => {
+      writeFileSync(join(dir, `${name}.pdf`), bytes)
+      return execFileSync('pdftoppm', ['-r', '150', join(dir, `${name}.pdf`)], { maxBuffer: 512 * 1024 * 1024 })
+    }
+    assert.ok(pixels('raw', raw).equals(pixels('small', small)), 'the compacted PDF renders differently')
+    console.log(`compactPdf: ${raw.length} -> ${small.length} bytes (${Math.round(100 - small.length * 100 / raw.length)}% smaller)`)
+  } finally {
+    await renderer.close()
+  }
+})

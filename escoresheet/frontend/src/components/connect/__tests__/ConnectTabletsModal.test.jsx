@@ -393,6 +393,16 @@ describe('ConnectTabletsModal', () => {
     expect(screen.getByTestId('login-modal')).toBeInTheDocument()
   })
 
+  it('internet, signed out, a guest match: no sign-in gate, the code and the link are there (owner 17.12.2026)', () => {
+    authState.value = { user: null }
+    renderModal({ match: { ...MATCH, guest: true }, fetchImpl: okFetch(), win: {} })
+    choose('Internet')
+    expect(qrUrl()).toBe(`https://referee.openvolley.app/?server=https%3A%2F%2Fbackend.openvolley.app&match=${SEED}`)
+    expect(screen.queryByText('Sign in first (step 1)')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
+    expect(screen.getByTestId('server-game-number')).toHaveTextContent('4711')
+  })
+
   it('internet, signed in: the cloud code, and a status that does not pretend to see cloud tablets', () => {
     authState.value = { user: { email: 'scorer@example.org' } }
     relayTablets.value = { reachable: true, connections: { clients: [] }, referee: 0, benchHome: 0, benchAway: 0 }
@@ -499,6 +509,8 @@ describe('ConnectTabletsModal', () => {
     renderModal({ match: MATCH, fetchImpl: okFetch(status), win })
     await waitFor(() => expect(qrUrl()).toBe(`http://192.168.137.1:5173/referee?match=${SEED}`))
     expect(screen.getByTestId('hall-address')).toHaveTextContent('This computer: 192.168.137.1 (This computer’s hotspot)')
+    // audit M2: the hall link is plain http; the panel says which Wi-Fi to use
+    expect(screen.getByTestId('hall-trust')).toHaveTextContent(/own hotspot or a Wi-Fi you trust: on an open or shared Wi-Fi others could read the PINs/)
 
     // with the uplink too: both, the hotspot pickable
     cleanup()

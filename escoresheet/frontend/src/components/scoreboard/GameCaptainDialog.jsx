@@ -97,6 +97,9 @@ export default function GameCaptainDialog({ mode = 'choose', lineup = {}, rememb
     )
   }
 
+  // Nothing to choose from: never show an empty dialog (A1-F3)
+  if (!POSITION_ORDER.some(pos => lineup?.[pos])) return null
+
   return (
     <Modal title={t('scoreboard.captainOnCourt.selectTitle', 'Game captain')} open={true} onClose={onClose} width={360}>
       <div>

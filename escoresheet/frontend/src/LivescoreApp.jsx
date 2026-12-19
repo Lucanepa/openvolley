@@ -297,6 +297,8 @@ export default function LivescoreApp() {
 
   // Only started (or finished) matches are listed: a match appears when it is
   // under way, not at the first lineup confirm. See utils/livescoreModel.js.
+  // the Global / guest courts the cloud livescore lists below the games (GlobalLiveList)
+  const [globalCourts, setGlobalCourts] = useState(0)
   const shownGames = useMemo(() => listedGames(liveGames, shownStartedRef.current, listNow, rowChangesRef.current), [liveGames, listNow])
 
   // FINAL view set results: match_live_state UPDATEs carry no set_results,
@@ -551,7 +553,7 @@ export default function LivescoreApp() {
       {/* Header */}
       <DashboardHeader
         title={t('livescore.title', 'Live scores')}
-        subtitle={`${countLiveGames(shownGames)} ${countLiveGames(shownGames) === 1 ? 'game' : 'games'} live`}
+        subtitle={t('livescore.gamesLive', { count: countLiveGames(shownGames) + globalCourts })}
         onLoadGames={fetchLiveGames}
         loadingMatches={loading}
         matchCount={shownGames.length}
@@ -588,7 +590,7 @@ export default function LivescoreApp() {
           </Card>
         ) : shownGames.length === 0 ? (
           <Card className="mx-auto max-w-md">
-            <EmptyState icon={Radio}>{t('livescore.noActiveGame', 'No live games')}</EmptyState>
+            <EmptyState icon={Radio}>{t('livescore.noActiveGame', "No match yet. Open the link or scan the code on the scorer's screen to follow a match.")}</EmptyState>
           </Card>
         ) : (
           <Card pad="list" className="mx-auto max-w-3xl">
@@ -665,7 +667,7 @@ export default function LivescoreApp() {
         )}
         {/* Global matches have no database row: their opted-in live screens
             (components/GlobalLiveList); a venue relay lists its own matches */}
-        {!loading && !relayLivescoreNow() && <GlobalLiveList />}
+        {!loading && !relayLivescoreNow() && <GlobalLiveList onCourts={setGlobalCourts} />}
         {/* Public page with team names: the privacy policy says what is shown */}
         <LegalLinks docs={['privacy', 'terms', 'impressum']} className="mt-8 text-center text-[11px] text-stone-400" />
       </div>

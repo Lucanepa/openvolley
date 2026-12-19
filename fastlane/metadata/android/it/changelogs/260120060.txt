@@ -1,0 +1,7 @@
+OpenVolley 26.12.6
+- Non serve più un account: un account ti fa solo risparmiare passaggi
+- Senza account: ogni partita del calendario ufficiale in «Partita SV», «Scarica info partita», il foglio di gara, «Squadre salvate» su questo dispositivo
+- «Firma sul telefono» e «Collega tablet» via internet con il PIN partita
+- Gli allenatori inviano la rosa con il «PIN per upload»
+- «Continuare su un altro dispositivo» sposta una partita
+- Corretto: crash nell'invio delle info partita senza account

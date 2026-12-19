@@ -6,6 +6,7 @@ import LoginModal from './LoginModal'
 import ProfileModal from './ProfileModal'
 import MatchHistory from './MatchHistory'
 import RedeemInviteModal from './RedeemInviteModal'
+import SignOutDialog from './SignOutDialog'
 import RoleChips from './RoleChips'
 import { openManage } from '../../utils/manageNav'
 import { CalendarDays, ChevronDown, ChevronRight, KeyRound, LogOut, ShieldCheck, User, Users } from 'lucide-react'
@@ -35,12 +36,13 @@ const toBody = (node) => (typeof document !== 'undefined' ? createPortal(node, d
  */
 export default function UserButton({ style = {}, fullWidth = false, inline = false, onAction, inMatch = false, compact = false }) {
   const { t } = useTranslation()
-  const { user, profile, access, loading, signOut } = useAuth()
+  const { user, profile, access, loading } = useAuth()
 
   const [showLogin, setShowLogin] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
   const [showMatchHistory, setShowMatchHistory] = useState(false)
   const [showRedeem, setShowRedeem] = useState(false)
+  const [showSignOut, setShowSignOut] = useState(false)
   const [showDropdown, setShowDropdown] = useState(false)
   const dropdownButtonRef = useRef(null)
 
@@ -60,10 +62,11 @@ export default function UserButton({ style = {}, fullWidth = false, inline = fal
     return '?'
   }
 
-  const handleSignOut = async () => {
+  // Asks first (utils/deviceWipe: "Remove this device's matches"); the dialog signs out
+  const handleSignOut = () => {
     onAction?.()
-    await signOut()
     setShowDropdown(false)
+    setShowSignOut(true)
   }
 
   if (!user) {
@@ -129,6 +132,8 @@ export default function UserButton({ style = {}, fullWidth = false, inline = fal
       open={showRedeem}
       onClose={() => setShowRedeem(false)}
     />
+
+    <SignOutDialog open={showSignOut} onClose={() => setShowSignOut(false)} />
   </>)
 
   // Access rows: admin console, saved teams (competition managers) and the

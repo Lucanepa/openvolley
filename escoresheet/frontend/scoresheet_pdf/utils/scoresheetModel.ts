@@ -218,21 +218,37 @@ export function getFirstServeTeamKey(setIndex: number, match: any, teamAKey: Tea
   return setIndex % 2 === 1 ? set1Server : other;
 }
 
+/** Translates a warning: the key, its English default and the values. */
+export type WarningTranslate = (key: string, fallback: string, params: Record<string, string | number>) => string
+const englishWarning: WarningTranslate = (_key, fallback, params) =>
+  fallback.replace(/\{\{(\w+)\}\}/g, (_m, name) => String(params[name] ?? ''))
+
 /**
  * Consistency checks before the sheet is printed (field-spec 12.2). They never
  * change the sheet: the scoresheet window lists them above it (not in the PDF)
  * so the scorer can correct the match before approving it.
+ * `translate` gives the warning texts (the English defaults when omitted).
+ * A set a forfeit ended or rewrote is not checked for its points: its score
+ * is awarded, the rallies recorded before it do not add up to it (domain/matchEnd).
  */
-export function consistencyWarnings({ sets, events, teamAKey, homePlayers, awayPlayers, bestOf }: {
+export function consistencyWarnings({ sets, events, teamAKey, homePlayers, awayPlayers, bestOf, translate = englishWarning }: {
   sets: any[]
   events: any[]
   teamAKey: TeamKey
   homePlayers?: any[]
   awayPlayers?: any[]
   bestOf?: number
+  translate?: WarningTranslate
 }): string[] {
   const out: string[] = []
+  const tr = (key: string, fallback: string, params: Record<string, string | number> = {}) => translate(`matchEnd.sheetWarnings.${key}`, fallback, params)
   const letter = (t: TeamKey) => (t === teamAKey ? 'A' : 'B')
+  const teamText = (t: TeamKey) => tr('team', 'Team {{letter}}', { letter: letter(t) })
+  const forfeited = new Set<number>()
+  for (const e of events || []) {
+    if (e?.type === 'forfait') for (const b of e.payload?.setsBefore || []) forfeited.add(b.index)
+    if (e?.type === 'set_end' && e.payload?.reason === 'forfait') forfeited.add(e.setIndex)
+  }
   const roster: Record<TeamKey, Set<string>> = {
     home: new Set((homePlayers || []).map(p => String(p?.number ?? '')).filter(Boolean)),
     away: new Set((awayPlayers || []).map(p => String(p?.number ?? '')).filter(Boolean))
@@ -247,19 +263,22 @@ export function consistencyWarnings({ sets, events, teamAKey, homePlayers, awayP
     // its format was changed during the match (the sheet still prints it)
     if (Number(bestOf) === 3 && (set.index === 3 || set.index === 4) &&
       (hasPoints || (set.homePoints || 0) + (set.awayPoints || 0) > 0 || set.finished === true || !!set.startTime)) {
-      out.push(`Set ${set.index} recorded in a best-of-3 match.`)
+      out.push(tr('bo3Set', 'Set {{n}} recorded in a best-of-3 match.', { n: set.index }))
     }
-    if (hasPoints && (pts.home !== (set.homePoints || 0) || pts.away !== (set.awayPoints || 0))) {
-      out.push(`Set ${n}: the points recorded (${pts.home}:${pts.away}, home:away) do not match the set score (${set.homePoints || 0}:${set.awayPoints || 0}).`)
+    const forfeitSet = set.forfeitCreated === true || forfeited.has(set.index)
+    if (!forfeitSet && hasPoints && (pts.home !== (set.homePoints || 0) || pts.away !== (set.awayPoints || 0))) {
+      out.push(tr('pointsMismatch', 'Set {{n}}: the points recorded ({{home}}:{{away}}, home:away) do not match the set score ({{homeScore}}:{{awayScore}}).', { n, home: pts.home, away: pts.away, homeScore: set.homePoints || 0, awayScore: set.awayPoints || 0 }))
     }
     for (const team of ['home', 'away'] as TeamKey[]) {
       const subs = countRegularSubstitutions(setEvents, team)
-      if (subs > 6) out.push(`Set ${n}, Team ${letter(team)}: ${subs} regular substitutions (at most 6).`)
+      if (subs > 6) out.push(tr('subsOver', 'Set {{n}}, {{team}}: {{subs}} regular substitutions (at most 6).', { n, team: teamText(team), subs }))
       const tos = setEvents.filter(e => e.type === 'timeout' && e.payload?.team === team).length
-      if (tos > 2) out.push(`Set ${n}, Team ${letter(team)}: ${tos} time-outs (at most 2).`)
+      if (tos > 2) out.push(tr('timeoutsOver', 'Set {{n}}, {{team}}: {{tos}} time-outs (at most 2).', { n, team: teamText(team), tos }))
       if (roster[team].size > 0) {
         const missing = getStartingLineup(events, set.index, team).filter(num => num && !roster[team].has(num))
-        if (missing.length) out.push(`Set ${n}, Team ${letter(team)}: starting player${missing.length > 1 ? 's' : ''} ${missing.join(', ')} not on the roster.`)
+        if (missing.length) out.push(missing.length > 1
+          ? tr('lineupNotOnRosterMany', 'Set {{n}}, {{team}}: starting players {{numbers}} not on the roster.', { n, team: teamText(team), numbers: missing.join(', ') })
+          : tr('lineupNotOnRosterOne', 'Set {{n}}, {{team}}: starting player {{numbers}} not on the roster.', { n, team: teamText(team), numbers: missing.join(', ') }))
       }
     }
   }

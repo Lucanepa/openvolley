@@ -114,10 +114,10 @@ const GET_ROUTES = [
   '/health/live', '/api/server/status', '/api/server/connections',
   '/api/official-matches', '/api/official-matches/leagues',
   '/api/match/list', '/api/match/:x', '/api/match/by-game-number', '/api/match/known',
-  '/api/public/clubs', '/api/public/beach/t/:x',
+  '/api/public/clubs', '/api/public/beach/t/:x', '/api/public/sponsor-regions',
   '/api/public/v1/matches', '/api/public/v1/matches/:x', '/api/public/v1/matches/:x/live', '/api/public/v1/matches/:x/stats',
   '/api/scoresheet-view/:x', '/api/storage/:x', '/api/storage/backup/:x/:x',
-  '/api/games/today', '/api/me', '/api/settings', '/api/notifications', '/api/account/invite-preview',
+  '/api/games/today', '/api/games/calendar', '/api/me', '/api/settings', '/api/notifications', '/api/account/invite-preview',
   '/embed/livescore.js', '/sign', '/api/:x', '/:x'
 ]
 const POST_ROUTES = [
@@ -142,6 +142,7 @@ const GET_ROUTES_SINCE_1411 = [
   '/api/public/v1/matches/:x/stream', '/api/display/lookup', '/api/errors', '/api/geo', ...PAIR_ROUTES
 ]
 const POST_ROUTES_SINCE_1411 = [
+  '/api/guest/roster-pins', '/api/guest/roster', '/api/guest/roster/check', '/api/guest/roster/take', '/api/guest/roster/clear', '/api/guest/roster/drop',
   '/api/display/lookup', '/api/display/live', ...PAIR_ROUTES, '/api/errors',
   '/api/global/live/:x', '/api/global/live/ABCDEFGH', '/api/global/save', '/api/global/load', '/api/global/:x',
   '/api/global/cloud/save', '/api/global/cloud/load', '/api/global/cloud/share', '/api/global/cloud/delete', '/api/global/cloud/:x',

@@ -15,7 +15,9 @@
  * render (no state shared between two matches); one render at a time
  * (queue.mjs) so a 2-CPU / 4 GB host never runs two Chromium pages at once.
  */
-import { readFile } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { extname, join, normalize, sep } from 'node:path'
 
 export const ORIGIN = 'http://ov-render.invalid'
@@ -70,7 +72,7 @@ export const LAUNCH_ARGS = [
  * @param {() => Promise<import('playwright-core').Browser>} o.launch  starts Chromium
  * @param {number} [o.timeoutMs]  one render, end to end
  */
-export function createRenderer ({ distDir, launch, timeoutMs = 60_000, logger = console } = {}) {
+export function createRenderer ({ distDir, launch, timeoutMs = 60_000, logger = console, compact = compactPdf } = {}) {
   let browser = null
   let launching = null
 
@@ -143,7 +145,7 @@ export function createRenderer ({ distDir, launch, timeoutMs = 60_000, logger = 
         outline: false
       })
       if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-') throw Object.assign(new Error('not a PDF'), { code: 'OV_RENDER_PDF' })
-      return { pdf, info: { ...info, pageErrors: errors }, ms: Date.now() - t0 }
+      return { pdf: await compact(pdf, { logger }), info: { ...info, pageErrors: errors }, ms: Date.now() - t0 }
     } finally {
       clearTimeout(timer)
       await context.close().catch(() => {})
@@ -157,4 +159,31 @@ export function createRenderer ({ distDir, launch, timeoutMs = 60_000, logger = 
   }
 
   return { render, close, connected: () => !!browser?.isConnected() }
+}
+
+/**
+ * Chromium writes the PDF's object dictionaries uncompressed: qpdf packs them
+ * into compressed object streams. Lossless (the page renders pixel-identical),
+ * about 45% smaller. Without qpdf (a dev machine), or if it fails or does not
+ * shrink the file, the original PDF is returned.
+ */
+export async function compactPdf (pdf, { qpdf = 'qpdf', logger = console } = {}) {
+  const dir = await mkdtemp(join(tmpdir(), 'ov-pdf-'))
+  try {
+    const src = join(dir, 'in.pdf')
+    const out = join(dir, 'out.pdf')
+    await writeFile(src, pdf)
+    await new Promise((resolve, reject) => {
+      // exit 3 = done with warnings: the output is written and usable
+      execFile(qpdf, ['--object-streams=generate', '--compress-streams=y', '--recompress-flate', src, out], { timeout: 30_000 },
+        (e) => (e && e.code !== 3 ? reject(e) : resolve()))
+    })
+    const small = await readFile(out)
+    return small.length < pdf.length && small.subarray(0, 5).toString('latin1') === '%PDF-' ? small : pdf
+  } catch (e) {
+    logger.warn?.(`[render] qpdf skipped: ${e.code || e.message}`)
+    return pdf
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => {})
+  }
 }

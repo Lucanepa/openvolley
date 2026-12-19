@@ -1,0 +1,7 @@
+OpenVolley 26.12.9
+- Kaderimport: Spieler ohne Lizenz oder Geburtsdatum werden auch importiert
+- Üben mit einem echten Nationalliga-Spiel (Diktat › Echtes Spiel)
+- Manager-Kalender: Spieldetails und Tagesansicht mit «+N»
+- Spielaufbau: Die Spiel-PIN steht unter Matchinfo und kann heruntergeladen werden
+- Die Manager-Seite springt auf dem Handy nicht mehr
+- Beim Sprachwechsel blitzt kein Englisch mehr auf

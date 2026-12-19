@@ -29,7 +29,9 @@ import HomePage from './components/pages/HomePage'
 import EasyMatchModal from './components/EasyMatchModal'
 import SimpleScoreboard from './components/SimpleScoreboard'
 import TodayGamesModal from './components/TodayGamesModal'
+import LoadOfficialMatchModal from './components/LoadOfficialMatchModal'
 import PrepareOfflineModal, { PrepareOfflineEntry } from './components/PrepareOffline'
+import { GUEST_PREP_ID } from './lib/prepareOffline'
 import { isWalkthroughDemoUser } from './domain/walkthroughDemo'
 import { useAuth } from './contexts/AuthContext'
 import { EASY_TEAM_SEED_KEYS, easyMatchPrefill } from './domain/easyMatch'
@@ -38,7 +40,9 @@ import { takesUploadedRoster } from './domain/uploadedRoster'
 import HomeOptionsModal from './components/options/HomeOptionsModal'
 import ConnectTabletsModal from './components/connect/ConnectTabletsModal'
 import { useSyncQueue, useUserMatchLink, checkScorerMoved, askScoringDevice, matchEndUpdateNeeded, isClosedHere, hasStoredSessionToken, noteMatchClosedOnServer } from './hooks/useSyncQueue'
-import { isScorerMoved, takeBackScoring, relaySyncDevice, serverScoreForTakeBack } from './utils/matchHandover'
+import { isScorerMoved, takeBackScoring, relaySyncDevice, serverScoreForTakeBack, resyncRelayWhenDrained } from './utils/matchHandover'
+import { GUEST_MOVED, handoverOf, lockForClaim, takeBackGuestScoring, markHandoverPending, previewGuestCopy } from './utils/guestHandover'
+import GuestHandoverModal from './components/GuestHandoverModal'
 import ScorerMovedModal from './components/ScorerMovedModal'
 import ClosedOnServerModal from './components/ClosedOnServerModal'
 import SelfCheckNotice from './components/SelfCheckNotice'
@@ -50,14 +54,17 @@ import { isKnownClosedOnServer, isStaleClosedCopy, wasClosedOnServer } from './u
 import { readHomeMatchStatus } from './utils/homeMatchStatus'
 import { BACKGROUND_HOME_MS, SERVER_CHECK_TIMEOUT_MS, checkCopiesOnServer, cleanUpDuplicateCopies, clearOpenMatch, findDuplicateCopies, copyState, duplicateCopyIds, hasOtherLocalCopy, isOpenOfficialCopy, lastActivityAt, matchToReopen, newestEventOf, noteOpenMatch, readOpenMatch, readServerMatchRows, runDeviceSelfCheck, trackBackground, unsentOfMatch, withinTimeout } from './utils/deviceSelfCheck'
 import SyncSignInBanner from './components/auth/SyncSignInBanner'
+import OfflineNotice from './components/OfflineNotice'
 import useAutoBackup from './hooks/useAutoBackup'
 import { useLatestCallback } from './hooks/useLatestCallback'
-import { pickNativeBackupFile } from './utils/nativeBackup'
+import { pickNativeBackupFile, removeNativeBackupsOfMatch } from './utils/nativeBackup'
 import { useBackupUnlock } from './hooks/useBackupUnlock'
 import { useDashboardServer } from './hooks/useDashboardServer'
 import { publishEndedLiveStates } from './utils/matchEndLiveState'
 import ballFallback from './ball_fallback.png'
-import { isLocalOnly, usesKeyStore } from './domain/matchKind'
+import { isLocalOnly, usesKeyStore, deletesOnServer } from './domain/matchKind'
+import { serverAheadOf, latestSetScore, liveRoomAhead } from './utils/restoreCompare'
+import { formatZurichDateTime } from './utils/dateFormatter'
 
 // The scoring screen renders on its own state, data and contexts only: App's
 // renders while scoring (its live queries, the sync status) stop here. Its
@@ -104,7 +111,7 @@ import { fetchMatchByPin, fetchMatchToContinue, importMatchFromSupabase, cloudBe
 import UpdateBanner from './components/UpdateBanner'
 import DesktopUpdateNotice from './components/DesktopUpdateNotice'
 import { isMatchFinished as isMatchFinishedUtil, getNextSetIndex, resolveBestOf } from './utils/matchFormat'
-import { getMatchWinner, opensAtMatchEnd } from './domain/matchEnd'
+import { getMatchWinner, opensAtMatchEnd, isMatchOverStatus, notCountedSetIndexes } from './domain/matchEnd'
 import { jobMatchKey, setExtId } from './utils/syncIds'
 import { deviceMatchRows, jobsOfMatch, matchGameNumber, resumeStage, setScore } from './utils/deviceMatches'
 import { PhoneIcon } from './components/icons'
@@ -113,10 +120,11 @@ import ToolModeChooser from './components/ToolModeChooser'
 import { newGlobalKey, loadGlobal, isGlobalKey, markGlobalMatch, globalRestoreData, upgradeGlobalMatches } from './utils/globalCloud'
 import { startGlobalPendingRetry } from './utils/globalPending'
 import { useToolMode, getToolMode, setToolMode, toolModeLocked, impliedToolMode, toolModeFromIp } from './utils/toolMode'
-import { Button, cn, FormError, Input, ScreenLoading } from './ui'
+import { Button, cn, FormError, Input, ScreenLoading, toast } from './ui'
 import { getBackendOverride, getCloudApiUrl, getLocalServerStatusUrl, isCloudBlockedOnThisPort, isNativeApp, isStaticHost } from './utils/backendConfig'
 // the Android app (Capacitor): its own plugin hides the system bars
 const isAndroidApp = () => isNativeApp() && window.Capacitor?.getPlatform?.() === 'android'
+import { logSizeGate } from './diagnostics/sizeGate'
 import { isViewportTooSmall } from './utils/formLayout'
 import { onPointHubBoard } from './utils/pointHubBoard'
 import { installAppLifecycle, liveOf, setLiveMatch } from './utils/appLifecycle'
@@ -232,6 +240,8 @@ export default function App() {
   useEffect(() => {
     setErrorView(!matchId ? 'home' : showCoinToss ? 'coinToss' : showMatchSetup ? 'matchSetup' : showManualAdjustments ? 'manualAdjustments' : showMatchEnd ? 'matchEnd' : 'scoreboard')
   }, [matchId, showCoinToss, showMatchSetup, showManualAdjustments, showMatchEnd])
+  // Deletes of matches without an account the server did not get yet (offline at "Delete match")
+  useEffect(() => { import('./utils/globalLookup').then((m) => m.startPendingCloudDeletes()).catch(() => {}) }, [])
   // utils/manageNav: the user menu opens the console; sync notices and
   // MatchSetup open "restore a match" with the game number filled in (join
   // an official game with its game PIN). The console never opens over a
@@ -309,15 +319,18 @@ export default function App() {
       else sessionStorage.removeItem(SIMPLE_BOARD_OPEN_KEY)
     } catch { /* storage blocked: the board only stays open until a reload */ }
   }, [])
-  const [alertModal, setAlertModal] = useState(null) // { message: string }
+  const [alertModal, setAlertModal] = useState(null) // a string, or { message, action?: { label, onClick } }
   const [confirmModal, setConfirmModal] = useState(null) // { message: string, onConfirm: function, onCancel: function }
   // Official game, signed in: today's home games of the account's clubs; the
   // game picked fills the new match's setup (MatchSetup initialOfficialGame)
   const [todayGamesOpen, setTodayGamesOpen] = useState(false)
+  // a guest's SV match: the public schedule, unfiltered (no account, no club list)
+  const [guestSchedulePickerOpen, setGuestSchedulePickerOpen] = useState(false)
   const [pendingOfficialGame, setPendingOfficialGame] = useState(null)
   const { user: signedInUser, access: signedInAccess } = useAuth()
   // Home's "Prepare for offline" (owner 28.11.2026, components/PrepareOffline)
   const [prepareOfflineOpen, setPrepareOfflineOpen] = useState(false)
+  const [guestHandoverOpen, setGuestHandoverOpen] = useState(false)
   const [homeOptionsModal, setHomeOptionsModal] = useState(false)
   const [helpPanelOpen, setHelpPanelOpen] = useState(false)
   // A dialog's help button opens the panel on the dialog's own screen
@@ -380,7 +393,7 @@ export default function App() {
       const jsonData = await pickBackupFile()
       if (!jsonData) return // cancelled
       setHomeOptionsModal(false)
-      setRestorePreviewData({ data: jsonData, source: 'local' })
+      showRestorePreviewRef.current({ data: jsonData, source: 'local' })
     } catch (err) {
       setAlertModal(restoreErrorText(err, t))
     }
@@ -736,6 +749,10 @@ export default function App() {
 
   // The open match's cloud block: OV_SCORER_MOVED shows ScorerMovedModal on
   // every scoring screen of the match (another device scores it now, db/019)
+  // A match deleted on the device that took it over (the relay says so): this
+  // device's copy tells it, with the way home (ScorerMovedModal deleted)
+  const [deletedElsewhereId, setDeletedElsewhereId] = useState(null)
+  const scorerMovedRef = useRef(false)
   const openMatchBlock = useLiveQuery(async () => {
     if (!matchId) return null
     try {
@@ -744,6 +761,8 @@ export default function App() {
       return null
     }
   }, [matchId])
+
+  scorerMovedRef.current = !!matchId && isScorerMoved({ cloudBlock: openMatchBlock })
 
   // A copy the server has closed (utils/matchReopen isStaleClosedCopy): the
   // one Continue asked for, else the open match (scored here when the first
@@ -1133,7 +1152,23 @@ export default function App() {
     if (globalTool && i18n.language === 'de-CH') i18n.changeLanguage('de')
   }, [globalTool, i18n.language, i18n])
   const matchesLoaded = currentOfficialMatch !== undefined && currentTestMatch !== undefined
-  const toolLocked = toolModeLocked(currentOfficialMatch, currentTestMatch)
+  // A local match never created (match info not confirmed, no events) does not
+  // lock the Swiss/Global switch (A5-F16); it still shows on the home screen
+  const lockingTestMatch = useLiveQuery(async () => {
+    try {
+      const matches = await db.matches.orderBy('createdAt').reverse().toArray()
+      for (const m of matches) {
+        if (!isLocalOnly(m) || m.status === 'final') continue
+        if (m.matchInfoConfirmedAt) return m
+        if (await db.events.where('matchId').equals(m.id).count() > 0) return m
+      }
+      return null
+    } catch (error) {
+      console.error('Unable to load locking test match', error)
+      return null
+    }
+  }, [])
+  const toolLocked = toolModeLocked(currentOfficialMatch, lockingTestMatch)
   useEffect(() => {
     if (toolMode || !matchesLoaded) return
     const implied = impliedToolMode(currentOfficialMatch) || impliedToolMode(currentTestMatch)
@@ -1630,6 +1665,14 @@ export default function App() {
           scorerRelay.send({ type: 'delete-match', matchId: previousKey })
         }
 
+        // A guest or Global copy another device took over stays silent until
+        // this device takes it back (takeBackGuestScoring sets handoverPending):
+        // this sync is that handover, and the relay names this device the scorer
+        const copy = await db.matches.get(activeMatchId)
+        const handing = copy?.handoverPending === true
+        if (copy?.cloudBlock?.code === GUEST_MOVED && !handing) return
+        const handover = handing ? await handoverOf(copy, relayKey, writingDevice()) : null
+
         // Full match object - scoreboard is source of truth, always overwrite.
         // PINs only on this connection's first sync of the key and when one
         // changed; never game_pin / connection_pins (see relayMatchPayload).
@@ -1649,6 +1692,8 @@ export default function App() {
           awayPlayers: bundle.awayPlayers,
           sets: bundle.sets,
           events: bundle.events,
+          // A guest or Global match taken over here (utils/guestHandover)
+          handover,
           // This installation (db/019): the cloud relay refuses the copy of a
           // device the match has moved away from ('scorer-moved'), which
           // re-syncs at once when it comes back online; a venue relay, the
@@ -1661,6 +1706,8 @@ export default function App() {
         ws.send(JSON.stringify(syncPayload))
         commitPins()
         publishedRelayKeyRef.current = relayKey
+        // handoverPending stays until the relay's answer names this device
+        // (lockForClaim): a sync the relay refused (PINs needed) claims again
       } catch (err) {
         console.error('[App WebSocket] Error syncing match data:', err)
       }
@@ -1817,10 +1864,29 @@ export default function App() {
           handleMatchDataRequest(message)
         } else if (message.type === 'game-number-request') {
           handleGameNumberRequest(message)
+        } else if (message.type === 'scorer-claim') {
+          // A guest or Global match another device scores now (the relay's
+          // claim, utils/guestHandover): verified here, the copy locks
+          lockForClaim(message, writingDevice()?.id)
         } else if (message.type === 'scorer-moved') {
           // Another device took a match over (db/019): the server says whether
           // it is this device's (ScorerMovedModal), the message names no device
           checkScorerMoved(message.matchId)
+        } else if (message.type === 'scorer-unsent') {
+          // The device this match left tried to send actions after the
+          // take-over (A2-F2): how many, for the scorer here. A window event
+          // (detail { matchId, count }) for the take-over dialogs, and a notice
+          window.dispatchEvent(new CustomEvent('ov-scorer-unsent', { detail: { matchId: message.matchId, count: message.count } }))
+          if (Number(message.count) > 0) toast.info(t('scorerMoved.otherDeviceUnsent', { count: Number(message.count) }))
+        } else if (message.type === 'match-deleted' && message.matchId === relayKeyOfCurrent()) {
+          // The relay dropped the match: a device that no longer scores it (the
+          // one it moved to deleted it) says so. The scorer's own device ends
+          // or deletes the match itself and never lands here.
+          if (scorerMovedRef.current) setDeletedElsewhereId(matchId)
+        } else if (message.type === 'error' && message.code === 'match-deleted' && message.matchId === relayKeyOfCurrent()) {
+          // This match was deleted on the other device: the relay keeps it so (#488 leftover)
+          if (scorerMovedRef.current) setDeletedElsewhereId(matchId)
+          else toast.error(t('scorerMoved.deletedElsewhere'))
         } else if (isRelayErrorFor(message, [relayKeyOfCurrent()])) {
           // The relay refused or lost this match: the next sync carries the PINs
           scorerRelay.pins.reset()
@@ -1992,7 +2058,10 @@ export default function App() {
       await scoreboardReturn.current
     }
     setShowManualAdjustments(false)
-    if (from !== 'scoreboard') setShowMatchEnd(true)
+    // A correction that left the match undecided set it live again (domain/
+    // rectify planLoseSet): the scoring screen shows and starts the next set
+    const goesOn = from !== 'scoreboard' && !isMatchOverStatus((await db.matches.get(matchId))?.status)
+    if (from !== 'scoreboard' && !goesOn) setShowMatchEnd(true)
     setManualAdjustmentsFrom('matchEnd')
   }
 
@@ -2048,17 +2117,42 @@ export default function App() {
     setShowMatchEnd(false)
   }
 
+  // The preview of a backup, compared with the server's copy of its match
+  // first (R1 re-test 18.12: a backup a few seconds older than the server was
+  // restored with one tap and rolled the server back). `server`: the copy
+  // already at hand (the search list's database row); otherwise looked up with
+  // the backup's game number + game PIN. A match without an account is not on
+  // the database (its relay room is compared at the lookup by number).
+  const showRestorePreview = async (preview, server = undefined) => {
+    let serverAhead = null
+    const m = preview?.data?.match
+    try {
+      const srv = server !== undefined ? server
+        : (m && !offlineMode && preview.backupName !== 'global' && !usesKeyStore(m) && (m.gamePin ?? m.game_pin) && (m.gameN ?? m.game_n ?? m.gameNumber)
+          ? await fetchMatchByPin(m.gamePin ?? m.game_pin, m.gameN ?? m.game_n ?? m.gameNumber).catch(() => null)
+          : null)
+      const ahead = srv ? serverAheadOf(preview.data, srv) : null
+      if (ahead) serverAhead = { ...ahead, server: srv }
+    } catch { /* nothing to compare: the preview as before */ }
+    setRestorePreviewData({ ...preview, serverAhead })
+  }
+  const showRestorePreviewRef = useRef(showRestorePreview)
+  showRestorePreviewRef.current = showRestorePreview
+
   // Home > Restore match, Confirm: the previewed backup or server copy
   // replaces this device's copy of the match. replaceNewer: the scorer
-  // confirmed losing what this device's copy holds beyond it
-  const runHomeRestore = async (replaceNewer = false) => {
+  // confirmed losing what this device's copy holds beyond it. preview: the
+  // server's copy instead ("Continue from the server's state"); a backup with
+  // less than the server only with allowOlder (its own warned confirmation)
+  const runHomeRestore = async (replaceNewer = false, { preview = restorePreviewData, allowOlder = false } = {}) => {
+    if (preview?.serverAhead && !allowOlder) return
     setRestoreLoading(true)
     setRestoreError('')
     try {
-      let cloudData = restorePreviewData.data
+      let cloudData = preview.data
       let newMatchId
 
-      if (restorePreviewData.source === 'database') {
+      if (preview.source === 'database') {
         // Compared before the claim, which stops the other device: the
         // server's copy over a copy here with more events or unsent writes
         // only on a second confirmation (audit var-local-delete-1)
@@ -2069,7 +2163,12 @@ export default function App() {
         cloudData = await fetchMatchToContinue(cloudData)
         newMatchId = await importMatchFromSupabase(cloudData, { replaceNewer: true })
       } else {
-        newMatchId = await restoreMatchFromJson(cloudData, { replaceNewer })
+        // an older copy than the server's: the server takes it only with the
+        // number of newer actions the scorer was warned about (OV_RESTORE_OLDER)
+        newMatchId = await restoreMatchFromJson(cloudData, { replaceNewer, ...(allowOlder && preview.serverAhead ? { confirmOlder: { more: preview.serverAhead.more } } : {}) })
+        // A guest or Global match restored by its backup code: this device
+        // scores it from now on, and its first sync claims it (utils/guestHandover)
+        if (preview.backupName === 'global') await markHandoverPending(newMatchId)
       }
 
       // Close modals
@@ -2091,7 +2190,7 @@ export default function App() {
         // asked a second time, naming what this device's copy loses
         setConfirmModal({
           message: restoreLossText(err.loss, t),
-          onConfirm: () => { setConfirmModal(null); runHomeRestore(true) },
+          onConfirm: () => { setConfirmModal(null); runHomeRestore(true, { preview, allowOlder }) },
           onCancel: () => setConfirmModal(null)
         })
       } else if (err?.code === 'OV_MATCH_CLOSED') {
@@ -2122,6 +2221,8 @@ export default function App() {
     if (!r.ok) return { error: r.reason }
     openRestoredMatch(r.matchId, r.cloud)
     try { window.dispatchEvent(new Event('sync-queue-write')) } catch { /* no window */ }
+    // The relay still names the other device the scorer: sync again once the queue is through (B5b 19.12)
+    resyncRelayWhenDrained(() => relaySyncRef.current?.())
     return { ok: true }
   }
 
@@ -2138,15 +2239,19 @@ export default function App() {
   // now, to compare with the scoreboard in its confirmation. A lookup with
   // the game PIN, no claim; online only, as the take-back itself, which then
   // loads the server's copy first as before (loadOfficialVersion)
+  // (its unsent actions come from the match's cloudBlock, markScorerMoved)
   const previewTakeBack = async (id) => {
     const online = typeof navigator === 'undefined' || navigator.onLine !== false
     const r = await serverScoreForTakeBack(db, id, { lookup: (gameN, pin) => apiMatchRestoreByPin(gameN, pin), online })
     if (!r.ok) return { error: r.reason }
-    // this device's points the server never got (set aside on the move):
-    // the confirmation offers to keep them
-    const local = await db.matches.get(id)
-    const unsent = unsentOfMatch(await db.sync_queue.toArray(), local?.seed_key).events
-    return { score: r.score, unsent }
+    return { score: r.score, unsent: r.lost || null }
+  }
+  // A guest or Global copy: the key store's copy (ScorerMovedModal's compare step)
+  const previewGuestTakeBack = async (id) => {
+    const online = typeof navigator === 'undefined' || navigator.onLine !== false
+    if (!online) return { error: 'offline' }
+    const r = await previewGuestCopy(await db.matches.get(id)).catch(() => null)
+    return r ? { score: r.score, unsent: r.unsent } : { error: 'failed' }
   }
 
   // Home's Clean up (SelfCheckNotice), after one question: the copies of a
@@ -2561,12 +2666,15 @@ export default function App() {
     })
 
     if (Array.isArray(setsData) && setsData.length > 0) {
+      // a set not counted (domain/rectify planLoseSet): the server's set row has no such column
+      const notCounted = notCountedSetIndexes(eventsData)
       await db.sets.bulkAdd(setsData.map(set => ({
         matchId: matchDexieId,
         index: set.index ?? set.set_index ?? 1,
         homePoints: set.home_points ?? 0,
         awayPoints: set.away_points ?? 0,
         finished: set.finished ?? false,
+        ...(notCounted.has(Number(set.index ?? set.set_index ?? 1)) ? { notCounted: true } : {}),
         startTime: set.start_time || null,
         endTime: set.end_time || null,
         externalId: set.external_id,
@@ -2704,11 +2812,11 @@ export default function App() {
     // Require PIN confirmation if match has a gamePin
     if (deleteMatchModal.gamePin) {
       if (!deletePinInput.trim()) {
-        setDeletePinError('Please enter the game PIN to confirm deletion')
+        setDeletePinError(t('deleteMatch.pinRequired'))
         return
       }
       if (deletePinInput.trim() !== deleteMatchModal.gamePin) {
-        setDeletePinError('Incorrect PIN. Please enter the correct game PIN.')
+        setDeletePinError(t('deleteMatch.pinWrong'))
         return
       }
     }
@@ -2730,7 +2838,7 @@ export default function App() {
     // So is a match an admin reopened (db/039: once closed, only an admin
     // deletes it on the server).
     const localOnly = !!matchToDelete && (wasClosedOnServer(matchToDelete) || isScorerMoved(matchToDelete))
-    const shouldDeleteFromSupabase = matchToDelete && matchToDelete.status !== 'final' && matchToDelete.seed_key && !localOnly && !otherCopy
+    const shouldDeleteFromSupabase = deletesOnServer(matchToDelete, { keptElsewhere: localOnly || otherCopy })
     console.log('[Delete Match] 🗑️ Preparing to delete match:', {
       matchId: matchIdToDelete,
       status: matchToDelete?.status,
@@ -2802,10 +2910,24 @@ export default function App() {
     // Take the match off the relay, by its room key (the seed key); not the
     // room the other copy of the match still has, nor that of a match closed
     // on the server or scored on another device (local only)
+    // Its backups in the app folder ("Saved on this device") go with it, unless
+    // another copy of the match on this device shares the folder. Exports the
+    // user made elsewhere (stick, Documents, downloads) are not touched.
+    if (matchToDelete && !otherCopy) removeNativeBackupsOfMatch(matchToDelete, matchIdToDelete)
+
     const deletedRelayKey = otherCopy || localOnly ? null : relayMatchKey(matchToDelete)
     if (deletedRelayKey) {
-      scorerRelay.send({ type: 'delete-match', matchId: deletedRelayKey })
+      // deleted: true: the relay keeps it deleted for a device that comes back with a copy
+      scorerRelay.send({ type: 'delete-match', matchId: deletedRelayKey, deleted: true })
       if (publishedRelayKeyRef.current === deletedRelayKey) publishedRelayKeyRef.current = null
+      // A match without an account: its cloud backup and its lookup entry go
+      // too (A2-F9: they stayed 180 days); never for a copy another device scores
+      if (usesKeyStore(matchToDelete) && matchToDelete?.cloudBlock?.code !== GUEST_MOVED) {
+        import('./utils/globalLookup')
+          .then(({ deleteFromCloud }) => deleteFromCloud(matchToDelete))
+          .then((r) => { if (r && !r.ok) console.warn('[Delete Match] Cloud backup not deleted:', r.reason) })
+          .catch(() => {})
+      }
     }
 
     // Delete from Supabase if match hasn't ended (not 'final')
@@ -2826,7 +2948,7 @@ export default function App() {
         console.error('[App] Error queuing Supabase match deletion:', err)
       }
     } else {
-      console.log('[Delete Match] ⏭️ Skipping Supabase delete (final status, no seed_key, closed on the server, scored on another device or another local copy)')
+      console.log('[Delete Match] ⏭️ Skipping Supabase delete (local-only match, final status, no seed_key, closed on the server, scored on another device or another local copy)')
     }
 
     setDeleteMatchModal(null)
@@ -3010,13 +3132,20 @@ export default function App() {
   // home games of the account's clubs first; else the blank setup, typed in
   // (the desktop app offline, a venue box: no sign-in there)
   const signInAvailable = !offlineMode && !!getCloudApiUrl('/api/auth/sign-in')
-  // "Prepare for offline": a scorer signed in, in the Swiss tool (never the
-  // walkthrough's demo account, never during the tour)
-  const canPrepareOffline = !!signedInUser && signInAvailable && !globalTool && !!signedInAccess?.canScore &&
-    !signedInAccess?.isPending && !isWalkthroughDemoUser(signedInUser.id) && !walkthrough.active
+  // "Prepare for offline": a guest (no account) gets the tools; a scorer signed
+  // in gets them with the account's extras. Not in the Global tool, never the
+  // walkthrough's demo account, never during the tour
+  const canPrepareOffline = !globalTool && !walkthrough.active && (signedInUser
+    ? signInAvailable && !!signedInAccess?.canScore && !signedInAccess?.isPending && !isWalkthroughDemoUser(signedInUser.id)
+    : true)
+  const prepareOfflineUserId = signedInUser?.id ?? GUEST_PREP_ID
   function openOfficialGame() {
     if (signedInUser && signInAvailable) {
       setTodayGamesOpen(true)
+      return
+    }
+    if (signInAvailable) {
+      setGuestSchedulePickerOpen(true)
       return
     }
     setPendingOfficialGame(null)
@@ -3219,7 +3348,9 @@ export default function App() {
     return { referees: seededReferees, scorers: seededScorers }
   }
 
-  async function createTestMatchData() {
+  // officialGame: the schedule game picked "As test" on Home (TodayGamesModal),
+  // which Match Setup then fills in; none for a plain test match
+  async function createTestMatchData(officialGame = null) {
     // Clear any stray draft data from previous sessions
     await db.match_setup.clear()
 
@@ -3348,6 +3479,9 @@ export default function App() {
       // Match Setup opens filled: the home screen stays until it has read
       // the test match (utils/preload), never 'Not set' first (OV-18)
       await preloadMatchSetup(createdMatchId)
+      // set only here, once the test match exists: a pick that ended on a
+      // dialog never fills another match later
+      setPendingOfficialGame(officialGame ? { ...officialGame, asTest: true } : null)
       setMatchId(createdMatchId)
       setShowMatchSetup(true)
       setShowCoinToss(false)
@@ -3366,13 +3500,15 @@ export default function App() {
   async function keyStoreMatchBlocks() {
     const open = await db.matches.filter(m => usesKeyStore(m) && m.status !== 'final').first()
     if (!open) return false
-    setAlertModal(open.global === true
+    // one match slot: the open match is continued from here, or deleted with its PIN
+    const action = { label: t('home.modals.continueOpenMatch', 'Continue it'), onClick: () => { setAlertModal(null); continueTestMatch() } }
+    setAlertModal({ action, message: open.global === true
       ? t('home.modals.globalMatchStillOpen', 'A Global match is still open on this device. Continue it, or delete it with "Delete match" (with its game PIN), before starting another match.')
-      : t('home.modals.guestMatchStillOpen', 'A match without an account is still open on this device. Continue it, or delete it with "Delete match" (with its game PIN), before starting another match.'))
+      : t('home.modals.guestMatchStillOpen', 'A match without an account is still open on this device. Continue it, or delete it with "Delete match" (with its game PIN), before starting another match.') })
     return true
   }
 
-  async function createNewTestMatch() {
+  async function createNewTestMatch(officialGame = null) {
     if (testMatchLoading) return
     if (await keyStoreMatchBlocks()) return
 
@@ -3387,7 +3523,7 @@ export default function App() {
           setHomeWhilePreparing({ official: shownOfficialMatch, test: shownTestMatch, matchStatus: shownMatchStatus, matchInfoData: shownMatchInfoData })
           try {
             await clearLocalTestData()
-            await openFromHome(createTestMatchData)
+            await openFromHome(() => createTestMatchData(officialGame))
           } catch (error) {
             console.error('Failed to prepare test match:', error)
             setAlertModal(t('home.modals.unableToPrepareTestMatch', { error: error.message || error }))
@@ -3411,7 +3547,7 @@ export default function App() {
       await clearLocalTestData()
 
       // Create test match locally only - no Supabase interaction
-      await createTestMatchData()
+      await createTestMatchData(officialGame)
     } catch (error) {
       console.error('Failed to prepare test match:', error)
       setAlertModal(t('home.modals.unableToPrepareTestMatch', { error: error.message || error }))
@@ -3443,7 +3579,7 @@ export default function App() {
     return createKeyStoreMatch('guest')
   }
 
-  async function createKeyStoreMatch(kind) {
+  async function createKeyStoreMatch(kind, officialGame = null) {
     if (easyMatchLoading || testMatchLoading) return
     const recording = matchStatus?.status === 'Match recording' && currentOfficialMatch && !isScorerMoved(matchStatus.match)
     if (recording) {
@@ -3463,6 +3599,9 @@ export default function App() {
       const newMatchId = await db.matches.add({
         status: 'scheduled',
         refereePin,
+        // the game PIN from the start: the Match info page shows it (and its
+        // Download match info) before Create match, and a reload keeps it
+        gamePin: generateSecurePin([refereePin]),
         coinTossConfirmed: false,
         test: false,
         ...(kind === 'guest' ? { guest: true } : { global: true }),
@@ -3473,6 +3612,7 @@ export default function App() {
         updatedAt: timestamp
       })
       markGlobalMatch(newMatchId)
+      setPendingOfficialGame(officialGame)
       setMatchId(newMatchId)
       setShowMatchSetup(true)
       setShowCoinToss(false)
@@ -3887,9 +4027,14 @@ export default function App() {
   // only makes the window short while a field is in use (the gate's blur below
   // would close the keyboard again).
   const sizeGateShown = !onPointHubBoard() && !isFullscreen && !systemBarsGoing && smallScreenBlocked && isViewportTooSmall(viewportSize.width, viewportSize.height)
-  // and no button under it keeps the focus: Enter or Space would press it
+  // and no button under it keeps the focus: Enter or Space would press it.
+  // One technical-log line per appearance, with the size at that moment
+  // (diagnostics/sizeGate.js): which tablets hit the minimum
   useEffect(() => {
-    if (sizeGateShown) document.activeElement?.blur?.()
+    if (!sizeGateShown) return
+    document.activeElement?.blur?.()
+    logSizeGate({ width: viewportSize.width, height: viewportSize.height, phoneOffer: gateOffersPhoneLayout, mode: storedDisplayMode })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per appearance, not per resize
   }, [sizeGateShown])
 
   // The self-check's notice, for what is still on the device: a closed copy
@@ -4033,7 +4178,7 @@ export default function App() {
   // Home's own match set-up while no match id is set yet: the Easy match
   // form, today's games, the new-match / replace and other confirms, the
   // restore and delete dialogs, a test or easy match being prepared
-  const homeSetupDialog = !!easyMatchForm || todayGamesOpen || prepareOfflineOpen || !!newMatchModal || !!confirmModal || !!restoreMatchModal || !!restorePreviewData ||
+  const homeSetupDialog = !!easyMatchForm || todayGamesOpen || guestSchedulePickerOpen || prepareOfflineOpen || !!newMatchModal || !!confirmModal || !!restoreMatchModal || !!restorePreviewData ||
     !!deleteMatchModal || testMatchLoading || easyMatchLoading || !!homeWhilePreparing
   // the walkthrough holds the check and its card back while it runs (Home is its first chapter)
   const homeQuiet = homeQuietForCheck({ matchId, homeVisible, firstStartDialog, openingMatch: !!openingMatch, covered: simpleBoardShown || !!manageTab || sizeGateShown || homeSetupDialog, tour: walkthrough.active })
@@ -4046,6 +4191,11 @@ export default function App() {
   // ScorerMovedModal (Take back lands on them) but inert, so no tap, key or
   // focus reaches a scoring control (read-only, the owner 2026-10-27)
   const movedCopyOpen = matchId != null && isScorerMoved({ cloudBlock: openMatchBlock })
+  // A guest or Global match (here or Continue match): its key is the backup code
+  // another device restores it with (Continue on another device)
+  const guestKey = currentMatch && (currentMatch.guest === true || currentMatch.global === true) && currentMatch.globalKey
+    ? currentMatch.globalKey
+    : null
 
   // The walkthrough's view of the screens (walkthroughFlow.js): read live
   // (this render's values), so its steps see where the app is now
@@ -4206,6 +4356,9 @@ export default function App() {
             onToggleHelp={() => { setHelpDialogScreen(null); setHelpDialogFocus(null); setHelpPanelOpen(prev => !prev) }}
             helpPanelOpen={helpPanelOpen}
           />
+          )}
+          {matchId && !simpleBoardShown && !showCoinToss && !showMatchSetup && !showMatchEnd && (
+            <OfflineNotice connectionStatuses={connectionStatuses} offlineMode={offlineMode} />
           )}
           <div className="container" style={{
             minHeight: 0,
@@ -4375,7 +4528,7 @@ export default function App() {
                     onOpenSettings={() => setHomeOptionsModal(true)}
                     onRestoreMatch={() => setRestoreMatchModal(true)}
                     tourCard={walkthrough.active ? null : <HomeTourCard onStart={() => startWalkthrough()} className="mb-4" />}
-                    prepareOffline={canPrepareOffline ? <PrepareOfflineEntry userId={signedInUser.id} onOpen={() => setPrepareOfflineOpen(true)} /> : null}
+                    prepareOffline={canPrepareOffline ? <PrepareOfflineEntry userId={prepareOfflineUserId} onOpen={() => setPrepareOfflineOpen(true)} /> : null}
                   />
                   )}
                 </>
@@ -4404,19 +4557,32 @@ export default function App() {
 
             {/* Another device scores this match now (db/019): this one stops
                 here until the scorer takes it back or goes home */}
-            {matchId && isScorerMoved({ cloudBlock: openMatchBlock }) && (
+            {matchId && (isScorerMoved({ cloudBlock: openMatchBlock }) || deletedElsewhereId === matchId) && (
               <ScorerMovedModal
+                deleted={deletedElsewhereId === matchId}
                 scorer={openMatchBlock?.scorer || null}
                 closed={openMatchBlock?.closed === true}
-                // The other device's score from the cloud first, then the claim
-                onTakeBack={() => loadOfficialVersion(matchId)}
+                guest={openMatchBlock?.guest === true}
+                unsent={openMatchBlock?.unsent || null}
+                // The other device's score from the cloud first, then the claim.
+                // A guest or Global copy has no cloud score: the take-back is
+                // the handover itself (utils/guestHandover), then this device's sync
+                onTakeBack={openMatchBlock?.guest
+                  ? () => takeBackGuestScoring(matchId).then(() => relaySyncRef.current?.())
+                  : () => loadOfficialVersion(matchId)}
                 // ... or this device's own score, its unsent points included
-                onKeepLocal={() => loadOfficialVersion(matchId, { keepLocal: true })}
+                onKeepLocal={openMatchBlock?.guest
+                  ? () => takeBackGuestScoring(matchId, { keepLocal: true }).then(() => relaySyncRef.current?.())
+                  : () => loadOfficialVersion(matchId, { keepLocal: true })}
                 // the server's score to compare, before the take-back
-                onPreview={() => previewTakeBack(matchId)}
+                onPreview={openMatchBlock?.guest ? () => previewGuestTakeBack(matchId) : () => previewTakeBack(matchId)}
                 onScoresheet={() => openCopyScoresheet(matchId)}
                 onClose={goHome}
               />
+            )}
+
+            {guestHandoverOpen && guestKey && (
+              <GuestHandoverModal code={guestKey} matchId={currentMatch?.id ?? null} onClose={() => setGuestHandoverOpen(false)} />
             )}
 
             {/* A copy the server has closed (2026-10-23): no scoring screen,
@@ -4437,6 +4603,17 @@ export default function App() {
             )}
 
             {/* Official game, signed in: pick one of today's home games, or type it in */}
+            {guestSchedulePickerOpen && (
+              <LoadOfficialMatchModal
+                open={true}
+                access={null}
+                onClose={() => setGuestSchedulePickerOpen(false)}
+                onSelectMatch={(matchData) => {
+                  setGuestSchedulePickerOpen(false)
+                  createKeyStoreMatch('guest', matchData)
+                }}
+              />
+            )}
             {todayGamesOpen && (
               <TodayGamesModal
                 open={true}
@@ -4446,6 +4623,10 @@ export default function App() {
                   setTodayGamesOpen(false)
                   setPendingOfficialGame(game)
                   openFromHome(createNewOfficialMatch)
+                }}
+                onPickTest={(game) => {
+                  setTodayGamesOpen(false)
+                  openFromHome(() => createNewTestMatch(game))
                 }}
                 onManual={() => {
                   setTodayGamesOpen(false)
@@ -4459,8 +4640,8 @@ export default function App() {
             {prepareOfflineOpen && canPrepareOffline && (
               <PrepareOfflineModal
                 open={true}
-                userId={signedInUser.id}
-                access={signedInAccess}
+                userId={prepareOfflineUserId}
+                access={signedInUser ? signedInAccess : null}
                 onClose={() => setPrepareOfflineOpen(false)}
               />
             )}
@@ -4479,14 +4660,14 @@ export default function App() {
             {/* Delete Match Modal */}
             {deleteMatchModal && (
               <Modal
-                title="Delete match"
+                title={t('deleteMatch.title')}
                 open={true}
                 onClose={cancelDeleteMatch}
                 width={420}
               >
                 <div className="ov-kit p-2 sm:p-4">
                   <p className="text-base text-stone-800">
-                    Are you sure you want to delete all data for: <strong className="font-semibold text-stone-900">{deleteMatchModal.matchName}</strong>?
+                    {t('deleteMatch.question')}<br /><strong className="font-semibold text-stone-900">{deleteMatchModal.matchName}</strong>
                   </p>
                   <p className="mt-2 text-sm text-stone-600">
                     {deleteMatchModal.otherCopy
@@ -4497,7 +4678,7 @@ export default function App() {
                           ? t('cloudBlock.removeMovedLocalOnly')
                           : deleteMatchModal.deviceOnly
                             ? t('deleteMatch.deviceOnlyBody', 'This deletes all sets, events, players and team data of this match on this device.')
-                            : 'This will delete all sets, events, players, and team data for this match from local storage and from the cloud database.'}
+                            : t('deleteMatch.cloudBody')}
                   </p>
 
                   {/* What would be lost: the changes the server does not have */}
@@ -4516,7 +4697,7 @@ export default function App() {
                   {deleteMatchModal.gamePin && (
                     <div className="mt-5">
                       <label htmlFor="delete-match-pin" className="mb-1.5 block text-sm font-medium text-stone-700">
-                        Enter game PIN to confirm deletion:
+                        {t('deleteMatch.pinLabel')}
                       </label>
                       <Input
                         id="delete-match-pin"
@@ -4527,8 +4708,8 @@ export default function App() {
                           setDeletePinInput(e.target.value)
                           setDeletePinError('')
                         }}
-                        placeholder="Game PIN"
-                        aria-label="Game PIN"
+                        placeholder={t('deleteMatch.pin')}
+                        aria-label={t('deleteMatch.pin')}
                         invalid={!!deletePinError}
                         className="max-w-[200px] text-center font-mono text-lg font-semibold tracking-[0.3em]"
                       />
@@ -4580,10 +4761,11 @@ export default function App() {
                 panelStyle={{ display: 'flex', flexDirection: 'column' }}
               >
                 <div className="ov-kit flex flex-1 flex-col">
-                  {/* Restore by the match's backup code: the Global tool, and the Swiss tool's guest matches */}
-                  {!offlineMode && (globalTool || !signedInUser) && restoreByCodeSection()}
-                  {/* Restore from Cloud Backup */}
-                  {!offlineMode && !globalTool && (
+                  {/* Restore by the match's backup code: first in the Global tool; in the Swiss
+                      tool after match number + game PIN, which finds a guest match too (A5-F1) */}
+                  {!offlineMode && globalTool && restoreByCodeSection()}
+                  {/* Restore from Cloud Backup (Global tool: by number + game PIN only, no account lists) */}
+                  {!offlineMode && (
                     <div className="mb-6 flex flex-col">
                       <h3 className="shrink-0 text-sm font-semibold text-stone-800">
                         {t('settings.backup.restoreFromCloudBackup')}
@@ -4648,10 +4830,17 @@ export default function App() {
                             // Backups are per account: a replacement tablet signed in with another
                             // account lists none, but game number + game PIN still find the match
                             // (restore-by-pin; signed in, it also makes this account an editor).
-                            const [cloudResults, dbMatch] = await Promise.all([
-                              listCloudBackups(cloudBackupPin, gameN).catch(() => []),
-                              fetchMatchByPin(cloudBackupPin, gameN).catch(() => null)
+                            // ... and a match without an account by the same number and
+                            // game PIN (utils/globalLookup, A5-F1: grandma's dead tablet)
+                            const [cloudResults, dbMatch, guestFound] = await Promise.all([
+                              globalTool ? [] : listCloudBackups(cloudBackupPin, gameN).catch(() => []),
+                              globalTool ? null : fetchMatchByPin(cloudBackupPin, gameN).catch(() => null),
+                              import('./utils/globalLookup').then(({ restoreDataByNumber }) => restoreDataByNumber(cloudBackupGameN, cloudBackupPin)).catch(() => null)
                             ])
+                            if (guestFound?.data) {
+                              setRestorePreviewData({ data: guestFound.data, source: 'cloud', backupName: 'global', liveRoom: guestFound.live?.[0] || null })
+                              return
+                            }
                             // Tag cloud results with source, and the match's best of
                             // (a best-of-3 decider is set 5 in the file names, shown as set 3)
                             const bestOf = dbMatch?.match ? resolveBestOf(dbMatch.match) : undefined
@@ -4679,7 +4868,10 @@ export default function App() {
                             })
                             setCloudBackups(merged)
                             if (merged.length === 0) {
-                              setCloudBackupError('No backups found for this game number')
+                              const { waitLabel } = await import('./utils/globalLookup')
+                              setCloudBackupError(guestFound?.locked
+                                ? t('restoreGlobal.byNumberLocked', { time: waitLabel(guestFound.retryAfter || 600) })
+                                : t('restoreGlobal.byNumberNotFound'))
                             }
                           } catch (err) {
                             setCloudBackupError(err.message || 'Failed to list backups')
@@ -4719,7 +4911,7 @@ export default function App() {
                                 }
                                 const cloudData = await unlockBackup(fetched)
                                 if (!cloudData) return
-                                setRestorePreviewData({ data: cloudData, source: backup.source || 'cloud', backupName: backup.name })
+                                await showRestorePreview({ data: cloudData, source: backup.source || 'cloud', backupName: backup.name }, cloudBackups.find(b => b.source === 'database')?.cloudData ?? null)
                               } catch (err) {
                                 setRestoreError(restoreErrorText(err, t))
                               } finally {
@@ -4735,7 +4927,7 @@ export default function App() {
                   )}
 
                   {/* Signed in, the Swiss tool's restore by game PIN first; a guest match's backup code after it */}
-                  {!offlineMode && !globalTool && !!signedInUser && restoreByCodeSection()}
+                  {!offlineMode && !globalTool && restoreByCodeSection()}
 
                   {/* Divider before local backup (only after the cloud part) */}
                   {!offlineMode && (
@@ -4753,7 +4945,7 @@ export default function App() {
                       disabled={restoreLoading}
                       onPick={async (file) => {
                         const data = await unlockBackup(matchBackupFromFile(file))
-                        if (data) setRestorePreviewData({ data, source: 'local' })
+                        if (data) await showRestorePreview({ data, source: 'local' })
                       }}
                     />
                   </div>
@@ -4774,7 +4966,7 @@ export default function App() {
                             return // User cancelled
                           }
                           // Show preview instead of immediately restoring
-                          setRestorePreviewData({ data: jsonData, source: 'local' })
+                          await showRestorePreview({ data: jsonData, source: 'local' })
                         } catch (err) {
                           setRestoreError(restoreErrorText(err, t))
                         } finally {
@@ -4810,6 +5002,37 @@ export default function App() {
               >
                 {/* Scrolling body; the footer stays below it, in view on a phone */}
                 <div className="ov-kit -mx-5 min-h-0 flex-1 overflow-y-auto px-5 pb-4">
+                  {restorePreviewData.liveRoom && (() => {
+                    // The match is scored on another device now (the relay's room):
+                    // its score and time beside this backup's, uploaded a few seconds after an action
+                    const room = restorePreviewData.liveRoom
+                    const mine = latestSetScore(restorePreviewData.data?.sets)
+                    if (mine && mine.set === room.set && mine.home === room.home && mine.away === room.away) return null
+                    return (
+                      <div role="alert" data-testid="restore-live-room" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                        {t('settings.backup.liveRoomNewer', {
+                          score: `${room.home}:${room.away}`,
+                          set: room.set ?? '',
+                          time: formatZurichDateTime(room.at) || '',
+                          defaultValue: 'This match is being scored on another device right now: set {{set}}, {{score}} ({{time}}). This backup may be a few actions behind.'
+                        })}
+                      </div>
+                    )
+                  })()}
+                  {restorePreviewData.serverAhead && (
+                    <div role="alert" data-testid="restore-older-than-server" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                      <p className="m-0 font-semibold">
+                        {t('settings.backup.olderThanServer', {
+                          count: restorePreviewData.serverAhead.more,
+                          score: restorePreviewData.serverAhead.score ? `${restorePreviewData.serverAhead.score.home}:${restorePreviewData.serverAhead.score.away}` : '',
+                          defaultValue: 'The server has {{count}} actions more: {{score}}. Restoring this older copy removes them.'
+                        })}
+                      </p>
+                      {!restorePreviewData.serverAhead.closed && (
+                        <p className="mt-1 mb-0 text-xs">{t('settings.backup.olderThanServerHint', "Continue from the server's state keeps every action.")}</p>
+                      )}
+                    </div>
+                  )}
                   <RestorePreview
                     data={restorePreviewData.data}
                     source={restorePreviewData.source}
@@ -4846,14 +5069,71 @@ export default function App() {
                   >
                     {t('settings.backup.preview.selectAnother')}
                   </button>
-                  <button
-                    onClick={() => runHomeRestore()}
-                    disabled={restoreLoading}
-                    aria-busy={restoreLoading || undefined}
-                    className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1"
-                  >
-                    {restoreLoading ? t('settings.backup.preview.restoring') : t('settings.backup.preview.confirmRestore')}
-                  </button>
+                  {restorePreviewData.serverAhead ? (
+                    <>
+                      {/* An older copy: never one tap. The safe choice first; going
+                          back only with its own confirmation, naming the loss */}
+                      <button
+                        onClick={() => setConfirmModal({
+                          message: t('settings.backup.olderConfirm', {
+                            count: restorePreviewData.serverAhead.more,
+                            defaultValue: 'Restore this older copy? The {{count}} newer actions on the server are deleted, also for the other devices of this match.'
+                          }),
+                          onConfirm: () => { setConfirmModal(null); runHomeRestore(false, { allowOlder: true }) },
+                          onCancel: () => setConfirmModal(null)
+                        })}
+                        disabled={restoreLoading}
+                        data-testid="restore-older-anyway"
+                        className="inline-flex h-11 items-center justify-center rounded-xl border border-red-200 bg-white px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1"
+                      >
+                        {t('settings.backup.restoreOlderAnyway', 'Restore the older copy')}
+                      </button>
+                      {!restorePreviewData.serverAhead.closed && (
+                        <button
+                          autoFocus
+                          onClick={() => runHomeRestore(false, { preview: { data: restorePreviewData.serverAhead.server, source: 'database' } })}
+                          disabled={restoreLoading}
+                          aria-busy={restoreLoading || undefined}
+                          data-testid="restore-continue-server"
+                          className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1"
+                        >
+                          {restoreLoading ? t('settings.backup.preview.restoring') : t('settings.backup.continueFromServer', "Continue from the server's state")}
+                        </button>
+                      )}
+                    </>
+                  ) : liveRoomAhead(restorePreviewData.liveRoom, restorePreviewData.data?.sets) ? (
+                    // A device scores this match now and is ahead of this copy: never one tap.
+                    // A dead tablet's room may linger, so the second step still restores.
+                    <button
+                      onClick={() => {
+                        const room = restorePreviewData.liveRoom
+                        const mine = latestSetScore(restorePreviewData.data?.sets)
+                        setConfirmModal({
+                          message: t('settings.backup.liveOlderConfirm', {
+                            live: `${room.set ? `${t('scoreboard.set', 'Set')} ${room.set}, ` : ''}${room.home}:${room.away}`,
+                            backup: `${mine.set ? `${t('scoreboard.set', 'Set')} ${mine.set}, ` : ''}${mine.home}:${mine.away}`,
+                            defaultValue: 'The other device is at {{live}} now, this copy only at {{backup}}. Restore this older copy anyway? That device then stops scoring this match, and what only it has is lost.'
+                          }),
+                          onConfirm: () => { setConfirmModal(null); runHomeRestore() },
+                          onCancel: () => setConfirmModal(null)
+                        })
+                      }}
+                      disabled={restoreLoading}
+                      data-testid="restore-older-anyway-live"
+                      className="col-span-2 inline-flex h-11 items-center justify-center rounded-xl border border-red-200 bg-white px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1"
+                    >
+                      {t('settings.backup.restoreOlderAnyway', 'Restore the older copy')}
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => runHomeRestore()}
+                      disabled={restoreLoading}
+                      aria-busy={restoreLoading || undefined}
+                      className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1"
+                    >
+                      {restoreLoading ? t('settings.backup.preview.restoring') : t('settings.backup.preview.confirmRestore')}
+                    </button>
+                  )}
                 </div>
               </Modal>
             )}
@@ -4893,9 +5173,14 @@ export default function App() {
               >
                 <div className="ov-kit p-2 sm:p-4">
                   <p className="text-base text-stone-700">
-                    {alertModal}
+                    {typeof alertModal === 'string' ? alertModal : alertModal.message}
                   </p>
-                  <div className="mt-6 flex justify-end gap-2">
+                  <div className="mt-6 flex flex-wrap justify-end gap-2">
+                    {typeof alertModal === 'object' && alertModal.action && (
+                      <Button variant="secondary" size="xl" onClick={alertModal.action.onClick} className="rounded-lg">
+                        {alertModal.action.label}
+                      </Button>
+                    )}
                     <Button variant="dark" size="xl" onClick={() => setAlertModal(null)} className="min-w-24 rounded-lg">
                       {t('common.ok', 'OK')}
                     </Button>
@@ -4934,6 +5219,7 @@ export default function App() {
             <HomeOptionsModal
               toolMode={{ mode: toolMode, locked: toolLocked, onChange: setToolMode }}
               canCheckDevice={!matchId && !openingMatch}
+              onContinueElsewhere={guestKey ? () => { setHomeOptionsModal(false); setGuestHandoverOpen(true) } : null}
               open={homeOptionsModal}
               onClose={() => setHomeOptionsModal(false)}
               onOpenConnectionSetup={() => setConnectionSetupModal(true)}

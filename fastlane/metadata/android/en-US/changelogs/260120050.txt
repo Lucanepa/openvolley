@@ -1,0 +1,6 @@
+OpenVolley 26.12.5
+- Help: the help panel always shows "More help" (support page) and "Contact support" at the bottom
+- Home has a link to the test match with the dictation video and steps
+- Smoother menus, button presses and toasts
+- Browser translation no longer breaks the page
+- Smaller stored scoresheet files

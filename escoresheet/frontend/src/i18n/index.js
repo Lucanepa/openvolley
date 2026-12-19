@@ -1,5 +1,6 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import { pickLanguage, browserLanguages } from './detect.js'
 
 const localeLoaders = {
   en: () => import('./locales/en.json'),
@@ -11,18 +12,16 @@ const localeLoaders = {
 
 const supportedLngs = Object.keys(localeLoaders)
 
-// Get saved language or detect from browser
+// ?lang=xx, else the saved choice, else the browser's language list (detect.js)
 const getSavedLanguage = () => {
-  const saved = localStorage.getItem('language')
-  if (saved && supportedLngs.includes(saved)) {
-    return saved
-  }
-  // Try to detect from browser
-  const browserLang = navigator.language?.split('-')[0]
-  if (['fr', 'it', 'de'].includes(browserLang)) {
-    return browserLang
-  }
-  return 'en'
+  let saved = null
+  try { saved = localStorage.getItem('language') } catch { /* storage blocked */ }
+  return pickLanguage({
+    saved,
+    search: typeof location === 'undefined' ? '' : location.search,
+    languages: browserLanguages(),
+    supported: supportedLngs
+  })
 }
 
 const loadLocale = async (lng) => {
@@ -65,9 +64,22 @@ if (initialLng !== 'en') {
   loadLocale('en')
 }
 
-// Lazy-load locale bundles on language change
+// Load the bundle before switching: switching first rendered every string in
+// English (the fallback) until the bundle arrived, then the new language
+const switchLanguage = i18n.changeLanguage.bind(i18n)
+i18n.changeLanguage = async (lng, ...rest) => {
+  if (lng) await loadLocale(lng).catch(() => { /* offline: the fallback shows */ })
+  return switchLanguage(lng, ...rest)
+}
+
+const syncHtmlLang = (lng) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = lng
+}
+syncHtmlLang(initialLng)
+
 i18n.on('languageChanged', (lng) => {
-  localStorage.setItem('language', lng)
+  try { localStorage.setItem('language', lng) } catch { /* storage blocked */ }
+  syncHtmlLang(lng)
   loadLocale(lng)
 })
 

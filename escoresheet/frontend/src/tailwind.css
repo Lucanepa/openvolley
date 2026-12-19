@@ -191,6 +191,10 @@
     --ov-vh100: 100dvh;
   }
 }
+:root {
+  /* Motion tokens (ui-polish): strong ease-out for enters and presses. Critically damped: no overshoot anywhere. */
+  --ov-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
 
 /* Expose the tokens to Tailwind's utility engine (bg-background, text-foreground, ...). */
 @theme inline {
@@ -1168,6 +1172,7 @@ html[data-no-motion] .animate-pulse,
 html[data-no-motion] .animate-ping,
 html[data-no-motion] .animate-bounce,
 html[data-no-motion] .festive-twinkle,
+html[data-no-motion] .ov-toast-in,
 html[data-no-motion] [style*='animation']:not([style*='spin']) {
   animation: none !important;
 }
@@ -1186,6 +1191,7 @@ html[data-no-motion] .lineup-gcapt__choice,
 html[data-no-motion] .game-card,
 html[data-no-motion] .home-card--clickable,
 html[data-no-motion] .hold-fill,
+html[data-no-motion] .ov-press,
 html[data-no-motion] [style*='transition'] {
   transition-duration: 0s !important;
   transition-delay: 0s !important;
@@ -1224,3 +1230,18 @@ html[data-no-motion] .missing-signature-button::before {
 @keyframes festive-twinkle { 50% { transform: scale(.86) rotate(10deg); opacity: .8 } }
 .festive-twinkle { transform-box: fill-box; transform-origin: center; animation: festive-twinkle 2.4s ease-in-out infinite }
 @media (prefers-reduced-motion: reduce) { .festive-twinkle { animation: none } }
+
+/* Press feedback on the kit buttons (110 ms, scale .97, interruptible) and the
+   toast enter (200 ms fade + 8 px rise). Both honour reduced motion and the
+   Animations-off switch (lists above). */
+.ov-press {
+  transition: color 0.11s var(--ov-ease-out), background-color 0.11s var(--ov-ease-out), border-color 0.11s var(--ov-ease-out), box-shadow 0.11s var(--ov-ease-out), transform 0.11s var(--ov-ease-out);
+}
+.ov-press:active:not(:disabled) { transform: scale(0.97); }
+@keyframes ov-toast-in { from { opacity: 0; transform: translateY(8px); } }
+.ov-toast-in { animation: ov-toast-in 0.2s var(--ov-ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  .ov-press { transition: none; }
+  .ov-press:active:not(:disabled) { transform: none; }
+  .ov-toast-in { animation: none; }
+}

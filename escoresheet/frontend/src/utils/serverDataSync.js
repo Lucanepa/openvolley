@@ -73,6 +73,28 @@ export function rememberMatchAccess(matchId, { pin = null, token = null, type = 
   const kind = type || prev.type
   if (kind) entry.type = kind
   matchAccess.set(key, entry)
+  // the token survives a reload of this tab (sessionStorage, as the stored
+  // PIN): the re-check sends it, and a tablet that proved its PIN goes on while
+  // a guesser on the hall's network has the range locked (A5-F4)
+  if (token) { try { sessionStorage.setItem(`ov-match-token:${key}`, token) } catch { /* private mode */ } }
+}
+
+/** The match token this tab got for `matchId` (memory, else this tab's session), or null. */
+export function storedMatchToken(matchId) {
+  if (matchId == null || matchId === '') return null
+  const key = String(matchId)
+  const mem = matchAccess.get(key)?.token
+  if (mem) return mem
+  try { return sessionStorage.getItem(`ov-match-token:${key}`) } catch { return null }
+}
+
+/** A refused PIN check's own code and wait (the servers' 403/409/429 bodies). */
+function refusalOf(result, status) {
+  const out = { status }
+  if (typeof result?.code === 'string') out.code = result.code
+  const wait = Number(result?.retryAfter ?? result?.error?.retryAfter)
+  if (Number.isFinite(wait) && wait > 0) out.retryAfter = wait
+  return out
 }
 
 // Token renewals per match (at most one a minute)
@@ -103,9 +125,11 @@ export function forgetMatchAccess(matchId) {
   if (matchId === undefined) {
     matchAccess.clear()
     tokenRenewedAt.clear()
+    try { for (const k of Object.keys(sessionStorage)) if (k.startsWith('ov-match-token:')) sessionStorage.removeItem(k) } catch { /* none */ }
   } else {
     matchAccess.delete(String(matchId))
     tokenRenewedAt.delete(String(matchId))
+    try { sessionStorage.removeItem(`ov-match-token:${String(matchId)}`) } catch { /* none */ }
   }
 }
 
@@ -151,22 +175,25 @@ export async function validatePin(pin, type = 'referee', { matchId = null, gameN
         pin: String(pin).trim(),
         type,
         ...(named ? { matchId: named } : {}),
-        ...(!named && gameNumber != null && gameNumber !== '' ? { gameNumber: String(gameNumber) } : {})
+        ...(!named && gameNumber != null && gameNumber !== '' ? { gameNumber: String(gameNumber) } : {}),
+        ...(named && storedMatchToken(named) ? { token: storedMatchToken(named) } : {})
       })
     })
 
     if (!response.ok) {
       let errorMessage = 'Failed to validate PIN'
+      let errorData = null
       try {
-        const errorData = await response.json()
+        errorData = await response.json()
         errorMessage = errorData.error || errorMessage
       } catch (e) {
         // If response is not JSON, use status text
         errorMessage = response.statusText || errorMessage
       }
       // The status tells a refusal without comparing (429: too many wrong
-      // PINs from this address) from a wrong PIN
-      throw Object.assign(new Error(errorMessage), { status: response.status })
+      // PINs from this address) from a wrong PIN; code / retryAfter: why
+      // (not-enabled, match-ended) and the real wait
+      throw Object.assign(new Error(errorMessage), refusalOf(errorData, response.status))
     }
 
     // Check if response has content
@@ -1794,11 +1821,15 @@ export async function validatePinSupabase(pin, type = 'referee', { timeoutMs = 3
     const apiUrl = getCloudApiUrl('/api/match/validate-connection-pin')
     if (!apiUrl) return { success: false, error: 'Backend not available' }
     const named = matchExternalId || (gameNumber != null && gameNumber !== '' ? listedMatchKey('cloud', gameNumber) : null)
+    // Only a typed match number: the backend looks the match up by it (D1: a
+    // lookup that names no match is off for indoor)
+    const byNumber = !named && gameNumber != null && gameNumber !== '' ? { gameNumber: String(gameNumber).trim() } : {}
+    const token = named ? storedMatchToken(named) : null
 
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: pinStr, type, ...(named ? { matchExternalId: String(named) } : {}) }),
+      body: JSON.stringify({ pin: pinStr, type, ...(named ? { matchExternalId: String(named) } : {}), ...byNumber, ...(token ? { token } : {}) }),
       ...(controller ? { signal: controller.signal } : {})
     })
 
@@ -1810,10 +1841,10 @@ export async function validatePinSupabase(pin, type = 'referee', { timeoutMs = 3
     }
 
     if (response.status === 429) {
-      return { success: false, rateLimited: true, error: result?.error || 'Too many attempts', status: 429 }
+      return { success: false, rateLimited: true, error: result?.error || 'Too many attempts', ...refusalOf(result, 429) }
     }
     if (!response.ok || !result?.success) {
-      return { success: false, error: result?.error || 'Invalid PIN code', status: response.status }
+      return { success: false, error: result?.error || 'Invalid PIN code', ...refusalOf(result, response.status) }
     }
 
     if (result.match?.id != null) rememberMatchAccess(result.match.id, { pin: pinStr, token: result.token || null, type })

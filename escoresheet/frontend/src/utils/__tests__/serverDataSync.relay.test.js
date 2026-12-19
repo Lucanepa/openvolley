@@ -568,7 +568,9 @@ describe('match access after the PIN step', () => {
     const check = calls.find((c) => c.url.includes('validate-connection-pin'))
     // against this match only: its own scope of the backend's PIN budget,
     // apart from the hall's typos for other matches (2026-10-26)
-    expect(JSON.parse(check.init.body)).toEqual({ pin: '314159', type: 'bench_home', matchExternalId: SEED })
+    // (with the token this tab holds: an expired one is ignored, a valid one
+    // lets the tablet through its range's lock, A5-F4)
+    expect(JSON.parse(check.init.body)).toEqual({ pin: '314159', type: 'bench_home', matchExternalId: SEED, token: 'v1.old.sig' })
     expect(matchAccessFor(SEED).token).toBe('v1.new.sig')
     expect(dbReads).toBe(2)
     // Within the minute: no second PIN check

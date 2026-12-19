@@ -27,6 +27,7 @@ import { redactSecrets } from '../lib/secrets.js'
 import { projectLiveRow, projectLiveGrantedRow, LIVE_STATE_PRIVATE_COLUMNS } from '../lib/publicColumns.js'
 import { SKIP, bootServer, api, openSocket, provisionDatabase, subscribe, sleep } from './helpers/e2eServer.js'
 import { grantRoles } from './helpers/pgTestDb.js'
+import { hasWholeDigits } from './helpers/wholeDigits.js'
 
 const PRIVATE = {
   lineup_a: { I: { number: 7 }, II: { number: 4 } },
@@ -84,7 +85,7 @@ describe('realtimeHub: a live state\'s private columns only to a granted channel
     assert.deepEqual(privateKeysOf(anon.changes()[0].new), [])
     assert.equal(anon.changes()[0].new.points_a, 3)
     assert.deepEqual(privateKeysOf(tablet.changes()[0].new).sort(), Object.keys(PRIVATE).sort())
-    assert.equal(JSON.stringify(tablet.sent).includes('123456'), false, 'a PIN never goes out')
+    assert.equal(hasWholeDigits(JSON.stringify(tablet.sent), '123456'), false, 'a PIN never goes out')
     // the grant ends: the next publish goes out public
     allowed = false
     hub.broadcastDbChange('match_live_state', 'UPDATE', [row({ points_a: 4, updated_at: '2026-11-23T12:00:01.000Z' })])

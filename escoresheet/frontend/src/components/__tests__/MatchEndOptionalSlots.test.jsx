@@ -292,3 +292,30 @@ describe('MatchEnd: assistant scorer and 2nd referee slots', () => {
     expect(approveButton()).toBeEnabled()
   })
 })
+
+// Final human test 18.12.2026: Confirm and approve stayed disabled with no
+// hint, and the officials' slots appeared below the fold after the captains
+describe('MatchEnd: what the approval still waits for', () => {
+  const missing = () => screen.queryByTestId('matchend-missing-signatures')
+
+  it('names the signatures still open beside the disabled button, and scrolls the next slot into view', async () => {
+    const scrolled = []
+    Element.prototype.scrollIntoView = vi.fn(function () { scrolled.push(this.getAttribute('data-testid')) })
+    render(<MatchEnd matchId={1} />)
+    await refreshed()
+    expect(approveButton()).toBeDisabled()
+    expect(missing()).toHaveTextContent('Still to sign: captain A, captain B, scorer, 1st referee')
+    // opening the page scrolls nothing
+    expect(scrolled).toEqual([])
+    await signVia('captain-a')
+    await signVia('captain-b')
+    expect(scrolled.at(-1)).toBe('signature-slot-scorer')
+    expect(missing()).toHaveTextContent('Still to sign: scorer, 1st referee')
+    await signVia('scorer')
+    expect(scrolled.at(-1)).toBe('signature-slot-ref1')
+    await signVia('ref1')
+    expect(missing()).toBeNull()
+    expect(approveButton()).toBeEnabled()
+    delete Element.prototype.scrollIntoView
+  })
+})

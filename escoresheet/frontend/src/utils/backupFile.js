@@ -14,6 +14,8 @@
  * of these writes first.
  */
 
+import { usesKeyStore } from '../domain/matchKind'
+
 let sealerPromise = null
 
 /** The app session's sealer (backupCrypto/sealer). */
@@ -28,7 +30,11 @@ export function sessionSealer() {
 export const CARRIED_PINS = 'connectionPins'
 
 // The referee, bench and upload PINs of a match row (connection_pins
-// spelling), never its game PIN or session ids
+// spelling), never session ids, and never the game PIN of an official match.
+// A guest or Global match's copy (domain/matchKind usesKeyStore) carries its
+// game PIN too: the device that restores it by the backup code takes the match
+// over on the relay, which knows the room by that PIN (utils/guestHandover);
+// a made-up one was refused ("game PIN mismatch") and the old device never locked
 function connectionPinsOf(match, buildConnectionPins) {
   const cloud = match?.connection_pins || match?.connectionPins || {}
   const out = {}
@@ -36,7 +42,8 @@ function connectionPinsOf(match, buildConnectionPins) {
     const value = cloud[key] == null ? '' : String(cloud[key]).trim()
     if (value) out[key] = value
   }
-  return { ...out, ...buildConnectionPins(match) }
+  const game = usesKeyStore(match) ? String(match?.gamePin ?? match?.game_pin ?? '').trim() : ''
+  return { ...out, ...buildConnectionPins(match), ...(game ? { game } : {}) }
 }
 
 /**
@@ -60,7 +67,7 @@ function connectionPinsOf(match, buildConnectionPins) {
  *   carries none (MatchEnd's ZIP: its export has them removed); they only make
  *   the keys, the file's text stays as `data` has it
  */
-export async function backupFileText(matchId, data, at = new Date(), { keepConnectionPins = false, pinSource = null } = {}) {
+export async function backupFileText(matchId, data, at = new Date(), { keepConnectionPins = false, pinSource = null, hideReadable = false } = {}) {
   const [{ serializeBackup }, { backupPins }, { buildConnectionPins }, sealer] = await Promise.all([
     import('./nativeBackup/engine'),
     import('./backupCrypto/sealer'),
@@ -75,10 +82,10 @@ export async function backupFileText(matchId, data, at = new Date(), { keepConne
   // Only where a PIN encrypts the file (backupPins: the sealer's own rule)
   const carried = keepConnectionPins && backupPins(data?.match).length ? connectionPinsOf(data.match, buildConnectionPins) : {}
   const withPins = Object.keys(carried).length ? { ...data, [CARRIED_PINS]: carried } : null
-  const { text, encrypted } = await sealer.seal(matchId, sealWith, serializeBackup(withPins || data).build(iso), iso)
+  const { text, encrypted } = await sealer.seal(matchId, sealWith, serializeBackup(withPins || data).build(iso), iso, { hideReadable })
   if (withPins && !encrypted) {
     // never: the same rule chose both. A plain file never carries the PINs
-    return (await sealer.seal(matchId, sealWith, serializeBackup(data).build(iso), iso)).text
+    return (await sealer.seal(matchId, sealWith, serializeBackup(data).build(iso), iso, { hideReadable })).text
   }
   return text
 }

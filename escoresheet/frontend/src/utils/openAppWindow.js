@@ -293,19 +293,19 @@ export function showInAppView(href, { title, win = window } = {}) {
     display: 'flex', flexDirection: 'column'
   }, { role: 'dialog', 'aria-modal': 'true', 'data-testid': 'app-window' })
   const bar = el(doc, 'div', {
-    flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: '12px', minHeight: '52px',
-    padding: '0 12px', borderBottom: '1px solid #e7e5e4', background: '#ffffff',
+    flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', minHeight: '52px',
+    padding: '6px 12px', borderBottom: '1px solid #e7e5e4', background: '#ffffff',
     fontFamily: "'Inter', system-ui, sans-serif", color: '#1c1917'
   })
   const back = el(doc, 'button', {
     display: 'inline-flex', alignItems: 'center', gap: '6px', height: '40px', padding: '0 14px',
     border: '1px solid #d6d3d1', borderRadius: '10px', background: '#ffffff', color: '#1c1917',
-    fontSize: '15px', fontWeight: '600', cursor: 'pointer'
+    fontSize: '15px', fontWeight: '600', cursor: 'pointer', flex: '0 0 auto', whiteSpace: 'nowrap'
   }, { type: 'button', 'data-testid': 'app-window-back' })
   back.textContent = `← ${t('common.back', 'Back')}`
   const heading = el(doc, 'div', { fontSize: '15px', fontWeight: '600', flex: '1 1 auto', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' })
   // where the PDF went: the whole path, wrapping (never cut off), and Open / Share
-  const status = el(doc, 'div', { fontSize: '13px', color: '#57534e', flex: '0 1 auto', minWidth: '0', overflowWrap: 'anywhere', whiteSpace: 'normal', lineHeight: '1.3', padding: '4px 0' }, { role: 'status', 'aria-live': 'polite', 'data-testid': 'app-window-status' })
+  const status = el(doc, 'div', { fontSize: '13px', color: '#57534e', flex: '1 1 300px', minWidth: '0', overflowWrap: 'anywhere', whiteSpace: 'normal', lineHeight: '1.3', padding: '4px 0' }, { role: 'status', 'aria-live': 'polite', 'data-testid': 'app-window-status' })
   const actions = el(doc, 'div', { display: 'none', flex: '0 0 auto', gap: '8px', alignItems: 'center' }, { 'data-testid': 'app-window-actions' })
   const frame = el(doc, 'iframe', { flex: '1 1 auto', width: '100%', border: '0', background: '#ffffff' }, { [APP_VIEW_ATTR]: '', title: title || 'OpenVolley' })
   frame.src = href

@@ -26,6 +26,7 @@ import { uploadGlobalFinal } from '../utils/globalCloud'
 import { publishMatchEndLiveState } from '../utils/matchEndLiveState'
 import { isoOf, matchTimes, setDurationMinutes } from '../../scoresheet_pdf/utils/matchTimes'
 import { displaySetNumber, getScoreBeforeEvent, isDefaultSet, consistencyWarnings } from '../../scoresheet_pdf/utils/scoresheetModel'
+import { setLostDroppingSet } from '../domain/rectify'
 import { sheetAutoRemarks } from '../../scoresheet_pdf/utils/sheetRemarks'
 import { SANCTION_ROWS } from '../../scoresheet_pdf/components/FooterSection'
 import { useComponentLogging } from '../contexts/LoggingContext'
@@ -144,21 +145,23 @@ const ResultsTable = ({ teamAName, teamBName, setResults, matchStart, matchEnd, 
           const setData = setResults?.find(r => r.setNumber === setNum)
           const isFinished = setData && setData.teamAPoints !== null
           if (!isFinished) return null
+          // not counted: struck through and grey, its word in the time column (as on the PDF)
+          const struck = setData.notCounted ? { textDecoration: 'line-through', color: '#999' } : {}
           return (
-            <div key={setNum} style={{ display: 'grid', gridTemplateColumns: '1fr 60px 1fr', gap: '4px', borderBottom: '1px solid #ccc', padding: '2px 0' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', fontSize: '11px', textAlign: 'center', fontWeight: 500, color: '#000' }}>
+            <div key={setNum} data-testid="results-set-row" data-set={setNum} data-not-counted={setData.notCounted ? 'true' : undefined} style={{ display: 'grid', gridTemplateColumns: '1fr 60px 1fr', gap: '4px', borderBottom: '1px solid #ccc', padding: '2px 0' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', fontSize: '11px', textAlign: 'center', fontWeight: 500, color: '#000', ...struck }}>
                 <span>{setData.teamATimeouts ?? ''}</span>
                 <span>{setData.teamASubstitutions ?? ''}</span>
-                <span>{setData.teamAWon ?? ''}</span>
+                <span data-testid="results-w-a">{setData.teamAWon ?? ''}</span>
                 <span style={{ fontWeight: 700 }}>{setData.teamAPoints ?? ''}</span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', fontSize: '11px', textAlign: 'center', color: '#000' }}>
                 <span style={{ fontWeight: 600 }}>{setData.label ?? setNum}</span>
-                <span>{setData?.duration || ''}</span>
+                <span>{setData.notCounted ? t('matchEnd.setNotCounted', 'Not counted') : (setData?.duration || '')}</span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', fontSize: '11px', textAlign: 'center', fontWeight: 500, color: '#000' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', fontSize: '11px', textAlign: 'center', fontWeight: 500, color: '#000', ...struck }}>
                 <span style={{ fontWeight: 700 }}>{setData.teamBPoints ?? ''}</span>
-                <span>{setData.teamBWon ?? ''}</span>
+                <span data-testid="results-w-b">{setData.teamBWon ?? ''}</span>
                 <span>{setData.teamBSubstitutions ?? ''}</span>
                 <span>{setData.teamBTimeouts ?? ''}</span>
               </div>
@@ -182,7 +185,7 @@ const ResultsTable = ({ teamAName, teamBName, setResults, matchStart, matchEnd, 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', fontSize: '11px', textAlign: 'center', fontWeight: 600, color: '#000' }}>
               <span>{setResults?.reduce((sum, r) => sum + (r.teamATimeouts ?? 0), 0) || 0}</span>
               <span>{setResults?.reduce((sum, r) => sum + (r.teamASubstitutions ?? 0), 0) || 0}</span>
-              <span>{setResults?.reduce((sum, r) => sum + (r.teamAWon ?? 0), 0) || 0}</span>
+              <span data-testid="results-total-w-a">{setResults?.reduce((sum, r) => sum + (r.teamAWon ?? 0), 0) || 0}</span>
               <span style={{ fontWeight: 700 }}>{setResults?.reduce((sum, r) => sum + (r.teamAPoints ?? 0), 0) || 0}</span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', fontSize: '11px', textAlign: 'center', fontWeight: 600, color: '#000' }}>
@@ -191,7 +194,7 @@ const ResultsTable = ({ teamAName, teamBName, setResults, matchStart, matchEnd, 
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', fontSize: '11px', textAlign: 'center', fontWeight: 600, color: '#000' }}>
               <span style={{ fontWeight: 700 }}>{setResults?.reduce((sum, r) => sum + (r.teamBPoints ?? 0), 0) || 0}</span>
-              <span>{setResults?.reduce((sum, r) => sum + (r.teamBWon ?? 0), 0) || 0}</span>
+              <span data-testid="results-total-w-b">{setResults?.reduce((sum, r) => sum + (r.teamBWon ?? 0), 0) || 0}</span>
               <span>{setResults?.reduce((sum, r) => sum + (r.teamBSubstitutions ?? 0), 0) || 0}</span>
               <span>{setResults?.reduce((sum, r) => sum + (r.teamBTimeouts ?? 0), 0) || 0}</span>
             </div>
@@ -382,6 +385,23 @@ const matchEndKey = (matchId) => `matchEnd:${matchId}`
  * scoreboard's set-end screen stays until then.
  */
 export const preloadMatchEnd = (matchId) => preload(matchEndKey(matchId), () => readMatchEnd(matchId))
+
+/**
+ * After a signature, the slot that signs next scrolls into view (final human
+ * test 18.12.2026: the officials' slots appeared below the fold once both
+ * captains had signed). Not on opening the page: only when the step moves on.
+ */
+function ScrollToNextSignature({ step }) {
+  const prev = useRef(step)
+  useEffect(() => {
+    if (prev.current === step) return
+    prev.current = step
+    if (step === 'complete' || step === 'captains') return
+    const el = typeof document !== 'undefined' ? document.querySelector(`[data-testid="signature-slot-${step}"]`) : null
+    el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  }, [step])
+  return null
+}
 
 export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualAdjustments }) {
   const cLogger = useComponentLogging('MatchEnd')
@@ -582,11 +602,14 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
         ? setEvents.filter(e => e.type === 'substitution' && e.payload?.team === teamBKey).length
         : null
 
+      // a set not counted (played after a corrected set decided the match,
+      // domain/rectify planLoseSet) wins nobody a set, as on the PDF
+      const counts = setInfo?.notCounted !== true
       const teamAWon = isSetFinished && teamAPoints !== null && teamBPoints !== null
-        ? (teamAPoints > teamBPoints ? 1 : 0)
+        ? (counts && teamAPoints > teamBPoints ? 1 : 0)
         : null
       const teamBWon = isSetFinished && teamAPoints !== null && teamBPoints !== null
-        ? (teamBPoints > teamAPoints ? 1 : 0)
+        ? (counts && teamBPoints > teamAPoints ? 1 : 0)
         : null
 
       // end - the set's ACTUAL start (its first rally), as on the PDF
@@ -607,7 +630,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
         teamBSubstitutions,
         teamBWon,
         teamBPoints,
-        duration
+        duration,
+        notCounted: isSetFinished && !counts
       })
     }
     return results
@@ -714,7 +738,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
   const { match, homeTeam, awayTeam, homePlayers, awayPlayers, sets, events } = data
 
   // Calculate set scores
-  const finishedSets = sets.filter(s => s.finished)
+  // a set played after a corrected set decided the match does not count (domain/rectify planLoseSet)
+  const finishedSets = sets.filter(s => s.finished && !s.notCounted)
   const homeSetsWon = finishedSets.filter(s => s.homePoints > s.awayPoints).length
   const awaySetsWon = finishedSets.filter(s => s.awayPoints > s.homePoints).length
 
@@ -776,7 +801,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
   // a Global match (test: true, global: true) makes a real scoresheet too:
   // its result is checked like an official one's, against its own set targets
   const resultBlocked = (!match.test || match.global === true) && resultProblems.length > 0
-  const sheetWarnings = consistencyWarnings({ sets, events, teamAKey, homePlayers, awayPlayers, bestOf: match?.bestOf })
+  const warningTranslate = (key, fallback, params) => t(key, { defaultValue: fallback, ...params })
+  const sheetWarnings = consistencyWarnings({ sets, events, teamAKey, homePlayers, awayPlayers, bestOf: match?.bestOf, translate: warningTranslate })
   // Approved here without the official PDF on its way to the server
   // ("Approve without PDF", or the queue refused the file): made again from
   // the approved view, and Close match warns while it is missing
@@ -813,6 +839,16 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
   }
   const currentStep = getCurrentStep()
   const allSignaturesDone = currentStep === 'complete'
+  // What the approval still waits for, named beside the disabled button
+  // (final human test 18.12.2026: disabled with no hint)
+  const missingSignatures = [
+    !captainASigned && 'captainA',
+    !captainBSigned && 'captainB',
+    !asstScorerSigned && 'asstScorer',
+    !scorerSigned && 'scorer',
+    !ref2Signed && 'ref2',
+    !ref1Signed && 'ref1'
+  ].filter(Boolean)
 
   // The match field of a slot (A / B follow the coin toss)
   const signatureFieldOf = (role) => ({
@@ -1124,6 +1160,25 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
     }
   }
 
+  // A guest's match data as a file on this device (the ZIP at approval is the
+  // same data; this is the copy for a guest when no ZIP was saved, e.g. on iOS)
+  const handleDownloadMatchData = async () => {
+    cLogger.logHandler('handleDownloadMatchData', { matchId })
+    try {
+      const exportData = await exportMatchData(matchId)
+      const { backupFileText } = await import('../utils/backupFile')
+      // a file that leaves the app: no readable header (teams, scores) before the PIN (audit M1)
+      const text = await backupFileText(matchId, exportData, new Date(exportData.lastUpdated), { pinSource: match, hideReadable: true })
+      const matchDate = match?.scheduledAt
+        ? new Date(match.scheduledAt).toLocaleDateString('en-GB').replace(/\//g, '-')
+        : new Date().toLocaleDateString('en-GB').replace(/\//g, '-')
+      await shareFile(new Blob([text], { type: 'application/json' }), `MatchData_${sanitizeForFilename(homeTeam?.name || t('common.homeTeam'))}_vs_${sanitizeForFilename(awayTeam?.name || t('common.awayTeam'))}_${matchDate}.json`)
+    } catch (err) {
+      console.error('[MatchEnd] Match data download failed:', err)
+      showAlert(t('matchEnd.shareFailed', 'The file could not be shared: {{error}}', { error: err?.message || String(err) }), 'error')
+    }
+  }
+
   // Handle downloading comprehensive interaction logs
   const handleDownloadLogs = async () => {
     cLogger.logHandler('handleDownloadLogs', { matchId })
@@ -1310,7 +1365,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
 
       // The sheet's consistency checks (the scoresheet window lists them, the
       // PDF does not): the approval goes ahead only once the scorer saw them
-      const warnings = consistencyWarnings({ sets: currentSets, events: currentEvents, teamAKey, homePlayers, awayPlayers, bestOf: match?.bestOf })
+      const warnings = consistencyWarnings({ sets: currentSets, events: currentEvents, teamAKey, homePlayers, awayPlayers, bestOf: match?.bestOf, translate: warningTranslate })
       if (warnings.length > 0) {
         const go = await askConfirm({
           title: t('matchEnd.sheetWarnings.confirmTitle'),
@@ -1348,15 +1403,16 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
       // Like every backup file (06ee9d6fc): sealed for the game PIN, the
       // referee PIN and the league's recovery key, so the ZIP left in
       // Downloads holds no plain rosters or dates of birth; Restore match opens
-      // it with either PIN. A match without PINs (test) stays plain; a seal
-      // that fails never blocks the approval.
-      let dataStr
+      // it with either PIN, its readable header hidden (audit M1). A match
+      // without PINs (test) stays plain. A seal that fails never blocks the
+      // approval, but never writes the data in the clear either (audit L4):
+      // the ZIP goes without it, with the PDF, and the scorer is told
+      let dataStr = null
       try {
         const { backupFileText } = await import('../utils/backupFile')
-        dataStr = await backupFileText(matchId, exportData, new Date(exportData.lastUpdated), { pinSource: approvedMatch })
+        dataStr = await backupFileText(matchId, exportData, new Date(exportData.lastUpdated), { pinSource: approvedMatch, hideReadable: true })
       } catch (err) {
-        console.warn('[MatchEnd] ZIP match data not sealed:', err?.message)
-        dataStr = JSON.stringify(exportData, null, 2)
+        console.warn('[MatchEnd] ZIP match data not sealed, left out:', err?.message)
       }
       const matchDate = match.scheduledAt
         // the LOCAL match day (the UTC day is the day before for a match after midnight)
@@ -1382,7 +1438,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
 
       // Create ZIP with both files (PDF is optional)
       const zip = new JSZip()
-      zip.file(jsonFilename, dataStr)
+      if (dataStr !== null) zip.file(jsonFilename, dataStr)
+      else showAlert(t('matchEnd.zipDataNotSealed'), 'warning')
       if (pdfResult) {
         zip.file(pdfResult.filename, pdfResult.blob)
       }
@@ -1716,6 +1773,23 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
   }
 
   // Handle reopening the last set for corrections
+  // A set not counted (played after a corrected set decided the match,
+  // domain/rectify planLoseSet) is not played on: its correction goes first.
+  // Asked before the confirmation (and again in the handler). True when refused.
+  const refuseReopenOfNotCounted = async () => {
+    const allSets = await db.sets.where('matchId').equals(matchId).toArray()
+    if (!allSets.length) return false
+    const lastSet = allSets.reduce((a, b) => (a.index > b.index ? a : b))
+    if (!lastSet.notCounted) return false
+    const dropping = setLostDroppingSet(await db.events.where('matchId').equals(matchId).toArray(), lastSet.index)
+    showAlert(t('matchEnd.reopenNotCounted', {
+      defaultValue: 'Set {{set}} does not count after the correction of set {{lost}}. Remove that correction first.',
+      set: displaySetNumber(lastSet.index, match?.bestOf),
+      lost: dropping ? displaySetNumber(dropping.setIndex ?? 1, match?.bestOf) : '?'
+    }), 'error')
+    return true
+  }
+
   const handleReopenLastSet = async () => {
     cLogger.logHandler('handleReopenLastSet', { matchId })
     setShowReopenConfirm(false)
@@ -1735,6 +1809,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
         return
       }
       let lastSet = allSets.reduce((a, b) => (a.index > b.index ? a : b))
+
+      if (await refuseReopenOfNotCounted()) return
 
       // A forfeit is REVERSED, not reopened as it stands: the last set is often
       // one the forfeit created (0-25) and the forfeit set holds awarded points.
@@ -1888,19 +1964,22 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
             {/* Set Scores - Vertical List */}
             {/* at least 13 px: 1.5 vmin is under 6 px on a phone held upright */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: Math.max(13, vmin(1.5)) }}>
-              {finishedSets.map((set, idx) => {
+              {sets.filter(s => s.finished).sort((a, b) => a.index - b.index).map((set, idx) => {
                 const romanNumerals = ['I', 'II', 'III', 'IV', 'V']
                 return (
-                  // Fixed em-width centred cells (em, not ch: ch grows with the bold winner digit and is narrower than tabular digits), so 7 and 25 centre on one line
-                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>
+                  // Fixed em-width centred cells (em, not ch: ch grows with the bold winner digit and is narrower than tabular digits), so 7 and 25 centre on one line.
+                  // A set not counted (played after a corrected set decided the match): struck through, with its word
+                  <div key={idx} data-testid={set.notCounted ? 'match-end-set-not-counted' : undefined} title={set.notCounted ? t('matchEnd.setNotCounted', 'Not counted') : undefined}
+                    style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--muted)', fontVariantNumeric: 'tabular-nums', ...(set.notCounted ? { opacity: 0.6 } : {}) }}>
                     <span style={{ width: '2em', fontSize: Math.max(11, vmin(1.3)), color: 'var(--muted)', textAlign: 'center' }}>{romanNumerals[idx]}</span>
-                    <span style={{ width: '1.5em', flexShrink: 0, textAlign: 'center', fontWeight: set.homePoints > set.awayPoints ? 700 : 400, color: set.homePoints > set.awayPoints ? 'var(--foreground)' : 'var(--muted)' }}>
+                    <span style={{ width: '1.5em', flexShrink: 0, textAlign: 'center', textDecoration: set.notCounted ? 'line-through' : undefined, fontWeight: set.homePoints > set.awayPoints ? 700 : 400, color: set.homePoints > set.awayPoints ? 'var(--foreground)' : 'var(--muted)' }}>
                       {set.homePoints}
                     </span>
                     <span>:</span>
-                    <span style={{ width: '1.5em', flexShrink: 0, textAlign: 'center', fontWeight: set.awayPoints > set.homePoints ? 700 : 400, color: set.awayPoints > set.homePoints ? 'var(--foreground)' : 'var(--muted)' }}>
+                    <span style={{ width: '1.5em', flexShrink: 0, textAlign: 'center', textDecoration: set.notCounted ? 'line-through' : undefined, fontWeight: set.awayPoints > set.homePoints ? 700 : 400, color: set.awayPoints > set.homePoints ? 'var(--foreground)' : 'var(--muted)' }}>
                       {set.awayPoints}
                     </span>
+                    {set.notCounted && <span style={{ fontSize: Math.max(11, vmin(1.2)) }}>{t('matchEnd.setNotCounted', 'Not counted')}</span>}
                   </div>
                 )
               })}
@@ -2062,6 +2141,9 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
         </div>
       )}
 
+      {/* the next open signature comes into view when one is signed */}
+      {!isApproved && <ScrollToNextSignature step={currentStep} />}
+
       {/* Other Signatures - At the bottom */}
       {!isApproved && captainsDone && match?.easy !== true && (
         <div className="card" style={{ marginBottom: '16px' }}>
@@ -2182,10 +2264,18 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
             >
               {isSaving ? t('matchEnd.downloading', 'Downloading...') : t('matchEnd.approveParams', 'Confirm and approve')}
             </Button>
+            {(!match.test || match.global === true) && !allSignaturesDone && (
+              <p className="m-0 self-center text-sm font-medium text-stone-600" data-testid="matchend-missing-signatures" style={{ flexBasis: '100%', order: 9 }}>
+                {t('matchEnd.missingSignatures.text', {
+                  list: missingSignatures.map(k => t(`matchEnd.missingSignatures.${k}`)).join(', '),
+                  defaultValue: 'Still to sign: {{list}}'
+                })}
+              </p>
+            )}
             <Button
               variant="danger-soft"
               size="xl"
-              onClick={() => setShowReopenConfirm(true)}
+              onClick={async () => { if (!(await refuseReopenOfNotCounted())) setShowReopenConfirm(true) }}
               data-help-id="matchend-reopen-set"
               // the size of Confirm and approve beside it (the owner, 2026-10-21)
               className="h-auto min-h-11 px-5 py-2 text-center leading-tight"
@@ -2216,7 +2306,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
               items={[
                 { key: 'preview', icon: <SearchIcon />, label: t('matchEnd.preview', 'Preview'), onClick: () => handleShowScoresheet('preview') },
                 { key: 'print', icon: <PrinterIcon />, label: t('matchEnd.print', 'Print'), onClick: () => handleShowScoresheet('print') },
-                { key: 'save', icon: <SaveIcon />, label: t('matchEnd.savePdf', 'Save PDF'), onClick: () => handleShowScoresheet('save') },
+                { key: 'save', icon: <SaveIcon />, label: signedIn ? t('matchEnd.savePdf', 'Save PDF') : t('matchEnd.downloadScoresheetPdf', 'Download scoresheet (PDF)'), onClick: () => handleShowScoresheet('save') },
+                ...(signedIn ? [] : [{ key: 'guest-data', icon: <SaveIcon />, label: t('matchEnd.downloadMatchData', 'Download match data'), onClick: handleDownloadMatchData }]),
                 ...(exportFiles?.pdf ? [{ key: 'share-pdf', icon: <ShareIcon />, label: t('matchEnd.sharePdf', 'Share PDF'), onClick: () => handleShareFile(exportFiles.pdf) }] : []),
                 ...(exportFiles?.zip ? [{ key: 'share-zip', icon: <ShareIcon />, label: t('matchEnd.shareAllFiles', 'Share all files (ZIP)'), onClick: () => handleShareFile(exportFiles.zip) }] : []),
                 { key: 'logs', icon: <ChartIcon />, label: t('matchEnd.downloadLogs', 'Download logs'), onClick: handleDownloadLogs }
@@ -2272,7 +2363,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
                 {!downloadProgress.pdfOnly && (
                   <div className="text-sm" style={{ display: 'flex', alignItems: 'center', gap: '12px', justifyContent: 'center' }}>
                     <span className={downloadProgress.json ? 'text-emerald-600' : 'text-stone-400'} style={{ fontSize: '20px' }}>{downloadProgress.json ? '✓' : '⏳'}</span>
-                    <span className={downloadProgress.json ? 'font-medium text-emerald-700' : 'text-stone-500'}>Match Data (JSON)</span>
+                    <span className={downloadProgress.json ? 'font-medium text-emerald-700' : 'text-stone-500'}>{t('matchEnd.matchDataJson')}</span>
                   </div>
                 )}
                 <div className="text-sm" style={{ display: 'flex', alignItems: 'center', gap: '12px', justifyContent: 'center' }}>

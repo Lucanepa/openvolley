@@ -20,6 +20,17 @@
  * scorer ticks"): the boxes show without the option, unticked. The match
  * knows its region from the schedule game it was filled from (match.region,
  * match_info.region). Unticked boxes print nothing, as everywhere.
+ *
+ * Per region in the manager (owner 19.12.2026, backend db/069: "Zurich games
+ * no, Innerschweiz yes"): the regions saying Yes come from GET
+ * /api/public/sponsor-regions (lib/accountApi refreshSponsorRegions: when the
+ * schedule is opened and in "Prepare for offline", guests too) and are kept
+ * on the device (SPONSOR_REGIONS_KEY). A match filled from a schedule game
+ * stores its region's answer (sponsorsAsked, match_info.sponsors_asked), so
+ * every device, the PDF and later edits agree and a later change in the
+ * manager leaves it alone: Yes shows the boxes, No hides them, whatever the
+ * device's option. A match without the answer (older ones, typed, guest
+ * without the list, Global, test) keeps the rules above.
  */
 
 export const SPONSORS_OPTION_KEY = 'sponsorsOnClothing'
@@ -62,12 +73,48 @@ export function sponsorsOf(match) {
   return { marked: pick(match?.sponsorsMarked, info.sponsors_marked) && (home || away), home, away }
 }
 
-// The schedule region (svrz_games.region) whose games always show the boxes
+// The schedule region (svrz_games.region) whose games show the boxes in a
+// match without its own answer (before the manager's setting, db/069)
 export const SPONSOR_BOXES_REGION = 'SVRI'
 
-/** The boxes are shown: the option is on, the match is already marked, or it is a game of that region. */
+/** The match's own answer (its region's setting when it was set up): true, false, or null (none). */
+export function sponsorsAskedOf(match) {
+  if (typeof match?.sponsorsAsked === 'boolean') return match.sponsorsAsked
+  const asked = match?.match_info?.sponsors_asked
+  return typeof asked === 'boolean' ? asked : null
+}
+
+/**
+ * The boxes are shown: the match is already marked (its marks print, so they
+ * stay changeable); else the match's own answer; else (none) the option is on
+ * or it is a game of that region.
+ */
 export function showsSponsorBoxes(optionOn, match) {
-  return !!optionOn || sponsorsOf(match).marked || match?.region === SPONSOR_BOXES_REGION
+  if (sponsorsOf(match).marked) return true
+  const asked = sponsorsAskedOf(match)
+  return asked ?? (!!optionOn || match?.region === SPONSOR_BOXES_REGION)
+}
+
+// The regions saying Yes in the manager, as last fetched (nothing personal)
+export const SPONSOR_REGIONS_KEY = 'ov:sponsorRegions'
+
+/** Keep the regions saying Yes on this device (a convenience: may fail). */
+export function keepSponsorRegions(yes) {
+  if (!Array.isArray(yes)) return
+  try {
+    globalThis.localStorage?.setItem(SPONSOR_REGIONS_KEY, JSON.stringify({ yes: yes.filter((r) => typeof r === 'string') }))
+  } catch { /* not kept: the match keeps the older rules */ }
+}
+
+/** A schedule game's answer for its region: true / false from the kept list, null without a region or a list. */
+export function sponsorsAskedFor(region) {
+  if (!region) return null
+  try {
+    const kept = JSON.parse(globalThis.localStorage?.getItem(SPONSOR_REGIONS_KEY) || 'null')
+    return Array.isArray(kept?.yes) ? kept.yes.includes(region) : null
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -99,10 +146,11 @@ export function sponsorsPatch(match, team, ticked) {
   return { [field]: !!ticked, sponsorsMarked: !!ticked || other }
 }
 
-/** The match_info keys (every one, so a whole-object write keeps them). */
+/** The match_info keys (every one, so a whole-object write keeps them; sponsors_asked only when the match has it). */
 export function sponsorsToMatchInfo(match) {
   const s = sponsorsOf(match)
-  return { sponsors_home: s.home, sponsors_away: s.away, sponsors_marked: s.marked }
+  const asked = sponsorsAskedOf(match)
+  return { sponsors_home: s.home, sponsors_away: s.away, sponsors_marked: s.marked, ...(asked === null ? {} : { sponsors_asked: asked }) }
 }
 
 /** The local fields from match_info: only the keys the server has. */
@@ -112,5 +160,6 @@ export function sponsorsFromMatchInfo(info) {
   if (typeof src.sponsors_home === 'boolean') out.homeSponsors = src.sponsors_home
   if (typeof src.sponsors_away === 'boolean') out.awaySponsors = src.sponsors_away
   if (typeof src.sponsors_marked === 'boolean') out.sponsorsMarked = src.sponsors_marked
+  if (typeof src.sponsors_asked === 'boolean') out.sponsorsAsked = src.sponsors_asked
   return out
 }

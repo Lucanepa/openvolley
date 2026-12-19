@@ -52,6 +52,7 @@
 import { ACCOUNT_UNCONFIRMED, CONFIRMATION_PARAMS, fail, invalid, isUuid, notFound, ok, unavailable, unconfirmedSql } from './accounts.js'
 import { seasonOf, sportOf } from './officialGame.js'
 import { pickLang } from './mailer.js'
+import { ADMIN_ROLES, normalizeRoles } from './access.js'
 import { connectClient } from './pgClient.js'
 import { EMAIL_RE } from './emailAddress.js'
 import { attachClubTeams } from './vmSync.js'
@@ -64,7 +65,6 @@ export const GAME_NOT_IN_SCHEDULE = () => fail(403, 'OV_GAME_NOT_IN_SCHEDULE',
   'This game is not in the VolleyManager schedule, so its home team is unknown.')
 
 const MAX_TEAMS = 60
-const MAX_CLUBS_PER_ACCOUNT = 20
 const MAX_MANAGERS = 10
 // A club manager's invite codes (owner, 2026-10-29): scorer or referee, the
 // club fixed, at most 50 uses, never unlimited, gone after 90 days at most
@@ -722,7 +722,8 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   async function setAccountClubs ({ actorId, userId, body, regions = null } = {}) {
     if (!isUuid(userId)) return notFound()
     let ids = body && Array.isArray(body.club_ids) ? [...new Set(body.club_ids)] : undefined
-    if (!ids || ids.length > MAX_CLUBS_PER_ACCOUNT || !ids.every(isUuid)) return invalid(`club_ids: at most ${MAX_CLUBS_PER_ACCOUNT} club ids`)
+    // No cap (owner 19.12.2026): every id must be an existing club (404 below)
+    if (!ids || !ids.every(isUuid)) return invalid('club_ids: a list of club ids')
     let managed = body.manager_club_ids === undefined ? null
       : Array.isArray(body.manager_club_ids) && body.manager_club_ids.every((x) => ids.includes(x)) ? [...new Set(body.manager_club_ids)] : undefined
     if (managed === undefined) return invalid('manager_club_ids: club ids of club_ids')
@@ -804,6 +805,13 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
     }))
   }
 
+  /** Is one of the accounts an admin or a super admin (db/067 regional admins leave those alone)? */
+  async function anyAdmin (client, userIds) {
+    if (!userIds.length) return false
+    const { rows } = await client.query('SELECT roles FROM public.profiles WHERE user_id = ANY($1::uuid[])', [userIds])
+    return rows.some((r) => normalizeRoles(r.roles).some((x) => ADMIN_ROLES.includes(x)))
+  }
+
   /** PUT /api/admin/clubs/:id/managers { emails: [...] }: the club's whole list of managers. */
   /**
    * The accounts linked to club `id` (as a client query): its scorers, the
@@ -850,7 +858,7 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
    * "managers can be picked from members of that club ... no random
    * emails"); anyone else gets a link (inviteManager).
    */
-  async function setManagers ({ actorId, id, body } = {}) {
+  async function setManagers ({ actorId, id, body, regions = null } = {}) {
     if (!isUuid(id)) return notFound()
     const raw = body && Array.isArray(body.user_ids) ? body.user_ids : undefined
     const ids = raw && raw.every(isUuid) ? [...new Set(raw.map((x) => x.toLowerCase()))] : undefined
@@ -865,6 +873,11 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
         throw abort(fail(422, 'OV_NOT_A_CLUB_MEMBER', 'Pick a manager from the club\'s accounts, or send a club manager link', outside.join(', ')))
       }
       const { rows: before } = await client.query('SELECT user_id FROM public.club_managers WHERE club_id = $1', [id])
+      // db/067: a regional admin takes no admin's or super admin's manager status, on or off
+      if (regions) {
+        const changed = [...ids.filter((x) => !before.some((r) => r.user_id === x)), ...before.map((r) => r.user_id).filter((x) => !ids.includes(x))]
+        if (await anyAdmin(client, changed)) throw abort(fail(403, 'OV_FORBIDDEN', 'A regional admin does not change the club managers of an admin'))
+      }
       await client.query('DELETE FROM public.club_managers WHERE club_id = $1 AND NOT (user_id = ANY($2::uuid[]))', [id, ids])
       if (ids.length) {
         await client.query(
@@ -892,7 +905,7 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
    * for an account of that address only (db/036 invited_email; another
    * account answers 403 OV_INVITE_OTHER_ACCOUNT). { invite, link, mailed }
    */
-  async function inviteManager ({ actorId, id, body, lang = null } = {}) {
+  async function inviteManager ({ actorId, id, body, lang = null, regions = null } = {}) {
     if (!isUuid(id)) return notFound()
     const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
     if (!email || email.length > 254 || !EMAIL_RE.test(email)) return invalid('email: an email address')
@@ -901,6 +914,20 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
     try {
       ({ rows: [club] } = await pool.query('SELECT id, name FROM public.clubs WHERE id = $1', [id]))
       if (!club) return notFound()
+      // db/067: a regional admin invites a new person (no account yet: the link
+      // makes them a member of this club of its region), or an account of its
+      // regions; never an admin, never an account of another region
+      if (regions) {
+        const { rows: [who] } = await pool.query(
+          `SELECT u.id, p.roles, EXISTS (
+              SELECT 1 FROM public.account_clubs ac JOIN public.clubs c ON c.id = ac.club_id WHERE ac.user_id = u.id AND c.region = ANY($2::text[])
+              UNION ALL
+              SELECT 1 FROM public.account_requests ar JOIN public.clubs c ON c.id = ar.club_id WHERE ar.user_id = u.id AND c.region = ANY($2::text[])) AS of_region
+            FROM auth.users u LEFT JOIN public.profiles p ON p.user_id = u.id
+            WHERE lower(u.email) = $1 LIMIT 1`, [email, regions])
+        if (who && normalizeRoles(who.roles).some((x) => ADMIN_ROLES.includes(x))) return fail(403, 'OV_FORBIDDEN', 'A regional admin does not make an admin a club manager')
+        if (who && !who.of_region) return fail(403, 'OV_NOT_YOUR_REGION', 'This is not of your region')
+      }
       ;({ rows: [inviter] } = await pool.query(
         `SELECT ${nameSql('p')} AS name FROM auth.users u LEFT JOIN public.profiles p ON p.user_id = u.id WHERE u.id = $1`, [actorId]))
     } catch (err) {

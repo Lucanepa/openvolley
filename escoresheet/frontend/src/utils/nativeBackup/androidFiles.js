@@ -231,10 +231,12 @@ const stampOf = (date) => date.toISOString().slice(0, 16).replace(/[-:]/g, '').r
 /**
  * Copies each match's newest backup (latest.json, as <match folder>.json) and
  * every saved PDF into a new Documents/OpenVolley/export-<yyyymmdd-hhmm> folder.
+ * sealedText(folderName) -> the text of that match's file without a readable header (null: no such match on the
+ * device any more: its file is copied as it is, header included).
  * @returns {Promise<{ folder: string, backups: number, scoresheets: number, failed: number }>}
  */
-export async function exportToDocuments(fs, { now = new Date(), log = console } = {}) {
-  const { Filesystem, Directory } = fs
+export async function exportToDocuments(fs, { now = new Date(), log = console, sealedText = null } = {}) {
+  const { Filesystem, Directory, Encoding } = fs
   if (!Directory.Documents) throw new Error('No Documents folder on this device')
   // a new folder each time: an earlier export is never overwritten
   const target = `${EXPORT_PARENT}/${await freeName(Filesystem, EXPORT_PARENT, Directory.Documents, `export-${stampOf(now)}`)}`
@@ -257,7 +259,24 @@ export async function exportToDocuments(fs, { now = new Date(), log = console } 
     for (const entry of matches) {
       const files = await list(Filesystem, `${BACKUP_SUBDIR}/${entry.name}`, directory)
       if (!files.some(f => f.name === LATEST_FILE)) continue
-      if (await copy(`${BACKUP_SUBDIR}/${entry.name}/${LATEST_FILE}`, directory, `${target}/backups/${entry.name}.json`)) backups++
+      const to = `${target}/backups/${entry.name}.json`
+      if (sealedText) {
+        // Outside the app folder a file has no readable header: it is sealed again (never the app folder's file)
+        try {
+          const data = await sealedText(entry.name)
+          if (data == null) {
+            // The match is no longer on this device, so nothing can seal it again: its file goes
+            // as it is (with its header). Leaving it out would lose the one copy a rescue needs.
+            if (await copy(`${BACKUP_SUBDIR}/${entry.name}/${LATEST_FILE}`, directory, to)) backups++
+            continue
+          }
+          await Filesystem.writeFile({ path: to, directory: Directory.Documents, data, encoding: Encoding.UTF8, recursive: true })
+          backups++
+        } catch (e) {
+          failed++
+          log.warn?.(`[AndroidFiles] cannot export ${entry.name}:`, message(e))
+        }
+      } else if (await copy(`${BACKUP_SUBDIR}/${entry.name}/${LATEST_FILE}`, directory, to)) backups++
     }
     const pdfs = (await list(Filesystem, PDF_SUBDIR, directory)).filter(f => f.type !== 'directory')
     if (pdfs.length) await mkdirs(Filesystem, `${target}/scoresheets`, Directory.Documents)

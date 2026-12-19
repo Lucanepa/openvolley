@@ -96,6 +96,8 @@ export const AUDIT_ACTIONS = Object.freeze([
   'club.managers', 'club.contact', 'club.member_remove',
   // db/067: an account's regions as a regional competition admin (lib/regionAdmins.js)
   'account.regions',
+  // db/069: a region's "Sponsors on clothing" switched in the manager (lib/regionAdmins.js)
+  'region.sponsors',
   // db/021: the final scoresheet mail of a match, and its switch (lib/finalMail.js)
   'match.final_mail', 'settings.final_email',
   // an admin's "Send the final mail now" of one close (lib/finalMail.js sendNow; counts, never an address)
@@ -1519,6 +1521,38 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
     })
   }
 
+  /**
+   * GET /api/games/calendar?from=&to=[&region=]: the schedule of a month view
+   * (at most 62 days), schedule columns only (no claims, no scorers), for the
+   * manager site's Calendar tab. `regions`: null for every region; `scope`:
+   * a regional admin's own regions (the tabs it gets), else null.
+   */
+  async function gameCalendar ({ from, to, regions = null, scope = null } = {}) {
+    if (!validDay(from)) return invalid('from: YYYY-MM-DD')
+    if (!validDay(to)) return invalid('to: YYYY-MM-DD')
+    if (to < from) return invalid('to: before from')
+    if ((Date.parse(to) - Date.parse(from)) / DAY_MS > 62) return invalid('to: at most 62 days after from')
+    return guarded('game-calendar', async () => {
+      const values = [from, addDays(to, 1)]
+      let where = ''
+      if (regions) {
+        values.push(regions)
+        where = ' AND g.region = ANY($3::text[])'
+      }
+      const { rows } = await pool.query(
+        `SELECT g.game_number, g.datetime, g.region, g.league, g.gender, g.match_type, g.championship_type,
+                g.team_home, g.team_away, g.club_home_name, g.club_away_name, g.hall, g.city,
+                g.hall_address, g.hall_postal_code, g.group_display, g.phase_name, g.match_format, g.linesman_1, g.linesman_2,
+                coalesce(nullif(btrim(concat_ws(' ', g.referee_1_first_name, g.referee_1_last_name)), ''), g.referee_1) AS referee_1,
+                coalesce(nullif(btrim(concat_ws(' ', g.referee_2_first_name, g.referee_2_last_name)), ''), g.referee_2) AS referee_2
+           FROM public.svrz_games g
+          WHERE g.datetime >= $1 AND g.datetime < $2${where}
+          ORDER BY g.datetime, g.game_number
+          LIMIT ${OFFICIAL_GAMES_MAX}`, values)
+      return ok({ regions: scope, cut: rows.length >= OFFICIAL_GAMES_MAX, games: rows })
+    })
+  }
+
   // ------------------------------------------------------------------ matches
   /** GET /api/admin/matches?state=&q=&limit=[&app=indoor|beach] (every sport without ?app=). */
   async function listMatches ({ state = 'closed', q = '', limit, app, regions = null } = {}) {
@@ -2085,6 +2119,7 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
     deleteAccount,
     selfDeleteIn,
     listOfficialGames,
+    gameCalendar,
     listMatches,
     reopenMatch,
     listMatchClosures,

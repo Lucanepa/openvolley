@@ -17,25 +17,32 @@ export function serializeCell(value) {
   return String(value)
 }
 
+// A whole cell that is a plain number ("-2.5", "+3", "1e-3"): a spreadsheet reads it as that number, never a formula
+const PLAIN_NUMBER = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/
+
+/**
+ * Spreadsheet formula injection: a cell starting with = + - @ tab or CR is
+ * prefixed with ' unless the WHOLE cell is a plain number. "-1+HYPERLINK(…)"
+ * or "+1+cmd|…" start with a signed number and are still formulas (SEC-48).
+ * Every export: the CSV, and the clipboard's TSV and HTML table, which a
+ * spreadsheet reads the same way when pasted (chaos test 2026-12-18).
+ */
+export function neutralizeFormula(s) {
+  return /^[=+\-@\t\r]/.test(s) && !PLAIN_NUMBER.test(s) ? `'${s}` : s
+}
+
 /** Tab-separated values with a header row (clipboard → spreadsheet). */
 export function toTSV(columns, rows) {
-  const clean = (s) => s.replace(/[\t\n\r]+/g, ' ')
+  const clean = (s) => neutralizeFormula(s).replace(/[\t\n\r]+/g, ' ')
   const header = columns.map(clean).join('\t')
   const body = rows.map((row) => row.map((c) => clean(serializeCell(c))).join('\t')).join('\n')
   return `${header}\n${body}`
 }
 
-// A whole cell that is a plain number ("-2.5", "+3", "1e-3"): a spreadsheet reads it as that number, never a formula
-const PLAIN_NUMBER = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/
-
 /** RFC 4180 CSV: quotes fields with commas, quotes or line breaks. */
 export function toCSV(columns, rows) {
   const escape = (raw) => {
-    let s = raw
-    // Spreadsheet formula injection: a cell starting with = + - @ tab or CR
-    // is prefixed with ' unless the WHOLE cell is a plain number. "-1+HYPERLINK(…)"
-    // or "+1+cmd|…" start with a signed number and are still formulas (SEC-48).
-    if (/^[=+\-@\t\r]/.test(s) && !PLAIN_NUMBER.test(s)) s = `'${s}`
+    const s = neutralizeFormula(raw)
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
   const header = columns.map(escape).join(',')
@@ -45,7 +52,7 @@ export function toCSV(columns, rows) {
 
 /** An HTML <table>, escaped, for the clipboard. */
 export function toHtmlTable(columns, rows) {
-  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const esc = (s) => neutralizeFormula(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   const thead = `<thead><tr>${columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>`
   const tbody = `<tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${esc(serializeCell(cell))}</td>`).join('')}</tr>`).join('')}</tbody>`
   return `<table border="1" cellspacing="0" cellpadding="4">${thead}${tbody}</table>`

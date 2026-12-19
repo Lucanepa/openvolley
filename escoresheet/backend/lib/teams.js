@@ -398,7 +398,8 @@ export function createTeams ({ pool, audit, savedTeams, clubs, licences = null, 
     const { rows } = await db.query(
       `SELECT g.game_number, g.datetime, g.league, g.gender, g.hall, g.city, g.team_home, g.team_away,
               g.hall_address, g.hall_postal_code, g.referee_1, g.referee_2,
-              g.referee_1_first_name, g.referee_1_last_name, g.referee_2_first_name, g.referee_2_last_name
+              g.referee_1_first_name, g.referee_1_last_name, g.referee_2_first_name, g.referee_2_last_name,
+              g.date, g.time, g.match_type, g.championship_type, g.region
          FROM public.svrz_games g
         WHERE (lower(btrim(g.team_home)) = $1 OR lower(btrim(g.team_away)) = $1)
           AND g.datetime >= $2 AND ($3::text IS NULL OR g.datetime < $3)
@@ -470,6 +471,13 @@ export function createTeams ({ pool, audit, savedTeams, clubs, licences = null, 
             .filter(Boolean),
           team_home: g.team_home ?? null,
           team_away: g.team_away ?? null,
+          // SVRZ's paper sheet (frontend domain/svrzMatchblatt.js): local date + time, type, region
+          date: g.date ?? null,
+          time: g.time ?? null,
+          gender: g.gender ?? null,
+          match_type: g.match_type ?? null,
+          championship_type: g.championship_type ?? null,
+          region: g.region ?? null,
           side,
           started: kickoffPassed(g.datetime, now),
           roster: summaryOut(rosters.get(`${g.game_number}|${season}|${side}`))

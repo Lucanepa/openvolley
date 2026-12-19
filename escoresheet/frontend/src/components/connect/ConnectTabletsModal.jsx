@@ -5,6 +5,7 @@ import { BookOpen, CircleHelp, Tablet } from 'lucide-react'
 import { Button, EmptyState, FOCUS_RING, InfoDot, Modal, cn, confirmDialog } from '../../ui'
 import { AuthContext } from '../../contexts/AuthContext'
 import LoginModal from '../auth/LoginModal'
+import { usesKeyStore } from '../../domain/matchKind'
 import { HALL_SERVER_GUIDE, openHelp } from '../help/helpEvents'
 import { useSyncStatus } from '../../hooks/useSyncQueue'
 import { useRelayTablets } from '../../hooks/useRealtimeConnection'
@@ -317,7 +318,9 @@ export default function ConnectTabletsModal({ open, onClose, match = null, fetch
   const urlOf = (role) => rows.find(r => r.role === role)?.url || null
   // Signed out on the internet: the cloud does not have this match, so its
   // code would open an empty page. The link can still be copied.
-  const signInFirst = view.tab === 'server' && !cloudBlocked && !!auth && !auth.user
+  // A guest or Global match needs no account: its room is found by the game PIN
+  const guestMatch = usesKeyStore(match)
+  const signInFirst = view.tab === 'server' && !cloudBlocked && !!auth && !auth.user && !guestMatch
 
   const wifi = displayedWifi(hs.status)
   // A hotspot started outside the app without a known password gets no
@@ -444,7 +447,7 @@ export default function ConnectTabletsModal({ open, onClose, match = null, fetch
                 <InfoDot title={t('connectTablets.mobileNote', 'On a computer, the desktop app also offers Wi-Fi from that computer and Bluetooth.')} data-testid="connect-mobile-note" />
               )}
             </div>
-            <TransportPicker options={options} value={transport} onChange={chooseTransport} labelledBy={step1Id} />
+            <TransportPicker options={options} value={transport} onChange={chooseTransport} labelledBy={step1Id} guest={guestMatch} />
             <div className="mt-3">
               {transport === 'hall' && (
                 <HallPanel
@@ -480,6 +483,7 @@ export default function ConnectTabletsModal({ open, onClose, match = null, fetch
                   syncStatus={syncStatus}
                   cloudBlocked={cloudBlocked}
                   gameNumber={gameNumber}
+                  localOnly={guestMatch}
                 />
               )}
               {transport === 'bluetooth' && (

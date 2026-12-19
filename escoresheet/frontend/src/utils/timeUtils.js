@@ -130,3 +130,16 @@ export function roundToMinute(isoString) {
     return null
   }
 }
+
+/**
+ * A calendar date (YYYY-MM-DD) as the UI language writes it: 07.01.2027 in
+ * German, French and Italian (the Swiss form), 07/01/2027 in English (final
+ * human test 18.12.2026: the German setup summary showed 07/01/2027).
+ * Anything else is returned as given.
+ */
+export function displayDate(value, lang) {
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(value || '').trim())
+  if (!m) return value || null
+  const sep = String(lang || '').startsWith('en') ? '/' : '.'
+  return `${m[3].padStart(2, '0')}${sep}${m[2].padStart(2, '0')}${sep}${m[1]}`
+}

@@ -24,10 +24,13 @@ const home = (props) => render(
 const btn = (name) => screen.queryByRole('button', { name })
 
 describe('Home by sign-in', () => {
-  it('signed out where sign-in exists: New match (guest), Test and Easy, and a way to sign in', () => {
+  it('signed out where sign-in exists: SV match (public schedule), New match (guest), Test and Easy, and a soft sign-in hint', () => {
     const onGuestMatch = vi.fn()
-    home({ signInAvailable: true, signedIn: false, onGuestMatch })
-    expect(btn('SV match')).toBeNull()
+    const onOfficialGame = vi.fn()
+    home({ signInAvailable: true, signedIn: false, onGuestMatch, onOfficialGame })
+    // a guest picks from the public schedule (no account needed)
+    fireEvent.click(btn('SV match'))
+    expect(onOfficialGame).toHaveBeenCalled()
     fireEvent.click(btn('New match'))
     expect(onGuestMatch).toHaveBeenCalled()
     expect(btn('home.testMatch')).toBeInTheDocument()
@@ -54,14 +57,15 @@ describe('Home by sign-in', () => {
     expect(screen.queryByTestId('home-sign-in-note')).toBeNull()
   })
 
-  it('"Prepare for offline" sits under SV match when App offers it (signed in), never signed out', () => {
+  it('"Prepare for offline" sits under SV match when App offers it (signed in or a guest)', () => {
     const prep = <div data-testid="prep-entry" />
     const { unmount } = home({ signInAvailable: true, signedIn: true, prepareOffline: prep })
     const sv = screen.getByTestId('home-sv-match')
     expect(sv.nextElementSibling).toBe(screen.getByTestId('prep-entry'))
     unmount()
+    // a guest gets the tools too (App passes the entry only when it is offered)
     home({ signInAvailable: true, signedIn: false, onGuestMatch: noop, prepareOffline: prep })
-    expect(screen.queryByTestId('prep-entry')).toBeNull()
+    expect(screen.getByTestId('prep-entry')).toBeInTheDocument()
   })
 
   it('signed out, a match on the device still continues', () => {
@@ -98,6 +102,21 @@ describe('TodayGamesModal', () => {
       gameN: '930001', home: 'VBC Musterdorf H1', away: 'VBC Other H1', league: '2L', hall: 'Halle Musterdorf', city: 'Zürich',
       date: TODAY, time: '18:00', bestOf: 5, referee1First: 'Rita'
     }))
+  })
+
+  it('"As test" hands the same match data to onPickTest, and shows only with it', async () => {
+    api.fetchTodayGames.mockResolvedValue(answer({ day: TODAY, clubs: ['VBC Musterdorf'], games: [GAME] }))
+    const onPick = vi.fn()
+    const onPickTest = vi.fn()
+    const first = render(<TodayGamesModal open userId="u1" onPick={onPick} onManual={noop} onClose={noop} />)
+    await screen.findAllByTestId('today-game')
+    expect(screen.queryByTestId('today-game-test')).toBeNull()
+    first.unmount()
+
+    render(<TodayGamesModal open userId="u1" onPick={onPick} onPickTest={onPickTest} onManual={noop} onClose={noop} />)
+    fireEvent.click(await screen.findByTestId('today-game-test'))
+    expect(onPickTest).toHaveBeenCalledWith(expect.objectContaining({ gameN: '930001', home: 'VBC Musterdorf H1', away: 'VBC Other H1' }))
+    expect(onPick).not.toHaveBeenCalled()
   })
 
   it('"Not in the list?" goes to the blank setup', async () => {

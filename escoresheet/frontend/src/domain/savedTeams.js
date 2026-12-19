@@ -11,6 +11,7 @@
 
 import { seasonOf, seasonLabel } from './season'
 import { licenceOf } from './idMode'
+import { shirtNumberProblem } from './roster'
 
 export const STAFF_ROLES = ['Coach', 'Assistant Coach 1', 'Assistant Coach 2', 'Physiotherapist', 'Medic']
 export const MAX_PLAYERS = 40
@@ -300,8 +301,11 @@ export function validateSavedRoster({ players = [], staff = [] } = {}, { sport =
     if (!String(p.last_name || '').trim()) errors.push({ index, list: 'players', key: 'savedTeams.errors.lastNameRequired' })
     if (p.active !== false) {
       if (p.number !== null && p.number !== undefined && p.number !== '') {
+        // a typed number that is not a whole 1-99 is named, never rounded or dropped
+        const problem = shirtNumberProblem(p.number)
         const n = Number(p.number)
-        if (numbers.has(n)) errors.push({ index, list: 'players', key: 'savedTeams.errors.duplicateNumber', params: { number: n } })
+        if (problem) errors.push({ index, list: 'players', key: problem === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', params: { value: String(p.number).trim() } })
+        else if (numbers.has(n)) errors.push({ index, list: 'players', key: 'savedTeams.errors.duplicateNumber', params: { number: n } })
         else numbers.set(n, index)
       }
       if (p.is_captain) {

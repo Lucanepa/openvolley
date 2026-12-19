@@ -246,6 +246,15 @@ describe('openAppWindow in the Android app (Capacitor)', () => {
     }
   })
 
+  // 18.12.2026, Android portrait: the bar squeezed the text into one word per line
+  it('the bar wraps: the status text takes a row of its own on a narrow screen', () => {
+    open('/scoresheet/?matchId=7')
+    const status = document.querySelector('[data-testid="app-window-status"]')
+    expect(status.parentElement.style.flexWrap).toBe('wrap')
+    expect(status.style.flex).toContain('300px')
+    expect(document.querySelector('[data-testid="app-window-back"]').style.whiteSpace).toBe('nowrap')
+  })
+
   // The scoring screen's clock and heartbeat and the header's relay poll
   // pause while the view covers the screen (perf pass, 22.11.2026)
   describe('tells its listeners when it covers the screen', () => {

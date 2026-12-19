@@ -13,7 +13,7 @@
 # published port. The container is Chromium's sandbox (--no-sandbox inside:
 # no capabilities, read-only root, its own memory limit).
 
-ARG NODE_IMAGE=node:24.22.3-trixie-slim
+ARG NODE_IMAGE=node:24.24.0-trixie-slim
 
 # 1. the scoresheet page (dist-render/), from the committed frontend sources
 FROM ${NODE_IMAGE} AS page
@@ -43,7 +43,7 @@ COPY render/package.json render/package-lock.json ./
 # font, Inter, comes with the page)
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
  && npx playwright-core install --with-deps chromium-headless-shell \
- && apt-get update && apt-get install -y --no-install-recommends fonts-liberation \
+ && apt-get update && apt-get install -y --no-install-recommends fonts-liberation qpdf \
  && rm -rf /var/lib/apt/lists/* /root/.cache /tmp/* \
  && npm cache clean --force \
  && chmod -R a+rX /ms-playwright

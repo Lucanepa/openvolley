@@ -35,9 +35,9 @@ async function postWithRetry({ url, headers, body, delaysMs, fetchImpl, sleep })
 
 const realSleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-/** Resolves to the server's JSON ({ success, error }). */
-export async function sendMatchInfoMail({ url, headers, externalId, delaysMs = [5000, 15000, 45000], fetchImpl = fetch, sleep = realSleep }) {
-  return (await postWithRetry({ url, headers, body: { externalId }, delaysMs, fetchImpl, sleep })).data
+/** Resolves to the server's JSON ({ success, error }). `lang`: the app's language, for the mail's labels. */
+export async function sendMatchInfoMail({ url, headers, externalId, lang = null, delaysMs = [5000, 15000, 45000], fetchImpl = fetch, sleep = realSleep }) {
+  return (await postWithRetry({ url, headers, body: { externalId, ...(lang ? { lang } : {}) }, delaysMs, fetchImpl, sleep })).data
 }
 
 /**

@@ -47,6 +47,15 @@ describe('build-subdomains: manager.openvolley.app', () => {
     expect(extraFilesFor(subdomains.app)._headers).not.toContain('X-Robots-Tag')
   })
 
+  it('lets /dictate alone frame the real-match replays (its own policy replaces the app one)', () => {
+    const h = extraFilesFor(subdomains.app, 'production')._headers
+    const [app, dictate] = h.split('/dictate/*')
+    expect(app).not.toContain('volleyballarena.tv')
+    expect(dictate).toContain('! Content-Security-Policy\n')
+    expect(dictate).toMatch(/frame-src 'self' blob: https:\/\/volleyballarena\.tv;/)
+    expect(dictate).toContain("frame-ancestors 'self'")
+  })
+
   it('the other subdomains still get a generated page', () => {
     expect(htmlFor(subdomains.referee)).toContain('src="/src/referee-main.jsx"')
     expect(htmlFor(subdomains.scoresheet)).toContain('src="/src/scoresheet-main.jsx"')
@@ -124,5 +133,30 @@ describe('build-subdomains: colour theme boot script (theme-boot.js)', () => {
   it('in the apps, not in the scoresheet (the paper form) nor the manager consoles', () => {
     for (const name of ['app', 'referee', 'bench', 'livescore', 'roster']) expect(usesTheme(subdomains[name]), name).toBe(true)
     for (const name of ['scoresheet', 'manager', 'manager-beach']) expect(usesTheme(subdomains[name]), name).toBe(false)
+  })
+})
+
+describe('build-subdomains: canonical link (Search Console duplicates)', () => {
+  it('each indexed page names its host root once; noindex consoles get none', () => {
+    for (const [name, config] of Object.entries(subdomains)) {
+      const links = htmlFor(config).match(/<link rel="canonical"[^>]*>/g) || []
+      if (config.noindex) expect(links, name).toEqual([])
+      else expect(links, name).toEqual([`<link rel="canonical" href="https://${hostFor(name)}/" />`])
+    }
+    expect(htmlFor(subdomains.dictate)).toContain('href="https://app.openvolley.app/dictate/"')
+  })
+})
+
+describe('robots.txt', () => {
+  it('public/ ships one that allows all (else /robots.txt fell back to the app page); noindex consoles overwrite it', () => {
+    expect(readFileSync(resolve(__dirname, '../../public/robots.txt'), 'utf-8')).toBe('User-agent: *\nAllow: /\n')
+    expect(extraFilesFor(subdomains.manager)['robots.txt']).toContain('Disallow: /')
+  })
+})
+
+describe('build-subdomains: browser translation', () => {
+  it('blocks page translation on the scorer app only', () => {
+    expect(htmlFor(subdomains.app)).toMatch(/<html lang="en" translate="no">/)
+    expect(htmlFor(subdomains.livescore)).toMatch(/<html lang="en">/)
   })
 })

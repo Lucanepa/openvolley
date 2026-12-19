@@ -3,8 +3,9 @@
 #
 #   escoresheet/deploy/publish-pkgs.sh [--no-sync] [FILE.deb | FILE.apk ...]
 #   escoresheet/deploy/publish-pkgs.sh --desktop VERSION [--app beach] [--staging] [--flatpak] [--pacman] [--no-sync] [FILE.apk ...]
-#   escoresheet/deploy/publish-pkgs.sh --resign [--no-sync]
-#   (any publish) [--without-resign-timer]
+#   escoresheet/deploy/publish-pkgs.sh --resign [--no-sync]   (by hand only, keys unlocked)
+#   escoresheet/deploy/publish-pkgs.sh --check-validity       (no key; the weekly timer runs it)
+#   (any publish) [--without-resign-timer]   (accepted, does nothing: kept for old scripts)
 #
 # Runs on lenovoserver (never on the VM: the signing keys live only here).
 #
@@ -77,11 +78,13 @@
 #      --desktop VERSION); svrz-rc has no latest.json and is never refused.
 #   2. Rebuilds the APT index (Packages, Release, InRelease, Release.gpg) and
 #      exports the public key as apt/openvolley.gpg and apt/openvolley.asc.
-#      The Release file is valid for 30 days (Valid-Until), so a host that
-#      keeps serving an old signed index cannot hold clients on an old
-#      version for longer: apt refuses an expired one. Every run signs it
-#      anew; systemd/openvolley-pkgs-resign.timer runs --resign (below)
-#      every week so that it never expires between releases.
+#      The Release file is valid for 180 days (APT_VALID_DAYS, Valid-Until), so
+#      a host that keeps serving an old signed index cannot hold clients on an
+#      old version for longer: apt refuses an expired one. Only a publish (or a
+#      manual --resign) signs it anew; nothing signs unattended (owner decision
+#      19.12.2026: no signing passphrase stays on this disk). The weekly
+#      systemd/openvolley-pkgs-validity.timer runs --check-validity (below) and
+#      alerts when fewer than 30 days are left: then publish or --resign.
 #      The index never lists a desktop version newer than its app's latest.json
 #      (desktop/ or desktop/beach/; lib/publish-lib.sh, APT hold-back): the in-app .deb updater installs
 #      APT's newest, so a staging .deb, or one the kill switch withdrew from
@@ -114,33 +117,35 @@
 #      belongs to its ssh user; a local path also works, written with sudo when
 #      it is not ours, as on lenovoserver 16.10.-09.11.2026), unless --no-sync.
 #
-# --resign (the weekly timer, unattended): only step 2 and its sync. Signs
+# --resign (by hand, with the signing key unlocked; nothing runs it unattended):
+# only step 2 and its sync. Signs
 # the APT index of the pool already published again, with a new Valid-Until,
 # and syncs apt/dists/ alone; no package is added, no page, install.sh,
 # F-Droid, Flatpak or pacman step runs. It refuses when the index it builds
 # lists anything other than the one it replaces (a re-sign changes dates and
 # signatures only: publish changes by hand), and unless this checkout is clean
 # and its HEAD is on ${OV_PKGS_RESIGN_REF} (default origin/main): it signs
-# with the APT key unattended, so it runs reviewed code only.
+# with the APT key, so it runs reviewed code only.
+#
+# --check-validity (the weekly timer; needs no key, no passphrase, no package
+# home): reads the PUBLISHED Release file(s) in ${OV_PKGS_RELEASE_URLS}
+# (default https://get.openvolley.app/apt/dists/stable/Release; OpenVolley and
+# OpenBeach share this one APT repo) and fails with a clear line, reported
+# through the same alert path as a failed publish (Kuma down, ntfy), when
+# fewer than ${OV_PKGS_VALIDITY_MIN_DAYS:-30} days of validity are left or the
+# file cannot be read. Otherwise it pushes Kuma up.
 #
 # OV_PKGS_KUMA_PUSH_URL (optional, an Uptime Kuma push monitor): every run that
-# signed the index pushes up, a refusal pushes down. With a heartbeat interval
-# of about 8 days the monitor also alerts when the timer is missing or never
-# runs, well before the 30-day Valid-Until runs out.
+# signed the index or found it valid pushes up, a refusal pushes down. With a
+# heartbeat interval of about 8 days the monitor also alerts when the weekly
+# check does not run at all.
 #
-# Re-sign timer guard (SEC-54): a publish signs the index for 30 days and only
-# the weekly --resign keeps it valid after that, so a publish that syncs
-# refuses unless systemd/openvolley-pkgs-resign.timer is enabled here and the
-# newest successful re-sign on record is at most
-# ${OV_PKGS_RESIGN_MAX_AGE_DAYS:-9} days old: ${OV_PKGS_HOME}/resign-heartbeat
-# (written by every --resign that synced) or systemd's record of the
-# service's last run, if it succeeded (until the next boot; it also covers a
-# re-sign checkout from before the heartbeat). Right after installing the
-# timer, or when the refusal says no re-sign is on record: move
-# ~/ov-ops/pkgs-resign to origin/main (the unit's header), then
-# sudo systemctl start openvolley-pkgs-resign.service once.
-# --without-resign-timer publishes anyway (say why: APT clients get "Release
-# file is expired" 30 days later unless something re-signs before then).
+# Retired 19.12.2026: the weekly unattended --resign timer and the publish
+# guard that needed it (--without-resign-timer is still accepted, and does
+# nothing). On a host that still has the old units:
+#   sudo systemctl disable --now openvolley-pkgs-resign.timer
+#   sudo rm /etc/systemd/system/openvolley-pkgs-resign.service /etc/systemd/system/openvolley-pkgs-resign.timer
+#   sudo systemctl daemon-reload
 #
 # Layout under ${OV_PKGS_HOME} (default ~/.config/openvolley-pkgs, mode 700):
 #   gnupg/            APT signing key (GNUPGHOME). Vaultwarden: "OpenVolley APT signing key"
@@ -167,6 +172,7 @@ set -euo pipefail
 umask 022
 
 PKGS=${OV_PKGS_HOME:-$HOME/.config/openvolley-pkgs}
+APT_VALID_DAYS=180  # Valid-Until of every signed APT index
 DEST=${OV_PKGS_DEST:-ov-vps:/data/openvolley/pkgs/}
 KIT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 APT_SIGNER_FPR=AB469DA8DC3EC90F8057320D285B18D76C16B82C
@@ -185,15 +191,15 @@ kuma() {  # status msg
   [[ -n "$KUMA_URL" ]] || return 0
   curl -fsS -m 10 -G --data-urlencode "status=$1" --data-urlencode "msg=$2" "$KUMA_URL" >/dev/null || true
 }
-# OV_PKGS_NTFY_URL (optional, an ntfy topic): a --resign that fails (unattended,
-# the timer) posts there; an interactive publish only prints.
+# OV_PKGS_NTFY_URL (optional, an ntfy topic): a failed --check-validity (the
+# timer) posts there; an interactive publish only prints.
 NTFY_URL=${OV_PKGS_NTFY_URL:-}
-resign_alert() {
-  [[ -n "$NTFY_URL" && "${RESIGN:-0}" == 1 ]] || return 0
-  curl -fsS -m 10 -H "Title: OpenVolley APT re-sign FAILED" -H "Priority: high" -H "Tags: rotating_light" \
-    -d "$1 (journalctl -u openvolley-pkgs-resign)" "$NTFY_URL" >/dev/null || true
+validity_alert() {
+  [[ -n "$NTFY_URL" && "${CHECK_VALIDITY:-0}" == 1 ]] || return 0
+  curl -fsS -m 10 -H "Title: OpenVolley APT index expires soon" -H "Priority: high" -H "Tags: rotating_light" \
+    -d "$1 (journalctl -u openvolley-pkgs-validity)" "$NTFY_URL" >/dev/null || true
 }
-die() { echo "publish-pkgs: $*" >&2; kuma down "$*"; resign_alert "$*"; exit 1; }
+die() { echo "publish-pkgs: $*" >&2; kuma down "$*"; validity_alert "$*"; exit 1; }
 # shellcheck source=SCRIPTDIR/lib/publish-lib.sh
 . "$KIT_DIR/lib/publish-lib.sh"
 # app id -> SHA-256 of its signing certificate, for the APKs given below.
@@ -207,7 +213,7 @@ APP=
 FLATPAK=0
 PACMAN=0
 RESIGN=0
-RESIGN_TIMER_GUARD=1
+CHECK_VALIDITY=0
 while (( $# )); do
   case "$1" in
     --no-sync) SYNC=0 ;;
@@ -227,13 +233,37 @@ while (( $# )); do
     --flatpak) FLATPAK=1 ;;
     --pacman) PACMAN=1 ;;
     --resign) RESIGN=1 ;;
-    --without-resign-timer) RESIGN_TIMER_GUARD=0 ;;
+    --check-validity) CHECK_VALIDITY=1 ;;
+    --without-resign-timer) ;;  # the guard is gone (19.12.2026); old release scripts may still pass it
     -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) FILES+=("$1") ;;
   esac
   shift
 done
+if (( CHECK_VALIDITY )); then
+  # Key-less: reads the published Release file(s) only (curl accepts file:// for tests).
+  [[ -z "$DESKTOP_V$APP" ]] && (( ! RESIGN && ! STAGING && ! FLATPAK && ! PACMAN && ${#FILES[@]} == 0 )) ||
+    die "--check-validity goes with no other option"
+  command -v curl >/dev/null || die "curl not found"
+  min=${OV_PKGS_VALIDITY_MIN_DAYS:-30}
+  [[ "$min" =~ ^[0-9]+$ ]] || die "OV_PKGS_VALIDITY_MIN_DAYS must be a whole number of days"
+  least=
+  for url in ${OV_PKGS_RELEASE_URLS:-https://get.openvolley.app/apt/dists/stable/Release}; do
+    rel=$(curl -fsS -m 30 "$url") || die "APT validity: cannot read $url"
+    vu=$(sed -n 's/^Valid-Until: //p' <<<"$rel")
+    [[ -n "$vu" ]] || die "APT validity: no Valid-Until in $url"
+    end=$(date -d "$vu" +%s 2>/dev/null) || die "APT validity: cannot read the date '$vu' in $url"
+    now=$(date +%s)
+    (( end > now )) || die "APT index at $url EXPIRED (Valid-Until $vu): publish a release or run publish-pkgs.sh --resign with the keys unlocked"
+    left=$(( (end - now) / 86400 ))  # whole days
+    (( left >= min )) || die "APT index at $url: only $left days of validity left (Valid-Until $vu, minimum $min): publish a release or run publish-pkgs.sh --resign with the keys unlocked"
+    [[ -z "$least" ]] || (( left < least )) && least=$left
+  done
+  echo "APT index valid for $least more days (at least $min needed)"
+  kuma up "APT index valid for $least more days"
+  exit 0
+fi
 if (( RESIGN )); then
   [[ -z "$DESKTOP_V$APP" ]] && (( ! STAGING && ! FLATPAK && ! PACMAN && ${#FILES[@]} == 0 )) ||
     die "--resign goes only with --no-sync: it publishes nothing new"
@@ -258,53 +288,6 @@ if (( PACMAN )); then
     die "--pacman: $pb is at $pb_ver, not $DESKTOP_V: run packaging/aur/bump.sh $([[ ${APP:-openvolley} == beach ]] && echo openbeach || echo openvolley) $DESKTOP_V and commit it first"
 fi
 [[ -z "$DESKTOP_RELEASE_DIR" ]] || (( ! SYNC )) || die "OV_DESKTOP_RELEASE_DIR is for tests: use it with --no-sync"
-
-# --- re-sign timer guard (see the header) -------------------------------------
-RESIGN_TIMER_UNIT=openvolley-pkgs-resign.timer
-RESIGN_SERVICE_UNIT=openvolley-pkgs-resign.service
-RESIGN_HEARTBEAT="$PKGS/resign-heartbeat"
-RESIGN_MAX_AGE_DAYS=${OV_PKGS_RESIGN_MAX_AGE_DAYS:-9}
-[[ "$RESIGN_MAX_AGE_DAYS" =~ ^[1-9][0-9]*$ ]] || die "OV_PKGS_RESIGN_MAX_AGE_DAYS must be a whole number of days"
-# the way to a first run on record (the unit's header has the install steps)
-RESIGN_FIRST_RUN="git -C ~/ov-ops/pkgs-resign checkout --detach origin/main (after reading what changed in escoresheet/deploy/), then sudo systemctl start $RESIGN_SERVICE_UNIT once"
-resign_timer_problem() {  # prints why the index would expire unattended, nothing when the timer is fine
-  local k v result='' status='' exit_ts='' last=0 failed='' age
-  if ! command -v systemctl >/dev/null 2>&1 || ! systemctl is-enabled --quiet "$RESIGN_TIMER_UNIT" 2>/dev/null; then
-    echo "the re-sign timer $RESIGN_TIMER_UNIT is not enabled here (install it: systemd/openvolley-pkgs-resign.service)"
-    return 0
-  fi
-  # The newest successful re-sign on record: the heartbeat (every --resign that
-  # synced writes it), or systemd's record of the service's last run (kept until
-  # the next boot), which also covers a re-sign checkout from before the
-  # heartbeat. The unit runs --resign without --no-sync, so a success synced.
-  [[ ! -f "$RESIGN_HEARTBEAT" ]] || last=$(stat -c %Y "$RESIGN_HEARTBEAT")
-  while IFS='=' read -r k v; do
-    case "$k" in Result) result=$v ;; ExecMainStatus) status=$v ;; ExecMainExitTimestamp) exit_ts=$v ;; esac
-  done < <(systemctl show --timestamp=unix -p Result,ExecMainStatus,ExecMainExitTimestamp "$RESIGN_SERVICE_UNIT" 2>/dev/null || true)
-  if [[ "$exit_ts" =~ ^@([0-9]+)$ ]]; then
-    if [[ "$result" == success && "$status" == 0 ]]; then
-      (( BASH_REMATCH[1] <= last )) || last=${BASH_REMATCH[1]}
-    else
-      failed="its last run failed (systemd: Result=$result, status $status)"
-    fi
-  fi
-  if (( last == 0 )); then
-    echo "no successful re-sign on record${failed:+ and $failed} (no $RESIGN_HEARTBEAT, no successful run of $RESIGN_SERVICE_UNIT since boot): $RESIGN_FIRST_RUN, and journalctl -u openvolley-pkgs-resign"
-    return 0
-  fi
-  age=$(( ($(date +%s) - last) / 86400 ))
-  (( age <= RESIGN_MAX_AGE_DAYS )) ||
-    echo "the last re-sign was $age days ago (more than $RESIGN_MAX_AGE_DAYS)${failed:+; $failed}: see journalctl -u openvolley-pkgs-resign; to run it again: $RESIGN_FIRST_RUN"
-}
-if (( SYNC && ! RESIGN )); then
-  problem=$(resign_timer_problem)
-  if [[ -n "$problem" ]]; then
-    if (( RESIGN_TIMER_GUARD )); then
-      die "refusing to publish: $problem. The APT index expires 30 days after a publish unless it is re-signed; --without-resign-timer publishes anyway"
-    fi
-    echo "publish-pkgs: WARNING (--without-resign-timer): $problem; the APT index expires 30 days after this publish unless it is re-signed" >&2
-  fi
-fi
 
 if (( RESIGN )); then tools=(dpkg-deb dpkg-scanpackages apt-ftparchive gpg gpgv rsync python3)
 else tools=(dpkg-deb dpkg-scanpackages apt-ftparchive gpg gpgv fdroid rsync curl python3 node sha256sum); fi
@@ -504,7 +487,7 @@ mv "$WORK/Packages" "$DIST/main/binary-amd64/Packages"
 gzip -9nkf "$DIST/main/binary-amd64/Packages"
 
 conf="$WORK/apt-ftparchive.conf"
-cat > "$conf" <<'CONF'
+cat > "$conf" <<CONF
 APT::FTPArchive::Release::Origin "OpenVolley";
 APT::FTPArchive::Release::Label "OpenVolley";
 APT::FTPArchive::Release::Suite "stable";
@@ -512,7 +495,7 @@ APT::FTPArchive::Release::Codename "stable";
 APT::FTPArchive::Release::Architectures "amd64";
 APT::FTPArchive::Release::Components "main";
 APT::FTPArchive::Release::Description "OpenVolley eScoresheet and OpenBeach desktop apps (https://get.openvolley.app)";
-APT::FTPArchive::Release::ValidTime "2592000";
+APT::FTPArchive::Release::ValidTime "$((APT_VALID_DAYS * 86400))";
 CONF
 apt-ftparchive -c "$conf" release "$DIST" > "$DIST/Release.tmp"
 mv "$DIST/Release.tmp" "$DIST/Release"
@@ -540,8 +523,6 @@ if (( RESIGN )); then
     "${SUDO[@]}" rsync -rlt --delete-after --delay-updates --chmod=D755,F644 \
       --include='/dists/***' --exclude='*' "$APT/" "${DEST%/}/apt/"
     echo "synced $APT/dists/ to ${DEST%/}/apt/dists/"
-    # the heartbeat a publish checks (re-sign timer guard)
-    printf '%s %s\n' "$(date -u +%FT%TZ)" "$vu" >"$RESIGN_HEARTBEAT.tmp" && mv -f "$RESIGN_HEARTBEAT.tmp" "$RESIGN_HEARTBEAT"
     kuma up "APT index valid until $vu"
   else
     echo "not synced (--no-sync); tree: $PUB"

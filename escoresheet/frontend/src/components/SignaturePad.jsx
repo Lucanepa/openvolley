@@ -3,8 +3,20 @@ import { useTranslation } from 'react-i18next'
 import { Smartphone } from 'lucide-react'
 import Modal from './Modal'
 import { Button } from '../ui/Button.jsx'
-import PhoneSignPanel, { usePhoneSignTransports } from './signature/PhoneSignPanel'
+import PhoneSignPanel, { usePhoneSignTransports, useLocalOnlyMatch } from './signature/PhoneSignPanel'
 import { REASON_KEYS } from '../utils/phoneSignTransport'
+
+// A signature has to be a drawn thing: a 3 px flick or a dot is not one
+// (A5-F20). The ink's bounding box must be this big in one direction (CSS px).
+export const MIN_SIGNATURE_PX = 24
+export function inkIsEnough(ink) {
+  if (!ink) return false
+  return (ink.maxX - ink.minX) >= MIN_SIGNATURE_PX || (ink.maxY - ink.minY) >= MIN_SIGNATURE_PX
+}
+function addInk(ink, x, y) {
+  if (!ink) return { minX: x, maxX: x, minY: y, maxY: y }
+  return { minX: Math.min(ink.minX, x), maxX: Math.max(ink.maxX, x), minY: Math.min(ink.minY, y), maxY: Math.max(ink.maxY, y) }
+}
 
 /**
  * The signature modal of every slot: draw on this device, or (with `phone`)
@@ -34,6 +46,8 @@ export default function SignaturePad({ open, onClose, onSave, title = 'Sign', ex
   const { t } = useTranslation()
   const canvasRef = useRef(null)
   const isDrawingRef = useRef(false)
+  // the bounding box of all the ink drawn on this pad (null: none yet)
+  const inkRef = useRef(null)
   const [isDrawing, setIsDrawing] = useState(false)
   const [hasSignature, setHasSignature] = useState(false)
   const [mode, setMode] = useState('draw') // 'draw' | 'phone'
@@ -49,7 +63,9 @@ export default function SignaturePad({ open, onClose, onSave, title = 'Sign', ex
   const phoneLocked = phoneOffered && !!phone.locked
   // Locked while on the phone view: unmounting PhoneSignPanel closes its session
   const showPhone = mode === 'phone' && phoneOffered && !phoneLocked
-  const { transports, loading: phoneChecking } = usePhoneSignTransports(open && phoneOffered && !phoneLocked, { hallIp })
+  // A guest or Global match signs on the phone with its game PIN, no account
+  const localOnly = useLocalOnlyMatch(phone?.matchKey || null)
+  const { transports, loading: phoneChecking } = usePhoneSignTransports(open && phoneOffered && !phoneLocked, { hallIp, localOnly })
 
   // Every opening starts on the pad, and a lock sends it back there
   useEffect(() => {
@@ -94,6 +110,7 @@ export default function SignaturePad({ open, onClose, onSave, title = 'Sign', ex
       ctx.lineJoin = 'round'
       
       // Load existing signature if provided, otherwise clear canvas
+      if (!shownSignature) inkRef.current = null
       if (shownSignature) {
         const img = new Image()
         img.onload = () => {
@@ -134,6 +151,7 @@ export default function SignaturePad({ open, onClose, onSave, title = 'Sign', ex
         isDrawingRef.current = true
         setIsDrawing(true)
         const point = getPointForTouch(e)
+        inkRef.current = addInk(inkRef.current, point.x, point.y)
         ctx.beginPath()
         ctx.moveTo(point.x, point.y)
       }
@@ -141,9 +159,10 @@ export default function SignaturePad({ open, onClose, onSave, title = 'Sign', ex
         if (!isDrawingRef.current) return
         e.preventDefault()
         const point = getPointForTouch(e)
+        inkRef.current = addInk(inkRef.current, point.x, point.y)
         ctx.lineTo(point.x, point.y)
         ctx.stroke()
-        setHasSignature(true)
+        setHasSignature(inkIsEnough(inkRef.current))
       }
       const touchEndHandler = (e) => {
         e.preventDefault()
@@ -193,8 +212,11 @@ export default function SignaturePad({ open, onClose, onSave, title = 'Sign', ex
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d')
     const point = getPoint(e)
+    inkRef.current = addInk(inkRef.current, point.x, point.y)
     ctx.beginPath()
     ctx.moveTo(point.x, point.y)
+    // a stroke released off the pad still ends (the pointer left the canvas)
+    window.addEventListener('mouseup', stopDrawing, { once: true })
   }
 
   function draw(e) {
@@ -203,13 +225,14 @@ export default function SignaturePad({ open, onClose, onSave, title = 'Sign', ex
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d')
     const point = getPoint(e)
+    inkRef.current = addInk(inkRef.current, point.x, point.y)
     ctx.lineTo(point.x, point.y)
     ctx.stroke()
-    setHasSignature(true)
+    setHasSignature(inkIsEnough(inkRef.current))
   }
 
   function stopDrawing(e) {
-    e.preventDefault()
+    e?.preventDefault?.()
     isDrawingRef.current = false
     setIsDrawing(false)
   }
@@ -221,6 +244,7 @@ export default function SignaturePad({ open, onClose, onSave, title = 'Sign', ex
     const rect = canvas.getBoundingClientRect()
     // Clear canvas (transparent)
     ctx.clearRect(0, 0, rect.width, rect.height)
+    inkRef.current = null
     setHasSignature(false)
   }
 
@@ -292,7 +316,6 @@ export default function SignaturePad({ open, onClose, onSave, title = 'Sign', ex
             onMouseDown={readOnly ? undefined : startDrawing}
             onMouseMove={readOnly ? undefined : draw}
             onMouseUp={readOnly ? undefined : stopDrawing}
-            onMouseLeave={readOnly ? undefined : stopDrawing}
           />
         </div>
         {/* Footer: Clear is a quiet tool on the left; Cancel then the commit
@@ -325,6 +348,9 @@ export default function SignaturePad({ open, onClose, onSave, title = 'Sign', ex
               )}
               <Button variant="ghost" size="xl" className="font-medium" onClick={clear}>{t('signature.clear', 'Clear')}</Button>
               <Button variant="secondary" size="xl" className="ml-auto font-medium" onClick={handleCancel}>{t('signature.cancel', 'Cancel')}</Button>
+              {!hasSignature && (
+                <span data-testid="signature-save-hint" className="self-center text-sm text-stone-600">{t('signature.saveNeedsInk', 'Draw the signature in the box first. A tap or a dot does not count.')}</span>
+              )}
               <Button variant="positive" size="xl" onClick={save} disabled={!hasSignature}>{t('signature.save', 'Save')}</Button>
             </>
           )}

@@ -121,10 +121,12 @@ export function createRetention ({ pool, storage = null, audit = null, log = con
     while (removed < MAX_MATCHES_PER_RUN) {
       const n = await withTx(async (client) => {
         await client.query("SELECT set_config('ov.allow_closed', 'on', true)")
-        const { rowCount } = await client.query(
-          `DELETE FROM public.matches WHERE id IN (
+        const { rows: [{ rowCount }] } = await client.query(
+          `WITH d AS (DELETE FROM public.matches WHERE id IN (
              SELECT m.id FROM public.matches m WHERE ${MATCH_SEASON_SQL} <= $1
-              ORDER BY m.id LIMIT $2 FOR UPDATE SKIP LOCKED)`,
+              ORDER BY m.id LIMIT $2 FOR UPDATE SKIP LOCKED) RETURNING external_id),
+           u AS (DELETE FROM public.user_matches WHERE match_external_id IN (SELECT external_id FROM d))
+           SELECT count(*)::int AS "rowCount" FROM d`,
           [season, Math.min(BATCH, MAX_MATCHES_PER_RUN - removed)])
         return rowCount
       })

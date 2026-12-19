@@ -37,6 +37,17 @@ function typePin(pin) {
 afterEach(cleanup)
 
 describe('BackupUnlockDialog', () => {
+  it('a file with a hidden header: asks for the PIN first, shows no game box, and hands over the opened content', async () => {
+    const hidden = { gameN: null, homeTeam: null, awayTeam: null, scheduledAt: null, sets: [], lastUpdated: null }
+    openEnvelope.mockResolvedValue({ data: { match: { gameN: 7 }, homeTeam: { name: 'A' } }, unlockedWith: 'game' })
+    const onOpened = vi.fn()
+    render(<BackupUnlockDialog envelope={envelope(hidden)} onOpened={onOpened} onCancel={() => {}} />)
+    expect(screen.queryByText(/ – /)).toBeNull()
+    typePin('123456')
+    await act(async () => {})
+    expect(onOpened).toHaveBeenCalledWith(expect.objectContaining({ homeTeam: { name: 'A' } }))
+  })
+
   it('Cancel works while a PIN is being tried: the attempt is abandoned, its late result ignored', async () => {
     const trying = deferred()
     openEnvelope.mockReturnValue(trying.promise)

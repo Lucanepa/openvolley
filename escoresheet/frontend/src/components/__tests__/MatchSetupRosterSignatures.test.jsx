@@ -25,6 +25,8 @@ vi.mock('react-i18next', () => ({
     i18n: { language: 'en', changeLanguage: () => Promise.resolve() }
   })
 }))
+// Kader löschen asks first (confirmDialog); this file's flows say yes
+vi.mock('../../ui/uiStore.js', async (importOriginal) => ({ ...(await importOriginal()), confirmDialog: vi.fn(async () => true) }))
 vi.mock('../../contexts/AlertContext', () => ({ useAlert: () => ({ showAlert: vi.fn(), showConfirm: vi.fn() }) }))
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u-scorer-1' }, profile: null, getCachedProfile: () => null, access: { canReadTeams: false, canManageTeams: false } })
@@ -416,6 +418,8 @@ describe('Match Setup roster editor: Confirm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
     await waitFor(() => expect(stored().awayCoachSignature).toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'roster.deleteRoster' }))
+    // the delete waits for its confirm, then clears
+    await waitFor(() => expect(editorRows()).toHaveLength(0))
     addPlayer({ number: '7', last: 'Golf', first: 'G' })
     await waitFor(() => expect(editorRows()).toHaveLength(1))
     confirm()

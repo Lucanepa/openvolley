@@ -4,7 +4,7 @@
  * actions and their database transactions, enough to explain from the log
  * alone why the scoreboard pulsed, a dialog flashed or the app reloaded.
  *
- *   switch.js    on / off (Options, ?diag=1, OPENVOLLEY_DIAGNOSTICS=1)
+ *   switch.js    on / off (Options, OPENVOLLEY_DIAGNOSTICS=1; ?diag=1 only asks)
  *   recorder.js  diag(kind, data): the line format, buffer, flush
  *   redact.js    what a line may carry (no PIN, password, token, signature)
  *   sinks.js     desktop: diagnostics-<date>.jsonl (Rust); else IndexedDB ring
@@ -112,7 +112,7 @@ export function installDiagnostics({ db = null, win = typeof window !== 'undefin
   }
   const sw = diagnosticsSwitch({ win })
   if (!sw.on) {
-    state = { on: false, source: sw.source, level: null }
+    state = { on: false, source: sw.source, level: null, ...(sw.asked ? { asked: true } : {}) }
     if (light) start({ win, source: null, page, level: 'light' })
     return state
   }

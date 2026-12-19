@@ -203,11 +203,17 @@ describe('POST /api/match/send-pin', { skip: SKIP }, () => {
     const mail = sent.at(-1)
     assert.deepEqual(mail.envelope.to, [users.alice.email])
     assert.equal(mail.subject, 'Game 991501 eScoresheet')
-    assert.ok(mail.text.includes('Match Information'), mail.text)
+    assert.ok(mail.text.includes('Match information'), mail.text)
     assert.ok(mail.text.includes('Venue: Halle A'))
     assert.ok(mail.text.includes('City: Musterdorf'))
+    assert.ok(mail.html.includes('Halle A') && mail.html.includes('Alpha VC'), 'an HTML part as well')
+    assert.equal(mail.html.includes(GAME_PIN), false)
     assert.equal(mail.text.includes(GAME_PIN), false, 'no PIN in the match information')
     assert.equal(resendMails().length, 0)
+    // the language of the app: `lang`, else Accept-Language
+    await sendInfo(users.alice, { externalId: ext, lang: 'de' })
+    assert.equal(mails().at(-1).subject, 'Spiel 991501 eScoresheet')
+    assert.ok(mails().at(-1).text.includes('Halle: Halle A'))
   })
 
   it('never mails an unchecked PIN: a wrong one, a malformed one, none stored', async () => {

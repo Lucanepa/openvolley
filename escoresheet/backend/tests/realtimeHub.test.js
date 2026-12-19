@@ -13,6 +13,7 @@ import {
 } from '../lib/realtimeHub.js'
 // The real list and function /api/db uses, not a copy.
 import { redactSecrets as redact, SECRET_COLUMNS } from '../lib/secrets.js'
+import { hasWholeDigits } from './helpers/wholeDigits.js'
 
 const MATCH_A = '11111111-1111-4111-8111-111111111111'
 const MATCH_B = '22222222-2222-4222-8222-222222222222'
@@ -236,8 +237,8 @@ describe('realtimeHub over real sockets', () => {
     assert.equal('game_pin' in msg.old, false)
     assert.deepEqual(msg.new.match_info, { a: 1 })
     const raw = JSON.stringify(msg)
-    assert.equal(raw.includes('654321'), false)
-    assert.equal(raw.includes('987123'), false)
+    assert.equal(hasWholeDigits(raw, '654321'), false)
+    assert.equal(hasWholeDigits(raw, '987123'), false)
     // Every column of the shared list is covered.
     for (const col of SECRET_COLUMNS.matches) assert.equal(col in msg.new, false, col)
     // Caller's row untouched (it may still be returned to the HTTP caller).

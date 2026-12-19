@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useInAppViewOpen } from '../../hooks/useInAppViewOpen'
 import { useLook } from '../../utils/lookSettings'
+import i18n from '../../i18n'
 
 // The options of toLocaleDateString / toLocaleTimeString the clock had
 const DAY_OPTIONS = { year: 'numeric', month: '2-digit', day: '2-digit' }
@@ -14,16 +15,28 @@ const MINUTES_OPTIONS = { hour: '2-digit', minute: '2-digit', hour12: false }
 // the network a while after boot, with the app already open; the scorer can
 // fix a wrong zone in Settings). Checked at every tick: one formatter's
 // resolved options read, instead of two formatters built every second.
+// The app's language writes the date (18.12.2026 in German, 18/12/2026 in
+// English), not the browser's: a German app on an English browser showed
+// 12/18/2026 (final human test 18.12.2026).
+export function clockLocale () {
+  const lng = String(i18n.language || i18n.resolvedLanguage || 'de')
+  if (lng.startsWith('en')) return 'en-GB'
+  if (lng.startsWith('fr')) return 'fr-CH'
+  if (lng.startsWith('it')) return 'it-CH'
+  return 'de-CH'
+}
+
 let formatters = null
 function currentFormatters () {
-  const { locale, timeZone } = new Intl.DateTimeFormat().resolvedOptions()
+  const locale = clockLocale()
+  const { timeZone } = new Intl.DateTimeFormat().resolvedOptions()
   const key = `${locale}|${timeZone}`
   if (formatters?.key !== key) {
     formatters = {
       key,
-      day: new Intl.DateTimeFormat(undefined, DAY_OPTIONS),
-      time: new Intl.DateTimeFormat(undefined, TIME_OPTIONS),
-      minutes: new Intl.DateTimeFormat(undefined, MINUTES_OPTIONS)
+      day: new Intl.DateTimeFormat(locale, DAY_OPTIONS),
+      time: new Intl.DateTimeFormat(locale, TIME_OPTIONS),
+      minutes: new Intl.DateTimeFormat(locale, MINUTES_OPTIONS)
     }
   }
   return formatters

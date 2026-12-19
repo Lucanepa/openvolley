@@ -25,14 +25,44 @@ function api({ result = { data: { status: 'live' }, error: null }, fail = false 
 
 const okFetch = vi.fn(async (url) => ({
   ok: true,
-  json: async () => (url.endsWith('/api/server/connections') ? { clients: [{ matchId: '7' }] } : {})
+  json: async () => (url.includes('/api/server/connections') ? { clients: [{ matchId: 'match_7', role: 'referee', proved: true }] } : {})
 }))
 const downFetch = vi.fn(async () => { throw new TypeError('Failed to fetch') })
-const base = { t, matchId: 7, seedKey: 'match_7', localMatch: { refereeConnectionEnabled: true } }
+const base = { t, matchId: 7, seedKey: 'match_7', localMatch: { refereeConnectionEnabled: true }, retryMs: 0 }
 
 afterEach(() => { vi.clearAllMocks(); localStorage.clear() })
 
 describe('preMatchChecks', () => {
+  it('devices: a guest match is asked by its room key, never by the local row id (19.12 production: always 0)', async () => {
+    const seen = []
+    const fetchFn = vi.fn(async (url) => { seen.push(url); return { ok: true, json: async () => ({ clients: url.includes('matchId=test-match-default-abc') ? [{ matchId: 'test-match-default-abc', role: 'referee', proved: true }] : [] }) } })
+    const guest = { ...base, seedKey: 'test-match-default-abc', matchId: 1, isTest: true }
+    const checks = await runConnectionChecks({ ...guest, backendUrl: 'https://backend.openvolley.app', apiFrom: api().apiFrom, fetchFn })
+    expect(checks.devices).toMatchObject({ status: 'pass', detail: '1' })
+    expect(seen.some(u => u.includes('matchId=1'))).toBe(false)
+    const noKey = await runConnectionChecks({ ...guest, seedKey: null, backendUrl: 'https://backend.openvolley.app', apiFrom: api().apiFrom, fetchFn })
+    expect(noKey.devices.status).toBe('skip')
+  })
+
+  it('devices: a count of 0 is asked once more before it settles on a warning', async () => {
+    let n = 0
+    const fetchFn = async (url) => ({ ok: true, json: async () => ({ clients: url.includes('/connections') && ++n > 1 ? [{ matchId: 'match_7', role: 'bench', proved: true }] : [] }) })
+    const checks = await runConnectionChecks({ ...base, backendUrl: 'https://backend.openvolley.app', apiFrom: api().apiFrom, fetchFn })
+    expect(checks.devices).toMatchObject({ status: 'pass', detail: '1' })
+    expect(n).toBe(2)
+  })
+
+  it('devices: asks for the match under its seed key and counts only its proved tablets', async () => {
+    const seen = []
+    const fetchFn = vi.fn(async (url) => { seen.push(url); return { ok: true, json: async () => ({ clients: [
+      { matchId: 'match_7', role: 'referee', proved: true }, { matchId: 'match_7', role: 'subscriber', proved: false }, { matchId: 'other', role: 'referee', proved: true }] }) } })
+    const checks = await runConnectionChecks({ ...base, backendUrl: 'https://backend.openvolley.app', apiFrom: api().apiFrom, fetchFn })
+    expect(seen.find(u => u.includes('/api/server/connections'))).toContain('?matchId=match_7')
+    expect(checks.devices).toMatchObject({ status: 'pass', detail: '1' })
+    const none = await runConnectionChecks({ ...base, backendUrl: 'https://backend.openvolley.app', apiFrom: api().apiFrom, fetchFn: async () => ({ ok: true, json: async () => ({ clients: [] }) }) })
+    expect(none.devices).toMatchObject({ status: 'warn', detail: '0' })
+  })
+
   it('online: all four run and pass', async () => {
     const { apiFrom } = api()
     const checks = await runConnectionChecks({ ...base, backendUrl: 'https://backend.openvolley.app', apiFrom, fetchFn: okFetch })

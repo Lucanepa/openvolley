@@ -77,7 +77,7 @@ describe('saved team editor keeps unsaved edits of the other section', () => {
 // tablet keypad, meant as 15), and the server refused the whole roster with a
 // generic error; the match rosters keep only the digits typed
 describe('saved team editor: shirt numbers', () => {
-  it('a number typed as 1.5 is 15, and the roster saves it', async () => {
+  it('a number typed as 1.5 is kept as typed and refused in words; the roster saves once it is whole', async () => {
     api.savedTeamsApi.fetchBundle.mockImplementation(async () => bundle())
     api.savedTeamsApi.putRoster.mockImplementation(async () => ({ data: { team: null }, error: null, status: 200 }))
     render(<SavedTeamsPanel userId="u1" />)
@@ -86,7 +86,10 @@ describe('saved team editor: shirt numbers', () => {
 
     const number = await screen.findByDisplayValue('7')
     fireEvent.change(number, { target: { value: '1.5' } })
-    await waitFor(() => expect(screen.getByLabelText('savedTeams.number').value).toBe('15'))
+    await waitFor(() => expect(screen.getByLabelText('savedTeams.number').value).toBe('1.5'))
+    fireEvent.click(getButton('savedTeams.saveRoster'))
+    await waitFor(() => expect(api.savedTeamsApi.putRoster).not.toHaveBeenCalled())
+    fireEvent.change(screen.getByLabelText('savedTeams.number'), { target: { value: '15' } })
     fireEvent.click(getButton('savedTeams.saveRoster'))
     await waitFor(() => expect(api.savedTeamsApi.putRoster).toHaveBeenCalled())
     expect(api.savedTeamsApi.putRoster.mock.calls[0][1].players[0].number).toBe(15)

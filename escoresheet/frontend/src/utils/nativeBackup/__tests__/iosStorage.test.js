@@ -136,8 +136,9 @@ describe('iOS: the Files app does not show the app folder (SEC-51)', () => {
     expect(check).toMatch(/resolvingSymlinksInPath\(\)\.standardizedFileURL/)
     expect(check).toMatch(/types\.contains\(file\.pathExtension\.lowercased\(\)\)/)
     // the PDF, the match-end ZIP "Share all files" writes there, and the Global
-    // template .xlsx (shareFile.js, 08.12.2026); nothing else, never a backup or a log
-    expect(swift).toContain('static let types: Set<String> = ["pdf", "zip", "xlsx"]')
+    // template .xlsx (shareFile.js, 08.12.2026) and the guest .txt / .json
+    // downloads (security audit 18.12.2026); nothing else, never a backup or a log
+    expect(swift).toContain('static let types: Set<String> = ["pdf", "zip", "xlsx", "txt", "json"]')
     expect(check).toMatch(/!isDir\.boolValue/)
     expect(check).toMatch(/hasPrefix\(prefix\)/)
     expect(swift).toContain('static let subdir = ["OpenVolley", "scoresheets"]')

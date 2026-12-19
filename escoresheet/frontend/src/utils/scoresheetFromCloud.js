@@ -20,6 +20,7 @@
 
 import { cloudDataFromServer, localMatchRowFromCloud, rosterWithRedesignations } from './backupManager'
 import { recomputeMatch } from '../domain/recompute'
+import { notCountedSetIndexes } from '../domain/matchEnd'
 import { normalizeMatchData } from '../../scoresheet_pdf/utils/matchData'
 import { rebuildSetStart } from '../domain/sheetTimes'
 
@@ -66,6 +67,8 @@ export function scoresheetDataFromCloud(record) {
   }
   const homePlayers = homeTeam ? rosterWithRedesignations(row.players_home, events, 'home').map(playerRow(HOME_TEAM_ID)) : []
   const awayPlayers = awayTeam ? rosterWithRedesignations(row.players_away, events, 'away').map(playerRow(AWAY_TEAM_ID)) : []
+  // a set not counted (domain/rectify planLoseSet): its set end says so
+  const notCounted = notCountedSetIndexes(events)
   const setRows = (sets || []).map((s, i) => ({
     id: i + 1,
     matchId: REBUILD_MATCH_ID,
@@ -73,6 +76,7 @@ export function scoresheetDataFromCloud(record) {
     homePoints: s.home_points,
     awayPoints: s.away_points,
     finished: s.finished,
+    ...(notCounted.has(Number(s.index)) ? { notCounted: true } : {}),
     startTime: rebuildSetStart(s, events, manualChanges),
     endTime: s.end_time,
     externalId: s.external_id

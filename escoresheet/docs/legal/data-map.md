@@ -240,6 +240,18 @@ the account (4.5a).
 | **Retention as built** | Kept with the club: deleted with the club, the team or the account that made it (`ON DELETE CASCADE`); a revoked token stays listed (no secret) |
 | **Audit** | `club_api.token` (made or revoked: club, token id, scopes, team); `club_api.call` (every write: token id, club, method, route, status; never a body); `club_api.read` (a read of a roster, squad or licence lists: token id, club, route, team, game; once per token and route every 10 minutes) (4.6) |
 
+### 4.5g Guest match roster and handover (no account, memory only)
+
+| | |
+|---|---|
+| **Data** | A roster a team uploads for a match started without an account, with its upload PIN: players and officials, with dates of birth and licence numbers if the roster has them. Only hashes of the upload PINs are kept. A second device's handover announcement: a proof derived from the match key (never the key), in the match's relay room |
+| **Whose** | Players and officials of a team (**often minors**), uploaded by the team's coach, not by themselves |
+| **Purpose** | Match setup of a guest match; handover of a guest match to another device |
+| **Basis** | As 4.5c, limited to the match setup |
+| **Stored** | Server memory only; no table, no file, never logged; a server restart drops it |
+| **Who sees it** | The scorer devices of that match through the relay; nobody else |
+| **Retention as built** | At most 6 hours, until the scorer accepts or rejects the roster or the match is closed. The handover announcement is held in memory as the live data |
+
 ### 4.5e Sign-up requests (db/025, OpenVolley)
 
 | | |
@@ -293,13 +305,26 @@ the account (4.5a).
 | **Retention as built** | With the match (FK cascade on `match_final_mails`) |
 | **Audit** | `settings.final_email`, `match.final_mail` (number of recipients, corrected, game number, with or without the PDF, a give-up) |
 
+### 4.7b Lookup of a match without an account (number and game PIN, privacy 1.37)
+
+| | |
+|---|---|
+| **Data** | `POST /api/global/lookup-save`, `lookup`, `delete` (`backend/lib/globalLookup.js`). Per match: the match number (1 to 20 characters), a scrypt verifier of HMAC-SHA256(`OV_PIN_SECRET`, number + game PIN) with a random salt, and the backup key wrapped on the device (AES-GCM; key from the game PIN by argon2id, `frontend/src/utils/globalLookup.js`). No team, name, score, address or PIN in clear |
+| **Whose** | The scorers of a match without an account (guest or Global with a cloud backup) |
+| **Purpose** | A new device finds the backup of such a match by its number and game PIN, as printed on the match sheet |
+| **Basis** | As 4.7 (Global tool, no account): the scorer chose to keep a cloud backup |
+| **Stored** | One JSON file per match under `{root}/global-lookup/` on the VM storage volume (CH, Infomaniak), beside the Global store (`global/`, 4.7); no database table; written atomically |
+| **Who sees it** | The server operator with file access. A caller who sends the number and the right PIN gets the wrapped key, which is useless without the game PIN. No list, no search |
+| **Retention as built** | Entries untouched for 180 days go; the device refreshes its entry with every backup. Deleted with the backup when the match is deleted in the app (`/api/global/delete`). At most 20 entries per number. Wrong PINs: 20 per address (IPv4 address, IPv6 /64), 40 per IPv4 /24 or IPv6 /48 within 10 minutes, then lookups of that number from that network are refused for 10 minutes (pinFailureLimiter, scope `global:<number>`); nothing logged with the PIN or the address |
+| **Risk (stated in privacy 1.37, section 7)** | A copy of the disk allows an offline search of all 900,000 game PINs per match, about 14 to 28 CPU-hours per match (argon2id, 32 MiB, 3 passes); then that match's backup (4.7) is readable. The backup code (128 random bits) cannot be guessed. Accepted trade-off: restore with what is on the match sheet |
+
 ### 4.8 What is public (no account, no PIN)
 
 | Where | Fields |
 |---|---|
 | Livescore, live sockets (`LIVE_COLUMNS`) | Team names, short names and colours, scores, sets, serving team, server number, line-ups **by player number**, sanctions and substitutions **by number**, timeouts, venue fields of `match_info`, league, gender, game number. **Beach team names are usually the players' surnames**, so for beach the player names are public |
 | `/api/db` without a session (`ANON_DB_COLUMNS`) | Matches as above plus the connection flags. Rosters (names, numbers, flags, bench roles; no DOB) **only for the match whose PIN the caller proved**. `referee_database`: **refused** (401 `OV_SIGN_IN_REQUIRED`, since 2026-11-18). `svrz_games`: game data **including referee and line-judge names and the convocation list** (no DOB: none kept since db/048, the columns dropped by db/049, answered as null to an app that still selects them; **no referee licence numbers**: `referee_1_licence` / `referee_2_licence`, db/051, are not in `ANON_DB_COLUMNS`, 4.10) |
-| Relay match list / summary | Teams, status, scores; a match's room id only to the referee-enabled ones or to the venue's own IP (`cloudListsMatch`) |
+| Relay match list / summary | Teams, status, scores; a match's room id only to the referee-enabled ones or to the venue's own IP (`cloudListsMatch`). Since 1.37 no match without an account (guest or Global) is in the cloud relay list tablets pick from (a venue relay still lists them); the opt-in live screen list (`/api/global/live`) is unchanged |
 | Public beach tournament page (`/api/public/beach/t/:slug`) | Only tournaments marked public and not drafts: pair names, **player first and last names and countries**, seeds, ranks, schedule, courts. Never licence numbers |
 | Sign-up form's clubs (`/api/public/clubs`, db/025) | Club ids, names and Swiss Volley club numbers (db/063) and their teams' ids and schedule names (`clubs`, `club_teams`): no account, no person, no count. Rate-limited per IP, cached 60 s |
 | LED board | Team names and scores |
@@ -331,7 +356,7 @@ the account (4.5a).
 
 | | |
 |---|---|
-| **IndexedDB `escoresheet` (Dexie)** | Matches, teams, players (with the value beside the name: licence number, or a date of birth the scorer typed), sets, events with state snapshots, sync queue, officials and scorers lists, interaction logs, saved-teams cache, the rosters teams sent ahead (`game_rosters`, db/023: names, licence numbers; this account's only, cleared at sign-out and account switch, dropped 36 h after kick-off), the licence lists of the account's clubs (`club_players`, db/024: players, scorers and coaches with licence number, names, gender and their lists; this account's only, replaced by each download, cleared at sign-out and account switch), a Global or guest match's final uploads the server refused for now (`global_pending`, Dexie v24, `utils/globalPending.js`: the request as it was, i.e. the sealed final backup, the PDF and, with "Save in the cloud", the readable copy with the match's referee PIN; sent again after the server's Retry-After, deleted once stored, when refused for good or after 7 days; 2611 review SR-4). Written first, synced when online and signed in. **No automatic expiry for matches** (deleted by the user or by clearing app data). Sent sync jobs are pruned after 7 days (`hooks/useSyncQueue.js:110`) |
+| **IndexedDB `escoresheet` (Dexie)** | Matches, teams, players (with the value beside the name: licence number, or a date of birth the scorer typed), sets, events with state snapshots, sync queue, officials and scorers lists, interaction logs, saved-teams cache, guest teams (`guest_teams`, PR #477: names and numbers, no dates of birth; device only, kept until the user deletes them or clears app data), the rosters teams sent ahead (`game_rosters`, db/023: names, licence numbers; this account's only, cleared at sign-out and account switch, dropped 36 h after kick-off), the licence lists of the account's clubs (`club_players`, db/024: players, scorers and coaches with licence number, names, gender and their lists; this account's only, replaced by each download, cleared at sign-out and account switch), a Global or guest match's final uploads the server refused for now (`global_pending`, Dexie v24, `utils/globalPending.js`: the request as it was, i.e. the sealed final backup, the PDF and, with "Save in the cloud", the readable copy with the match's referee PIN; sent again after the server's Retry-After, deleted once stored, when refused for good or after 7 days; 2611 review SR-4). Written first, synced when online and signed in. **No automatic expiry for matches** (deleted by the user or by clearing app data). Sent sync jobs are pruned after 7 days (`hooks/useSyncQueue.js:110`) |
 | **localStorage** | Session token (`api_auth_token`), cached profile (`cachedProfile`, without `dob` since db/048), the account's clubs (`ov:clubs`), today's games of the account's clubs (`ov:todayGames`: schedule fields with the referees' names, **no dates of birth and no referee licence numbers**, `lib/todayGamesCache.js` `KEPT_GAME_FIELDS`), what Home's "Prepare for offline" found today (`ov:offlinePrep`, `lib/offlinePrep.js`: when it ran, the game numbers, the clubs' team names of a roster not sent yet, counts per item; no personal data; read for its day only and removed after it; the copies it fetches are the entries and IndexedDB tables listed here), UI settings (language, display, key bindings), on referee tablets **the referee PIN and match id** (`refereePin`, `refereeMatchId`: F19), the unsent console-log lines (for the same account only), log upload cursor. **All of these per-account entries, and the IndexedDB caches above, are removed whenever a session ends on the device**: sign-out, a session that expired or that the server refused, another account signing in, account deletion; at each start those of another account than the signed-in one (a session that lapsed while the app was closed) (`contexts/AuthContext.jsx` clearLocalAccountData). Tokens of sign-outs whose revocation has not reached the server yet (`ov:pendingSignOuts`, at most 10, at most 90 days): sent again at the next start and when the device is online, then deleted; never used to sign in. `ov_shared_device`: "Shared device" ticked at sign-in (no passkey offer in that browser) |
 | **Service worker caches** | The app's own files only (precache, static assets, html). API answers are never cached (`pwa-workbox.js` API_NETWORK_ONLY_ROUTE); the `api-cache` of earlier versions (every API GET by URL, 24 h) is deleted at start and at every session end |
 | **Guides and help videos** (Cache Storage `ov-help-files`, `lib/helpFiles.js`) | Saved by "Prepare for offline" (since 29.11.2026): the website's public guide PDFs in the app's language and, only when "Also save the help videos" is on (`localStorage['ov:offlineVideos']`, off by default), the help videos with their posters and one language's subtitles, plus the website's list of them (`/support/offline.json`: file names, sizes, SHA-256). Downloaded from openvolley.app without cookies or any account data (the request is the same for everyone); **no personal data**. Not tied to an account, so not removed at session end; switching the videos off deletes them, "Clear cache" (Options) deletes everything. Web, desktop and Android / iOS app (the WebView's site data) |
@@ -393,6 +418,7 @@ file tar). The policy must say so (F8).
 | Desktop updater | Fetches `https://get.openvolley.app/desktop/latest.json`, falling back to GitHub. 60 s after start, every 6 h, at sign-in, on demand; never during a live match (`src-tauri/src/updater.rs`). Sends nothing beyond the HTTP request (IP, user agent) |
 | Android | Installed from an F-Droid client: never checks on its own. Sideloaded: asks once (default off). Only with **yes** does it read `get.openvolley.app/fdroid/repo/index-v2.json` at most every 24 h (`utils/androidUpdate.js`). This is consent (a) |
 | `app.openvolley.app` home page | On a desktop OS (outside the desktop app) the browser fetches `api.github.com/repos/Lucanepa/openvolley/releases` to link the newest installer (F14) |
+| `app.openvolley.app/dictate`, Real match view (privacy 1.38) | Embeds the volleyballarena.tv replay player (an iframe; only `/dictate/*` may frame it, `csp.js` `WATCH_VIDEO_ORIGIN`). Nothing loads from volleyballarena.tv until the user taps "Load the video from volleyballarena.tv"; then the browser sends its IP to volleyballarena.tv |
 
 ### 4.17 Activity log and event history (2.4.0; db/015, db/016)
 

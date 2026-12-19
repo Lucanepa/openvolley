@@ -94,7 +94,8 @@ describe('caps per address and hour', () => {
   })
 
   it('new courts: 120 per address and hour', () => {
-    const store = createGlobalLive({ maxCourtsPerCode: 1000 })
+    // (one code here: the per-code shares are off, tested below)
+    const store = createGlobalLive({ maxCourtsPerCode: 1000, courtsPerCodePerAddress: Infinity, courtsPerCodePerNet: Infinity })
     let ok = 0
     const code = newCode()
     for (let i = 0; i < 130; i++) if (store.put(code, hex(), live(), {}, { source: '203.0.113.5' }).ok) ok++
@@ -166,5 +167,31 @@ describe('a full store', () => {
     store.put(relayCode, null, live(), {}, { room: 'match_warmup' })
     t += 60 * 60_000
     assert.ok(store.get(relayCode))
+  })
+})
+
+// chaos test 2026-12-18 F5: a stranger who read a code off a TV added 23 fake
+// courts from 8 /64s, filled the code (24) and the organiser's courts were refused
+describe('courts of one code per sender', () => {
+  it('one address adds 12 courts to a code, one /48 or /24 16; others go on to the code\'s 24', () => {
+    const store = createGlobalLive({ now: () => 1_000_000 })
+    const code = newCode()
+    assert.ok(store.put(code, hex(), live(), {}, { source: '198.51.100.1' }).ok, 'the organiser')
+    const fromOne = []
+    for (let i = 0; i < 20; i++) fromOne.push(store.put(code, hex(), live(), {}, { source: '203.0.113.5' }).reason || 'ok')
+    assert.equal(fromOne.filter((r) => r === 'ok').length, 12)
+    // the rest of that /24, other addresses
+    let more = 0
+    for (let i = 0; i < 10; i++) if (store.put(code, hex(), live(), {}, { source: `203.0.113.${100 + i}` }).ok) more++
+    assert.equal(more, 4, 'the /24 holds 16')
+    let v6 = 0
+    for (let i = 0; i < 20; i++) if (store.put(code, hex(), live(), {}, { source: `2001:db8:5:${(i + 1).toString(16)}::/64` }).ok) v6++
+    assert.equal(v6, 7, 'what is left of the code (24 - 1 - 16) from another network')
+    assert.equal(store.get(code).courts.length, 24)
+    // an update of a court never counts as a new one
+    const own = hex()
+    const fresh = createGlobalLive({ now: () => 1_000_000 })
+    const c2 = newCode()
+    for (let i = 0; i < 30; i++) assert.ok(fresh.put(c2, own, live({ points_a: i }), {}, { source: '203.0.113.5' }).ok)
   })
 })

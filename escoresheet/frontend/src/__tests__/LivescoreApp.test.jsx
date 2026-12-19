@@ -2,7 +2,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, act, fireEvent } from '@testing-library/react'
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key, fallback) => fallback || key })
+  // a string fallback as given; a plural key from en.json (the header's "1 game live")
+  useTranslation: () => ({
+    t: (key, o) => {
+      if (typeof o === 'string') return o
+      if (o && typeof o.count === 'number') {
+        const forms = { 'livescore.gamesLive': ['{{count}} game live', '{{count}} games live'] }[key]
+        if (forms) return (o.count === 1 ? forms[0] : forms[1]).replace('{{count}}', o.count)
+      }
+      return o?.defaultValue || key
+    }
+  })
 }))
 
 const env = vi.hoisted(() => ({ staticDeployment: true, localServer: false, override: null }))
@@ -148,7 +158,7 @@ describe('LivescoreApp', () => {
     render(<LivescoreApp />)
     await flush()
     expect(screen.queryByText('Home a')).toBeNull()
-    expect(screen.getByText('No live games')).toBeInTheDocument()
+    expect(screen.getByText("No match yet. Open the link or scan the code on the scorer's screen to follow a match.")).toBeInTheDocument()
 
     act(() => rt.handler({ eventType: 'UPDATE', new: { match_id: 'a', points_a: 1, last_event_type: 'point' }, old: {} }))
     expect(screen.getByText('Home a')).toBeInTheDocument()
@@ -192,7 +202,7 @@ describe('LivescoreApp', () => {
     act(() => rt.handler({ eventType: 'UPDATE', new: { match_id: 'a', last_event_type: 'undo' }, old: {} }))
     act(() => rt.handler({ eventType: 'UPDATE', new: { match_id: 'a', last_event_type: 'sanction' }, old: {} }))
     expect(screen.queryByText('Home a')).toBeNull()
-    expect(screen.getByText('No live games')).toBeInTheDocument()
+    expect(screen.getByText("No match yet. Open the link or scan the code on the scorer's screen to follow a match.")).toBeInTheDocument()
   })
 
   it('FINAL set scores arrive with the realtime matches UPDATE, before any refetch', async () => {

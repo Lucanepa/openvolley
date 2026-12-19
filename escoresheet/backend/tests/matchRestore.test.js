@@ -594,7 +594,11 @@ describe('matchRestore on Postgres', { skip: SKIP_PG }, () => {
       const ext = uniq(); const other = uniq()
       const first = await restore.restoreMatch(backup(ext, { sets: 3, events: 10 }), W)
       const keep = await restore.restoreMatch(backup(other, { sets: 1, events: 4 }), W)
-      const again = await restore.restoreMatch(backup(ext, { sets: 1, events: 2 }), W)
+      // fewer actions than the server has: only as the warned choice (OV_RESTORE_OLDER, R1 18.12)
+      const refused = await restore.restoreMatch(backup(ext, { sets: 1, events: 2 }), W)
+      assert.equal(refused.status, 409)
+      assert.equal(refused.body.error.code, 'OV_RESTORE_OLDER')
+      const again = await restore.restoreMatch({ ...backup(ext, { sets: 1, events: 2 }), confirmOlder: { more: 8 } }, W)
       assert.equal(again.status, 200, JSON.stringify(again.body))
       assert.equal(again.body.data.id, first.body.data.id)
       assert.deepEqual(again.body.data.counts, { sets: 1, events: 2, liveState: 1 })
@@ -749,7 +753,8 @@ describe('matchRestore on Postgres', { skip: SKIP_PG }, () => {
       await raw.query(`INSERT INTO events (match_id, external_id, set_index, type, seq, payload, sport_type)
                        VALUES ($1, $2, 1, 'point', 20, '{}', 'indoor')`, [id, `${ext}:e:20`])
       const b = backup(ext, { sets: 2, events: 5 })
-      const first = await restore.restoreMatch({ ...b, events: b.events.slice(0, 2) }, W)
+      // the first part names the actions of the whole restore (utils/refusedRestore): not an older copy
+      const first = await restore.restoreMatch({ ...b, events: b.events.slice(0, 2), wholeActions: 5, confirmOlder: { more: 4 } }, W)
       assert.equal(first.status, 200, JSON.stringify(first.body))
       const second = await restore.restoreMatch({ ...b, sets: [], events: b.events.slice(2), liveState: null, rekey: { sets: {}, events: {} } }, W)
       assert.equal(second.status, 200, JSON.stringify(second.body))
@@ -757,6 +762,16 @@ describe('matchRestore on Postgres', { skip: SKIP_PG }, () => {
       assert.deepEqual(keys, [1, 2, 3, 4, 5].map((n) => `${ext}:e:${n}`))
       assert.equal(await count('sets', id), 2)
       assert.equal((await raw.query('SELECT points_a FROM match_live_state WHERE match_id = $1', [id])).rows[0].points_a, 3)
+    })
+
+    it('a restore in parts names the actions of all its parts: the first part is no older copy (R1 18.12)', async () => {
+      const ext = uniq('PARTSW')
+      await restore.restoreMatch(backup(ext, { sets: 2, events: 5 }), W)
+      const b = backup(ext, { sets: 2, events: 5 })
+      const bare = await restore.restoreMatch({ ...b, events: b.events.slice(0, 2) }, W)
+      assert.equal(bare.body.error?.code, 'OV_RESTORE_OLDER')
+      const first = await restore.restoreMatch({ ...b, events: b.events.slice(0, 2), wholeActions: 5 }, W)
+      assert.equal(first.status, 200, JSON.stringify(first.body))
     })
 
     it('a hand-over in parts, each with the re-key entries of its rows: every row renamed in place, none twice', async () => {
@@ -868,7 +883,7 @@ describe('matchRestore on Postgres', { skip: SKIP_PG }, () => {
       const ext = uniq('CH')
       const first = await restore.restoreMatch(backup(ext, { sets: 2, events: 3 }), W)
       const old = (await raw.query('SELECT id::text FROM events WHERE match_id = $1 ORDER BY id', [first.body.data.id])).rows.map(r => r.id)
-      const again = await restore.restoreMatch(backup(ext, { sets: 1, events: 1 }), W)
+      const again = await restore.restoreMatch({ ...backup(ext, { sets: 1, events: 1 }), confirmOlder: { more: 2 } }, W)
       const kinds = again.changes.map(c => `${c.table}:${c.eventType}`)
       const dels = again.changes.filter(c => c.eventType === 'DELETE')
       assert.deepEqual(dels.filter(c => c.table === 'events').map(c => String(c.row.id)).sort(), old.sort())

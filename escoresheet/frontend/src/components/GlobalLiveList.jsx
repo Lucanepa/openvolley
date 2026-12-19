@@ -15,7 +15,11 @@ export const LIST_POLL_MS = 10000
  * only; each event opens its own live page (?t=<code>). Nothing shows while
  * no event is listed.
  */
-export default function GlobalLiveList({ fetchImpl = (...a) => fetch(...a), pollMs = LIST_POLL_MS }) {
+// one stable default: a new function per render re-ran the effect after every answer (55 req/s, 18.12)
+const defaultFetch = (...a) => fetch(...a)
+
+// onCourts(n): how many courts it lists still live (the livescore header counts them with its games)
+export default function GlobalLiveList({ fetchImpl = defaultFetch, pollMs = LIST_POLL_MS, onCourts = null }) {
   const { t } = useTranslation()
   const [events, setEvents] = useState([])
 
@@ -28,14 +32,17 @@ export default function GlobalLiveList({ fetchImpl = (...a) => fetch(...a), poll
         if (!url) return
         const res = await fetchImpl(url, { cache: 'no-store', credentials: 'omit' })
         const body = await res.json()
-        if (alive && res.ok && Array.isArray(body?.data?.events)) setEvents(body.data.events)
+        if (alive && res.ok && Array.isArray(body?.data?.events)) {
+          setEvents(body.data.events)
+          onCourts?.(body.data.events.reduce((n, ev) => n + (Array.isArray(ev?.courts) ? ev.courts.filter(c => !c?.ended).length : 0), 0))
+        }
       } catch { /* offline: the last list stays */ } finally {
         if (alive && url) timer = setTimeout(load, pollMs)
       }
     }
     load()
     return () => { alive = false; clearTimeout(timer) }
-  }, [fetchImpl, pollMs])
+  }, [fetchImpl, pollMs]) // eslint-disable-line react-hooks/exhaustive-deps -- onCourts: a setter, stable
 
   if (events.length === 0) return null
   return (

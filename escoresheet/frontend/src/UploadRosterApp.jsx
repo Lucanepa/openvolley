@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { findMatchByGameNumber, getMatchData, updateMatchData, listAvailableMatches, getWebSocketStatus, validateUploadPinSupabase, uploadRosterToCloud } from './utils/serverDataSync'
+import { uploadGuestRoster, uploadGuestRosterByNumber, checkGuestRosterPin, guestNumberOf, isGuestRosterCode, rosterPickerRow } from './utils/guestRoster'
 import { rosterGoesToRelay } from './utils/remoteRoster'
 import { listRosterUploadMatches } from './utils/rosterUploadMatches'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -20,6 +21,7 @@ import { Card } from './ui/Card.jsx'
 import IdField from './components/IdField'
 import { idModeOf, idPlaceholderOf, importedIdValue, ID_LABEL_FALLBACK } from './domain/idMode'
 import { Field, FormError } from './ui/Field.jsx'
+import { Input } from './ui/Input.jsx'
 import { EmptyState } from './ui/EmptyState.jsx'
 import { RowList } from './ui/Row.jsx'
 import { SectionHeader } from './ui/SectionHeader.jsx'
@@ -116,6 +118,8 @@ export default function UploadRosterApp() {
   const [availableMatches, setAvailableMatches] = useState([])
   const [loadingMatches, setLoadingMatches] = useState(false)
   const [selectedMatch, setSelectedMatch] = useState(null)
+  // a guest match's code typed by the coach (the scorer's Remote panel shows it)
+  const [typedCode, setTypedCode] = useState('')
   const [connectionStatuses, setConnectionStatuses] = useState({
     server: 'disconnected',
     websocket: 'not_applicable',
@@ -245,7 +249,10 @@ export default function UploadRosterApp() {
 
             if (result.success && result.matches && result.matches.length > 0) {
               console.log('[Roster DEBUG] Supabase SUCCESS - found', result.matches.length, 'matches')
-              setAvailableMatches(result.matches)
+              // a guest match has no cloud row: the relay lists it (guest: true)
+              const relay = await listAvailableMatches().catch(() => null)
+              const guests = (relay?.matches || []).map(rosterPickerRow).filter((m) => m.guest)
+              setAvailableMatches([...result.matches, ...guests])
               setConnectionStatuses(prev => {
                 const newStatus = { ...prev, supabase: 'connected' }
                 console.log('[Roster DEBUG] New connection statuses:', newStatus)
@@ -271,7 +278,7 @@ export default function UploadRosterApp() {
 
           if (result.success && result.matches) {
             console.log('[Roster DEBUG] WebSocket SUCCESS - found', result.matches.length, 'matches')
-            setAvailableMatches(result.matches)
+            setAvailableMatches(result.matches.map(rosterPickerRow))
             setActiveConnection('websocket')
           } else {
             console.log('[Roster DEBUG] WebSocket returned no matches or failed')
@@ -469,7 +476,10 @@ export default function UploadRosterApp() {
     
     try {
       // Find match from server
-      const foundMatch = await findMatchByGameNumber(gameNum.trim())
+      // A guest match has no game number: its match code (the relay key) is typed instead
+      const foundMatch = isGuestRosterCode(gameNum.trim())
+        ? { id: gameNum.trim(), relayMatchId: gameNum.trim(), external_id: gameNum.trim(), guest: true }
+        : await findMatchByGameNumber(gameNum.trim())
       
       if (!foundMatch) {
         setMatchStatusCheck('invalid')
@@ -549,7 +559,8 @@ export default function UploadRosterApp() {
   // Skip if we already have a selectedMatch from Supabase - it's already validated
   useEffect(() => {
     // If we have a selected match from Supabase, don't run server-based validation
-    if (selectedMatch && activeConnection === 'supabase') {
+    // (nor for a guest match: its upload goes to /api/guest, utils/guestRoster)
+    if (selectedMatch && (activeConnection === 'supabase' || selectedMatch.guest)) {
       return
     }
     // Test mode's mock game (id -1) is on no server: looking it up would
@@ -576,6 +587,25 @@ export default function UploadRosterApp() {
       setValidationError('')
       setServerPinValidated(false)
       return
+    }
+
+    // A guest match has no database PIN to check here: the upload itself is
+    // checked by the server and a wrong PIN is shown where the upload fails
+    if (match.guest) {
+      setServerPinValidated(uploadPin.length === 6)
+      setValidationError('')
+      if (uploadPin.length !== 6) return
+      // the team names come from the server only once it has proved this PIN
+      // (the match list never carries them); a wrong PIN shows nothing here
+      let cancelled = false
+      const guestNumber = match.guestNumber || null
+      checkGuestRosterPin({ gameNumber: guestNumber, seedKey: guestNumber ? null : match.external_id }, team, uploadPin).then((r) => {
+        const names = r.ok ? r.data?.teams : null
+        if (cancelled || !names) return
+        if (names.home) setHomeTeam({ name: names.home })
+        if (names.away) setAwayTeam({ name: names.away })
+      })
+      return () => { cancelled = true }
     }
 
     // Supabase mode: the upload PIN is never sent to the client, so validate it
@@ -642,7 +672,9 @@ export default function UploadRosterApp() {
     }
 
     try {
-      const foundMatch = await findMatchByGameNumber(gameNumber.trim())
+      const foundMatch = isGuestRosterCode(gameNumber.trim())
+        ? { id: gameNumber.trim(), relayMatchId: gameNumber.trim(), external_id: gameNumber.trim(), guest: true }
+        : await findMatchByGameNumber(gameNumber.trim())
       if (!foundMatch) {
         setValidationError('Match not found with this game number')
         return false
@@ -895,7 +927,18 @@ export default function UploadRosterApp() {
       // Cloud first if connected: the backend checks the team's upload PIN of
       // this match and stores the pending roster (no account
       // needed; only the match's scorer may write the match itself).
-      if (activeConnection === 'supabase' && selectedMatch?.external_id) {
+      // A guest match (its match code, no database row): the server keeps the
+      // roster in memory for the scorer (utils/guestRoster, 6 hours at most)
+      const guestNumber = match?.guest ? (match.guestNumber || null) : null
+      const guestCode = match?.guest ? (guestNumber || match.external_id) : null
+      if (guestCode) {
+        // by match number + upload PIN (D2), else by the code an old link carries
+        const r = guestNumber
+          ? await uploadGuestRosterByNumber(guestNumber, team, uploadPin, rosterData)
+          : await uploadGuestRoster(guestCode, team, uploadPin, rosterData)
+        if (r.ok) saved = true
+        else cloudError = { success: false, status: r.status, error: r.error?.message }
+      } else if (activeConnection === 'supabase' && selectedMatch?.external_id) {
         console.log('[Roster] Writing roster to the cloud for match:', selectedMatch.external_id)
         const result = await uploadRosterToCloud(selectedMatch.external_id, team, uploadPin, rosterData)
         if (!result.success) {
@@ -912,7 +955,7 @@ export default function UploadRosterApp() {
       // scoresheet. Never in cloud mode: the cloud backend has no PATCH route
       // (CORS refuses the method) and the upload above already reached the
       // scorer's match row, where Match Setup's "Search for roster" reads it.
-      if (rosterGoesToRelay(activeConnection)) {
+      if (!guestCode && rosterGoesToRelay(activeConnection)) {
         try {
           const serverPendingField = team === 'home' ? 'pendingHomeRoster' : 'pendingAwayRoster'
           // The relay checks this team's upload PIN and hands the roster
@@ -983,7 +1026,7 @@ export default function UploadRosterApp() {
   // never sends the PIN either: it checks the one sent with the roster.
   const isPinRequired = true
   const isValid = match && matchId && (
-    activeConnection === 'supabase'
+    (activeConnection === 'supabase' || match.guest)
       ? serverPinValidated
       : (teamUploadPin != null && teamUploadPin !== ''
           ? (uploadPin && teamUploadPin === uploadPin)
@@ -1008,6 +1051,9 @@ export default function UploadRosterApp() {
 
   // Handle test mode activation (6 clicks on "No active games found")
   const handleTestModeClick = useCallback(() => {
+    // Dev server only (CI's scripts/roster-scroll.mjs reaches the page this way): a built
+    // app has no hidden demo match (owner 18.12.2026)
+    if (!import.meta.env.DEV) return
     if (testModeTimeoutRef.current) {
       clearTimeout(testModeTimeoutRef.current)
     }
@@ -1103,10 +1149,31 @@ export default function UploadRosterApp() {
                 ))}
               </RowList>
             ) : (
-              <div onClick={handleTestModeClick} className="cursor-default select-none" data-testid="roster-no-games">
+              <div onClick={import.meta.env.DEV ? handleTestModeClick : undefined} className="cursor-default select-none" data-testid="roster-no-games">
                 <EmptyState icon={CalendarX2}>{t('uploadRoster.noActiveGames')}</EmptyState>
               </div>
             )}
+            {/* A match without an account is in no list (D2): the coach types
+                its MATCH NUMBER (the scorer's Match setup shows it), then
+                the team's upload PIN. A number of a listed match opens that one. */}
+            <form
+              className="mt-5 flex items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const typed = typedCode.trim()
+                const code = guestNumberOf(typed)
+                if (isGuestRosterCode(typed)) { handleMatchSelect(rosterPickerRow({ id: typed, gameNumber: typed, guest: true, status: 'scheduled' })); return }
+                if (!code) { setValidationError(t('uploadRoster.matchNumberInvalid')); return }
+                const listed = availableMatches.filter((m) => !m.guest && String(m.gameNumber) === code)
+                handleMatchSelect(listed.length === 1 ? listed[0] : { id: `guest-number:${code}`, gameNumber: code, guestNumber: code, guest: true, status: 'scheduled', external_id: null })
+              }}
+            >
+              <Field label={t('uploadRoster.matchNumber')} hint={t('uploadRoster.matchNumberHint')} className="min-w-0 flex-1">
+                <Input value={typedCode} onChange={(e) => setTypedCode(e.target.value.slice(0, 64))} placeholder="990777" inputMode="numeric" autoComplete="off" autoCapitalize="off" spellCheck={false} data-testid="roster-match-code" />
+              </Field>
+              <Button type="submit" variant="secondary" disabled={!typedCode.trim()} data-testid="roster-match-code-go">{t('uploadRoster.matchCodeGo', 'Open')}</Button>
+            </form>
+            {validationError && !selectedMatch && <FormError className="mt-2">{validationError}</FormError>}
           </div>
         )}
 

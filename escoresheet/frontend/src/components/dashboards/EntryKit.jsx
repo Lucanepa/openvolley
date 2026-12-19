@@ -164,8 +164,8 @@ export function NarrowScreenOverlay({ t, reason = 'width' }) {
             // turning the device is no way out (it gets the turn-upright notice)
             ? t('common.screenTooSmallUpright', 'The court does not fit on this screen held upright. Please leave split screen or use a larger screen.')
             : reason === 'court'
-              ? t('common.screenTooShortMessage', 'The court does not fit on this screen. Please rotate your device, leave split screen or use a larger screen.')
-              : t('common.screenTooSmallMessage', 'This app requires a minimum screen width of 357px. Please use a device with a wider screen or rotate your device to landscape mode.')}
+              ? t('common.screenTooShortMessage', 'The court does not fit on this screen. Turn the tablet sideways, leave split screen or use a larger screen. Nothing happens when you turn it? Turn off rotation lock in the quick settings.')
+              : t('common.screenTooSmallMessage', 'This screen is too narrow (at least 357 px). Turn the device sideways or use a larger screen. Nothing happens when you turn it? Turn off rotation lock in the quick settings.')}
         </p>
         <Button
           variant="dark"

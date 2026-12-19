@@ -1,6 +1,6 @@
 # Déclaration de protection des données
 
-**OpenVolley et OpenBeach** · Version 1.35 · État au 8 décembre 2026
+**OpenVolley et OpenBeach** · Version 1.38 · État au 19 décembre 2026
 
 Cette déclaration existe en allemand, anglais, français et italien. Seule la
 version anglaise fait foi.
@@ -14,7 +14,14 @@ version anglaise fait foi.
   ton appareil, et dans la base de données du serveur seulement une fois que
   tu es connecté. Pour que les tablettes reçoivent un match en cours, les
   applications navigateur et Android le font passer par mon serveur même sans
-  connexion, uniquement en mémoire vive.
+  connexion, uniquement en mémoire vive. Cela vaut aussi pour la connexion par
+  téléphone et pour le transfert d'un match vers un deuxième appareil.
+- Liste d'équipe d'un match sans compte : dans un match lancé sans compte, la
+  liste qu'une équipe envoie avec son NIP d'envoi part sur mon serveur et reste
+  uniquement en mémoire vive, avec les dates de naissance et les numéros de
+  licence des joueurs, pendant 6 heures au maximum : jusqu'à ce que le marqueur
+  l'accepte ou la rejette, ou que le match soit clôturé. Elle n'est jamais
+  enregistrée dans une base de données ni dans un fichier, et jamais journalisée.
 - L'outil Global d'OpenVolley n'a pas besoin de compte. Ses matchs restent sur
   ton appareil. Seules une sauvegarde du match et, à la fin, la feuille de
   match en PDF sont conservées sur le serveur, sous un code de sauvegarde
@@ -25,14 +32,17 @@ version anglaise fait foi.
   dernier enregistrement (section 7).
 - « Nouveau match » dans la version suisse (déconnecté) fonctionne de la
   même manière : pas de compte, le match sur ton appareil, sa sauvegarde et
-  son PDF sous son code de sauvegarde, et ni équipes enregistrées, ni listes
-  du club, ni répertoire des arbitres.
+  son PDF sous son code de sauvegarde, et ni listes du club, ni répertoire des
+  arbitres. Les équipes enregistrées d'un invité restent sur l'appareil et
+  peuvent y être utilisées.
+- Retrouver un match sans compte : sur un nouvel appareil, sa sauvegarde se retrouve par numéro de match et NIP du match, comme sur la feuille de match. Le serveur garde pour cela une entrée de recherche, supprimée avec la sauvegarde (section 7).
 - Écran en direct (facultatif, dans OpenVolley et OpenBeach) : si les
   appareils de marque d'un événement l'activent, le score de chacun de leurs
   matchs (noms des équipes, points et sets, aucun joueur) est aussi envoyé au
   serveur ; il est gardé uniquement en mémoire et visible par toute personne
-  qui a le code de l'écran en direct, et pour les matchs Global aussi par
-  tout le monde sur livescore.openvolley.app, sauf si c'est désactivé
+  qui a le code de l'écran en direct, et pour les matchs Global et les matchs
+  sans compte aussi par tout le monde sur livescore.openvolley.app, sauf si
+  c'est désactivé
   (section 7).
 - Une feuille de match électronique contient des données sur les joueuses et
   joueurs, l'encadrement et les officiels : noms, numéros de maillot, numéros
@@ -44,7 +54,8 @@ version anglaise fait foi.
   joueurs, ainsi que les noms des arbitres des matchs officiels.
   **Les dates de naissance, numéros de licence et signatures ne sont jamais
   publics.**
-- Aucune date de naissance n'est conservée ailleurs : ni avec les comptes,
+- Hormis la liste d'équipe d'un match sans compte en mémoire vive (ci-dessus),
+  aucune date de naissance n'est conservée ailleurs : ni avec les comptes,
   ni dans les listes des clubs, les équipes enregistrées, les listes envoyées
   à l'avance, le répertoire des arbitres ou les convocations. Celles
   enregistrées avant le 19 novembre 2026 ont été effacées, aussi des feuilles
@@ -119,7 +130,8 @@ Cette déclaration contient les informations exigées par les deux lois.
 - **Pas de cookies.** Les applications ne déposent aucun cookie. Elles
   enregistrent seulement ce dont elles ont besoin pour fonctionner dans la
   mémoire de ton navigateur ou appareil (localStorage et IndexedDB) : les
-  données des matchs pour le mode hors ligne, tes réglages et, si tu es
+  données des matchs pour le mode hors ligne, les équipes enregistrées, tes
+  réglages et, si tu es
   connecté, un jeton de connexion.
 - **Pas de suivi, pas de publicité, pas d'analyse.** Il n'y a ni outil
   d'analyse, ni envoi de rapports d'erreur à des tiers (les rapports d'erreur vont
@@ -155,12 +167,16 @@ responsables de leurs traitements de données.
 ## 5. Les applications de marquage (navigateur, bureau, Android)
 
 **Sans connexion**, l'application enregistre tout uniquement sur ton
-appareil : matchs, équipes, listes d'équipe (avec numéros de licence, et
+appareil : matchs, équipes enregistrées (noms et numéros, sans dates de
+naissance), listes d'équipe (avec numéros de licence, et
 dates de naissance là où le marqueur les a tapées), sets, événements du
 match, listes d'officiels, réglages et les journaux de l'application (voir
 ci-dessous). Les matchs restent enregistrés jusqu'à ce que
 tu les supprimes ou effaces les données de l'application. Sans connexion,
-seuls les rapports d'erreur sont envoyés à mon serveur (voir ci-dessous).
+seuls quittent l'appareil la diffusion en direct et la liste d'équipe d'un match
+sans compte (ici et section 10), la connexion par téléphone, le transfert vers
+un autre appareil et la recherche d'un match par numéro et NIP (section 7), ainsi que les rapports d'erreur (voir
+ci-dessous).
 
 **Transmission en direct, même sans connexion.** Dès qu'un match est créé,
 les applications navigateur et Android l'envoient (équipes, listes d'équipe,
@@ -176,7 +192,7 @@ sur le réseau local.
   et signatures). Seul ton compte peut les lire. Elles
   sont effacées après 30 jours ;
 - des **journaux de l'application** (messages techniques ; ils peuvent
-  contenir des noms et des numéros de match). Seul ton compte peut les
+  contenir des noms, des numéros de match et une adresse que tu as saisie, par exemple une adresse e-mail pour les notifications). Seul ton compte peut les
   lire. Ils sont effacés après 30 jours, et avec ton compte ;
 - les **feuilles de match** comme fichiers (PDF et données), voir section 7.
 
@@ -342,6 +358,10 @@ premier démarrage. Si tu as activé la sauvegarde Google de
 l'appareil, Android peut aussi sauvegarder les données de l'application (avec
 les listes d'équipe) dans ton compte Google ; les conditions de Google
 s'appliquent.
+
+**Fichiers de sauvegarde scellés.** Un fichier de sauvegarde scellé (chiffré) n'est protégé que par le NIP du match, un nombre à 6 chiffres. Cela empêche une lecture occasionnelle. Mais qui possède le fichier et assez de temps de calcul peut essayer tous les NIP. Le fichier montre aussi en clair le numéro du match, les noms des équipes, la date et les scores des sets (la copie cloud d'un match sans compte ne les montre pas). Traite les fichiers de sauvegarde comme le fichier NIP.
+
+**Fichier d'infos du match (fichier NIP).** Le marqueur peut télécharger un fichier d'infos du match. Il est enregistré sur l'appareil (par exemple dans Téléchargements) et contient le NIP du match. Qui a le fichier a le contrôle total du match. Garde-le privé et supprime-le après le match.
 
 Sur un appareil partagé, déconnecte-toi après le match. La déconnexion
 efface de l'application ton jeton de connexion, ton profil et tes clubs,
@@ -650,9 +670,15 @@ sauvegarde aléatoire (chiffrées, supprimées 180 jours après la dernière
 modification). Il peut utiliser les informations publiques du calendrier de
 Swiss Volley (équipes, salle, ligue, numéro du match, noms des arbitres, sans
 dates de naissance) et une Einsatzliste lue sur l'appareil. Les équipes
-enregistrées, les listes de licences des clubs, les effectifs envoyés par les
-équipes et le répertoire des arbitres n'y sont pas disponibles, même si
-quelqu'un se connecte plus tard sur l'appareil.
+enregistrées d'un invité restent sur l'appareil et peuvent y être utilisées. Les
+listes de licences des clubs, les effectifs envoyés par les équipes et le
+répertoire des arbitres n'y sont pas disponibles, même si quelqu'un se connecte
+plus tard sur l'appareil. Ses résumés en direct peuvent figurer sur
+livescore.openvolley.app sous l'interrupteur de l'écran en direct (ci-dessous).
+
+**Retrouver la sauvegarde par numéro de match et NIP :** un match sans compte peut être retrouvé sur un nouvel appareil sans son code de sauvegarde. Pour cela, le serveur garde une entrée de recherche par match : le numéro du match, un hachage lent du numéro et du NIP du match (vérifié avec un secret du serveur) et la clé de la sauvegarde, enveloppée sur l'appareil avec une clé dérivée du NIP du match. Rien d'autre : ni noms d'équipes, ni joueuses ou joueurs, ni scores, ni adresses IP. Un nouvel appareil envoie le numéro et le NIP ; le serveur vérifie le NIP et remet la clé enveloppée, que l'appareil déballe avec le NIP du match, puis ouvre la sauvegarde comme avant. Le code de sauvegarde reste valable. Les mauvais NIP sont limités par réseau : après 20 mauvais NIP venant d'une même adresse (une adresse IPv4 ou un /64 IPv6), ou 40 d'un même /24 IPv4 ou /48 IPv6, en 10 minutes, les recherches de ce numéro depuis ce réseau sont refusées pendant 10 minutes. Rien n'est journalisé avec le NIP ou l'adresse. L'entrée de recherche est conservée aussi longtemps que la sauvegarde (supprimée 180 jours après la dernière modification ; chaque nouvelle sauvegarde la renouvelle). Supprimer un match sans compte dans l'application supprime désormais aussi tout de suite sa sauvegarde dans le cloud et son entrée de recherche.
+
+**Le risque de cette recherche, dit clairement :** qui obtient une copie du disque du serveur pourrait essayer hors ligne les 900 000 NIP possibles d'un match. Avec la dérivation de clé utilisée, cela prend de l'ordre d'un jour de calcul par match (environ 14 à 28 heures de processeur, environ une heure sur une grosse machine). Il peut alors lire la sauvegarde de ce match : noms, numéros de maillot, compositions et événements du match. Le code de sauvegarde seul (128 bits aléatoires) ne peut pas être deviné. C'est le prix à payer pour pouvoir restaurer un match avec ce qui figure sur la feuille de match.
 
 **Enregistrer dans le cloud (outil Global, facultatif) :** dans la
 préparation du match, le marqueur peut activer « Enregistrer dans le cloud »
@@ -692,7 +718,7 @@ d'informer les joueuses et joueurs et leurs parents (section 17).
 **Écran en direct pour TV (facultatif, tout match, aussi OpenBeach) :** les
 appareils de marque d'un événement peuvent activer un écran en direct avec un
 code commun (Options, Écran en direct), pour les matchs de championnat, de
-test, simples et Global. Tant qu'il est actif, chaque mise à jour en direct de
+test, simples, Global et sans compte. Tant qu'il est actif, chaque mise à jour en direct de
 leurs matchs envoie aussi le code à mon serveur, avec un résumé du score : les
 noms des équipes, leurs noms courts et leurs couleurs, les points, les sets
 gagnés et les points des sets terminés, l'équipe au service, l'état du match
@@ -714,14 +740,14 @@ n'arrive au serveur que par l'application de bureau ou un relais de salle,
 d'OpenBeach jusqu'à 3.1.1 ou d'OpenVolley jusqu'à 26.11.5, peut être écrasé
 par quelqu'un qui connaît le code et l'identifiant public du match. Un
 appareil de marque qui a un code d'écran en direct liste en
-outre les résumés de ses matchs Global sur livescore.openvolley.app, pour tout
+outre les résumés de ses matchs Global et sans compte sur livescore.openvolley.app, pour tout
 le monde et sans le code, sauf si « Afficher les matchs Global sur
 livescore.openvolley.app » est désactivé sur cet appareil dans Options, Écran
 en direct (c'est activé par défaut). Un code qui a un résumé sur cette liste
 n'affiche que ses résumés listés, aussi sur les TV ; un match qui ne doit pas
 être listé a besoin de son propre code. Les matchs de championnat figurent de
 toute façon dans le livescore ; les matchs de test et simples n'y sont jamais
-listés. Désactive l'écran en direct dans les Options pour arrêter l'envoi.
+listés. Le résumé d'un match sans compte contient les mêmes données que ci-dessus. Désactive l'écran en direct dans les Options pour arrêter l'envoi.
 
 **Signer sur un téléphone (OpenVolley à partir de la version 2.4.0) :** au
 lieu de signer sur l'appareil du marqueur, une personne peut signer sur son
@@ -740,7 +766,7 @@ navigateur pendant la session et est effacé à la fin. Seul l'appareil du
 marqueur en fait l'image de la signature. Comme une signature dessinée sur
 place, elle fait partie du match, avec la mention qu'elle a été faite sur un
 téléphone (voie et heure). Via le serveur, le marqueur doit être connecté
-avec un rôle de marqueur ou d'arbitre.
+avec un rôle de marqueur ou d'arbitre, ou que le match ait été lancé sans compte ; le lien passe alors par la mémoire vive du serveur avec le NIP du match, comme pour les tablettes (section 9).
 
 **Envoi des infos du match par e-mail :** un marqueur connecté peut se faire
 envoyer les infos d'un match qu'il a saisi ou qu'il modifie (numéro du match,
@@ -793,26 +819,26 @@ enregistré dans le cloud, son lien de partage ou son code du tournoi
 ## 9. Tablettes et mode salle (LAN)
 
 **Les tablettes d'arbitre et de banc** (`referee.`, `bench.`,
-`referee-beach.openvolley.app`) se connectent au match avec un NIP. La
+`referee-beach.openvolley.app`) se connectent au match avec un NIP ; un match sans compte se retrouve par son numéro
+et son NIP : il n'est plus dans la liste où les tablettes choisissent un match (la liste de l'écran en direct sur livescore.openvolley.app, à activer, reste inchangée). La
 tablette d'arbitre reçoit les deux listes d'équipe avec noms et numéros, le
 score et les remarques ; une tablette de banc la liste de sa propre équipe et
 seulement les numéros de maillot de l'autre équipe. Aucune ne reçoit de dates
-de naissance, de signatures ni de données sur les officiels. La
-tablette d'arbitre enregistre le NIP et le numéro du match dans le
-navigateur ; efface les données du navigateur si plusieurs personnes
-utilisent la tablette.
+de naissance, de signatures ni de données sur les officiels. Les tablettes d'arbitre et de banc gardent le NIP et le numéro du match dans le navigateur seulement pour l'onglet ou la session ouverts : ils disparaissent quand tu fermes l'onglet ou l'application. Efface quand même les données du navigateur si plusieurs personnes utilisent la tablette.
 
 **Via le serveur (relais cloud) :** les données en direct passent par mon
 serveur. Il ne les garde qu'en mémoire vive et les supprime 24 heures après la
-dernière activité. Cela vaut aussi sans connexion.
+dernière activité. Cela vaut aussi sans connexion. Un deuxième appareil qui
+reprend un match s'annonce dans la salle de relais du match avec une preuve
+dérivée de la clé du match, jamais la clé elle-même ; cette annonce ne reste
+qu'en mémoire vive.
 
 **Mode salle (LAN) :** l'application de bureau peut servir les tablettes
 directement sur le réseau local de la salle, aussi via le propre point d'accès
 Wi-Fi de l'ordinateur portable. Les données restent alors dans le réseau
 local et uniquement en mémoire vive. Le nom et le mot de passe du point
 d'accès sont générés au hasard sur ton appareil à chaque démarrage. Seule
-la synchronisation avec le serveur quitte le réseau local, et seulement si le
-marqueur est connecté.
+la synchronisation avec le serveur quitte le réseau local, et seulement si le marqueur est connecté. Dans le réseau local, les données ne sont pas chiffrées : toute personne sur le même Wi-Fi pourrait les lire, NIP compris. Utilise le point d'accès de l'ordinateur portable (avec mot de passe) ou un Wi-Fi de confiance, jamais un Wi-Fi ouvert ou partagé.
 
 **Panneau LED (LedBox) :** un tableau d'affichage dans la salle peut reprendre
 le score. Il ne reçoit que les noms des équipes, le score et les résultats
@@ -877,6 +903,15 @@ le fait que la liste a été acceptée, quand et par quel compte. Une liste que
 personne n'accepte est supprimée 14 jours après le match. Sur un appareil de
 marquage, la copie est supprimée dès que le serveur sait qu'elle a été
 acceptée, à la déconnexion et au plus tard 36 heures après le match.
+
+**Liste d'équipe d'un match sans compte :** dans un match lancé sans compte,
+l'entraîneur d'une équipe peut envoyer la liste de l'équipe avec le numéro du match et le NIP
+d'envoi de l'équipe. Elle part sur mon serveur et ne reste qu'en mémoire vive, avec les
+dates de naissance et les numéros de licence des joueurs si la liste les
+contient, pendant 6 heures au maximum : jusqu'à ce que le marqueur l'accepte ou
+la rejette, ou que le match soit clôturé. Seuls les hachages des NIP sont
+conservés. La liste n'est jamais enregistrée dans une base de données ni dans un
+fichier, et jamais journalisée. Un redémarrage du serveur la supprime.
 
 **Listes de licences des clubs (OpenVolley) :** les responsables d'un club
 peuvent charger les listes des joueuses et joueurs, des marqueurs et des
@@ -989,6 +1024,16 @@ support@openvolley.app.
   navigateur d'un ordinateur, ton navigateur obtient de GitHub
   (`api.github.com`, États-Unis) la liste des dernières versions afin de
   proposer le bon téléchargement. GitHub reçoit ton adresse IP.
+- **Vrai match sur la page de dictée (app.openvolley.app/dictate) :** le
+  lecteur de l'enregistrement vient de volleyballarena.tv (le site de
+  streaming de Swiss Volley) et ne se charge que lorsque tu touches le bouton
+  qui le dit. Ton navigateur se connecte alors à volleyballarena.tv, qui
+  reçoit ton adresse IP ; sa déclaration de protection des données
+  s'applique.
+- **Fichiers d'un match sans compte :** les infos du match, le NIP du match, le
+  PDF de la feuille de match et les données du match sont enregistrés sous forme
+  de fichiers sur ton appareil lorsque tu les télécharges. Rien de tout cela ne
+  part sur mon serveur.
 - **GitHub et F-Droid :** si tu télécharges chez eux, leurs déclarations de
   protection des données s'appliquent.
 
@@ -1167,6 +1212,7 @@ prestataires. Tu peux me demander une copie de ces garanties.
 | Envoi de la feuille de match finale (moment, nombre de destinataires, sans adresses) | Avec le match |
 | Feuille d'un match de test par e-mail | Non conservée sur le serveur |
 | Outil Global : sauvegarde et feuille de match PDF d'un match (sous le code de sauvegarde) | 180 jours après la dernière modification |
+| Entrée de recherche d'un match sans compte (numéro du match, contrôle du NIP, clé de sauvegarde enveloppée avec le NIP du match) | 180 jours après la dernière modification ; supprimée tout de suite avec le match dans l'application |
 | Outil Global, « Enregistrer dans le cloud » : copie lisible d'un match, lien de partage, code du tournoi (sous forme de hachage) | 180 jours après le dernier enregistrement, ou à la suppression du cloud |
 | Écran en direct : résumé du score d'un match dont l'appareil de marque l'a activé (noms des équipes, points, sets ; aucun joueur) | Uniquement dans la mémoire du serveur ; supprimé 45 minutes après la fin du match, après 3 heures sans mise à jour ou au redémarrage du serveur |
 | Copies de sauvegarde téléversées | 30 jours |
@@ -1184,12 +1230,15 @@ prestataires. Tu peux me demander une copie de ces garanties.
 | Demandes de support (boîte aux lettres et système de tickets, avec les pièces jointes et les diagnostics) | 2 ans après le dernier message ; plus tôt sur demande |
 | Journaux du serveur | Écrasés selon leur taille, au plus 10 fichiers de 20 Mo par service (quelques jours à quelques semaines) |
 | Données en direct (serveur et mode salle) | Uniquement en mémoire vive ; sur le serveur supprimées 24 heures après la dernière activité |
+| Liste d'équipe d'un match sans compte (joueurs, encadrement, dates de naissance, numéros de licence) | Uniquement en mémoire vive du serveur ; 6 heures au maximum, jusqu'à ce que le marqueur l'accepte ou la rejette, ou que le match soit clôturé |
+| Annonce de passation d'un match sans compte (preuve, pas la clé) | Uniquement en mémoire vive du serveur, comme les données en direct |
+| Équipes enregistrées sans compte (noms et numéros, sans dates de naissance) | Uniquement sur l'appareil, jusqu'à ce que tu les supprimes ou effaces les données de l'application |
 | Sauvegardes | Jusqu'à environ 6 mois (section 18) |
 | Données sur ton appareil | Jusqu'à ce que tu les supprimes ; fichiers de sauvegarde des applications de bureau et Android 30 jours |
 
 **Dates de naissance effacées (19 novembre 2026).** Depuis, aucune date de
 naissance n'est conservée en dehors de la feuille de match d'un match, et là
-seulement si le marqueur en a tapé une (section 7). Les dates de naissance
+seulement si le marqueur en a tapé une (section 7), hormis la liste d'équipe d'un match sans compte en mémoire vive (section 10). Les dates de naissance
 enregistrées auparavant ont été effacées sur le serveur : dans les comptes
 (le profil et la copie conservée de l'inscription), les listes de licences
 des clubs, les équipes enregistrées, les listes envoyées à l'avance, le

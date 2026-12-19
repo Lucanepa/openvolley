@@ -161,7 +161,35 @@ export async function exportNativeFilesToDocuments() {
     import('@capacitor/filesystem'),
     import('./androidFiles')
   ])
-  return exportToDocuments(fs)
+  const engine = await getNativeBackupEngine()
+  const sealedText = async (folder) => {
+    if (!engine) return null
+    const { db } = await import('../../db/db')
+    const { matchFolderName } = await import('./rotation')
+    const match = (await db.matches.toArray()).find(m => matchFolderName(m, m.id) === folder)
+    return match ? engine.sealedForExport(match.id) : null
+  }
+  return exportToDocuments(fs, { sealedText })
+}
+
+/** A deleted match's backup files in the app folder (engine.removeMatchBackups); nothing in a browser. Never throws. */
+export async function removeNativeBackupsOfMatch(match, matchId) {
+  try {
+    const engine = await getNativeBackupEngine()
+    return engine ? await engine.removeMatchBackups(match, matchId) : false
+  } catch {
+    return false
+  }
+}
+
+/** Every backup file in the app folder (engine.removeAllBackups); nothing in a browser. Never throws. */
+export async function removeAllNativeBackups() {
+  try {
+    const engine = await getNativeBackupEngine()
+    return engine ? await engine.removeAllBackups() : false
+  } catch {
+    return false
+  }
 }
 
 /** Opens the backup folder in the file manager (desktop). */

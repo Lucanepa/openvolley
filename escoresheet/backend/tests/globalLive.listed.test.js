@@ -72,3 +72,27 @@ describe('invented listed events (SEC-07 E)', () => {
     for (const code of realCodes) assert.ok(events.some((e) => e.code === code), code)
   })
 })
+
+describe('a court leaves the public list promptly (guest prod run 17.12.2026)', () => {
+  it('an ended court after listEndedMs; its TV page keeps it', () => {
+    let t = 1_000_000
+    const store = createGlobalLive({ now: () => t })
+    store.put(CODE, null, live({ match_status: 'final' }), entry('Halle A', { home: 'Global A' }), { room: 'match_guest_1', listed: true })
+    assert.equal(store.list().events.length, 1)
+    t += 6 * 60 * 1000
+    assert.equal(store.list().events.length, 0)
+    assert.equal(store.get(CODE).courts.length, 1)
+  })
+
+  it('dropRoom: a deleted match or a live screen turned off takes its court away at once', () => {
+    const store = createGlobalLive()
+    store.put(CODE, null, live(), entry('Halle A', { home: 'Global A' }), { room: 'match_guest_1', listed: true })
+    store.put(CODE, null, live(), entry('Halle B', { home: 'Global C' }), { room: 'match_guest_2', listed: true })
+    assert.equal(store.dropRoom('match_guest_1'), true)
+    assert.deepEqual(store.list().events[0].courts.map((c) => c.home.name), ['Global C'])
+    assert.equal(store.dropRoom('match_guest_1'), false)
+    store.dropRoom('match_guest_2')
+    assert.equal(store.list().events.length, 0)
+    assert.equal(store.get(CODE), null)
+  })
+})

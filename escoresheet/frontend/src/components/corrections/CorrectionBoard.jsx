@@ -18,7 +18,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Plus, Minus, X, Undo2, RotateCw, RotateCcw, ArrowLeftRight, Repeat, ListChecks, LayoutList,
-  AlertTriangle, Users, RectangleVertical, NotebookPen, Clock, Coins, Crown, Hash, Pencil, Trash2, ListRestart
+  AlertTriangle, Users, RectangleVertical, NotebookPen, Clock, Coins, Crown, Hash, Pencil, Trash2, ListRestart, Ban
 } from 'lucide-react'
 import { db } from '../../db/db'
 import { cn } from '../../ui/cn.js'
@@ -44,6 +44,8 @@ import { issueText } from '../../domain/recompute'
 import { awardsPoint } from '../../domain/sanctions'
 import { scoreFromPointEvents, getFirstServeForSet } from '../../domain/rules'
 import { countSetsWon } from '../../domain/matchEnd'
+import { setLostHeadOfRemark, setLostRemovalSummary } from '../../domain/rectify'
+import LoseSetCard from './LoseSetCard.jsx'
 import { applyCorrectionPlan, planChangesSheet, signedAfterMatch } from '../../services/corrections/applyCorrectionPlan'
 import { useConfirmAction } from '../../hooks/useConfirmAction'
 import { planSwitchSides, teamASide, firstServerOf } from './liveActions'
@@ -474,7 +476,10 @@ export default function CorrectionBoard({
       try {
         const res = await applyCorrectionPlan(combined, { matchId, db, mode, hooks })
         await hooks.afterApply?.(res, combined)
-        toast.success(lines.length === 1 ? lines[0].text : tr(t, 'correctionBoard.saved', '{{count}} changes saved', { count: lines.length }))
+        const saved = lines.length === 1 ? lines[0].text : tr(t, 'correctionBoard.saved', '{{count}} changes saved', { count: lines.length })
+        // a set lost is no last action of the scoring screen: say where it is taken back
+        const setLost = steps.some(st => st.plan?.log?.action === 'loseSet')
+        toast.success(setLost ? `${saved} ${tr(t, 'correctionBoard.loseSetSaved', 'To take it back: remove it in “Corrections”.')}` : saved)
         setReviewing(false)
         onClose?.({ saved: true })
       } finally {
@@ -512,9 +517,22 @@ export default function CorrectionBoard({
     }
     return stage(planRemoveEntry(draft.events, ev.id, ctx))
   }
-  const removeRemark = (index) => {
+  const removeRemark = async (index) => {
     const all = String(draft.match?.remarks || '').split('\n')
     const line = all[index]
+    // the remark of a set lost is part of it: Remove takes the whole correction back
+    const head = setLostHeadOfRemark(draft.events, line)
+    if (head) {
+      const ok = await confirmDialog({
+        title: tr(t, 'corrections.confirm.removeTitle', 'Remove this entry?'),
+        message: `${tr(t, 'corrections.confirm.removes', 'Removes:')} ${setLostRemovalSummary(draft.events, head, ctx)}`,
+        confirmLabel: tr(t, 'corrections.action.remove', 'Remove'),
+        cancelLabel: tr(t, 'corrections.action.cancel', 'Cancel'),
+        tone: 'danger'
+      })
+      if (ok) stage(planRemoveEntry(draft.events, head.id, ctx))
+      return
+    }
     all.splice(index, 1)
     const p = emptyPlan()
     p.remarksSet = all.join('\n')
@@ -708,6 +726,14 @@ export default function CorrectionBoard({
         </BoardDialog>
       )
     }
+    if (sheet.kind === 'loseSet') {
+      return (
+        <BoardDialog onClose={closeSheet} width={520} label={tr(t, 'correctionBoard.loseSetTitle', 'Set {{set}} lost by the team at fault', { set: displaySetNumber(setIndex, draft.match) })}>
+          <LoseSetCard t={t} ctx={ctx} events={draft.events} sets={draft.sets} setIndex={setIndex} onClose={closeSheet}
+            onConfirm={(p) => { if (stage(p)) closeSheet() }} />
+        </BoardDialog>
+      )
+    }
     if (sheet.kind === 'typeScore') {
       const { team } = sheet
       const pts = team === 'home' ? score.homePoints : score.awayPoints
@@ -839,12 +865,18 @@ export default function CorrectionBoard({
                   <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">{tr(t, 'corrections.term.set', 'Set {{n}}', { n: displaySetNumber(setIndex, draft.match) })}</span>
                   <span className="text-2xl font-bold text-stone-300">:</span>
                   {finished && <Chip tone="stone">{tr(t, 'correctionBoard.finished', 'Finished')}</Chip>}
+                  {setRow?.notCounted && <span data-testid="board-set-not-counted"><Chip tone="amber">{tr(t, 'matchEnd.setNotCounted', 'Not counted')}</Chip></span>}
                 </div>
                 {scoreCol(rightKey)}
               </div>
               {live && finished && setRow && hooks.reopenSet && setIndex !== liveSetIndex && (
                 <Button variant="danger-outline" size="lg" icon={ListRestart} disabled={busy || rallyInPlay} onClick={reopenSet} data-testid="board-reopen-set">
                   {tr(t, 'corrections.action.reopenSet', 'Reopen set')}
+                </Button>
+              )}
+              {finished && setIndex !== liveSetIndex && (
+                <Button variant="secondary" size="lg" icon={Ban} disabled={!editable} onClick={() => setSheet({ kind: 'loseSet' })} data-testid="board-lose-set">
+                  {tr(t, 'correctionBoard.loseSet', 'Set lost (fault found later)')}
                 </Button>
               )}
               {isLiveSet && (

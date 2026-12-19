@@ -1,8 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest'
+import { vi } from 'vitest'
 import {
   retireSupersededMatches, retireIfSuperseded, retireStaleGameCopies, takeBackScoring, serverScoreForTakeBack,
   noteScorerMoved, scorerClaimJob, isScorerMoved, SCORER_MOVED, markScorerMoved, setAsideMovedJobs,
-  hasUnsentClaim, closeMovedMatches, setAsideClosedJobs, setAsideClosedCopies, requeueClosedJobs, MATCH_CLOSED, SERVER_CLOSED_BY
+  hasUnsentClaim, closeMovedMatches, setAsideClosedJobs, setAsideClosedCopies, requeueClosedJobs, MATCH_CLOSED, SERVER_CLOSED_BY,
+  unsentActionsOf,
+  lostToServerOf,
+  resyncRelayWhenDrained
 } from '../matchHandover'
 
 // A Dexie table stand-in: what utils/matchHandover uses of it
@@ -138,6 +142,15 @@ describe('the scoring device', () => {
     expect(await setAsideMovedJobs(db, PCS)).toBe(0)
   })
 
+  it('the block names the actions this device holds the server does not (the notice at once)', async () => {
+    db.sync_queue.map.set(5, { id: 5, resource: 'set', action: 'update', status: 'failed', last_error: { code: SCORER_MOVED }, payload: { external_id: `${PCS}:s:5`, home_points: 11, away_points: 8 } })
+    db.sync_queue.map.set(7, { id: 7, resource: 'event', action: 'insert', status: 'sending', payload: { external_id: `${PCS}:e:2`, match_id: PCS, type: 'point', set_index: 1, seq: 2, score_a: 11, score_b: 7 } })
+    await markScorerMoved(db, db.matches.map.get(2), { scorer: { platform: 'android', at: 'T' }, now: 5 })
+    // (the fixture's own superseded event job is counted too: the newest first)
+    expect(db.matches.map.get(2).cloudBlock.unsent).toEqual(unsentActionsOf(Array.from(db.sync_queue.map.values()), PCS))
+    expect(db.matches.map.get(2).cloudBlock.unsent.last[0]).toEqual({ type: 'point', set: 1, scoreA: 11, scoreB: 7 })
+  })
+
   it('closed on the other device: the local copy is final, the notice stays (no stale scoreboard comes back)', async () => {
     db.matches.map.get(2).cloudBlock = { code: SCORER_MOVED, scorer: { platform: 'android', at: 'T' }, at: 5 }
     await markScorerMoved(db, db.matches.map.get(2), { closed: true, now: 9 })
@@ -200,7 +213,7 @@ describe('the scoring device', () => {
       { index: 3, home_points: 14, away_points: 12, finished: false }
     ]
     const r = await serverScoreForTakeBack(db, 2, { lookup: async (gameN, pin) => { looked.push([gameN, pin]); return { data: { match: { external_id: PCS, status: 'live' }, sets } } } })
-    expect(r).toEqual({ ok: true, score: { set: 3, home: 14, away: 12, setsHome: 1, setsAway: 1 }, closed: false })
+    expect(r).toEqual({ ok: true, score: { set: 3, home: 14, away: 12, setsHome: 1, setsAway: 1 }, closed: false, lost: null })
     expect(looked).toEqual([[406970, '583920']])
     expect(db.matches.map.get(2).cloudBlock).toEqual({ code: SCORER_MOVED })
   })
@@ -257,7 +270,7 @@ describe('the scoring device', () => {
     expect(await noteScorerMoved(db, PCS, { check: never })).toBe(false)
     db.sync_queue.map.delete(9)
     expect(await noteScorerMoved(db, PCS, { check: async () => ({ data: { mine: false, scorer: { platform: 'android', at: 'T' } } }), now: 5 })).toBe(true)
-    expect(db.matches.map.get(2).cloudBlock).toEqual({ code: SCORER_MOVED, claim: null, scorer: { platform: 'android', at: 'T' }, at: 5 })
+    expect(db.matches.map.get(2).cloudBlock).toEqual({ code: SCORER_MOVED, claim: null, scorer: { platform: 'android', at: 'T' }, at: 5, unsent: expect.any(Object) })
     // and its unsent writes are set aside
     expect(db.sync_queue.map.get(3).status).toBe('superseded')
   })
@@ -360,5 +373,94 @@ describe('a match closed on the server', () => {
     expect(db.sync_queue.map.get(5).status).toBe('queued')
     expect(db.sync_queue.map.get(1).status).toBe('superseded')
     expect(db.sync_queue.map.get(2).status).toBe('superseded')
+  })
+})
+
+describe('the actions a device holds that the server does not have', () => {
+  const ev = (id, ext, extra = {}) => ({ id, resource: 'event', status: 'queued', payload: { external_id: ext, match_id: PCS, ...extra }, ...extra.job })
+  it('one per event: an insert and its later correction are one action, newest first', () => {
+    const jobs = [
+      ev(1, `${PCS}:e:1`, { type: 'point', set_index: 1, seq: 1, score_a: 10, score_b: 7 }),
+      { ...ev(2, `${PCS}:e:1`), action: 'update' },
+      ev(3, `${PCS}:e:2`, { type: 'point', set_index: 1, seq: 2, score_a: 11, score_b: 7 })
+    ]
+    jobs[0].action = 'insert'
+    jobs[2].action = 'insert'
+    expect(unsentActionsOf(jobs, PCS)).toEqual({
+      count: 2,
+      last: [
+        { type: 'point', set: 1, scoreA: 11, scoreB: 7 },
+        { type: 'point', set: 1, scoreA: 10, scoreB: 7 }
+      ]
+    })
+  })
+
+  it('a line-up row written with a point (a side-out) is not an action', () => {
+    const jobs = [
+      ev(1, `${PCS}:e:1`, { type: 'point', set_index: 1, seq: 1, score_a: 11, score_b: 7 }),
+      ev(2, `${PCS}:e:2`, { type: 'lineup', set_index: 1, seq: 2 })
+    ]
+    jobs[0].action = 'insert'
+    jobs[1].action = 'insert'
+    expect(unsentActionsOf(jobs, PCS).count).toBe(1)
+  })
+
+  it('a correction alone is still one action; sent, deleted or other matches\' jobs are not counted', () => {
+    const jobs = [
+      { ...ev(1, `${PCS}:e:4`), action: 'void', status: 'superseded', superseded_by: 'scorer-moved' },
+      { ...ev(2, `${PCS}:e:5`), action: 'insert', status: 'sent' },
+      { ...ev(3, `${PCS}:e:6`), action: 'delete' },
+      { ...ev(4, 'other:e:1'), action: 'insert', payload: { external_id: 'other:e:1', match_id: 'other' } }
+    ]
+    expect(unsentActionsOf(jobs, PCS)).toEqual({ count: 1, last: [{ type: null, set: null, scoreA: null, scoreB: null }] })
+    expect(unsentActionsOf([], PCS).count).toBe(0)
+    expect(unsentActionsOf(jobs, null).count).toBe(0)
+  })
+
+  it('a point with its correction counts once in the take-back\'s count too (unsentOfMatch)', async () => {
+    const { unsentOfMatch } = await import('../deviceSelfCheck')
+    const jobs = [
+      { ...ev(1, `${PCS}:e:1`), action: 'insert', status: 'failed', payload: { external_id: `${PCS}:e:1`, match_id: PCS, type: 'point' } },
+      { ...ev(2, `${PCS}:e:1`), action: 'update', status: 'queued' }
+    ]
+    expect(unsentOfMatch(jobs, PCS).events).toBe(1)
+  })
+})
+
+describe('actions the server lost (R1 18.12: another device restored an older copy)', () => {
+  it('by count, this device\'s newest; none when the server has as many or more', () => {
+    const local = [{ type: 'coin_toss', seq: 1 }, ...[2, 3, 4, 5, 6].map((seq) => ({ type: 'point', seq, setIndex: 1, payload: { score: { home: seq - 1, away: 0 } } })), { type: 'lineup', seq: 7 }]
+    const server = [{ type: 'coin_toss', seq: 1 }, { type: 'point', seq: 2 }]
+    expect(lostToServerOf(local, server)).toEqual({ count: 4, olderCopy: true, last: [
+      { type: 'point', set: 1, scoreA: 5, scoreB: 0 }, { type: 'point', set: 1, scoreA: 4, scoreB: 0 }, { type: 'point', set: 1, scoreA: 3, scoreB: 0 }
+    ] })
+    expect(lostToServerOf(server, local)).toBeNull()
+  })
+})
+
+describe('resyncRelayWhenDrained (B5b 19.12: the relay named the other device after a take-back)', () => {
+  const drained = (target, pending) => target.dispatchEvent(new CustomEvent('sync-queue-drained', { detail: { sent: 1, pending } }))
+  it('syncs once when the queue is through, not while retries are left, and tells the scoreboard', () => {
+    const target = new EventTarget(); const sync = vi.fn(); const told = vi.fn()
+    target.addEventListener('ov-relay-reclaimed', told)
+    resyncRelayWhenDrained(sync, { target })
+    drained(target, true)
+    expect(sync).not.toHaveBeenCalled()
+    drained(target, false)
+    drained(target, false)
+    expect(sync).toHaveBeenCalledTimes(1)
+    expect(told).toHaveBeenCalledTimes(1)
+  })
+  it('syncs after the timeout when no drain comes; cancel stops it', () => {
+    vi.useFakeTimers()
+    try {
+      const target = new EventTarget(); const sync = vi.fn()
+      resyncRelayWhenDrained(sync, { target, timeoutMs: 15000 })
+      vi.advanceTimersByTime(14999); expect(sync).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(2); expect(sync).toHaveBeenCalledTimes(1)
+      const cancel = resyncRelayWhenDrained(sync, { target })
+      cancel(); vi.advanceTimersByTime(20000); drained(target, false)
+      expect(sync).toHaveBeenCalledTimes(1)
+    } finally { vi.useRealTimers() }
   })
 })

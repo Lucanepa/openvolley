@@ -36,6 +36,7 @@
  * Global match, the sender owns it), the rate limit and the HTTP layer.
  */
 import crypto from 'node:crypto'
+import { wideNetOf } from './relayLimits.js'
 
 export const LIVE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/
@@ -197,6 +198,8 @@ export function createGlobalLive({
   maxCourtsPerCode = 24,
   idleMs = 3 * HOUR_MS,
   endedKeepMs = 45 * 60 * 1000,
+  // an ended court leaves the public list sooner (its TV page keeps it)
+  listEndedMs = 5 * 60 * 1000,
   // an unproved court with a single push (nobody scores it)
   onceMs = 15 * 60 * 1000,
   // a court without an update this long may give way to a new one
@@ -208,6 +211,12 @@ export function createGlobalLive({
   // wrong, or changed, now and then)
   newCodesPerRoom = 4,
   newCourtsPerRoom = 8,
+  // courts of one code a stranger's address / wide network (IPv6 /48, IPv4
+  // /24) may add, of maxCourtsPerCode: a hall's scoring devices behind one
+  // address keep 12 courts, one sender never fills a code (chaos test
+  // 2026-12-18 F5: 23 fake courts from 8 /64s filled a tournament's screen)
+  courtsPerCodePerAddress = 12,
+  courtsPerCodePerNet = 16,
   maxSources = 20000,
   // the room courts' tokens: an HMAC under it (null: an unkeyed hash, as
   // before, on a venue relay without a secret)
@@ -367,6 +376,16 @@ export function createGlobalLive({
       const codeSlots = newCode ? [...budget(bySource, 'codes', t), ...roomBudget(relay ? room : null, 'codes', t)] : []
       const courtSlots = [...budget(bySource, 'courts', t), ...roomBudget(relay ? room : null, 'courts', t)]
       if (!allowed(codeSlots) || !allowed(courtSlots)) { refused.rate++; return { ok: false, reason: 'rate' } }
+      if (!newCode && bySource) {
+        const net = wideNetOf(bySource)
+        let mine = 0
+        let ours = 0
+        for (const c of codeEntry.courts.values()) {
+          if (c.source === bySource) mine++
+          if (c.source != null && wideNetOf(c.source) === net) ours++
+        }
+        if (mine >= courtsPerCodePerAddress || ours >= courtsPerCodePerNet) { refused.rate++; return { ok: false, reason: 'rate' } }
+      }
       // the room's own court of an older app gives way to its token's court
       if (roomCourt != null) { dropCourt(code, codeEntry, roomCourt); roomCourt = null }
       if (newCode && codes.size >= maxCodes) {
@@ -395,6 +414,8 @@ export function createGlobalLive({
       listed: listed === true,
       room: relay ? room : (prev?.room ?? null),
       locked: (prev?.locked === true) || proves,
+      // who added it (the per-code shares above); a proved court counts for nobody
+      source: prev ? prev.source : (pinProved ? null : source),
       n: (prev?.n || 0) + 1
     })
     codeEntry.at = t
@@ -444,7 +465,8 @@ export function createGlobalLive({
     sweep()
     const events = []
     for (const [code, entry] of codes) {
-      const shown = [...entry.courts.values()].filter((c) => c.listed).map((c) => c.summary)
+      const t = now()
+      const shown = [...entry.courts.values()].filter((c) => c.listed && !(c.endedAt && t - c.endedAt > listEndedMs)).map((c) => c.summary)
       if (shown.length === 0) continue
       shown.sort(order)
       const updatedAt = shown.reduce((m, c) => (c.updatedAt > m ? c.updatedAt : m), '')
@@ -456,6 +478,22 @@ export function createGlobalLive({
     return { updatedAt: out.reduce((m, e) => (e.updatedAt > m ? e.updatedAt : m), '') || null, events: out }
   }
 
+  /**
+   * A relay room's court goes now: its match was deleted from the relay, or
+   * its scorer turned the live screen off (updates without a code).
+   */
+  function dropRoom(room) {
+    const b = room != null ? rooms.get(room) : null
+    if (!b) return false
+    const entry = codes.get(b.code)
+    if (entry) {
+      dropCourt(b.code, entry, b.id)
+      if (entry.courts.size === 0) codes.delete(b.code)
+    }
+    rooms.delete(room)
+    return true
+  }
+
   /** For /health: the store's size and what it refused since the start. */
   function stats() {
     let courts = 0
@@ -463,7 +501,7 @@ export function createGlobalLive({
     return { codes: codes.size, courts, refused: { ...refused } }
   }
 
-  return { put, update, get, list, sweep, stats, size: () => codes.size }
+  return { put, update, get, list, dropRoom, sweep, stats, size: () => codes.size }
 }
 
 /**

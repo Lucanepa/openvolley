@@ -86,6 +86,25 @@ describe('the generated sheet', () => {
   afterAll(() => vi.restoreAllMocks())
   afterEach(() => cleanup())
 
+  // owner 18.12.2026: a set played after a corrected set decided the match (src/domain/rectify planLoseSet)
+  it('a set not counted: left out of RESULT like a set never played (no number, no label), the RESULT without it', () => {
+    const t0 = Date.UTC(2026, 9, 7, 18, 0)
+    const at = (m: number) => new Date(t0 + m * 60000).toISOString()
+    const set = (index: number, homePoints: number, awayPoints: number, extra = {}) => ({ index, homePoints, awayPoints, finished: true, startTime: at(index * 30), endTime: at(index * 30 + 25), ...extra })
+    const data = fixture({
+      match: { status: 'ended', bestOf: 3, set5LeftTeam: 'A', set5FirstServe: 'A' },
+      sets: [set(1, 17, 25), set(2, 20, 25), set(5, 15, 10, { notCounted: true })]
+    })
+    const { container, getByTestId } = render(<App matchData={data as any} autoAction="preview" />)
+    const sheet = container.querySelector('.scoresheet-container') as HTMLElement
+    // owner 18.12.2026 later: no "not counted" on the sheet, the row stays empty; the remark explains it
+    expect(sheet.textContent).not.toMatch(/not counted/i)
+    const deciderTeamA = sheet.querySelector('[data-testid="result-team-row"][data-team="A"][data-set="5"]') as HTMLElement
+    expect(deciderTeamA.textContent).toBe('')
+    expect(getByTestId('results-score').textContent).toBe('2:0')
+    expect(getByTestId('results-winner').textContent).toBe('Volley Spatz Academica H1')
+  })
+
   it('OpenVolley, never Swiss Volley: the logo top left, the match identity top right, the side banner spelt right', () => {
     const { container, getByTestId } = render(<App matchData={fixture()} autoAction="preview" />)
     const sheet = container.querySelector('.scoresheet-container') as HTMLElement
@@ -654,14 +673,14 @@ describe('set 5, defaults and sanctions on the sheet', () => {
     expect(resultRow(container, 3).b).toContain('12')
   })
 
-  it('best of 5 won 3:0: sets 4 and 5 print no numbers; RESULT has rows 1-5, 4 and 5 empty', () => {
+  it('best of 5 won 3:0: sets 4 and 5 print no numbers; RESULT has rows 1-5, 4 and 5 empty and unnumbered (owner 2026-12-18)', () => {
     const base = fixture({ match: { status: 'ended' } })
     const threeNil = [0, 30, 60].map((m, i) => ({ index: i + 1, homePoints: 25, awayPoints: 20, finished: true, startTime: local(2026, 10, 7, 20, m), endTime: local(2026, 10, 7, 20, m + 25) }))
     const { container } = render(<App matchData={{ ...base, sets: threeNil }} autoAction="preview" />)
     const grids = [...container.querySelectorAll('[data-testid="points-grid"]')]
     expect(grids.slice(0, 6).map(numbersOf)).toEqual([25, 20, 20, 25, 25, 20])
     expect(grids.slice(6).map(numbersOf)).toEqual([0, 0, 0, 0, 0])
-    expect([1, 2, 3, 4, 5].map(n => resultRow(container, n).label)).toEqual(['1', '2', '3', '4', '5'])
+    expect([1, 2, 3, 4, 5].map(n => resultRow(container, n).label)).toEqual(['1', '2', '3', '', ''])
     expect(resultRow(container, 3).a).toContain('25')
     for (const n of [4, 5]) expect(resultRow(container, n)).toMatchObject({ a: '', b: '' })
   })

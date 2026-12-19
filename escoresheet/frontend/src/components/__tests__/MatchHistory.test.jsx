@@ -123,6 +123,17 @@ describe('parseSetsWon', () => {
   })
 })
 
+describe('MatchHistory orphan links', () => {
+  it('does not list a link whose match no longer exists', async () => {
+    api.rows = [] // the matches lookup finds nothing for the one link
+    render(<MatchHistory open onClose={() => {}} />)
+    await vi.waitFor(() => expect(api.calls.some(c => c.table === 'matches')).toBe(true))
+    await new Promise(r => setTimeout(r, 0))
+    expect(screen.queryByText('Unknown')).toBeNull()
+    expect(screen.queryByText('Scorer')).toBeNull()
+  })
+})
+
 describe('MatchHistory past the 1000-row cap', () => {
   it('lists every linked match, newest first, reading the links in pages and the matches in chunks', async () => {
     // 1500 links; created_at rises with id, so the newest is the last one read

@@ -62,13 +62,17 @@ import { SCORER_TABLES, deviceOf, matchRefsOfWrite, scorerMovedBody } from './li
 // The support form (POST /api/contact): its body, checks and the one mail to CONTACT_EMAIL
 import { BUSY_BODY, CONTACT_IDLE_MS, CONTACT_TOTAL_MS, contactMailerFromEnv, contactNetworkKey, createContactSlots, handleContact, LIVE_MATCH_SQL, matchMailDateTime, MAX_CONTACT_BODY_BYTES, SENDER_SQL } from './lib/contact.js'
 import { pinFromBody, pinMailText } from './lib/matchPinMail.js'
+import { matchInfoMail } from './lib/matchInfoMail.js'
 import { mailErrorReason } from './lib/mailer.js'
 // What an address bucket proved recently (a match token / PIN check), for the live hub
 import { createAddressProofs } from './lib/addressProofs.js'
 // What the relay keeps of an anonymous socket's bundles and live states
-import { admissionHeapPressure, approxHeapBytes, createFrameBudget, frameTooLarge, relayBundleProblem, relayEvents, relayMemoryBudget, relayRoomIsLocal, MAX_RELAY_BUNDLE_BYTES, MAX_LIVE_STATE_BYTES, RELAY_ANON_SHARE } from './lib/relayLimits.js'
+import { admissionHeapPressure, approxHeapBytes, createFrameBudget, frameTooLarge, relayBundleProblem, relayEvents, relayMemoryBudget, relayRoomIsLocal, wideNetOf, MAX_RELAY_EVENTS, MAX_RELAY_BUNDLE_BYTES, MAX_LIVE_STATE_BYTES, RELAY_ANON_SHARE } from './lib/relayLimits.js'
 // A team's uploaded roster: the app's rules, the signatures it may fill in, its end at the coin toss
 import { checkUploadedRoster, signaturesAfterUpload, uploadedRosterProblemText, withPendingRostersCleared } from './lib/uploadedRoster.js'
+import { createGuestRosterStore } from './lib/guestRoster.js'
+import { createGuestClaims } from './lib/guestClaims.js'
+import { normalizeNumber as normalizeLookupNumber } from './lib/globalLookup.js'
 import { DISPLAY_DEVICE, displaySettingsUrl, displayPresenceMessage, displayStateOf, displayStateKey } from './lib/displayPresence.js'
 
 const PORT = process.env.PORT || 8080
@@ -414,6 +418,8 @@ const PIN_FAILURES = {
   alert: (a) => pinBudgetAlert(a)
 }
 const pinFailureLimiter = createPinFailureBudget(PIN_FAILURES)
+// Guest matches' pending rosters (lib/guestRoster.js): memory only, no database
+const guestRosters = createGuestRosterStore()
 // The PIN checks that name no match (validate-connection-pin without
 // matchExternalId, the relay's validate-pin without matchId): older apps and
 // OpenBeach up to its ob-officials-pins build still use them. One
@@ -509,7 +515,7 @@ function manageFamilyOf(pathname) {
   if (pathname.startsWith('/api/beach/')) return 'beach'
   if (pathname === '/api/scoresheets' || pathname.startsWith('/api/scoresheets/')) return 'scoresheets'
   if (pathname.startsWith('/api/club/')) return 'club'
-  if (pathname === '/api/games/today') return 'games'
+  if (pathname === '/api/games/today' || pathname === '/api/games/calendar') return 'games'
   if (pathname.startsWith('/api/team/')) return 'team'
   if (pathname === '/api/game-rosters' || pathname.startsWith('/api/game-rosters/')) return 'gameRosters'
   if (pathname === '/api/club-licences' || pathname.startsWith('/api/club-licences/')) return 'clubLicences'
@@ -523,6 +529,8 @@ function manageFamilyOf(pathname) {
 const PUBLIC_CLUBS_RATE_LIMIT_MAX = 30
 // GET /api/public/beach/t/:slug (lib/beachTournaments.js publicTournament): anonymous, per IP
 const PUBLIC_BEACH_RATE_LIMIT_MAX = 120
+// GET /api/public/sponsor-regions (lib/regionAdmins.js sponsorRegions, db/069): anonymous, per IP
+const PUBLIC_SPONSORS_RATE_LIMIT_MAX = 60
 const PUBLIC_BEACH_RE = /^\/api\/public\/beach\/t\/([a-z0-9-]{1,80})$/
 // GET /api/scoresheet-view/:token/:name (lib/scoresheets.js readViewLink): a
 // stored scoresheet PDF by its short-lived link, for the browser's viewer;
@@ -613,7 +621,21 @@ function getGlobalStore() {
 // last change) also when nobody uses the Global tool any more: a sweep soon
 // after start and then hourly (the store's maybeSweep runs at most hourly
 // whoever asks), only where the store has files
+// The lookup entries by match number and game PIN (lib/globalLookup.js):
+// beside the Global store, the same retention
+let globalLookupPromise = null
+function getGlobalLookup() {
+  globalLookupPromise ||= import('./lib/globalLookup.js').then((m) => m.createGlobalLookup({
+    root: STORAGE_ROOT, pepper: process.env.OV_PIN_SECRET || '', holds: (key) => getGlobalStore().then((st) => st.holds(key))
+  }))
+  globalLookupPromise.catch(() => { globalLookupPromise = null })
+  return globalLookupPromise
+}
 function sweepGlobalStore() {
+  if (existsSync(join(STORAGE_ROOT, 'global-lookup'))) {
+    getGlobalLookup().then((l) => l.maybeSweep()).then((n) => { if (n) console.log(`[Global] retention: ${n} lookup entr${n === 1 ? 'y' : 'ies'} deleted`) })
+      .catch((err) => console.warn('[Global] lookup retention sweep failed:', String(err?.message || err).slice(0, 200)))
+  }
   if (!existsSync(join(STORAGE_ROOT, 'global'))) return
   getGlobalStore()
     .then((store) => store.maybeSweep())
@@ -622,6 +644,89 @@ function sweepGlobalStore() {
 }
 setTimeout(sweepGlobalStore, 2000).unref()
 setInterval(sweepGlobalStore, 60 * 60 * 1000).unref()
+
+/**
+ * POST /api/global/{lookup-save,lookup,delete,known} (lib/globalLookup.js):
+ * a guest or Global match found by its match number and game PIN.
+ *   - lookup: the PIN budget of every PIN check, scope "global:<number>"
+ *     (per guessing range: 20 wrong in 10 minutes lock that range for the
+ *     number, Retry-After the real wait; the right PIN is refunded); an
+ *     unknown number and a wrong PIN answer the same (an empty list);
+ *   - known: whether a match with that number lives on the relay or has an
+ *     entry (the New match duplicate check; no PIN, nothing else said);
+ *   - delete: the key proves it is the match's: its files and entry go.
+ */
+function handleGlobalLookup(req, res, action) {
+  const ipKey = ipBucketKey(getClientIp(req))
+  ;(async () => {
+    try {
+      await runGlobalGated(action === 'lookup' || action === 'known' ? 'load' : 'save', ipKey, async () => {
+        let body
+        try {
+          body = await readJsonBody(req, GLOBAL_LOAD_BODY_MAX, { idleMs: RESTORE_BODY_IDLE_MS, totalMs: RESTORE_BODY_TOTAL_MS })
+        } catch (err) {
+          sendBodyError(res, err)
+          return
+        }
+        const lookup = await getGlobalLookup()
+        const headers = { 'Cache-Control': 'no-store' }
+        if (action === 'lookup-save') {
+          const r = await lookup.save(body, { net: wideNetOf(ipKey) })
+          sendJson(res, r.status, r.body, headers)
+          return
+        }
+        if (action === 'delete') {
+          const store = await getGlobalStore()
+          const r = await store.handle('delete', body)
+          if (r.status === 200) await lookup.remove(body)
+          sendJson(res, r.status, r.body, headers)
+          return
+        }
+        if (action === 'known') {
+          const number = normalizeLookupNumber(body?.number)
+          if (!number) { sendJson(res, 400, { data: null, error: { message: 'Invalid request', code: 'OV_GLOBAL_INVALID' } }, headers); return }
+          const onRelay = guestRoomsByNumber(number).length > 0
+          sendJson(res, 200, { data: { exists: onRelay || await lookup.known(number) }, error: null }, headers)
+          return
+        }
+        // lookup: the PIN budget first, the slow hash only within it
+        const number = normalizeLookupNumber(body?.number)
+        const scope = pinScope.match(`global:${number ?? ''}`, 'game')
+        if (number && pinFailureLimiter.isLimited(ipKey, scope)) {
+          const wait = pinFailureLimiter.retryAfterSec(ipKey, scope)
+          sendJson(res, 429, { data: null, error: { message: 'Too many wrong PINs', code: 'OV_TOO_MANY_ATTEMPTS', retryAfter: wait } }, { ...headers, 'Retry-After': String(wait) })
+          return
+        }
+        const r = await lookup.find(body)
+        if (number && (r.found || r.status !== 200)) pinFailureLimiter.refund(ipKey, scope)
+        // A room on the relay with this number and game PIN (the match is
+        // scored now): its score and time beside the backups, which are
+        // uploaded a few seconds after an action (R1 re-test 18.12). Only
+        // after the PIN matched an entry, and only rooms with that game PIN.
+        if (r.found && r.body?.data) {
+          const pin = String(body?.pin ?? '').trim()
+          const live = guestRoomsByNumber(number)
+            .filter(([, e]) => { const p = gamePinOf(e.match); return p !== null && safeEqualStr(p, pin) })
+            .map(([, e]) => {
+              const last = [...(Array.isArray(e.sets) ? e.sets : [])].filter(Boolean).sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).pop()
+              return { set: last?.index ?? null, home: last?.homePoints ?? last?.home_points ?? 0, away: last?.awayPoints ?? last?.away_points ?? 0, at: e.updatedAt || null }
+            })
+          if (live.length) r.body.data.live = live
+        }
+        sendJson(res, r.status, r.body, headers)
+      }, { abandoned: () => req.destroyed })
+    } catch (err) {
+      if (err?.code === 'AUTH_BUSY') {
+        req.resume()
+        sendJson(res, 503, { data: null, error: { message: 'Server busy, retry shortly', code: 'OV_BUSY', retryable: true } }, { 'Retry-After': '5', Connection: 'close' })
+        return
+      }
+      if (err?.code === 'GATE_ABANDONED') return
+      console.error('[Global lookup] failed:', String(err?.code || 'error').slice(0, 40))
+      if (!res.headersSent) sendJson(res, 503, { data: null, error: { message: 'Storage unavailable', code: 'OV_GLOBAL_UNAVAILABLE' } }, { 'Retry-After': '5' })
+    }
+  })()
+}
 // The opt-in cloud copies of Global matches (db/046, lib/globalMatches.js):
 // DATABASE_URL mode only, the store made on first use
 let globalMatchesPromise = null
@@ -865,7 +970,7 @@ function getDataLayer() {
     const scorer = sd.createScorerDevices({ pool: db.pool, db, audit: accounts.audit })
     // The end of the match records (db/042, lib/retention.js): the daily sweep below
     const retention = ret.createRetention({ pool: db.pool, storage, audit: accounts.audit })
-    dataLayer = { errors, errorAlerts, supportLogs, publicApi, clubApi, retention, db, restore, auth, storage, pins, access, accounts, savedTeams, licences, teams, saveBack, beach, manage, requests, revisions, activity, scoresheets, scorer, finalMail, isScoresheetPdf: ss.isScoresheetPdf, isMatchScoresheetFile: ss.isMatchScoresheetFile, isScoresheetUploadPath: ss.isScoresheetUploadPath, activityCsvLine: act.csvLine, activityCsvColumns: act.CSV_COLUMNS, publicClaim: og.publicClaim, sendAuthResult: au.sendAuthResult, AUTH_ACTIONS: au.AUTH_ACTIONS, ipKey: au.ipBucketKey }
+    dataLayer = { errors, errorAlerts, supportLogs, regionAdmins, publicApi, clubApi, retention, db, restore, auth, storage, pins, access, accounts, savedTeams, licences, teams, saveBack, beach, manage, requests, revisions, activity, scoresheets, scorer, finalMail, isScoresheetPdf: ss.isScoresheetPdf, isMatchScoresheetFile: ss.isMatchScoresheetFile, isScoresheetUploadPath: ss.isScoresheetUploadPath, activityCsvLine: act.csvLine, activityCsvColumns: act.CSV_COLUMNS, publicClaim: og.publicClaim, sendAuthResult: au.sendAuthResult, AUTH_ACTIONS: au.AUTH_ACTIONS, ipKey: au.ipBucketKey }
     return dataLayer
   })
   return dataLayerPromise
@@ -1669,6 +1774,49 @@ function scorerCheckOf(layer, device, matchOwner, { ageMs } = {}) {
 }
 
 /**
+ * The 409 of a write by a device that no longer scores the match, with what
+ * the server holds (chaos test 2026-12-18 A2-F2: the old device's points the
+ * server never got were dropped without a word):
+ *   error.server.events  the match's events on the server (not voided), so
+ *                        the old device can tell how many of its own never
+ *                        arrived (its own count minus this, and its jobs set
+ *                        aside); null when unknown.
+ * The device that scores the match now is told over the relay
+ * ({ type: 'scorer-unsent', matchId, count }): how many distinct events the
+ * old device tried to write after the take-over (its unsent actions).
+ */
+const unsentByMatch = new Map() // external_id -> Set of event ids refused
+async function scorerMovedAnswer(layer, holder, { table, action, params }) {
+  const body = scorerMovedBody(holder)
+  const ext = holder?.external_id || null
+  let events = null
+  if (ext) {
+    try {
+      const { rows: [r] } = await layer.db.pool.query(
+        'SELECT count(*)::int AS n FROM public.events e JOIN public.matches m ON m.id = e.match_id WHERE m.external_id = $1 AND e.voided_at IS NULL', [ext])
+      events = r?.n ?? null
+    } catch { /* unknown */ }
+  }
+  body.error.server = { events }
+  if (ext && table === 'events' && (action === 'insert' || action === 'upsert')) {
+    const rows = Array.isArray(params?.data) ? params.data : [params?.data]
+    let seen = unsentByMatch.get(ext)
+    if (!seen) {
+      while (unsentByMatch.size >= 2000) unsentByMatch.delete(unsentByMatch.keys().next().value)
+      seen = new Set()
+      unsentByMatch.set(ext, seen)
+    }
+    for (const row of rows) {
+      const id = row && (row.external_id ?? row.id)
+      if ((typeof id === 'string' || typeof id === 'number') && seen.size < 2000) seen.add(String(id))
+    }
+    const data = JSON.stringify({ type: 'scorer-unsent', matchId: ext, count: seen.size })
+    for (const c of ownersOf(ext)) { try { if (c.ws.readyState === 1) c.ws.send(data) } catch { /* closing */ } }
+  }
+  return body
+}
+
+/**
  * A take-over by `device` that came with another request (the backup
  * restore): the device scores the match from now on (db/019). Never throws,
  * never changes the request's answer.
@@ -1900,7 +2048,7 @@ function matchDataMessage(type, matchId, entry, scoreboardTs, view = null) {
 if (process.env.RESEND_API_KEY) console.log('[Email Config] RESEND_API_KEY: SET')
 
 // Resend email helper (uses HTTPS - works on all cloud platforms)
-async function sendViaResend(to, subject, text) {
+async function sendViaResend(to, subject, text, html) {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 10000) // 10s timeout
   try {
@@ -1914,7 +2062,8 @@ async function sendViaResend(to, subject, text) {
         from: process.env.RESEND_FROM || 'eScoresheet <escoresheet@openvolley.app>',
         to: [to],
         subject: subject,
-        text: text
+        text: text,
+        ...(html ? { html } : {})
       }),
       signal: controller.signal
     })
@@ -1938,14 +2087,14 @@ async function sendViaResend(to, subject, text) {
  * "sent" would leave the scorer waiting for a PIN that never comes. Throws
  * when the send fails.
  */
-async function sendOwnMail(res, mailer, { to, subject, text, message }) {
+async function sendOwnMail(res, mailer, { to, subject, text, html, message }) {
   if (mailer?.enabled) {
-    if (!(await mailer.sendUser({ to, subject, text })).sent) {
+    if (!(await mailer.sendUser({ to, subject, text, html })).sent) {
       sendJson(res, 429, { success: false, code: 'OV_MAIL_LIMIT', error: 'Too many emails for now, try again later' })
       return
     }
   } else {
-    await sendViaResend(to, subject, text)
+    await sendViaResend(to, subject, text, html)
   }
   sendJson(res, 200, { success: true, message })
 }
@@ -2035,6 +2184,121 @@ const rooms = new Map() // Match rooms for isolated communication
 // The claim of a room that emptied (its PINs and scoring device), kept for
 // the take-over grace (holdRoom)
 const heldRooms = new Map()
+
+// Guest and Global matches (local rooms, no database row): the latest "scored
+// on this device now" claim of a room, by room key and device id only. A sync
+// of another device is refused with it, so a device that lost the match learns
+// it at once or on its next connect. An owner's sync carrying a handover proof
+// (HMAC of the match's key, made on the device: the relay holds no key) makes
+// the claim. In memory with the rooms, bounded (lib/guestClaims.js): a claim
+// goes with its room key's claim (releaseRoomClaim) and the 30 s sweep, and
+// counts against its address's and network's share.
+const guestClaims = createGuestClaims()
+const GUEST_PROOF_RE = /^[0-9a-f]{64}$/
+const guestClaimOut = (matchId, c) => ({ type: 'scorer-claim', matchId, deviceId: c.deviceId, proof: c.proof, at: c.at })
+const guestHandoverOf = (raw) => (raw && typeof raw === 'object' && typeof raw.proof === 'string' && GUEST_PROOF_RE.test(raw.proof) ? raw.proof : null)
+// The claim a sync of `deviceId` is refused under: null when none, or the device's own
+const guestClaimAgainst = (matchId, deviceId) => {
+  const claim = guestClaims.get(matchId)
+  return claim && deviceId && claim.deviceId !== deviceId ? claim : null
+}
+function setGuestClaim(clientInfo, matchId, deviceId, proof, ownersBefore = []) {
+  const address = relayAddressOf(clientInfo)
+  const claim = guestClaims.set(matchId, { deviceId, proof, address, net: address === null ? null : wideNetOf(address) })
+  const data = JSON.stringify(guestClaimOut(matchId, claim))
+  // to the room's other scorers only, those that own it or did before this
+  // claim (they proved its game PIN): the claim names the scoring device and
+  // carries its proof (chaos test 2026-12-18 F9: any socket in the room with
+  // the scoreboard role of some other room got it)
+  const proved = new Set(ownersBefore)
+  for (const id of rooms.get(matchId)?.clients || []) {
+    const c = connections.get(id)
+    if (id === clientInfo.id || !c || !(proved.has(id) || c.ownedMatches.has(matchId)) || c.ws.readyState !== 1) continue
+    try { c.ws.send(data) } catch { /* closing */ }
+  }
+  // and to the claimer: its claim is taken, its next syncs carry no handover
+  try { if (clientInfo.ws.readyState === 1) clientInfo.ws.send(data) } catch { /* closing */ }
+  // counted, not logged one by one: a flood of made-up rooms flooded the log (F1)
+  relaySummary.count('guest handovers')
+}
+
+/**
+ * A sync refused under another device's guest claim (handleSyncMatchData).
+ * The claim names the scoring device and carries its proof, so only a socket
+ * that proved the room gets it: one that owns it, or whose sync carries the
+ * room's game PIN (the scorer's own device coming back with its copy; counted
+ * as a claim's PIN is, claimMatch). Any other socket is refused without them
+ * (chaos test 2026-12-18 F9: any socket learnt the scorer's device id). A
+ * room without a game PIN (an app before 17.12) is open to anyone anyway.
+ */
+/**
+ * The guest and Global rooms the relay holds under a match number (owner
+ * 18.12.2026, D2: people find a guest match by its number and a PIN, never by
+ * its internal key): [[roomKey, entry], ...]. Several may share a number
+ * (typed, or auto 99xxxx): the PIN decides.
+ */
+// The PIN budget's group of a match NUMBER (pinScope.match): a lookup by
+// number and one by the match's key are refused alike once a range is locked
+const numberGroup = (sport, number) => `n:${sport === 'beach' ? 'beach' : 'indoor'}:${String(number).trim().slice(0, 32)}`
+
+function guestRoomsByNumber(number) {
+  const want = String(number ?? '').trim()
+  if (!want) return []
+  const out = []
+  for (const [key, entry] of activeMatches) {
+    const m = entry?.match
+    if (!m || (m.guest !== true && m.global !== true)) continue
+    const n = entry.gameNumber ?? m.gameNumber ?? m.gameN ?? m.game_n
+    if (n != null && String(n).trim() === want) out.push([key, entry])
+  }
+  return out
+}
+
+// An event as both devices know it (the local id differs after a restore)
+const eventIdentity = (e) => (e && typeof e === 'object' ? `${e.type}|${e.ts ?? e.timestamp ?? ''}` : '')
+const LOCAL_ONLY_EVENTS = new Set(['rally_start', 'replay'])
+/**
+ * How many of a refused copy's actions the room never got (A2-F2, the guest
+ * take-back): its events (not the local-only rally starts) that the room's
+ * events do not have, by type and time.
+ */
+function unsentOfCopy(events, matchId) {
+  if (!Array.isArray(events)) return 0
+  const have = new Set((activeMatches.get(matchId)?.events || []).map(eventIdentity))
+  let n = 0
+  for (const e of events.slice(0, MAX_RELAY_EVENTS)) if (e && !LOCAL_ONLY_EVENTS.has(e.type) && !have.has(eventIdentity(e))) n++
+  return n
+}
+
+function sendGuestClaimRefusal(clientInfo, matchId, match, claim, events = null) {
+  const full = () => {
+    // the old device learns how many of its actions the room never got, and
+    // the device scoring it now is told (scorer-unsent), as for a database match
+    const unsent = unsentOfCopy(events, matchId)
+    clientInfo.ws.send(JSON.stringify({ ...guestClaimOut(matchId, claim), unsent }))
+    if (unsent > 0) {
+      const data = JSON.stringify({ type: 'scorer-unsent', matchId, count: unsent })
+      for (const c of ownersOf(matchId)) if (c !== clientInfo) { try { if (c.ws.readyState === 1) c.ws.send(data) } catch { /* closing */ } }
+    }
+  }
+  const refuse = (code) => clientInfo.ws.send(JSON.stringify({ type: 'error', code, message: CLAIM_ERRORS[code], matchId }))
+  if (clientInfo.ownedMatches.has(matchId)) return full()
+  const held = activeMatches.get(matchId) || heldRoomOf(matchId)
+  const storedPin = held ? gamePinOf(held.match) : (heldRooms.get(matchId)?.pin ?? null)
+  if (storedPin === null) return full()
+  const incomingPin = gamePinOf(match)
+  if (incomingPin === null) return refuse('pins-required')
+  const wsKey = `ws:${clientInfo.id}`
+  if ((windowEntry(claimFailures, wsKey)?.count || 0) >= CLAIM_FAILURE_LIMIT) return refuse('rate-limited')
+  const scope = pinScope.match(matchId, 'game')
+  if (pinFailureLimiter.isLimited(clientInfo.ipKey, scope)) return refuse('rate-limited')
+  if (safeEqualStr(incomingPin, storedPin)) {
+    pinFailureLimiter.refund(clientInfo.ipKey, scope)
+    return full()
+  }
+  bumpWindow(claimFailures, wsKey)
+  return refuse('not-match-owner')
+}
 
 // relay live-state-update -> match_live_state db-change for live subscribers
 // (livescore, the referee's scorer alarm) even while the scorer's HTTP sync is down.
@@ -2155,6 +2419,15 @@ const MAX_ROOMS_PER_ADDRESS = MAX_OWNED_PER_IP
 // bundles may take RELAY_ANON_SHARE of the relay memory: the rest is kept for
 // official matches.
 const MAX_ANON_ROOMS = Math.floor(MAX_ROOMS * RELAY_ANON_SHARE)
+// ... and per wide network (IPv6 /48, IPv4 /24, wideNetOf) at most this many
+// of them; once they hold ANON_ROOMS_BUSY together, a network that holds
+// ANON_ROOMS_BUSY_PER_NET already gets no more, so the rest stays for the
+// networks that hold few (chaos test 2026-12-18 F2: five IPv4 addresses took
+// all MAX_ANON_ROOMS and every guest, Global and test match was refused).
+// A room of a socket still connected is never ended for it (endIdleRoom).
+const ANON_ROOMS_PER_NET = 32
+const ANON_ROOMS_BUSY = Math.floor(MAX_ANON_ROOMS * 2 / 3)
+const ANON_ROOMS_BUSY_PER_NET = 4
 // Rooms one socket is in or waits for (subscribe-match): the relay livescore
 // follows up to 32 matches on one socket (frontend utils/relayLivescore.js).
 // A 33rd leaves the oldest. Joining a match the relay does not hold creates
@@ -2282,6 +2555,7 @@ const rateLimitMaps = {
   testMail: new Map(),  // /api/scoresheet/test-mail, per user id
   publicBeach: new Map(), // /api/public/beach/t/:slug, per IP
   publicClubs: new Map(), // /api/public/clubs, per IP
+  publicSponsors: new Map(), // /api/public/sponsor-regions, per IP
   scoresheetView: new Map(), // /api/scoresheet-view/*, per IP
   global: new Map(),    // /api/global/*, per IP
   activity: new Map(),  // POST /api/activity, per user id
@@ -2795,6 +3069,56 @@ function isLocalCaller(req) {
   return isOwnAddress(req.socket?.remoteAddress) && isOwnAddress(getClientIp(req))
 }
 
+/**
+ * A room this relay holds for a match of no account: a guest or Global match
+ * (never a test one, never a database match). Only these may start a phone
+ * sign or a pairing on the cloud without a Bearer token (owner 17.12.2026:
+ * sign-up is optional for guests).
+ */
+function localRoomOf(matchKey) {
+  const entry = matchKey ? activeMatches.get(matchKey) : null
+  const m = entry?.match
+  return m && m.test !== true && (m.guest === true || m.global === true) ? entry : null
+}
+
+/**
+ * The game PIN of a room this relay holds, from the scoring device that holds
+ * it (spec D3; on the cloud only a local room, localOnly): { entry } when the
+ * PIN is right, else { error: { status, code, headers } } for the caller's
+ * reply (code without its prefix: FORBIDDEN, PIN_INVALID, RATE_LIMITED). Wrong
+ * PINs count in pinFailureLimiter per address, right ones refund the count.
+ */
+function heldRoomPin(req, matchKey, ipKey, { localOnly = false } = {}) {
+  const pin = String(req.headers['x-ov-match-pin'] || '').trim().slice(0, 32)
+  if (!pin) return { error: { status: 403, code: 'FORBIDDEN' } }
+  // Only the scoring device that holds the room (before any PIN is compared)
+  const entry = matchKey && roomHeldFrom(matchKey, ipKey) && (!localOnly || localRoomOf(matchKey)) ? activeMatches.get(matchKey) : null
+  const stored = gamePinOf(entry?.match)
+  if (!stored) return { error: { status: 403, code: 'FORBIDDEN' } }
+  const scope = pinScope.match(matchKey, 'game')
+  if (pinFailureLimiter.isLimited(ipKey, scope)) return { error: { status: 429, code: 'RATE_LIMITED', headers: { 'Retry-After': '600' } } }
+  if (!safeEqualStr(stored, pin)) return { error: { status: 403, code: 'PIN_INVALID' } }
+  pinFailureLimiter.refund(ipKey, scope)
+  return { entry }
+}
+
+/**
+ * A phone page's context for a room that is not in the database: the team
+ * names and game number of the relay's room state, not the request's (the
+ * phone shows what the room says). Any other body passes unchanged.
+ */
+function roomBodyOf(body, room) {
+  const ctx = body.context
+  if (!ctx || typeof ctx !== 'object' || Array.isArray(ctx)) return body
+  const name = (team) => (typeof team === 'string' ? team : team?.name)
+  const text = (v) => (typeof v === 'string' && v.trim() ? v : null)
+  const no = [room.gameNumber, room.match?.gameNumber, room.match?.game_n].find((v) => v != null && v !== '')
+  return {
+    ...body,
+    context: { ...ctx, home: text(name(room.homeTeam)) ?? ctx.home, away: text(name(room.awayTeam)) ?? ctx.away, ...(no != null ? { matchNo: String(no) } : {}) }
+  }
+}
+
 async function handleSignRequest(req, res, endpoint) {
   const send = (r) => sendJson(res, r.status, r.body, {
     ...SIGN_API_HEADERS,
@@ -2809,10 +3133,11 @@ async function handleSignRequest(req, res, endpoint) {
   let layer = null
   let access = null
   let userId = null
-  if (endpoint === 'start' && DB_MODE) {
+  // Cloud without a token: a guest or Global room's game PIN (checked below)
+  const guestStart = endpoint === 'start' && DB_MODE && !bearerFromHeaders(req.headers)
+  if (endpoint === 'start' && DB_MODE && !guestStart) {
     // The account first, before the body is read
     const token = bearerFromHeaders(req.headers)
-    if (!token) return refuse(signError(401, 'OV_AUTH_REQUIRED'))
     let user = null
     try {
       layer = await getDataLayer()
@@ -2834,24 +3159,25 @@ async function handleSignRequest(req, res, endpoint) {
   } catch (err) {
     return send(err?.code === 'BODY_TOO_LARGE' ? signError(413, 'OV_SIGN_TOO_LARGE') : signError(400, 'OV_SIGN_BAD_REQUEST'))
   }
+  // A guest or Global room on the cloud: its game PIN from the scoring device
+  // that holds it, as on the LAN (the caps are the caller's address's)
+  let room = null
+  if (guestStart) {
+    const matchKey = typeof body?.matchKey === 'string' ? normalizeMatchId(body.matchKey) : null
+    if (!localRoomOf(matchKey)) return send(signError(401, 'OV_AUTH_REQUIRED'))
+    const held = heldRoomPin(req, matchKey, ipKey, { localOnly: true })
+    if (held.error) return send(signError(held.error.status, `OV_SIGN_${held.error.code}`, held.error.headers))
+    room = held.entry
+    owner = `pin:${ipKey}`
+  }
   if (endpoint === 'start' && !DB_MODE) {
     if (isLocalCaller(req)) {
       owner = 'local'
     } else {
-      const pin = String(req.headers['x-ov-match-pin'] || '').trim().slice(0, 32)
-      if (!pin) return send(signError(403, 'OV_SIGN_FORBIDDEN'))
-      const matchKey = typeof body?.matchKey === 'string' ? normalizeMatchId(body.matchKey) : null
-      // Only the scoring device that holds the room (before any PIN is
-      // compared): a device that only knows the game PIN, or a room whose
-      // scoreboard is gone, starts nothing
-      const stored = matchKey && roomHeldFrom(matchKey, ipKey) ? gamePinOf(activeMatches.get(matchKey)?.match) : null
-      if (!stored) return send(signError(403, 'OV_SIGN_FORBIDDEN'))
-      // The brute-force budget of every PIN check (this match's game PIN):
-      // counted now, refunded on success
-      const scope = pinScope.match(matchKey, 'game')
-      if (pinFailureLimiter.isLimited(ipKey, scope)) return send(signError(429, 'OV_SIGN_RATE_LIMITED', { 'Retry-After': '600' }))
-      if (!safeEqualStr(stored, pin)) return send(signError(403, 'OV_SIGN_PIN_INVALID'))
-      pinFailureLimiter.refund(ipKey, scope)
+      // Only the scoring device that holds the room starts (a device that
+      // only knows the game PIN, or a room whose scoreboard is gone, does not)
+      const held = heldRoomPin(req, typeof body?.matchKey === 'string' ? normalizeMatchId(body.matchKey) : null, ipKey)
+      if (held.error) return send(signError(held.error.status, `OV_SIGN_${held.error.code}`, held.error.headers))
       // the caps of the caller's address, however many rooms it holds
       owner = `pin:${ipKey}`
     }
@@ -2860,9 +3186,13 @@ async function handleSignRequest(req, res, endpoint) {
   if (endpoint === 'start') {
     // cloud: the match the account writes, its stored teams and its app
     // (the phone page's name and mark); only after the account check, and
-    // after the request's own shape (a bad body or slot is the core's 400)
+    // after the request's own shape (a bad body or slot is the core's 400).
+    // A guest or Global room: its own team names and number (roomBodyOf)
     let app = null
-    if (DB_MODE && body && typeof body === 'object' && !Array.isArray(body) && SIGN_SLOTS.includes(body.slot)) {
+    if (room) {
+      body = roomBodyOf(body, room)
+      app = room.sportType === 'beach' ? 'beach' : null
+    } else if (DB_MODE && body && typeof body === 'object' && !Array.isArray(body) && SIGN_SLOTS.includes(body.slot)) {
       const bound = await signMatchOf(layer, body, userId, access)
       if (bound.error) return send(bound.error)
       body = bound.body
@@ -2971,10 +3301,11 @@ async function handlePairRequest(req, res, endpoint) {
   let layer = null
   let access = null
   let userId = null
-  if (endpoint === 'start' && DB_MODE) {
+  // Cloud without a token: a guest or Global room's game PIN (checked below)
+  const guestStart = endpoint === 'start' && DB_MODE && !bearerFromHeaders(req.headers)
+  if (endpoint === 'start' && DB_MODE && !guestStart) {
     // The account first, before the body is read (the Sign on phone rule, D2)
     const token = bearerFromHeaders(req.headers)
-    if (!token) return refuse(pairError(401, 'OV_AUTH_REQUIRED'))
     let user = null
     try {
       layer = await getDataLayer()
@@ -2996,28 +3327,36 @@ async function handlePairRequest(req, res, endpoint) {
   } catch (err) {
     return send(err?.code === 'BODY_TOO_LARGE' ? pairError(413, 'OV_PAIR_TOO_LARGE') : pairError(400, 'OV_PAIR_BAD_REQUEST'))
   }
+  // A guest or Global room on the cloud: its game PIN from the scoring device
+  // that holds it (as /api/sign/start)
+  let room = null
+  if (guestStart) {
+    const matchKey = typeof body?.matchKey === 'string' ? normalizeMatchId(body.matchKey) : null
+    if (!localRoomOf(matchKey)) return send(pairError(401, 'OV_AUTH_REQUIRED'))
+    const held = heldRoomPin(req, matchKey, ipKey, { localOnly: true })
+    if (held.error) return send(pairError(held.error.status, `OV_PAIR_${held.error.code}`, held.error.headers))
+    room = held.entry
+    owner = `pin:${ipKey}`
+  }
   if (endpoint === 'start' && !DB_MODE) {
     if (isLocalCaller(req)) {
       owner = 'local'
     } else {
       // the scoring device that holds the room, with its game PIN (as /api/sign/start)
-      const pin = String(req.headers['x-ov-match-pin'] || '').trim().slice(0, 32)
-      if (!pin) return send(pairError(403, 'OV_PAIR_FORBIDDEN'))
-      const matchKey = typeof body?.matchKey === 'string' ? normalizeMatchId(body.matchKey) : null
-      const stored = matchKey && roomHeldFrom(matchKey, ipKey) ? gamePinOf(activeMatches.get(matchKey)?.match) : null
-      if (!stored) return send(pairError(403, 'OV_PAIR_FORBIDDEN'))
-      const scope = pinScope.match(matchKey, 'game')
-      if (pinFailureLimiter.isLimited(ipKey, scope)) return send(pairError(429, 'OV_PAIR_RATE_LIMITED', { 'Retry-After': '600' }))
-      if (!safeEqualStr(stored, pin)) return send(pairError(403, 'OV_PAIR_PIN_INVALID'))
-      pinFailureLimiter.refund(ipKey, scope)
+      const held = heldRoomPin(req, typeof body?.matchKey === 'string' ? normalizeMatchId(body.matchKey) : null, ipKey)
+      if (held.error) return send(pairError(held.error.status, `OV_PAIR_${held.error.code}`, held.error.headers))
       owner = `pin:${ipKey}`
     }
   }
   const sessions = getPairSessions()
   if (endpoint === 'start') {
-    // cloud: the match the account writes, its stored teams and its app
+    // cloud: the match the account writes, its stored teams and its app;
+    // a guest or Global room: its own team names and number (roomBodyOf)
     let app = null
-    if (DB_MODE && body && typeof body === 'object' && !Array.isArray(body)) {
+    if (room) {
+      body = roomBodyOf(body, room)
+      app = room.sportType === 'beach' ? 'beach' : null
+    } else if (DB_MODE && body && typeof body === 'object' && !Array.isArray(body)) {
       const bound = await signMatchOf(layer, body, userId, access, PAIR_MATCH_ERRORS)
       if (bound.error) return send(bound.error)
       body = bound.body
@@ -3476,6 +3815,8 @@ function relayStats() {
   return {
     connections: { role: connections.size, live: realtimeHub ? realtimeHub.stats().sockets : 0 },
     activeRooms: rooms.size,
+    // guest handover claims held (lib/guestClaims.js, bounded)
+    guestClaims: guestClaims.size,
     // what the transport refused since the start (transportRefusals)
     transport: { ...transportRefusals },
     // the cloud over plain http since the start (SEC-61, plainHttpStats)
@@ -3863,7 +4204,7 @@ function handleHttpRequest(req, res) {
           return
         }
 
-        const { pin, type = 'referee', sport = 'indoor', matchId: namedMatch = null, gameNumber = null } = JSON.parse(body)
+        const { pin, type = 'referee', sport = 'indoor', matchId: namedMatch = null, gameNumber = null, token = null } = JSON.parse(body)
 
         // The sport of the asking app (openbeach: 'beach'); a PIN never finds
         // a room of the other sport. Without it: indoor, as before.
@@ -3915,10 +4256,23 @@ function handleHttpRequest(req, res) {
         // address bucket, and per address range across buckets), in the
         // scope validate-connection-pin uses for this PIN type (of the named
         // match, or of every match); a success is refunded below.
+        // A lookup by match number counts in that number's scope (D2: guest
+        // matches are found by number + PIN), the same scope
+        // validate-connection-pin counts it in, so one typed PIN counts once.
         const pinType = RELAY_PIN_TYPE[sport][type]
-        const scope = matchKey ? pinScope.match(matchKey, pinType) : pinScope.search(sport, pinType)
-        if (pinFailureLimiter.isLimited(ipKey, scope)) {
-          sendJson(res, 429, { success: false, error: 'Too many failed attempts. Please wait 10 minutes before trying again.' }, { 'Retry-After': '600' })
+        const scope = matchKey ? pinScope.match(matchKey, pinType) : gameKey ? pinScope.match(numberGroup(sport, gameKey), pinType) : pinScope.search(sport, pinType)
+        // A tablet that holds a valid token of this match and role (it proved
+        // the PIN before) keeps working while its range is locked: a guesser
+        // in the hall no longer locks the real referee out (A5-F4)
+        const session = typeof token === 'string' && token ? matchTokens.verify(token) : null
+        // trusted only for the PIN it proved while that is still the role's PIN (S1-1)
+        const roomMatch = (key) => { const d = activeMatches.get(String(key)); return d ? (d.match || d) : null }
+        const sessionFor = (key) => !!session && session.r === type && session.m === String(key) &&
+          matchTokens.provesPin(session, pin) && matchTokens.stillGrants(session, roomMatch(key))
+        const trusted = matchKey ? sessionFor(matchKey) : false
+        if (!trusted && pinFailureLimiter.isLimited(ipKey, scope)) {
+          const wait = pinFailureLimiter.retryAfterSec(ipKey, scope)
+          sendJson(res, 429, { success: false, code: 'too-many-attempts', retryAfter: wait, error: 'Too many failed attempts. Please wait before trying again.' }, { 'Retry-After': String(wait) })
           return
         }
 
@@ -3928,14 +4282,25 @@ function handleHttpRequest(req, res) {
         const candidates = matchKey ? (activeMatches.has(matchKey) ? [[matchKey, activeMatches.get(matchKey)]] : []) : activeMatches.entries()
         const found = []
         let comparable = false
+        // the PIN is right but the scorer has not let this tablet in yet, or the match is over (A2-F5)
+        let notEnabled = false
+        let ended = false
+        // the scope whose lock passed over the named match (its key's or its number's)
+        let lockedBy = null
         for (const [matchId, matchData] of candidates) {
           try {
             const match = matchData.match || matchData
             if (!match) continue
             if ((matchData.sportType || 'indoor') !== sport) continue
-            if (gameKey && String(matchData.gameNumber ?? '').trim() !== gameKey) continue
-            // A match whose PIN type is locked for the caller's range proves nothing
-            if (pinFailureLimiter.locked(matchId, pinType, ipKey)) continue
+            const number = String(matchData.gameNumber ?? match.gameNumber ?? '').trim()
+            if (gameKey && number !== gameKey) continue
+            // A match whose PIN type is locked for the caller's range proves
+            // nothing, whichever way it is named (its key or its number: one
+            // lock for both, A5-F4); a tablet with its token goes on
+            if (!sessionFor(matchId) && (pinFailureLimiter.locked(matchId, pinType, ipKey) || (number && pinFailureLimiter.locked(numberGroup(sport, number), pinType, ipKey)))) {
+              lockedBy = number ? pinScope.match(numberGroup(sport, number), pinType) : pinScope.match(matchId, pinType)
+              continue
+            }
 
             let matchPin = null
             if (type === 'referee') {
@@ -3959,6 +4324,10 @@ function handleHttpRequest(req, res) {
 
               if (connectionEnabled && match.status !== 'final') {
                 found.push({ ...match, id: matchId })
+              } else if (match.status === 'final') {
+                ended = true
+              } else {
+                notEnabled = true
               }
             }
           } catch (err) {
@@ -3970,12 +4339,12 @@ function handleHttpRequest(req, res) {
         if (found.length > 1) {
           // The PIN is right, for more than one match: nothing is issued, the
           // tablet is asked for the game (its number or the pick in the list)
-          pinFailureLimiter.refund(ipKey, scope)
+          if (!trusted) pinFailureLimiter.refund(ipKey, scope)
           console.log(`[API] PIN for ${type} matches ${found.length} matches: game number required`)
           sendJson(res, 409, { success: false, code: 'game-number-required', error: 'More than one match has this PIN. Pick your game first (its game number).' })
         } else if (found.length === 1) {
           const matchFound = found[0]
-          pinFailureLimiter.refund(ipKey, scope)
+          if (!trusted) pinFailureLimiter.refund(ipKey, scope)
           console.log(`[API] PIN validated for ${type}: match ${logValue(matchFound.id)}`)
           res.writeHead(200, { 'Content-Type': 'application/json' })
           // Strip all PINs from the response — knowing one PIN must not disclose the others.
@@ -3986,6 +4355,19 @@ function handleHttpRequest(req, res) {
             // Capability for this match's full bundle (relay, GET /api/match/:id)
             token: isTokenRole(type) ? matchTokens.issue({ matchKey: String(matchFound.id), role: type, pin: pinStr }) : null
           }))
+        } else if (matchKey && lockedBy) {
+          // the match named is locked for this range under its number (or key):
+          // the same refusal and the real wait, not "wrong PIN" (A5-F4)
+          if (!trusted) pinFailureLimiter.refund(ipKey, scope)
+          const wait = pinFailureLimiter.retryAfterSec(ipKey, lockedBy)
+          sendJson(res, 429, { success: false, code: 'too-many-attempts', retryAfter: wait, error: 'Too many failed attempts. Please wait before trying again.' }, { 'Retry-After': String(wait) })
+        } else if ((matchKey || gameKey) && (notEnabled || ended)) {
+          // The PIN is right (refunded): the tablet is told why it waits,
+          // and retries by itself while the scorer has not let it in (A2-F5)
+          if (!trusted) pinFailureLimiter.refund(ipKey, scope)
+          sendJson(res, 403, ended
+            ? { success: false, code: 'match-ended', error: 'This match has ended.' }
+            : { success: false, code: 'not-enabled', error: 'The scorer has not switched this tablet on yet.' })
         } else {
           console.log(`[API] PIN validation failed for ${type}`)
           // The apps check a typed PIN here after the backend's check of the
@@ -4053,6 +4435,11 @@ function handleHttpRequest(req, res) {
         // guard on the read).
         try {
           if (IS_CLOUD && (entry.match?.test === true) !== onlyTest) continue
+          // D2 (owner 18.12.2026): a guest or Global match is found by its
+          // match number and a PIN, never picked from the cloud's public list
+          // (its team names and its key went to anyone). A venue relay keeps
+          // listing them: its list is the hall's.
+          if (IS_CLOUD && (entry.match?.guest === true || entry.match?.global === true)) continue
           const owners = ownersByMatch.get(entry.matchId) || []
           if (entry.orphanedAt && now - entry.orphanedAt >= STALE_TAKEOVER_MS && owners.length === 0) continue
           // The cloud: a match without the referee connection only to its own
@@ -4339,34 +4726,9 @@ function handleHttpRequest(req, res) {
           sendJson(res, 409, { success: false, code: 'OV_EMAIL_UNCONFIRMED', error: 'Confirm your email address first' })
           return
         }
-        const text = (v, max = 120) => (typeof v === 'string' && v.trim() ? v.trim().replace(/[\r\n]+/g, ' ').slice(0, max) : 'N/A')
-        // the full name only (the short name is retired, 26.11.2026)
-        const team = (t) => text(t?.name)
-        const { date, time } = matchMailDateTime(m.scheduled_at)
-        const gameN = m.game_n ?? 'N/A'
-        const emailBody = `
-Match Information
-=================
-
-Game Number: ${gameN}
-
-Teams
------
-Home: ${team(m.home_team)}
-Away: ${team(m.away_team)}
-
-Match Details
--------------
-Date: ${date}
-Time: ${time}
-Venue: ${text(m.hall)}
-City: ${text(m.city)}
-League: ${text(m.league)}
-
----
-Generated by eScoresheet
-`.trim()
-        await sendOwnMail(res, layer.auth.mailer, { to, subject: `Game ${gameN} eScoresheet`, text: emailBody, message: 'Match info sent to your account email' })
+        // text + HTML (lib/matchInfoMail.js), in the app's language: `lang`, else Accept-Language
+        const { subject, text, html } = matchInfoMail(m, matchMailDateTime(m.scheduled_at), body?.lang, req.headers['accept-language'])
+        await sendOwnMail(res, layer.auth.mailer, { to, subject, text, html, message: 'Match info sent to your account email' })
       } catch (err) {
         // value-free, as send-pin: an SMTP rejection quotes the address
         console.error(`[Match Email] send failed req=${req.ovRequestId || '-'} reason=${mailErrorReason(err)}`)
@@ -4570,7 +4932,7 @@ Generated by eScoresheet
       try {
         // sport: 'indoor' (default, the OpenVolley apps) or 'beach' (openbeach).
         // A PIN only ever finds a match of the sport asked for.
-        const { pin, type = 'referee', matchExternalId, sport = 'indoor' } = body || {}
+        const { pin, type = 'referee', matchExternalId, sport = 'indoor', gameNumber = null, token: sessionToken = null } = body || {}
         // Own bucket per IP + PIN type, so a venue NAT validating several
         // device kinds is not starved by one bucket. (A client-sent match id is
         // not part of the key: it would only hand an attacker fresh buckets.)
@@ -4588,7 +4950,13 @@ Generated by eScoresheet
         const cfg = connectionPinType(sport, type)
         const isBeach = sport === 'beach'
         const matchFilter = matchExternalId === undefined || matchExternalId === null ? null : matchExternalId
-        if (!cfg || (matchFilter !== null && (typeof matchFilter !== 'string' || !matchFilter || matchFilter.length > 128))) {
+        // The match NUMBER the tablet typed (D1/D2: a tablet names its match by
+        // its link or its number, then the PIN): an official match of that game
+        // number; a guest match is the relay's (validate-pin, same scope)
+        const numberKey = matchFilter === null && gameNumber !== null && gameNumber !== undefined && gameNumber !== ''
+          ? ((typeof gameNumber === 'string' || typeof gameNumber === 'number') ? String(gameNumber).trim().slice(0, 32) : null)
+          : ''
+        if (!cfg || numberKey === null || (matchFilter !== null && (typeof matchFilter !== 'string' || !matchFilter || matchFilter.length > 128))) {
           sendJson(res, 400, { success: false, error: 'Invalid request' })
           return
         }
@@ -4602,7 +4970,7 @@ Generated by eScoresheet
         }
         // A lookup that names no match, of a sport the server no longer
         // serves them for (OV_PIN_ONLY_LOOKUP): nothing compared, nothing counted
-        if (matchFilter === null && !PIN_ONLY_LOOKUP.allows(isBeach ? 'beach' : 'indoor')) {
+        if (matchFilter === null && !numberKey && !PIN_ONLY_LOOKUP.allows(isBeach ? 'beach' : 'indoor')) {
           logPinOnlyLookup('validate-connection-pin', isBeach ? 'beach' : 'indoor', type, 'refused')
           sendJson(res, 409, PIN_ONLY_REFUSED)
           return
@@ -4615,12 +4983,19 @@ Generated by eScoresheet
         // createPinFailureBudget: only the guessing ranges are refused).
         // isLimited counts this attempt up front (parallel guesses cannot all
         // slip through); a success or a server error is refunded below.
-        const scope = matchFilter !== null ? pinScope.match(matchFilter, type) : pinScope.search(sport, type)
-        if (pinFailureLimiter.isLimited(ipKey, scope)) {
-          sendTooMany({ success: false, error: 'Too many failed attempts. Please wait 10 minutes before trying again.' }, '600')
+        const scope = matchFilter !== null ? pinScope.match(matchFilter, type) : numberKey ? pinScope.match(numberGroup(sport, numberKey), type) : pinScope.search(sport, type)
+        // a tablet that already holds this match's token for this role goes on
+        // through its range's lock (A5-F4); it still needs the right PIN
+        const session = typeof sessionToken === 'string' && sessionToken ? matchTokens.verify(sessionToken) : null
+        // only for the PIN it proved: any other PIN sent with it is a guess (S1-1; a changed PIN
+        // then answers 404 for that one value, counted nowhere, and every other value counts)
+        const trusted = !!session && matchFilter !== null && session.m === String(matchFilter) && session.r === type && matchTokens.provesPin(session, pin)
+        if (!trusted && pinFailureLimiter.isLimited(ipKey, scope)) {
+          const wait = pinFailureLimiter.retryAfterSec(ipKey, scope)
+          sendTooMany({ success: false, code: 'too-many-attempts', retryAfter: wait, error: 'Too many failed attempts. Please wait before trying again.' }, String(wait))
           return
         }
-        let counted = true
+        let counted = !trusted
         const refund = () => { if (counted) { counted = false; pinFailureLimiter.refund(ipKey, scope) } }
         res.once('finish', () => { if (res.statusCode !== 404) refund() })
         const pinStr = String(pin).trim()
@@ -4632,16 +5007,28 @@ Generated by eScoresheet
           cfg,
           pin: pinStr,
           matchExternalId: matchFilter,
+          gameNumber: numberKey || null,
+          // only for a named match: a lookup across every match says nothing about a PIN it found closed
+          reportClosed: matchFilter !== null || !!numberKey,
           maxRows: PIN_SCAN_MAX_ROWS,
           // the PIN-only lookup: a match whose PIN type is locked for the caller's range proves nothing
-          skip: matchFilter === null ? (row) => pinFailureLimiter.locked(row.external_id, type, ipKey) : null
+          // a match locked for the caller's range proves nothing, named by key or by number (one lock for both)
+          skip: trusted ? null : (row) => pinFailureLimiter.locked(row.external_id, type, ipKey) || (row.game_n != null && pinFailureLimiter.locked(numberGroup(sport, row.game_n), type, ipKey))
         })
         if (!found.ok) {
           sendJson(res, 500, { success: false, error: 'Validation failed' })
           return
         }
         const matchRow = found.row
-        if (matchFilter === null) logPinOnlyLookup('validate-connection-pin', isBeach ? 'beach' : 'indoor', type, matchRow ? 'found' : 'wrong')
+        if (matchFilter === null && !numberKey) logPinOnlyLookup('validate-connection-pin', isBeach ? 'beach' : 'indoor', type, matchRow ? 'found' : 'wrong')
+        if (!matchRow && found.closed) {
+          // the PIN is right: the scorer has not let this tablet in yet, or the match is over (A2-F5)
+          refund()
+          sendJson(res, 403, found.closed === 'ended'
+            ? { success: false, code: 'match-ended', error: 'This match has ended.' }
+            : { success: false, code: 'not-enabled', error: 'The scorer has not switched this tablet on yet.' })
+          return
+        }
         if (!matchRow) {
           // The same wrong PIN again (the relay's check of the same typed PIN,
           // an app retry) is no new guess. A named match with no PIN to
@@ -4863,6 +5250,28 @@ Generated by eScoresheet
         sendJson(res, r.status, r.body, { ...cache, ...(r.status >= 500 ? { 'Retry-After': '5' } : {}) })
       } catch (err) {
         sendLayerError('public-clubs', err)
+      }
+    })()
+    return
+  }
+
+  // The regions whose games ask "Sponsors on clothing" (db/069): region codes
+  // only, anonymous (guests too), per IP; the app keeps it for offline
+  if (url.pathname === '/api/public/sponsor-regions' && req.method === 'GET') {
+    if (!DB_MODE) {
+      sendNoDb()
+      return
+    }
+    if (isRateLimited(ipBucketKey(getClientIp(req)), PUBLIC_SPONSORS_RATE_LIMIT_MAX, 'publicSponsors')) {
+      sendTooMany()
+      return
+    }
+    ;(async () => {
+      try {
+        const layer = await getDataLayer()
+        sendJson(res, 200, { data: { yes: await layer.regionAdmins.sponsorRegions() }, error: null }, { 'Cache-Control': 'public, max-age=300' })
+      } catch (err) {
+        sendLayerError('public-sponsor-regions', err)
       }
     })()
     return
@@ -5726,7 +6135,7 @@ Generated by eScoresheet
             userId: authUser.id,
             write: (client) => layer.db.runQuery({ table, action, params: p }, { ...runOpts, client })
           })
-          return g.moved ? { status: 409, body: scorerMovedBody(g.moved) } : g.result
+          return g.moved ? { status: 409, body: await scorerMovedAnswer(layer, g.moved, { table, action, params: p }) } : g.result
         }
         let r
         if (anonymousRead) {
@@ -6093,6 +6502,127 @@ Generated by eScoresheet
         sendJson(res, r.status, r.body, r.status === 429 ? { 'Retry-After': '600' } : {})
       } catch (err) {
         sendLayerError('match/claim', err)
+      }
+    })()
+    return
+  }
+
+  // POST /api/guest/{roster-pins,roster,roster/take,roster/clear,roster/drop}
+  // (lib/guestRoster.js, owner 17.12.2026): the Upload Roster of a guest match,
+  // which has no database row. Memory only, never logged. The scorer proves it
+  // is the match's scorer with the match's Global key (scorerKey); the coach
+  // with the team's upload PIN. The per-address PIN budget applies as to the
+  // other PIN checks; a wrong PIN is counted per room and team in the store.
+  const GUEST_ROUTES = { '/api/guest/roster-pins': 'pins', '/api/guest/roster': 'upload', '/api/guest/roster/check': 'check', '/api/guest/roster/take': 'take', '/api/guest/roster/clear': 'clear', '/api/guest/roster/drop': 'drop' }
+  if (Object.hasOwn(GUEST_ROUTES, url.pathname) && req.method === 'POST') {
+    const ipKey = ipBucketKey(getClientIp(req))
+    if (isRateLimited(ipKey, PIN_IP_RATE_LIMIT_MAX, 'pinIp')) {
+      sendTooMany({ success: false, error: 'Too many attempts. Please wait a minute before trying again.' })
+      return
+    }
+    const op = GUEST_ROUTES[url.pathname]
+    ;(async () => {
+      let body
+      try {
+        body = await readJsonBody(req, MAX_MATCH_BODY_SIZE)
+      } catch (err) {
+        sendBodyError(res, err, { invalidBody: { success: false, error: 'Invalid request' }, tooLargeBody: { success: false, error: 'Roster too large' } })
+        return
+      }
+      const { seedKey, scorerKey, team, pin, roster, pins, gamePin, gameNumber } = body || {}
+      const refused = (reason, retryAfterSec) => {
+        const map = {
+          'no-room': [404, 'No guest match with this code'],
+          'no-relay-room': [409, 'The match is not on the server right now. Keep the match open on the scoring device while it is online, then try again.'],
+          forbidden: [403, 'Not the scorer of this match'],
+          'wrong-game-pin': [403, 'Invalid game PIN'],
+          'wrong-pin': [403, 'Invalid upload PIN'],
+          locked: [429, 'Too many failed attempts. Please wait 10 minutes before trying again.'],
+          busy: [429, 'Too many guest matches from this network. Try again later.'],
+          full: [503, 'The server is full of guest matches. Try again later.'],
+          invalid: [400, 'Invalid request']
+        }
+        const [status, error] = map[reason] || [500, 'Upload failed']
+        sendJson(res, status, { success: false, code: reason, error }, reason === 'locked' ? { 'Retry-After': '600' } : reason === 'busy' ? { 'Retry-After': String(retryAfterSec ?? 3600) } : undefined)
+      }
+      try {
+        if (op === 'pins') {
+          // a database match never becomes a guest room
+          if (DB_MODE && typeof seedKey === 'string') {
+            const layer = await getDataLayer()
+            const found = await layer.db.runQuery({ table: 'matches', action: 'select', params: { columns: 'id', filters: [{ type: 'eq', column: 'external_id', value: seedKey }], limit: 1 } }, { internal: true })
+            if (found.status !== 200) { sendJson(res, 500, { success: false, error: 'Upload failed' }); return }
+            if (found.body.data?.[0]) { sendJson(res, 409, { success: false, error: 'This match is kept in the database' }); return }
+          }
+          // Only the match's scorer registers (chaos test 2026-12-18 F4/F8: the
+          // first caller of any seedKey owned it): the relay holds the guest
+          // room under that key and the caller proves its game PIN, counted
+          // as every game PIN is (pinFailureLimiter). A squatter knows no game
+          // PIN; the scorer, proving it, always takes the registration over.
+          if (typeof seedKey !== 'string' || typeof scorerKey !== 'string' || !pins || typeof pins !== 'object') return refused('invalid')
+          const room = activeMatches.get(seedKey) || heldRoomOf(seedKey)
+          const storedPin = room?.match?.guest === true ? gamePinOf(room.match) : null
+          if (storedPin === null) return refused('no-relay-room')
+          const proof = typeof gamePin === 'string' || typeof gamePin === 'number' ? String(gamePin).trim() : ''
+          if (!/^\d{6}$/.test(proof)) return refused('invalid')
+          const scope = pinScope.match(seedKey, 'game')
+          if (pinFailureLimiter.isLimited(ipKey, scope)) return refused('locked')
+          if (!safeEqualStr(proof, storedPin)) return refused('wrong-game-pin')
+          pinFailureLimiter.refund(ipKey, scope)
+          // the number the coach types: the relay room's, else the one the scorer sends
+          const number = room.gameNumber ?? room.match.gameNumber ?? room.match.gameN ?? gameNumber
+          const names = (t) => (typeof t === 'string' ? t : t?.name)
+          const r = guestRosters.register(seedKey, scorerKey, pins, { address: ipKey, net: wideNetOf(ipKey), number: number == null ? null : String(number), teams: { home: names(room.homeTeam), away: names(room.awayTeam) } })
+          if (!r.ok) return refused(r.reason, r.retryAfterSec)
+          sendJson(res, 200, { success: true })
+          return
+        }
+        if (op === 'upload' || op === 'check') {
+          // A wrong upload PIN locks the guessing address range only (the PIN
+          // budget), never the coach of that team elsewhere (chaos test
+          // 2026-12-18 F7: ten strangers' guesses locked the team for 10 min)
+          if (team !== 'home' && team !== 'away') return refused('invalid')
+          // by MATCH NUMBER + the team's upload PIN (D2, the coach's upload
+          // page), or by the internal code as apps up to 26.12.6 send it
+          const byNumber = seedKey === undefined && (typeof gameNumber === 'string' || typeof gameNumber === 'number')
+          const scope = byNumber
+            ? pinScope.match(numberGroup('indoor', gameNumber), `upload_${team}`)
+            : pinScope.match(typeof seedKey === 'string' ? seedKey : '', `upload_${team}`)
+          if (pinFailureLimiter.isLimited(ipKey, scope)) {
+            const wait = pinFailureLimiter.retryAfterSec(ipKey, scope)
+            sendJson(res, 429, { success: false, code: 'locked', retryAfter: wait, error: 'Too many failed attempts. Please wait before trying again.' }, { 'Retry-After': String(wait) })
+            return
+          }
+          const r = op === 'check'
+            ? (byNumber ? guestRosters.proveByNumber(gameNumber, team, pin) : guestRosters.prove(seedKey, team, pin))
+            : (byNumber ? guestRosters.submitByNumber(gameNumber, team, pin, roster) : guestRosters.submit(seedKey, team, pin, roster))
+          if (!r.ok && r.reason === 'wrong-pin') return refused('wrong-pin')
+          pinFailureLimiter.refund(ipKey, scope)
+          if (!r.ok) {
+            if (r.reason === 'invalid' && r.problems) {
+              sendJson(res, 400, { success: false, error: `Invalid roster (${uploadedRosterProblemText(r.problems)})` })
+              return
+            }
+            return refused(r.reason)
+          }
+          if (op === 'check') {
+            // the live room's names when the match is on the relay, else the registered ones
+            const live = activeMatches.get(r.seedKey) || heldRoomOf(r.seedKey)
+            const nameOf = (t) => { const v = typeof t === 'string' ? t : t?.name; return typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : null }
+            sendJson(res, 200, { success: true, teams: { home: nameOf(live?.homeTeam) ?? r.teams.home, away: nameOf(live?.awayTeam) ?? r.teams.away } })
+            return
+          }
+          sendJson(res, 200, { success: true })
+          return
+        }
+        const r = op === 'take' ? guestRosters.take(seedKey, scorerKey, team)
+          : op === 'clear' ? guestRosters.clear(seedKey, scorerKey, team)
+            : guestRosters.drop(seedKey, scorerKey)
+        if (!r.ok) return refused(r.reason)
+        sendJson(res, 200, op === 'take' ? { success: true, pending: r.pending ?? null } : { success: true })
+      } catch (err) {
+        console.error('[guest-roster] Error:', err.message)
+        sendJson(res, 500, { success: false, error: 'Upload failed' })
       }
     })()
     return
@@ -6621,9 +7151,17 @@ Generated by eScoresheet
       return
     }
     const action = url.pathname.slice('/api/global/'.length)
-    if (action !== 'save' && action !== 'load') {
+    // save/load: the backup files by key (lib/globalStore.js); delete: those
+    // files and the match's lookup entry; lookup-save/lookup/known: the entry
+    // by match number and game PIN (lib/globalLookup.js, owner 18.12.2026)
+    const GATE_OF = { save: 'save', load: 'load', delete: 'save', 'lookup-save': 'save', lookup: 'load', known: 'load' }
+    if (!Object.hasOwn(GATE_OF, action)) {
       req.resume()
       sendJson(res, 404, { data: null, error: { message: 'Not found', code: 'OV_NOT_FOUND' } })
+      return
+    }
+    if (action === 'lookup-save' || action === 'lookup' || action === 'delete' || action === 'known') {
+      handleGlobalLookup(req, res, action)
       return
     }
     ;(async () => {
@@ -7461,6 +7999,10 @@ function handleSocketMessage(clientInfo, data) {
             })
             if (r.ok) forwardGlobalLive(message.globalLive, r.token, entry.liveState, entry, screen, listed)
           }
+        } else if (liveTaken && message.globalLive == null) {
+          // the live screen turned off: the room's court goes at once
+          const liveKey = resolveMatchKey(clientInfo, message.matchId)
+          if (clientInfo.ownedMatches?.has(liveKey)) globalLive.dropRoom(liveKey)
         }
         if (liveTaken && liveStateRelay && !isTestRoom) {
           // the live subscribers prove no PIN: no covered line-up (relayLiveStateView)
@@ -8266,7 +8808,7 @@ function makeHeldRoom(net) {
 
 /** Release one held claim: a lapsed one is only forgotten (its claim went with its grace). */
 function releaseHeld(held) {
-  if (held.lapsed) heldRooms.delete(held.matchId)
+  if (held.lapsed) { heldRooms.delete(held.matchId); guestClaims.delete(held.matchId) }
   else releaseRoomClaim(held.matchId)
 }
 
@@ -8286,7 +8828,7 @@ function heldRoomOf(matchId) {
   const finished = isFinishedMatch(held.match)
   if (Date.now() - held.since < (finished ? ORPHAN_TAKEOVER_MS : STALE_TAKEOVER_MS)) return held
   const pin = finished ? null : gamePinOf(held.match)
-  releaseRoomClaim(matchId)
+  releaseRoomClaim(matchId, { keepGuestClaim: pin !== null })
   if (pin !== null) heldRooms.set(matchId, { matchId, lapsed: true, pin, since: Date.now(), relayNet: held.relayNet })
   return null
 }
@@ -8296,7 +8838,7 @@ function sweepHeldRooms() {
   const now = Date.now()
   for (const held of [...heldRooms.values()]) {
     if (!held.lapsed) heldRoomOf(held.matchId)
-    else if (now - held.since >= ROOM_TTL_MS) heldRooms.delete(held.matchId)
+    else if (now - held.since >= ROOM_TTL_MS) { heldRooms.delete(held.matchId); guestClaims.delete(held.matchId) }
   }
 }
 
@@ -8307,9 +8849,13 @@ function sweepHeldRooms() {
  * an earlier owner kept speaking for the key next to the scorer who created
  * the room again, and the next owner was sent the benches' open requests.
  */
-function releaseRoomClaim(matchId) {
+function releaseRoomClaim(matchId, { keepGuestClaim = false } = {}) {
   // its scoreboard code ends with it (the boards that followed by it are told)
   displayCodes.dropRoom(matchId)
+  // a guest handover claim goes with the room, unless the key's game PIN is
+  // kept (a lapsed hold): the device that lost the match still learns it on its
+  // next connect while the relay remembers the key (heldRoomOf)
+  if (!keepGuestClaim) guestClaims.delete(matchId)
   heldRooms.delete(matchId)
   displacedPins.delete(matchId)
   benchRequests.drop(matchId)
@@ -8863,6 +9409,7 @@ const CLAIM_ERRORS = {
   'claim-unverified': 'The server could not check this match right now. It is tried again with the next sync.',
   'room-limit': 'Server room limit reached',
   'scorer-moved': 'This match is now scored on another device',
+  'match-deleted': 'This match was deleted on the other device.',
   'too-large': 'Match data too large for the relay',
   'relay-full': 'The relay cannot keep more match data right now. Try again in a few minutes.'
 }
@@ -8900,12 +9447,26 @@ function roomLimitRefusal(clientInfo, dbProved) {
   const caps = []
   if (address !== null) caps.push([MAX_ROOMS_PER_ADDRESS, (e) => e.relayAddress === address])
   if (IS_CLOUD && !dbProved && net !== null && net !== address) caps.push([MAX_ROOMS_PER_ADDRESS, (e) => e.relayNet === net && unproved(e)])
+  const wide = DB_MODE && !dbProved && address !== null ? wideNetOf(address) : null
+  const ofWide = (e) => unproved(e) && e.relayAddress != null && wideNetOf(e.relayAddress) === wide
+  if (wide !== null) caps.push([ANON_ROOMS_PER_NET, ofWide])
   if (DB_MODE && !dbProved) caps.push([MAX_ANON_ROOMS, unproved])
   caps.push([MAX_ROOMS, () => true])
   for (const [max, inCap] of caps) {
     let n = 0
     for (const entry of activeMatches.values()) if (inCap(entry)) n++
     if (n >= max && !endIdleRoom(inCap)) return 'room-limit'
+  }
+  // a busy share: a network that holds several already waits, the others go on
+  if (DB_MODE && wide !== null) {
+    let all = 0
+    let mine = 0
+    for (const entry of activeMatches.values()) {
+      if (!unproved(entry)) continue
+      all++
+      if (ofWide(entry)) mine++
+    }
+    if (all >= ANON_ROOMS_BUSY && mine >= ANON_ROOMS_BUSY_PER_NET && !endIdleRoom(ofWide)) return 'room-limit'
   }
   return null
 }
@@ -8992,6 +9553,21 @@ function handleSyncMatchData(clientInfo, message, opts = {}) {
   const problem = relayBundleProblem(message, MATCH_PIN_FIELDS, MATCH_PIN_TYPE_ONLY_FIELDS, MATCH_CARRIED_PIN_FIELDS)
   if (problem) {
     sendRelayRefusal(clientInfo, problem.code, relayKeyOf(normalizeMatchId(message.matchId), message.match), problem.message)
+    return
+  }
+
+  // A guest or Global match another device took over (setGuestClaim): this
+  // device's copy is refused, with the claim, until its own handover takes the match back
+  const guestHandover = guestHandoverOf(message.handover)
+  const guestKey = relayKeyOf(normalizeMatchId(message.matchId), message.match)
+  // ... and one deleted on another device stays deleted (its copy says so)
+  if (guestKey && isDeletedGuestCopy(guestKey, message.match)) {
+    clientInfo.ws.send(JSON.stringify({ type: 'error', code: 'match-deleted', message: 'This match was deleted on the other device.', matchId: guestKey }))
+    return
+  }
+  const movedTo = guestClaimAgainst(guestKey, deviceOf(message.device)?.id)
+  if (movedTo && !guestHandover) {
+    sendGuestClaimRefusal(clientInfo, guestKey, message.match, movedTo, message.events)
     return
   }
 
@@ -9107,13 +9683,17 @@ function handleSyncMatchData(clientInfo, message, opts = {}) {
   // Venue relay: a claim another device took over, refused before any PIN
   // is compared (isMovedVenueClaim)
   const venueDevice = DB_MODE ? null : venueDeviceClaim(message.device)
-  if (venueDevice && isMovedVenueClaim(matchId, venueDevice)) {
+  // (a guest or Global match's handover takes it back: its claim, setGuestClaim)
+  if (venueDevice && !(guestHandover && relayRoomIsLocal(match)) && isMovedVenueClaim(matchId, venueDevice)) {
     clientInfo.ownedMatches.delete(matchId)
     updateScorerPresence(matchId)
     clientInfo.ws.send(JSON.stringify({ type: 'error', code: 'scorer-moved', message: CLAIM_ERRORS['scorer-moved'], matchId }))
     return
   }
 
+  // the room's scorers before this claim (a handover tells them, setGuestClaim;
+  // a venue claim may take their ownership away below)
+  const ownersBefore = guestHandover ? ownersOf(matchId).map((c) => c.id) : null
   const claimed = claimMatch(clientInfo, matchId, match, { dbProved: opts.dbProved === true, knownScorer: opts.knownScorer === true, device })
   if (!claimed.ok) {
     clientInfo.ws.send(JSON.stringify({
@@ -9137,7 +9717,10 @@ function handleSyncMatchData(clientInfo, message, opts = {}) {
   const previous = activeMatches.get(matchId) || heldRoomOf(matchId)
   const continues = claimed.kind === 'owner' || claimed.kind === 'proved'
   const carried = continues && previous?.match ? carryMatchSecrets(previous.match, match) : match
-  const carryLiveState = continues && gamePinOf(previous?.match) === gamePinOf(carried)
+  // the live state goes on only for the socket that kept the room: a scorer
+  // that comes back (proved again) replaces it with its next one; a relay
+  // copy kept across its gap showed tablets the old sets won (A2-F1)
+  const carryLiveState = claimed.kind === 'owner' && gamePinOf(previous?.match) === gamePinOf(carried)
   const carriedLiveStateBytes = carryLiveState ? (previous?.liveStateBytes || 0) : 0
   if (carried !== match || carriedLiveStateBytes > 0) {
     if (carried !== match) bundleBytes = countBundle(carried)
@@ -9230,6 +9813,7 @@ function handleSyncMatchData(clientInfo, message, opts = {}) {
     updatedAt: new Date().toISOString(),
     updatedBy: clientInfo.id
   })
+  if (guestHandover && device && relayRoomIsLocal(match)) setGuestClaim(clientInfo, matchId, device.id, guestHandover, ownersBefore)
   // A key whose held claim lapsed (heldRoomOf: its scorer gone past the grace
   // of a match in play) is new, but that claim's game PIN may reclaim it once
   // from this one, as after a stale take-over
@@ -9344,7 +9928,23 @@ function handleLiveStateUpdate(clientInfo, message) {
     if (grew) stored.liveStateBytes = liveStateBytes
   }
   broadcastLiveState(matchId, message.liveState, stored, clientInfo.id)
+  // T-1: the scorer writes the change of courts at 8 in the deciding set
+  // without an event or a bundle sync, only this live state: the stored bundle
+  // takes it, so the bench (and whoever reads the room later) flips its court
+  const switched = set5SwitchOfLiveState(message.liveState)
+  if (stored?.match && switched !== null && (stored.match.set5CourtSwitched === true) !== switched) {
+    stored.match = stampRelayOrder({ ...stored.match, set5CourtSwitched: switched })
+    broadcastMatchData(matchId, 'match-data-update', stored, Date.now(), clientInfo.id, { timestamp: new Date().toISOString() })
+  }
   return true
+}
+
+// The set-5 court switch a live state reports (Scoreboard confirmCourtSwitch:
+// last_event_type 'court_switch', reason set5_8points / set5_switch_back), else null
+function set5SwitchOfLiveState(liveState) {
+  if (liveState?.last_event_type !== 'court_switch') return null
+  const reason = liveState.last_event_data?.reason
+  return reason === 'set5_8points' ? true : reason === 'set5_switch_back' ? false : null
 }
 
 // The order the relay received a room's live states and bundles in: the
@@ -9394,6 +9994,8 @@ function removeMatch(matchId) {
   }
   broadcastToRoom(matchId, { type: 'match-deleted', matchId })
   dropRoom(matchId)
+  // its court leaves the live screens and the public list now
+  globalLive.dropRoom(matchId)
 }
 
 // Handle clear-all-matches: only ever the sender's OWN (proven) matches —
@@ -9421,10 +10023,35 @@ function handleClearMatches(clientInfo, message) {
 }
 
 // Handle delete-match
+/**
+ * Guest and Global matches deleted on their device (owner 18.12.2026, #488
+ * leftover): room key -> { pin, at }. A copy of the deleted match (its game
+ * PIN) that another device syncs later is refused with 'match-deleted' for
+ * ROOM_TTL_MS, instead of the room coming back. Memory only, bounded.
+ */
+const deletedGuestRooms = new Map()
+const MAX_DELETED_GUEST_ROOMS = 5000
+function isDeletedGuestCopy(matchId, match) {
+  const t = deletedGuestRooms.get(matchId)
+  if (!t) return false
+  if (Date.now() - t.at > ROOM_TTL_MS) { deletedGuestRooms.delete(matchId); return false }
+  const pin = gamePinOf(match)
+  return pin !== null && t.pin !== null && safeEqualStr(pin, t.pin)
+}
+
 function handleDeleteMatch(clientInfo, message) {
   const matchId = resolveMatchKey(clientInfo, message.matchId)
   if (!matchId) return
   if (!requireMatchOwner(clientInfo, matchId, 'delete-match')) return
+  // only a match the user deleted (deleted: true, App.jsx confirmDeleteMatch):
+  // a scorer switching matches takes the previous one off the relay the same
+  // way, and must find it again when it switches back
+  const deleted = message.deleted === true ? activeMatches.get(matchId)?.match : null
+  if (deleted && (deleted.guest === true || deleted.global === true)) {
+    deletedGuestRooms.delete(matchId)
+    while (deletedGuestRooms.size >= MAX_DELETED_GUEST_ROOMS) deletedGuestRooms.delete(deletedGuestRooms.keys().next().value)
+    deletedGuestRooms.set(matchId, { pin: gamePinOf(deleted), at: Date.now() })
+  }
 
   removeMatch(matchId)
   console.log(`🗑️  Deleted match ${logValue(matchId)}`)
@@ -9583,6 +10210,8 @@ setInterval(() => {
   })
   sweepHeldRooms()
   sweepRoomOrigins()
+  // guest claims whose room key the relay no longer holds (lib/guestClaims.js)
+  guestClaims.sweep((key) => activeMatches.has(key) || heldRooms.has(key))
 }, 30000) // Every 30 seconds
 
 server.on('error', (err) => {

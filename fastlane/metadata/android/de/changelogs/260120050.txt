@@ -1,0 +1,6 @@
+OpenVolley 26.12.5
+- Hilfe: Das Hilfefenster zeigt unten immer «Weitere Hilfe» (Support-Seite) und «Support kontaktieren»
+- Start: Link zum Testspiel mit Diktat-Video und Schritten
+- Menüs, Tasten und Hinweise sind flüssiger
+- Übersetzung im Browser bricht die Seite nicht mehr
+- Gespeicherte Spielblatt-Dateien sind kleiner

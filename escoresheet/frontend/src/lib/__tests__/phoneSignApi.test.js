@@ -34,6 +34,14 @@ describe('phoneSignApi', () => {
     expect(phoneSignUrl(r.handle)).toBe(`https://backend.test/sign#k=${okStart.token}`)
   })
 
+  it('a guest or Global match on the cloud: no account is sent, the game PIN is', async () => {
+    const f = fetchImpl(json(201, okStart))
+    await startPhoneSign({ transport: 'cloud', apiBase: 'https://backend.test', phoneBase: 'https://backend.test', slot: 'ref1', matchKey: 'guest-1', context: { home: 'A', away: 'B' }, gamePin: '987654', localOnly: true, fetchImpl: f })
+    expect(calls[0].init.headers.Authorization).toBeUndefined()
+    expect(calls[0].init.headers['X-OV-Match-Pin']).toBe('987654')
+    expect(calls[0].body).toEqual({ slot: 'ref1', matchKey: 'guest-1', context: { home: 'A', away: 'B' } })
+  })
+
   it('LAN start: no session; the game PIN only from another device than the relay host', async () => {
     const f = fetchImpl(json(201, okStart))
     setHost('localhost')

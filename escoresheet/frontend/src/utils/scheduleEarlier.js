@@ -1,6 +1,6 @@
-// "Load match from schedule": games that already started go under "Earlier
+// "Load match from schedule": games from an earlier day go under "Earlier
 // matches", after the upcoming ones (owner 2026-11-15: "hide previous matches
-// (matches with start time before current time) under 'earlier matches'").
+// under 'earlier matches'"; from 2026-12-18 today's games stay in the list).
 //
 // A game's start is read on the gym's clock (ui/format: Zürich, or the
 // device's in the Global tool), whatever zone the device is in, so a 10:20
@@ -51,11 +51,15 @@ export function gameStartMs(game) {
  */
 export function splitEarlierGames(games, now = Date.now()) {
   const nowMs = now instanceof Date ? now.getTime() : Number(now)
+  // Today's games stay in the list even after kick-off (A5-F14: "Keine
+  // anstehenden Spiele" a few minutes after the start); only earlier days fold
+  const today = zonedParts(nowMs)
+  const dayStart = zurichWallTimeMs(today.year, today.month, today.day, 0, 0)
   const upcoming = []
   const earlier = []
   for (const game of games || []) {
     const start = gameStartMs(game)
-    if (start != null && start < nowMs) earlier.push(game)
+    if (start != null && start < dayStart) earlier.push(game)
     else upcoming.push(game)
   }
   return { upcoming, earlier }

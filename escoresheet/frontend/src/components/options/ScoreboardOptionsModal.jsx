@@ -17,7 +17,7 @@ import SavedBackupsList from '../SavedBackupsList'
 import { useBackupUnlock } from '../../hooks/useBackupUnlock'
 import { backupPins } from '../../utils/backupCrypto/sealer'
 import { clearCachesAndReload } from '../../hooks/useServiceWorker'
-import { ChevronDown, Tablet, X } from 'lucide-react'
+import { ArrowRightLeft, ChevronDown, Tablet, X } from 'lucide-react'
 import { cn, IconButton, InfoDot, Select, SegmentedControl, StatusPill, Switch, toast } from '../../ui'
 import { useStickBackup, copyMatchToSticks, STICK_FULL_BYTES } from '../../utils/stickBackup'
 import { useSponsorsOption } from '../../hooks/useSponsorsOption'
@@ -34,6 +34,7 @@ import LookOptions from './LookOptions'
 import RallyModeOption from './RallyModeOption'
 import { useToolMode } from '../../utils/toolMode'
 import { readShowTapHints, setShowTapHints } from '../../utils/tapHints'
+import { timeLabel, dayTimeLabel } from '../../ui/format'
 
 // Opened over the scoreboard: no brand-red fills here (RESTYLE-SPEC R4).
 // Selection and "on" are slate-900, the non-destructive confirm emerald.
@@ -201,7 +202,7 @@ function StickBackupRow({ matchId }) {
       )}
       {lastCopy && (
         <div className="text-[11px] tabular-nums text-stone-500">
-          {t('options.stickLastCopy')}: {lastCopy.at.toLocaleTimeString()}
+          {t('options.stickLastCopy')}: {timeLabel(lastCopy.at)}
         </div>
       )}
       <button
@@ -229,7 +230,9 @@ export default function ScoreboardOptionsModal({
   matchOptions,
   displayOptions,
   matchId,
-  onRestoreBackup
+  onRestoreBackup,
+  // a guest or Global match: its backup code for another device (GuestHandoverModal)
+  onContinueElsewhere = null
 }) {
   const globalTool = useToolMode() === 'global'
   const { t } = useTranslation()
@@ -344,7 +347,7 @@ export default function ScoreboardOptionsModal({
         fileData: backupData,
         name: t('options.restoreFromBackupFile'),
         ...(lastSet ? { setIndex: lastSet.index || 1, homePoints: lastSet.homePoints ?? 0, awayPoints: lastSet.awayPoints ?? 0, bestOf: resolveBestOf(backupData.match) } : {}),
-        timestamp: backupData.lastUpdated ? new Date(backupData.lastUpdated).toLocaleString() : undefined
+        timestamp: backupData.lastUpdated ? dayTimeLabel(backupData.lastUpdated) : undefined
       })
     } catch (err) {
       console.error('Failed to restore backup file:', err)
@@ -453,6 +456,7 @@ export default function ScoreboardOptionsModal({
       open={true}
       onClose={onClose}
       width={900}
+      closeOnEscape
       hideCloseButton={true}
     >
       <div className="ov-kit">
@@ -947,6 +951,20 @@ export default function ScoreboardOptionsModal({
 
         </div>
 
+        {onContinueElsewhere && (
+          <Section title={t('guestHandover.sectionTitle')}>
+            <button
+              type="button"
+              onClick={onContinueElsewhere}
+              data-testid="options-continue-elsewhere"
+              className={cn('flex w-full min-h-12 items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-semibold text-stone-800 shadow-sm transition-colors hover:bg-stone-50', 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1')}
+            >
+              <ArrowRightLeft size={20} aria-hidden />
+              <span>{t('guestHandover.title')}</span>
+            </button>
+          </Section>
+        )}
+
         {nativeBackup && (
           <Section title={t('options.backup')}>
             <Row style={{ flexDirection: 'column', alignItems: 'stretch', gap: '12px' }}>
@@ -975,7 +993,7 @@ export default function ScoreboardOptionsModal({
               )}
               {nativeBackupStatus.lastBackup && (
                 <div className="text-[11px] tabular-nums text-stone-500">
-                  {t('options.lastBackup')}: {nativeBackupStatus.lastBackup.toLocaleTimeString()}
+                  {t('options.lastBackup')}: {timeLabel(nativeBackupStatus.lastBackup)}
                 </div>
               )}
               {nativeBackupStatus.error && (
@@ -1041,7 +1059,7 @@ export default function ScoreboardOptionsModal({
                   fileData: backupData,
                   name: t('savedBackups.title'),
                   ...(lastSet ? { setIndex: lastSet.index || 1, homePoints: lastSet.homePoints ?? 0, awayPoints: lastSet.awayPoints ?? 0, bestOf: resolveBestOf(backupData.match) } : {}),
-                  timestamp: backupData.lastUpdated ? new Date(backupData.lastUpdated).toLocaleString() : undefined
+                  timestamp: backupData.lastUpdated ? dayTimeLabel(backupData.lastUpdated) : undefined
                 })
               }}
             />

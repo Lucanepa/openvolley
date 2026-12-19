@@ -305,8 +305,8 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
   // As the desktop counters: open between rallies, also while a time-out or
   // the interval runs (a consecutive time-out, a substitution right after a
   // time-out), and also with all used (the count reads red): a further
-  // request is an improper request (FIVB 15.11.1.4), which the
-  // scoreboard's handlers record
+  // request only shows that both are used (FIVB 15.11.1.4): the scoreboard's
+  // handler records nothing (an improper request only when the referee says so)
   const toDisabled = (team) => !idle || !!team.blocked?.timeout
   // closed while the team's line-up is still hidden (the picker shows its court)
   const subDisabled = (team) => !idle || !team.lineupSet || !!team.blocked?.substitution || lineupHiddenUntilBoth({

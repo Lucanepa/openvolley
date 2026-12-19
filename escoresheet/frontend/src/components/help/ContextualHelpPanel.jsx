@@ -387,8 +387,22 @@ export default function ContextualHelpPanel({ open, onClose, screen, currentPage
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 border-t border-stone-100 px-4 py-3 text-center text-[11px] text-stone-400">
-          OpenVolley eScoresheet
+        <div className="shrink-0 border-t border-stone-100 px-4 py-3">
+          {sections.length > 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-2 pb-2">
+              <SupportPageLink
+                id={sections[0].id}
+                className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100', FOCUS_RING)}
+              >
+                <ExternalLink size={15} aria-hidden="true" className="text-stone-400" />
+                {t('contextHelp.moreHelp')}
+              </SupportPageLink>
+              <Button variant="secondary" size="sm" icon={LifeBuoy} onClick={() => setSupportArea(sections[0].id)}>
+                {t('contextHelp.contactSupport')}
+              </Button>
+            </div>
+          )}
+          <div className="text-center text-[11px] text-stone-400">OpenVolley eScoresheet</div>
         </div>
       </div>
 

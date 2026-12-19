@@ -1,0 +1,7 @@
+OpenVolley 26.12.8
+- Editor del roster: chiede «Scartare le modifiche?» prima di perdere i giocatori inseriti
+- Nessuna connessione: un avviso dice che puoi continuare a segnare
+- «Verifica delle connessioni» dopo il sorteggio conta bene i tablet collegati
+- Ripristinare una partita che un altro dispositivo sta refertando chiede due volte
+- Backup su chiavetta USB o esportati: squadre e punteggio solo con il PIN
+- All'uscita dall'account puoi rimuovere le partite di questo dispositivo

@@ -6,7 +6,8 @@ vi.mock('../../utils/backendConfig', () => ({
 }))
 
 import { apiRequest } from '../apiClient'
-import { redeemInvite, officialCheck, admin, savedTeamsApi, errorKeyOf, formatInviteCode, fetchMe, joinApp, OFFICIAL_CHECK_CONFIRM_TIMEOUT_MS } from '../accountApi'
+import { redeemInvite, officialCheck, admin, savedTeamsApi, errorKeyOf, formatInviteCode, fetchMe, joinApp, OFFICIAL_CHECK_CONFIRM_TIMEOUT_MS, refreshSponsorRegions } from '../accountApi'
+import { sponsorsAskedFor, SPONSOR_REGIONS_KEY } from '../../domain/sponsors'
 
 function jsonResponse(body, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => body }
@@ -212,3 +213,26 @@ describe('per-app calls (OpenBeach\'s manager)', () => {
     expect([call(1).method, call(1).url, call(1).body]).toEqual(['POST', 'http://backend.test/api/account/join', { app: 'beach' }])
   })
 })
+
+// db/069: the regions asking "Sponsors on clothing", for guests too and kept for offline
+describe('refreshSponsorRegions', () => {
+  afterEach(() => {
+    localStorage.clear()
+    vi.restoreAllMocks()
+  })
+
+  it('a guest (no token) reads the public list and keeps it; a failure keeps the last one', async () => {
+    globalThis.fetch = vi.fn(async () => jsonResponse({ data: { yes: ['SVRI', 'SVRZ'] }, error: null }))
+    await refreshSponsorRegions()
+    expect([call(0).method, call(0).url]).toEqual(['GET', 'http://backend.test/api/public/sponsor-regions'])
+    expect(call(0).headers.Authorization).toBeUndefined()
+    expect(sponsorsAskedFor('SVRZ')).toBe(true)
+    expect(JSON.parse(localStorage.getItem(SPONSOR_REGIONS_KEY))).toEqual({ yes: ['SVRI', 'SVRZ'] })
+    // offline: nothing changes
+    globalThis.fetch = vi.fn(async () => { throw new TypeError('Failed to fetch') })
+    const res = await refreshSponsorRegions()
+    expect(res.error).toBeTruthy()
+    expect(sponsorsAskedFor('SVRZ')).toBe(true)
+  })
+})
+

@@ -5,6 +5,7 @@
  * Safari/Firefox: Falls back to periodic auto-downloads
  */
 
+import { LOCAL_ONLY_EVENT_TYPES } from '../domain/eventRevisions'
 import { db } from '../db/db'
 import { wipeMatchEvents, withoutEventHistory } from '../db/eventHistory'
 import { apiFrom, apiStorage, apiMatchRestoreByPin } from '../lib/apiClient'
@@ -30,8 +31,10 @@ import { redactMatch, SECRETS_REMOVED } from './nativeBackup/redact'
 import { recomputeMatch, isRotationLiberoExit } from '../domain/recompute'
 import { queueEventSync } from './eventSync'
 import { officialsToArray } from '../domain/officials'
+import { notCountedSetIndexes } from '../domain/matchEnd'
 import { unsentOfMatch } from './deviceSelfCheck'
-import { isLocalOnly } from '../domain/matchKind'
+import { actionCount } from './restoreCompare'
+import { isLocalOnly, usesKeyStore } from '../domain/matchKind'
 import { keepFieldsFromEvents } from '../domain/gameCaptainKeep'
 
 // IndexedDB key for storing file system directory handle
@@ -276,7 +279,8 @@ export async function writeMatchBackup(matchId, directoryHandle) {
   try {
     const fileHandle = await directoryHandle.getFileHandle(filename, { create: true })
     const writable = await fileHandle.createWritable()
-    await writable.write(await backupFileText(matchId, data))
+    // a folder outside the app: no readable header before the PIN (audit M1)
+    await writable.write(await backupFileText(matchId, data, new Date(), { hideReadable: true }))
     await writable.close()
     return { success: true, filename }
   } catch (error) {
@@ -297,7 +301,8 @@ export async function downloadMatchBackup(matchId) {
   const data = await exportMatchData(matchId)
   const filename = generateBackupFilename(data)
 
-  const blob = new Blob([await backupFileText(matchId, data)], { type: 'application/json' })
+  // a download: no readable header before the PIN (audit M1)
+  const blob = new Blob([await backupFileText(matchId, data, new Date(), { hideReadable: true })], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
 
   const a = document.createElement('a')
@@ -328,6 +333,8 @@ function unlockedPin(jsonData) {
 // The connection PINs an encrypted cloud copy carries beside its match row
 // (utils/backupFile keepConnectionPins), as local match fields
 const CARRIED_PIN_FIELDS = {
+  // a guest or Global match's copy only (utils/backupFile connectionPinsOf)
+  game: 'gamePin',
   referee: 'refereePin',
   bench_home: 'homeTeamPin',
   bench_away: 'awayTeamPin',
@@ -339,6 +346,7 @@ function carriedPins(jsonData) {
   const out = {}
   if (!block || typeof block !== 'object') return out
   for (const [key, field] of Object.entries(CARRIED_PIN_FIELDS)) {
+    if (key === 'game' && !usesKeyStore(jsonData.match)) continue
     if (hasValue(block[key])) out[field] = String(block[key]).trim()
   }
   return out
@@ -741,7 +749,7 @@ export function restoreErrorText(err, t) {
  * @param {object} jsonData the backup
  * @param {{checkServer?: (externalId: string) => Promise<boolean|null>}} [options]
  */
-export async function restoreMatchFromJson(jsonData, { checkServer = serverClosedState, cloudLiveState = serverLiveState, replaceNewer = false } = {}) {
+export async function restoreMatchFromJson(jsonData, { checkServer = serverClosedState, cloudLiveState = serverLiveState, replaceNewer = false, confirmOlder = null } = {}) {
   // A whole-database export holds the match it was written for, a Match End
   // file the match in its own shape
   jsonData = matchBackupFromFile(jsonData)
@@ -975,7 +983,7 @@ export async function restoreMatchFromJson(jsonData, { checkServer = serverClose
         payload: e.payload,
         ts: e.ts,
         seq: e.seq
-      }))
+      })).filter((e) => !LOCAL_ONLY_EVENT_TYPES.includes(e.type)) // rally starts / replays stay local (A2-F6)
 
       // Build live state payload from latest set data
       const latestSet = sets?.length > 0
@@ -1007,7 +1015,9 @@ export async function restoreMatchFromJson(jsonData, { checkServer = serverClose
           match: filterMatchPayload(matchPayload),
           sets: setsPayload,
           events: eventsPayload,
-          liveState: liveStatePayload
+          liveState: liveStatePayload,
+          // an older copy than the server's, chosen after the warning: { more } as shown
+          ...(confirmOlder ? { confirmOlder } : {})
         },
         ts: new Date().toISOString(),
         status: 'queued'
@@ -1034,13 +1044,13 @@ export async function restoreMatchFromJson(jsonData, { checkServer = serverClose
  * is lifted.
  * @returns {Promise<object>} the copy, in exportMatchData's shape
  */
-export async function continueWithLocalCopy(matchId, { checkServer = serverClosedState } = {}) {
+export async function continueWithLocalCopy(matchId, { checkServer = serverClosedState, serverActions = null } = {}) {
   const data = await exportMatchData(matchId)
   const key = localMatchKey(data.match)
   data.match = { ...data.match, cloudBlock: null }
   // The restore first: it refuses a match closed on the server, and then the
   // block stays and nothing set aside goes again. It lifts the block itself.
-  await restoreMatchInPlace(matchId, data, { replaceNewer: true, checkServer })
+  await restoreMatchInPlace(matchId, data, { replaceNewer: true, checkServer, serverActions })
   const setAside = (await db.sync_queue.where('status').equals('superseded').toArray())
     .filter(j => j.superseded_by === SCORER_MOVED_BY && jobMatchKey(j) === key)
   const isMatchWrite = (j) => j.resource === 'match' && (j.action === 'insert' || j.action === 'update')
@@ -1061,7 +1071,7 @@ const UNDELIVERED_JOB_STATUSES = ['queued', 'sending', 'error', 'failed']
  * IMPORTANT: Queues sync job to update match_live_state in Supabase
  * Refused like restoreMatchFromJson for a match closed on the server.
  */
-export async function restoreMatchInPlace(matchId, jsonData, { checkServer = serverClosedState, replaceNewer = false } = {}) {
+export async function restoreMatchInPlace(matchId, jsonData, { checkServer = serverClosedState, replaceNewer = false, serverActions = null } = {}) {
   jsonData = matchBackupFromFile(jsonData)
   refuseLocked(jsonData)
   checkBackupShape(jsonData)
@@ -1091,6 +1101,14 @@ export async function restoreMatchInPlace(matchId, jsonData, { checkServer = ser
     await refuseIfClosedOnServer(externalId, match, currentMatch ? [currentMatch] : [], checkServer)
   }
   await refuseIfLosesLocal(externalId, events, replaceNewer)
+  // The scorer answered the loss question (replaceNewer), or compared the
+  // server's score before keeping this device's (serverActions): the actions
+  // held over the backup go with the restore, or the server keeps its newer
+  // state and refuses the older copy (OV_RESTORE_OLDER, R1 18.12)
+  const olderBy = Math.max(
+    replaceNewer ? actionCount(await db.events.where('matchId').equals(matchId).toArray()) : 0,
+    Number.isInteger(serverActions) ? serverActions : 0
+  ) - actionCount(events)
 
   await db.transaction('rw', db.matches, db.sets, db.events, db.sync_queue, async () => {
     // Update match data (keep same ID). The backup is merged over the current
@@ -1229,7 +1247,7 @@ export async function restoreMatchInPlace(matchId, jsonData, { checkServer = ser
         payload: e.payload,
         ts: e.ts,
         seq: e.seq
-      }))
+      })).filter((e) => !LOCAL_ONLY_EVENT_TYPES.includes(e.type)) // rally starts / replays stay local (A2-F6)
 
       // Build live state payload from latest set data
       const latestSet = sets?.length > 0
@@ -1259,7 +1277,8 @@ export async function restoreMatchInPlace(matchId, jsonData, { checkServer = ser
           match: filterMatchPayload(matchPayload),
           sets: setsPayload,
           events: eventsPayload,
-          liveState: liveStatePayload
+          liveState: liveStatePayload,
+          ...(olderBy > 0 ? { confirmOlder: { more: olderBy } } : {})
         },
         ts: new Date().toISOString(),
         status: 'queued'
@@ -2136,12 +2155,15 @@ export async function importMatchFromSupabase(cloudData, { replaceNewer = false 
     const setFloor = Math.max(Number(floor.set) || 0, ...setIds.map(id => id || 0))
     const eventFloor = Math.max(Number(floor.event) || 0, ...eventIds.map(id => id || 0))
 
+    // a set not counted (domain/rectify planLoseSet): the server's set row has no such column, its set end says so
+    const notCounted = notCountedSetIndexes(events)
     const setRow = (set) => ({
       matchId: localMatchId,
       index: set.index,
       homePoints: set.home_points,
       awayPoints: set.away_points,
       finished: set.finished,
+      ...(notCounted.has(Number(set.index)) ? { notCounted: true } : {}),
       startTime: set.start_time,
       endTime: set.end_time,
       externalId: set.external_id

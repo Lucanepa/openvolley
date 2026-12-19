@@ -22,8 +22,13 @@ describe('needsPinNotice', () => {
     expect(needsPinNotice(official({ pinNoticeShownAt: '2026-11-21T17:00:00.000Z' }))).toBe(false)
   })
 
-  it('never for a match without a PIN on the server: test, Global, guest, easy, or no PIN', () => {
-    for (const extra of [{ test: true }, { global: true }, { guest: true }, { easy: true }, { gamePin: null }, { gamePin: '  ' }]) {
+  it('a guest match too: its PIN is the key to its backup and handover', () => {
+    expect(needsPinNotice(official({ guest: true }))).toBe(true)
+    expect(needsPinNotice(official({ guest: true, coinTossConfirmed: true }))).toBe(false)
+  })
+
+  it('never for a test, Global or easy match, or one with no PIN', () => {
+    for (const extra of [{ test: true }, { global: true }, { guest: true, global: true }, { easy: true }, { guest: true, gamePin: null }, { gamePin: null }, { gamePin: '  ' }]) {
       expect(needsPinNotice(official(extra)), JSON.stringify(extra)).toBe(false)
     }
     expect(needsPinNotice(null)).toBe(false)

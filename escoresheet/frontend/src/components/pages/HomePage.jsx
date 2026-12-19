@@ -13,6 +13,7 @@ import { formatTakeOver, scoreText } from '../ScorerMovedModal'
 import { isServedFromLocalServer } from '../../utils/backendConfig'
 import { detectOs } from '../../utils/deviceKind'
 import { BRAND } from '../../brand'
+import { openAppWindow } from '../../utils/openAppWindow'
 import { MadeBy } from '../../legal/LegalLinks'
 import { currentHoliday } from '../festive/holidays'
 import { FestiveEffects, FestiveGreeting, FestiveLogo } from '../festive/Festive'
@@ -21,6 +22,7 @@ import { FestiveEffects, FestiveGreeting, FestiveLogo } from '../festive/Festive
 // repositories): one link on Home (owner 2026-11-09: "just link the
 // downloads page")
 const DOWNLOADS_PAGE = 'https://get.openvolley.app/'
+const DICTATION_PAGE = 'https://app.openvolley.app/dictate/'
 
 // The desktop app's download for this computer, none on a phone or tablet. An
 // iPad asks for desktop sites as a Mac (Safari and the iOS app alike):
@@ -88,7 +90,7 @@ export default function HomePage({
   const { t, i18n } = useTranslation()
   const [supportFeedbackOpen, setSupportFeedbackOpen] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
-  // Signed out where an account could sign in: no official game here
+  // Signed out where an account could sign in (a guest): the SV match picks from the public schedule, New match is the guest match
   const testOnly = signInAvailable && !signedIn
   // Swiss or Global: chosen at first open, changed in Options (utils/toolMode)
   const toolMode = useToolMode()
@@ -237,7 +239,7 @@ export default function HomePage({
                 {t('home.match', 'Match')}
               </Button>
             )}
-            {!testOnly && !globalMode && (
+            {!globalMode && (
               <Button
                 variant="primary"
                 block
@@ -251,7 +253,7 @@ export default function HomePage({
             )}
             {/* before a match day, while there is internet: what today's
                 matches need, kept on this device (owner 28.11.2026) */}
-            {!testOnly && !globalMode && prepareOffline}
+            {!globalMode && prepareOffline}
             {/* Signed out (owner 2026-11-18): a real match in the Swiss format
                 without an account, like the Global tool's Match (domain/
                 matchKind isGuestMatch): public schedule and Einsatzliste yes,
@@ -301,7 +303,7 @@ export default function HomePage({
           </div>
           {testOnly && !globalMode && (
             <div className="rounded-xl bg-stone-50 px-3 py-3 text-center" data-testid="home-sign-in-note">
-              <p className="text-sm text-stone-600">{t('home.signInForOfficial')}</p>
+              <p className="text-sm text-stone-600">{t('home.guestOfficialHint')}</p>
               <Button variant="secondary" size="xl" icon={LogIn} onClick={() => setLoginOpen(true)} className="mt-2" data-testid="home-sign-in">
                 {t('auth.login', 'Login')}
               </Button>
@@ -342,6 +344,17 @@ export default function HomePage({
             {t('supportFeedback.button')}
           </Button>
         </div>
+        {/* The test match dictation (video + steps) on app.openvolley.app/dictate */}
+        <a
+          href={DICTATION_PAGE}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => { e.preventDefault(); openAppWindow(DICTATION_PAGE) }}
+          data-testid="home-dictation"
+          className={cn('flex min-h-11 items-center justify-center rounded-lg px-2 text-center text-sm text-stone-600 underline decoration-stone-300 underline-offset-2 transition-colors hover:text-stone-900 hover:decoration-stone-500', FOCUS_RING)}
+        >
+          {t('home.dictation')}
+        </a>
         </div>
 
         {/* The downloads page (desktop browsers only, hidden inside the app) */}

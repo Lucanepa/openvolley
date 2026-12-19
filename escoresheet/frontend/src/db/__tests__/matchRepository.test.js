@@ -119,6 +119,14 @@ describe('match_info both ways', () => {
     expect(matchInfoFromLocal({ match_info: info })).toMatchObject({ sponsors_home: true, sponsors_marked: true })
   })
 
+  // db/069: the region's answer travels with the match (every device, the PDF, later edits)
+  it('sponsors_asked: both ways, a false kept; a match without it sends none', () => {
+    expect(matchInfoFromLocal({ ...local, sponsorsAsked: false })).toMatchObject({ sponsors_asked: false })
+    expect(localFromMatchInfo({ sponsors_asked: true })).toMatchObject({ sponsorsAsked: true })
+    expect(matchInfoFromLocal(local)).not.toHaveProperty('sponsors_asked')
+    expect(matchInfoFromLocal({ match_info: { sponsors_asked: true } })).toMatchObject({ sponsors_asked: true })
+  })
+
   // owner 09.12.2026: the schedule game's region (SVRI shows the sponsor boxes)
   it('the region both ways; none stays out', () => {
     expect(matchInfoFromLocal({ ...local, region: 'SVRI' }).region).toBe('SVRI')

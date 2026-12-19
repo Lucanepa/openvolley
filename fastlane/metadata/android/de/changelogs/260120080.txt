@@ -1,0 +1,7 @@
+OpenVolley 26.12.8
+- Kader bearbeiten: fragt «Änderungen verwerfen?», bevor eingetippte Spieler verloren gehen
+- Keine Verbindung: ein Hinweis, dass du weiterzählen kannst
+- «Verbindungsprüfung» nach der Auslosung zählt die verbundenen Tablets richtig
+- Ein Spiel wiederherstellen, das ein anderes Gerät gerade schreibt, fragt zweimal nach
+- Backups auf USB-Stick oder exportiert zeigen Teams und Stand nur mit PIN
+- Beim Abmelden lassen sich die Spiele dieses Geräts entfernen

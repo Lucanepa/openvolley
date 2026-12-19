@@ -76,8 +76,8 @@ export { INTERVAL_MINUTES }
  * proposed 21:00). Without a scheduled time (none, a date without a time, an
  * Easy match): now, and the dialog says so.
  *
- * Sets 2..5: the end of the last set already played + 3 minutes (now when no
- * set has an end); + 10 minutes when that set is set 2 and the match has the
+ * Sets 2..5: the end of the last set already played + 3 minutes, but never
+ * later than now (now when no set has an end); + 10 minutes when that set is set 2 and the match has the
  * 10-minute interval after set 2 (longIntervalAfterSet2, domain/setInterval:
  * set 3, or set 5 in a best-of-3).
  *
@@ -105,7 +105,10 @@ export function defaultSetStartTime({ setIndex, sets = [], now = new Date(), sch
   }
   if (lastEnd === null) return roundToMinute(now.toISOString())
   const minutes = intervalMinutesAfter({ longIntervalAfterSet2: longIntervalAfterSet2 === true }, lastEndIndex)
-  return roundToMinute(new Date(lastEnd + minutes * 60000).toISOString())
+  // never later than now: a set started before the interval is over (the next
+  // one begins as soon as both teams are ready) is not blocked at approval
+  // with "starts at ... but ends at ..."
+  return roundToMinute(new Date(Math.min(lastEnd + minutes * 60000, Math.max(now.getTime(), lastEnd))).toISOString())
 }
 
 /**
@@ -149,4 +152,31 @@ export function typedStartNear(proposedIso, clock) {
   if (diff > 12 * HOUR) d = onDay(-1)
   else if (diff < -12 * HOUR) d = onDay(1)
   return new Date(d).toISOString()
+}
+
+/** A set start may lie at most this far after now (the interval proposal runs a few minutes ahead). */
+export const START_AHEAD_MAX_MINUTES = 15
+/** Scheduled and current time further apart than this: the scorer picks one (owner 18.12.2026). */
+export const START_CHOICE_MINUTES = 10
+
+/**
+ * Why a set start cannot be confirmed, or null: a start more than
+ * START_AHEAD_MAX_MINUTES after now has not happened yet, and the set would
+ * end before it starts (final tests 18.12.2026: "Start 21:00 · End 14:37").
+ * @returns {null|'future'}
+ */
+export function startTimeProblem(startIso, now = new Date()) {
+  const at = new Date(startIso).getTime()
+  if (!Number.isFinite(at)) return null
+  return at - now.getTime() > START_AHEAD_MAX_MINUTES * 60000 ? 'future' : null
+}
+
+/**
+ * Set 1 proposed from the schedule while the clock says otherwise by more than
+ * START_CHOICE_MINUTES: the dialog asks "Now" or "Scheduled" with two buttons
+ * instead of prefilling the scheduled time (owner 18.12.2026).
+ */
+export function needsStartChoice(scheduledIso, now = new Date()) {
+  const at = new Date(scheduledIso).getTime()
+  return Number.isFinite(at) && Math.abs(at - now.getTime()) > START_CHOICE_MINUTES * 60000
 }

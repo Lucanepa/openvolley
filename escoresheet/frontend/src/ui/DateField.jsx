@@ -115,6 +115,9 @@ function TriggerButton({ size, disabled, open, onOpen, label, icon: Icon, contro
         'inline-flex shrink-0 items-center justify-center border-0 bg-transparent p-0 font-normal text-stone-400 transition-colors hover:text-stone-700 disabled:cursor-not-allowed disabled:opacity-40',
         FOCUS_RING,
         bare ? 'ml-0.5 h-6 w-5 rounded' : cn('absolute top-1/2 -translate-y-1/2 rounded-md hover:bg-stone-100', BTN_BOX[size] ?? BTN_BOX.md),
+        // a 44 px tap area around the 28 px picker icon (A5-F17; the bare
+        // table cells keep theirs: their rows sit too close)
+        !bare && size !== 'lg' && "before:absolute before:-inset-2 before:content-['']",
       )}
     >
       <Icon size={ICON_PX[size] ?? 16} aria-hidden />
@@ -173,7 +176,7 @@ function usePopover(inputRef, buttonRef) {
  * @param {string} [props.wrapperClassName]
  */
 export function DateField({
-  value, defaultValue, onChange, min, max, size = 'md', calendar = true, invalid, disabled, readOnly,
+  value, defaultValue, onChange, onStatus, min, max, size = 'md', calendar = true, invalid, disabled, readOnly,
   className, wrapperClassName, style, placeholder, inputRef: inputRefProp, onBlur, onFocus, onKeyDown, ...rest
 }) {
   const { t } = useTranslation();
@@ -196,6 +199,7 @@ export function DateField({
   });
 
   const status = parseDateText(field.text, range).status;
+  useEffect(() => { onStatus?.(status); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
   const message = status === 'invalid' || status === 'incomplete'
     ? t('picker.invalidDate', 'Enter a date as DD.MM.YYYY.')
     : status === 'min'
@@ -276,7 +280,7 @@ export function DateField({
  * @param {boolean} [props.picker]  show the clock button (default true)
  */
 export function TimeField({
-  value, defaultValue, onChange, step = 5, min, max, size = 'md', picker = true, invalid, disabled, readOnly,
+  value, defaultValue, onChange, onStatus, step = 5, min, max, size = 'md', picker = true, invalid, disabled, readOnly,
   className, wrapperClassName, style, placeholder, inputRef: inputRefProp, onBlur, onFocus, onKeyDown, ...rest
 }) {
   const { t } = useTranslation();
@@ -297,6 +301,7 @@ export function TimeField({
   });
 
   const status = parseTimeText(field.text, range).status;
+  useEffect(() => { onStatus?.(status); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
   const message = status === 'invalid' || status === 'incomplete'
     ? t('picker.invalidTime', 'Enter a time as HH:MM.')
     : status === 'min'

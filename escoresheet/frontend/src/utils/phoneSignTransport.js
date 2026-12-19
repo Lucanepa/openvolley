@@ -4,7 +4,8 @@
  * base, the account, the local relay's /api/server/status, the laptop's Wi-Fi).
  *
  *   cloud  backend.openvolley.app (getCloudApiBaseUrl): online, signed in with
- *          a scorer, referee (indoor or beach) or admin account (D2), and not the
+ *          a scorer, referee (indoor or beach) or admin account (D2), or a guest or
+ *          Global match (localOnly: no account, the game PIN instead), and not the
  *          desktop window on a port the cloud refuses (isCloudBlockedOnThisPort).
  *   lan    the relay that serves this page (the Tauri / Electron window, server.js,
  *          a Pi): it must report an address a phone can open (hallInterfaces),
@@ -61,18 +62,22 @@ const stripSlash = (u) => String(u).replace(/\/+$/, '')
  *   hallIp?: string|null,            // the hall address picked in this dialog
  *   hotspot?: object|null,           // hotspot_status (desktop app)
  *   remembered?: 'cloud'|'lan'|null,
+ *   localOnly?: boolean,             // a guest or Global match: no account needed on the cloud
  * }} input
  */
 export function availableTransports(input) {
   const {
     online, cloudApiBase, cloudBlocked = false, signedIn, access = null,
     relayOrigin = null, relayStatus = null, pageOrigin = null, pageOnLanAddress = false,
-    lanMode = 'hall', hallIp = null, hotspot = null, remembered = null,
+    lanMode = 'hall', hallIp = null, hotspot = null, remembered = null, localOnly = false,
   } = input || {}
 
   // --- cloud ---
   let cloud
   if (!online || !cloudApiBase || cloudBlocked) cloud = { ok: false, reason: 'offline' }
+  // A guest or Global match: the relay checks the game PIN of the room this
+  // device holds (server.js heldRoomPin), no account involved
+  else if (localOnly) cloud = { ok: true, apiBase: stripSlash(cloudApiBase), phoneBase: stripSlash(cloudApiBase), localOnly: true }
   else if (!signedIn) cloud = { ok: false, reason: 'signIn' }
   else if (!mayStartPhoneSign(access)) cloud = { ok: false, reason: 'role' }
   else cloud = { ok: true, apiBase: stripSlash(cloudApiBase), phoneBase: stripSlash(cloudApiBase) }

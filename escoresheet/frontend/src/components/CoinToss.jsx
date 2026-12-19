@@ -27,6 +27,7 @@ import { uploadBackupToCloud, uploadLogsToCloud } from '../utils/logger'
 import { sendsCloudBackup } from '../utils/globalCloud'
 import { uploadScoresheetAsync } from '../utils/scoresheetUploader'
 import { getBackendUrl } from '../utils/backendConfig'
+import { relayMatchKey } from '../utils/serverDataSync'
 import { runConnectionChecks, checksOutcome, readOfflineMode } from '../utils/preMatchChecks'
 import { setExtId, eventExtId } from '../utils/syncIds'
 import { openAppWindow, openFailedMessageKey } from '../utils/openAppWindow'
@@ -42,10 +43,12 @@ import { MenuPopover } from '../ui/MenuPopover.jsx'
 import { useFormStack } from '../hooks/useFormStack'
 import { usePhoneWidth } from '../hooks/usePhoneWidth'
 import { focusLeaves, steadyOrder } from '../utils/rosterOrder'
-import { isShirtNumber, shirtNumberDigits } from '../domain/roster'
+import { isShirtNumber, typedShirtNumber, shirtNumberProblem } from '../domain/roster'
+import MissingNote from './MissingNote'
 import { liberoChoices, liberoValueOf, newPlayerLibero, withLoneLiberoAsL1 } from '../domain/liberoChoices'
 import { isWalkthroughMatch } from './walkthrough/walkthroughStore'
 import { askConfirm } from '../utils/askConfirm.js'
+import { signaturePadTitle } from './signature/signaturePadTitle'
 
 // volleyui (RESTYLE-SPEC P3b). Sign A/B and the coach/captain sign buttons are
 // the kit outline button until signed, then the emerald success state: a
@@ -981,13 +984,16 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
       }
     })
 
-    // Create first set
-    const firstSetId = await db.sets.add({ matchId, index: 1, homePoints: 0, awayPoints: 0, finished: false })
+    // Create first set: once. The coin toss confirmed again (back from the
+    // scoreboard, the guided tour's chapter jump) added a second set-1 row
+    // (chaos monkey s102, 18.12.2026: "dup set rows 1,1")
+    const existingFirstSet = await db.sets.where('matchId').equals(matchId).and(s => s.index === 1).first()
+    const firstSetId = existingFirstSet ? existingFirstSet.id : await db.sets.add({ matchId, index: 1, homePoints: 0, awayPoints: 0, finished: false })
 
     const isTest = isLocalOnly(match)
 
-    // Add first set to sync queue (only for official matches)
-    if (!isTest && match?.seed_key) {
+    // Add first set to sync queue (only for official matches, only a new row)
+    if (!existingFirstSet && !isTest && match?.seed_key) {
       await db.sync_queue.add({
         resource: 'set',
         action: 'insert',
@@ -1218,7 +1224,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
       backendUrl: getBackendUrl(),
       offlineMode,
       isTest: isLocalOnly(match),
-      seedKey: localMatch?.seed_key,
+      seedKey: relayMatchKey(localMatch) ?? localMatch?.seed_key,
       localMatch,
       matchId,
       apiFrom,
@@ -1280,6 +1286,15 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
     await onConfirm(matchId)
     setInitModal(null)
     return true
+  }
+
+  // The reasons confirmCoinToss would refuse, in the scorer's language (the same checks)
+  function coinTossBlockers() {
+    const teamWord = { home: t('common.homeTeam'), away: t('common.awayTeam') }
+    const issues = match?.test
+      ? rosterNumberIssues({ homeRoster, awayRoster })
+      : coinTossConfirmIssues({ match, home, away, homeRoster, awayRoster, benchHome, benchAway })
+    return issues.map(({ key, params }) => t(key, params?.team ? { ...params, team: teamWord[params.team] } : params))
   }
 
   async function confirmCoinToss() {
@@ -1425,7 +1440,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
           <div key={side} data-testid={`coin-toss-check-${side}`} className="min-w-0 rounded-xl border border-stone-200 p-2.5">
             <div className="text-xs text-stone-500">{t(`coinToss.check.${side}`)}</div>
             <div className="font-semibold text-stone-900">{t(`coinToss.${letter}`)}</div>
-            <div className="mt-1.5 rounded-lg px-2 py-1.5 font-semibold break-words" style={teamBoxStyle(info.color)}>{info.name}</div>
+            <div className="mt-1.5 line-clamp-2 rounded-lg px-2 py-1.5 font-semibold break-words" title={info.name} style={teamBoxStyle(info.color)}>{info.name}</div>
           </div>
         ))}
       </div>
@@ -1803,6 +1818,8 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
           </Button>
         )}
       </div>
+      {/* what the confirm still refuses, in words under it (all at once) */}
+      <MissingNote id="confirm-coin-toss-missing" className="text-center" items={isCoinTossConfirmed ? [] : coinTossBlockers()} />
       </div>
 
       {/* Roster Modal */}
@@ -1905,6 +1922,10 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                       // Check for duplicate jersey number
                       const isDuplicate = p.number != null && p.number !== '' &&
                         roster.some((other, idx) => idx !== originalIdx && other.number === p.number)
+                      const numberProblem = shirtNumberProblem(p.number)
+                      const numberNote = numberProblem
+                        ? t(numberProblem === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(p.number).trim() })
+                        : isDuplicate ? t('matchSetup.validation.numberDuplicate', { value: p.number }) : null
                       const toggleCaptain = () => {
                         setRoster(roster.map((player, idx) => ({
                           ...player,
@@ -1924,22 +1945,19 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                               <input
                                 aria-label={t('roster.numberLabel')}
-                                type="number"
+                                type="text"
                                 inputMode="numeric"
-                                min="1" max="99"
                                 value={p.number ?? ''}
                                 onChange={e => {
-                                  // the digits typed: '1.5' is 15 (domain/roster shirtNumberDigits)
-                                  const digits = shirtNumberDigits(e.target.value)
-                                  const val = digits ? Number(digits) : null
-                                  if (val !== null && (val < 1 || val > 99)) return
+                                  // kept as typed: a refused number is named under the field, never rewritten
+                                  const val = typedShirtNumber(e.target.value)
                                   const updated = [...roster]
                                   updated[originalIdx] = { ...updated[originalIdx], number: val }
                                   setRoster(updated)
                                 }}
                                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
                                 title={isDuplicate ? t('roster.duplicateNumber') : ''}
-                                aria-invalid={isDuplicate || undefined}
+                                aria-invalid={isDuplicate || !!numberProblem || undefined}
                                 data-captain={p.isCaptain || undefined}
                                 style={{
                                   width: p.isCaptain ? '24px' : '28px',
@@ -1957,6 +1975,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                                   {p.libero === 'libero1' ? 'L1' : 'L2'}
                                 </span>
                               )}
+                              {numberNote && <div className="text-[11px] font-medium leading-tight text-red-700">{numberNote}</div>}
                             </div>
                           </td>
                           <td className="ct-name" style={{ verticalAlign: 'middle', padding: '6px' }}>
@@ -2327,10 +2346,11 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                 <label className={FIELD_LABEL} style={{ margin: '0 0 4px' }}>{t('roster.numberLabel')}</label>
                 <input
                   aria-label={t('roster.numberLabel')}
-                  type="number"
+                  type="text"
                   inputMode="numeric"
                   value={num}
-                  onChange={e => currentTeam === 'home' ? setHomeNum(shirtNumberDigits(e.target.value)) : setAwayNum(shirtNumberDigits(e.target.value))}
+                  aria-invalid={!!shirtNumberProblem(num) || undefined}
+                  onChange={e => currentTeam === 'home' ? setHomeNum(e.target.value) : setAwayNum(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
                   style={{ width: '100%', minHeight: 44, padding: '8px 12px', fontSize: '14px' }}
                 />
@@ -2340,7 +2360,6 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                 <input
                   aria-label={t('roster.lastName')}
                   type="text"
-                  className="capitalize"
                   value={last}
                   onChange={e => currentTeam === 'home' ? setHomeLast(e.target.value) : setAwayLast(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
@@ -2352,7 +2371,6 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                 <input
                   aria-label={t('roster.firstName')}
                   type="text"
-                  className="capitalize"
                   value={first}
                   onChange={e => currentTeam === 'home' ? setHomeFirst(e.target.value) : setAwayFirst(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
@@ -2429,14 +2447,14 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                     showAlert(t('roster.enterNames'), 'warning')
                     return
                   }
-                  if (num && !isShirtNumber(num)) {
-                    showAlert(t('matchSetup.validation.invalidNumbers', { numbers: num }), 'warning')
+                  if (num && shirtNumberProblem(num)) {
+                    showAlert(t(shirtNumberProblem(num) === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(num).trim() }), 'warning')
                     return
                   }
                   // the new player joins the roster; a team's only libero is Libero 1
                   const withNewPlayer = (list) => {
                     const cleared = captain ? list.map(p => ({ ...p, isCaptain: false })) : [...list]
-                    const newPlayer = { number: num ? Number(num) : null, lastName: last, firstName: first, dob, libero: newPlayerLibero(cleared, libero), isCaptain: captain }
+                    const newPlayer = { number: typedShirtNumber(num), lastName: last, firstName: first, dob, libero: newPlayerLibero(cleared, libero), isCaptain: captain }
                     return withLoneLiberoAsL1([...cleared, newPlayer].sort((a, b) => (a.number ?? 999) - (b.number ?? 999)))
                   }
 
@@ -2472,10 +2490,10 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
           >
             <div style={{ padding: '16px 0' }}>
               <p className="text-sm text-stone-600" style={{ margin: '0 0 16px' }}>
-                Are you sure you want to delete <strong className="font-semibold text-stone-900">{playerName}</strong> from {isTeamA ? 'Team A' : 'Team B'}?
+                {t('modal.deletePlayerQuestion', { name: playerName, team: isTeamA ? 'A' : 'B' })}
               </p>
               <div className="ov-kit" style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <Button variant="secondary" size="xl" className="font-medium" onClick={() => setDeletePlayerModal(null)}>Cancel</Button>
+                <Button variant="secondary" size="xl" className="font-medium" onClick={() => setDeletePlayerModal(null)}>{t('common.cancel')}</Button>
                 <Button variant="danger" size="xl" onClick={() => {
                   // the L1 deleted: the L2 left becomes L1 (a team's only libero is Libero 1)
                   const without = (list) => withLoneLiberoAsL1(list.filter((_, idx) => idx !== deletePlayerModal.index))
@@ -2485,7 +2503,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                     setAwayRoster(without)
                   }
                   setDeletePlayerModal(null)
-                }}>Delete</Button>
+                }}>{t('common.delete')}</Button>
               </div>
             </div>
           </Modal>
@@ -2680,10 +2698,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
         onClose={() => setOpenSignature(null)}
         onSave={handleSignatureSave}
         phone={phoneSigning(openSignature)}
-        title={openSignature === 'home-coach' ? 'Home coach signature' :
-          openSignature === 'home-captain' ? 'Home captain signature' :
-            openSignature === 'away-coach' ? 'Away coach signature' :
-              openSignature === 'away-captain' ? 'Away captain signature' : 'Sign'}
+        title={signaturePadTitle(openSignature, t)}
         existingSignature={
           openSignature === 'home-coach' ? homeCoachSignature :
             openSignature === 'home-captain' ? homeCaptainSignature :

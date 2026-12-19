@@ -75,7 +75,7 @@
  *                                            skipped: 'budget' | 'inbox' | 'disabled'
  *   mailer.sendOps({ to, subject, text, html }) -> Promise<{ sent, skipped? }>   a mail to the operator
  *                                            (lib/errorAlerts.js), rendered by the caller; own budget OPS_PER_HOUR
- *   mailer.sendUser({ to, subject, text }) -> Promise<{ sent, skipped? }>   a mail a signed-in user asks
+ *   mailer.sendUser({ to, subject, text, html? }) -> Promise<{ sent, skipped? }>   a mail a signed-in user asks
  *                                            for to its own address (server.js send-pin, send-info), rendered
  *                                            by the caller, plain text; budget "user", capped per inbox
  *                                            skipped: 'budget' | 'inbox' | 'disabled'
@@ -1249,7 +1249,7 @@ export function createMailer(o = {}) {
    * logged with the address masked; the caller decides what to answer.
    * Throws when the send fails.
    */
-  async function sendUser({ to, subject, text } = {}) {
+  async function sendUser({ to, subject, text, html } = {}) {
     if (typeof to !== 'string' || !to.includes('@')) throw new Error('mailer: no recipient')
     if (typeof subject !== 'string' || !subject || typeof text !== 'string' || !text) throw new Error('mailer: a user mail needs a subject and a text')
     const budget = budgets.user
@@ -1272,6 +1272,7 @@ export function createMailer(o = {}) {
         to,
         subject: subject.replace(/[\r\n]+/g, ' ').slice(0, 200),
         text,
+        ...(typeof html === 'string' && html ? { html } : {}),
         headers: { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All' },
         disableFileAccess: true,
         disableUrlAccess: true

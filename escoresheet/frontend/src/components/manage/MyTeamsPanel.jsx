@@ -11,6 +11,8 @@ import RequestsSection from './RequestsSection'
 import RosterSuggestionsPanel from './RosterSuggestionsPanel'
 import ClubPlayerPickerModal from '../ClubPlayerPickerModal'
 import ClubShield from './ClubShield'
+import SvrzMatchblattButton from '../SvrzMatchblattButton'
+import { hasSvrzMatchblatt, matchblattValues, personName } from '../../domain/svrzMatchblatt'
 import SignaturePad from '../SignaturePad'
 import { usePanelData, usePanelRoute, useOnline, OfflineBanner, PageLoadGate, PageMissing, PageSpinner, PanelHead, InlineError, useErrorText } from './common'
 import { Button, Checkbox, Chip, EmptyInset, Field, Input, KeyValue, Notice, Row, RowList, RowTool, Select, SectionHeader, SkeletonRows, confirmDialog, dayLabel, timeLabel, toast, cn, FOCUS_RING } from '../../ui'
@@ -533,6 +535,17 @@ function GameRosterPage({ team, game, squad, squadLoading = false, clubPlayers, 
   }
 
   const opponent = game.side === 'home' ? game.team_away : game.team_home
+  // SVRZ's paper sheet: this team's captain from the roster being prepared, the other one typed in the dialog
+  const captainName = captain ? personName(captain.first_name, captain.last_name) : ''
+  const svrzSheet = hasSvrzMatchblatt({ region: game.region, championshipType: game.championship_type, type1: game.match_type, league: game.league })
+    ? matchblattValues({
+      league: game.league, date: game.date, time: game.time, gameN: game.game_number,
+      type1: game.match_type, championshipType: game.championship_type, type2: game.gender,
+      home: game.team_home, away: game.team_away, hall: game.hall, city: game.city,
+      captainHome: game.side === 'home' ? captainName : '', captainAway: game.side === 'away' ? captainName : '',
+      ref1: game.referees?.[0] || '', ref2: game.referees?.[1] || ''
+    })
+    : null
   const sigRow = (role, person, missingKey) => {
     const image = validSig(role)
     return (
@@ -563,6 +576,8 @@ function GameRosterPage({ team, game, squad, squadLoading = false, clubPlayers, 
         </PanelHead>
         {/* when, where, league, referees (owner 2026-11-10: "at the top where, when, referees etc") */}
         <GameFacts game={game} />
+        {/* SVRZ's paper sheet, printed at home the day before (domain/svrzMatchblatt.js) */}
+        {svrzSheet && <div className="mb-4 flex justify-end"><SvrzMatchblattButton values={svrzSheet} /></div>}
         <OfflineBanner online={online} />
         <div className="space-y-4" data-testid="game-roster">
           {error && <Notice>{errorText(error)}</Notice>}

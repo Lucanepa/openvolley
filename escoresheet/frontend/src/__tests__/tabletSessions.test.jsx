@@ -19,17 +19,25 @@ beforeEach(() => {
   sync.validatePin.mockReset()
   sync.validatePinSupabase.mockReset()
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 describe('bench session (survives a reload)', () => {
   it('reads only a complete stored session', () => {
     expect(readBenchSession()).toBeNull()
-    localStorage.setItem('bench_session', JSON.stringify({ matchId: SEED, team: 'home', pin: '372449' }))
+    sessionStorage.setItem('bench_session', JSON.stringify({ matchId: SEED, team: 'home', pin: '372449' }))
     expect(readBenchSession()).toMatchObject({ matchId: SEED, team: 'home' })
-    localStorage.setItem('bench_session', JSON.stringify({ matchId: SEED, team: 'left', pin: '372449' }))
+    sessionStorage.setItem('bench_session', JSON.stringify({ matchId: SEED, team: 'left', pin: '372449' }))
     expect(readBenchSession()).toBeNull()
-    localStorage.setItem('bench_session', '{broken')
+    sessionStorage.setItem('bench_session', '{broken')
     expect(readBenchSession()).toBeNull()
+  })
+
+  it('keeps the PIN for this tab only: an older localStorage session moves over once (S3 L1)', () => {
+    localStorage.setItem('bench_session', JSON.stringify({ matchId: SEED, team: 'home', pin: '372449' }))
+    expect(readBenchSession()).toMatchObject({ matchId: SEED, team: 'home', pin: '372449' })
+    expect(localStorage.getItem('bench_session')).toBeNull()
+    expect(JSON.parse(sessionStorage.getItem('bench_session'))).toMatchObject({ pin: '372449' })
   })
 
   it('checks the PIN in the cloud first, then on the LAN relay', async () => {

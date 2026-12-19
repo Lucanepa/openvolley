@@ -19,20 +19,21 @@ import { SegmentedControl } from './ui/SegmentedControl.jsx'
 import { SectionHeader } from './ui/SectionHeader.jsx'
 import { cn } from './ui/cn.js'
 import { HOWTO } from './dictateHowto.js'
+import WatchMatch from './WatchMatch.jsx'
 
 const LOGO = '/openvolley_logo.png'
 // A changed media file gets a new name: the same name would be served
 // from Cloudflare's edge cache (max-age 1 day)
 const MEDIA = 'https://openvolley-media.openvolley.app/dictate'
+// Bump when the media on R2 are replaced: Cloudflare keeps the old files a day under the same URL
+const MEDIA_V = '?v=20261217b'
 
-// The dictation's teams as its videos and step lists name them (Swiss Volley's
-// script: ZÜRICH and LUZERN). The test match plays them as the made-up
-// VBC Musterau (MUS, home) and VC Beispielstadt (BSP, away): the "Before you
-// start" lines say so, and the result sheets and how-to pictures (regenerated
-// 20.11.2026 from a UI replay, ~/ov-ops/diktat-video/driver) show those names.
-// New videos with the test match's names would come from ~/ov-ops/diktat-video
-// (cards*.json, render.py).
-const TEAM = { ZUR: 'ZÜRICH', LUZ: 'LUZERN' }
+// The dictation's teams, named as the test match names them: VBC Musterau
+// (MUS, home) and VC Beispielstadt (BSP, away). Videos, step lists, print PDFs,
+// result sheets and how-to pictures all come from ~/ov-ops/diktat-video
+// (cards*.json, render.py, gen_page_data.py, gen_print.py, driver/; redone
+// 17.12.2026 with these names, Swiss Volley's script says ZÜRICH and LUZERN).
+const TEAM = { ZUR: 'MUSTERAU', LUZ: 'BEISPIELSTADT' }
 const TEAM_COLOUR = { ZUR: '#3b82f6', LUZ: '#dc2626' } // the test match's team colours (testSeeds.js)
 const SETS = [[13, 25], [27, 25], [25, 13], [23, 25], [18, 16]]
 
@@ -41,18 +42,17 @@ const TEXT = {
   en: {
     kicker: 'OpenVolley · test match',
     title: 'Dictation to score along',
-    lead: "A dictation for the OpenVolley test match, based on Swiss Volley's eScoresheet dictation: play the video, score every step in OpenVolley, compare the score after each step and the end result.",
     language: 'Language',
     version: 'Version',
     original: 'Original',
     exceptional: 'With exceptional substitutions',
-    exceptionalNote: 'Adds three exceptional substitutions in set 5: injury (LUZERN #9 → #4 at 15:16), expulsion (ZÜRICH #1 → #10) and disqualification (LUZERN #4 → #2), both at 16:16. Everything else is the same as the original.',
+    exceptionalNote: 'Adds three exceptional substitutions in set 5: injury (BEISPIELSTADT #9 → #4 at 15:16), expulsion (MUSTERAU #1 → #10) and disqualification (BEISPIELSTADT #4 → #2), both at 16:16. Everything else is the same as the original.',
     chapters: 'Jump to',
     howTitle: 'Before you start',
     how: [
       'Open OpenVolley and start a test match from Home.',
-      "The dictation's ZÜRICH is the test match's home team, VBC Musterau (MUS); its LUZERN is the away team, VC Beispielstadt (BSP). The test rosters and benches already match the dictation.",
-      'Coin toss: LUZERN is Team A and starts on the left, ZÜRICH serves first.',
+      'Home team: VBC MUSTERAU (MUS); away team: VC BEISPIELSTADT (BSP). The test rosters and benches already match the dictation.',
+      'Coin toss: BEISPIELSTADT is Team A and starts on the left, MUSTERAU serves first.',
       'Pause the video whenever you need more time. Each step shows the score to check.'
     ],
     openApp: 'Open OpenVolley',
@@ -61,32 +61,34 @@ const TEXT = {
     set: 'Set',
     score: 'Score',
     resultTitle: 'End result',
-    winner: 'ZÜRICH wins 3–2',
+    winner: 'MUSTERAU wins 3–2',
     resultSheet: 'OpenVolley scoresheet (PDF)',
     resultNote: 'The scoresheet OpenVolley wrote when this version was played through the app, step by step.',
-    resultExc: 'On top of the original: the three exceptional substitutions are in the remarks, the expulsion of ZÜRICH #1 and the disqualification of LUZERN #4 under sanctions; exceptional substitutions do not count toward the 6.',
+    resultExc: 'On top of the original: the three exceptional substitutions are in the remarks, the expulsion of MUSTERAU #1 and the disqualification of BEISPIELSTADT #4 under sanctions; exceptional substitutions do not count toward the 6.',
     source: 'Based on Swiss Volley\'s eScoresheet dictation (v5.0, 13.09.2021). The video is silent: read the cards.',
     print: 'Printable step list (PDF)',
     howTitle2: 'How to enter the special steps',
     howLead: 'The steps that need more than a tap on Point, as OpenVolley shows them (screenshots of the English app). Tap a step number to jump there in the video.',
     excOnly: 'Version with exceptional substitutions',
-    stepsAt: 'In the dictation'
+    stepsAt: 'In the dictation',
+    viewDictation: 'Dictation',
+    viewReal: 'Real match',
+    view: 'View'
   },
   de: {
     kicker: 'OpenVolley · Testspiel',
     title: 'Diktat zum Mitschreiben',
-    lead: 'Ein Diktat für das OpenVolley-Testspiel, nach dem eScoresheet-Diktat von Swiss Volley: Video abspielen, jeden Schritt in OpenVolley erfassen, den Spielstand nach jedem Schritt und das Endresultat vergleichen.',
     language: 'Sprache',
     version: 'Version',
     original: 'Original',
     exceptional: 'Mit ausnahmsweisen Auswechslungen',
-    exceptionalNote: 'Fügt in Satz 5 drei ausnahmsweise Auswechslungen ein: Verletzung (LUZERN #9 → #4 bei 15:16), Hinausstellung (ZÜRICH #1 → #10) und Disqualifikation (LUZERN #4 → #2), beide bei 16:16. Alles andere ist wie im Original.',
+    exceptionalNote: 'Fügt in Satz 5 drei ausnahmsweise Auswechslungen ein: Verletzung (BEISPIELSTADT #9 → #4 bei 15:16), Hinausstellung (MUSTERAU #1 → #10) und Disqualifikation (BEISPIELSTADT #4 → #2), beide bei 16:16. Alles andere ist wie im Original.',
     chapters: 'Springe zu',
     howTitle: 'Bevor du startest',
     how: [
       'Öffne OpenVolley und starte auf Home ein Testspiel.',
-      'ZÜRICH im Diktat ist das Heimteam des Testspiels, VBC Musterau (MUS); LUZERN ist das Gastteam, VC Beispielstadt (BSP). Kader und Bänke des Testspiels stimmen schon mit dem Diktat überein.',
-      'Auslosung: LUZERN ist Team A und beginnt links, ZÜRICH hat den ersten Aufschlag.',
+      'Heimteam: VBC MUSTERAU (MUS); Gastteam: VC BEISPIELSTADT (BSP). Kader und Bänke des Testspiels stimmen schon mit dem Diktat überein.',
+      'Auslosung: BEISPIELSTADT ist Team A und beginnt links, MUSTERAU hat den ersten Aufschlag.',
       'Halte das Video an, wenn du mehr Zeit brauchst. Jeder Schritt zeigt den Spielstand zum Kontrollieren.'
     ],
     openApp: 'OpenVolley öffnen',
@@ -95,16 +97,19 @@ const TEXT = {
     set: 'Satz',
     score: 'Stand',
     resultTitle: 'Endresultat',
-    winner: 'ZÜRICH gewinnt 3:2',
+    winner: 'MUSTERAU gewinnt 3:2',
     resultSheet: 'OpenVolley-Matchblatt (PDF)',
     resultNote: 'Das Matchblatt, das OpenVolley geschrieben hat, als diese Version Schritt für Schritt in der App gespielt wurde.',
-    resultExc: 'Zusätzlich zum Original: die drei ausnahmsweisen Auswechslungen stehen in den Bemerkungen, die Hinausstellung von ZÜRICH #1 und die Disqualifikation von LUZERN #4 bei den Sanktionen; ausnahmsweise Auswechslungen zählen nicht zu den 6.',
+    resultExc: 'Zusätzlich zum Original: die drei ausnahmsweisen Auswechslungen stehen in den Bemerkungen, die Hinausstellung von MUSTERAU #1 und die Disqualifikation von BEISPIELSTADT #4 bei den Sanktionen; ausnahmsweise Auswechslungen zählen nicht zu den 6.',
     source: 'Nach dem eScoresheet-Diktat von Swiss Volley (v5.0, 13.09.2021). Das Video ist stumm: lies die Karten.',
     print: 'Schrittliste zum Drucken (PDF)',
     howTitle2: 'So erfasst du die speziellen Schritte',
     howLead: 'Die Schritte, die mehr als einen Tipp auf Punkt brauchen, so wie OpenVolley sie zeigt (Screenshots der englischen App). Tippe auf eine Schrittnummer, um im Video dorthin zu springen.',
     excOnly: 'Version mit ausnahmsweisen Auswechslungen',
-    stepsAt: 'Im Diktat'
+    stepsAt: 'Im Diktat',
+    viewDictation: 'Diktat',
+    viewReal: 'Echtes Spiel',
+    view: 'Ansicht'
   }
 }
 
@@ -127,6 +132,10 @@ export default function DictateApp() {
   const startLang = String(i18n.resolvedLanguage || i18n.language || '').startsWith('de') ? 'de' : 'en'
   const [lang, setLang] = useState(startLang)
   const [version, setVersion] = useState(() => (new URLSearchParams(window.location.search).get('v') === 'exceptional' ? 'exc' : 'orig'))
+  const [view, setView] = useState(() => (new URLSearchParams(window.location.search).get('view') === 'real' ? 'real' : 'dictation'))
+  // the real-match view speaks French and Italian too
+  const appLang = String(i18n.resolvedLanguage || i18n.language || '').slice(0, 2)
+  const watchLang = lang === 'en' && (appLang === 'fr' || appLang === 'it') ? appLang : lang
   const [data, setData] = useState(null)
   const [now, setNow] = useState(0)
   const videoRef = useRef(null)
@@ -167,8 +176,8 @@ export default function DictateApp() {
     v.play?.().catch(() => {})
   }
 
-  const videoSrc = `${MEDIA}/diktat${version === 'exc' ? '_exceptional' : ''}_${lang}_silent.mp4`
-  const printPdf = `${MEDIA}/print/diktat_${version}_${lang}.pdf`
+  const videoSrc = `${MEDIA}/diktat${version === 'exc' ? '_exceptional' : ''}_${lang}_silent.mp4${MEDIA_V}`
+  const printPdf = `${MEDIA}/print/diktat_${version}_${lang}.pdf${MEDIA_V}`
   const rowOf = (step) => data?.rows?.find(r => r[1] === step)
   const resultBase = `${MEDIA}/result_${version}`
 
@@ -182,7 +191,6 @@ export default function DictateApp() {
         title={T.title}
         logo={<img src={LOGO} alt="OpenVolley" className="h-9 sm:h-11 w-auto" />}
       />
-      <p className="mb-6 max-w-3xl text-sm text-stone-600">{T.lead}</p>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <SegmentedControl
@@ -193,12 +201,19 @@ export default function DictateApp() {
           options={[{ value: 'de', label: 'DE' }, { value: 'en', label: 'EN' }]}
         />
         <SegmentedControl
+          ariaLabel={T.view}
+          value={view}
+          onChange={setView}
+          options={[{ value: 'dictation', label: T.viewDictation }, { value: 'real', label: T.viewReal }]}
+        />
+        {view === 'dictation' && <SegmentedControl
           ariaLabel={T.version}
           value={version}
           onChange={setVersion}
           options={[{ value: 'orig', label: T.original }, { value: 'exc', label: T.exceptional }]}
-        />
+        />}
       </div>
+      {view === 'real' ? <WatchMatch lang={watchLang} /> : <>
       {version === 'exc' && <p className="mb-4 max-w-3xl text-xs text-stone-500">{T.exceptionalNote}</p>}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
@@ -335,8 +350,8 @@ export default function DictateApp() {
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {h.shots.map(id => (
-                  <a key={id} href={`${MEDIA}/howto/${id}.jpg`} target="_blank" rel="noopener noreferrer" className="block">
-                    <img src={`${MEDIA}/howto/${id}.jpg`} alt={tx.title} loading="lazy" className="w-full rounded-lg border border-stone-200" />
+                  <a key={id} href={`${MEDIA}/howto/${id}.jpg${MEDIA_V}`} target="_blank" rel="noopener noreferrer" className="block">
+                    <img src={`${MEDIA}/howto/${id}.jpg${MEDIA_V}`} alt={tx.title} loading="lazy" className="w-full rounded-lg border border-stone-200" />
                   </a>
                 ))}
               </div>
@@ -353,8 +368,8 @@ export default function DictateApp() {
               <thead>
                 <tr className="text-[11px] font-bold uppercase tracking-wide text-stone-500">
                   <th className="pr-4 text-left font-bold">{T.set}</th>
-                  <th className="pr-4 text-right font-bold">ZÜRICH</th>
-                  <th className="text-right font-bold">LUZERN</th>
+                  <th className="pr-4 text-right font-bold">MUSTERAU</th>
+                  <th className="text-right font-bold">BEISPIELSTADT</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
@@ -373,7 +388,7 @@ export default function DictateApp() {
             <p>{T.resultNote}</p>
             {version === 'exc' && <p>{T.resultExc}</p>}
             <a
-              href={`${resultBase}.pdf`}
+              href={`${resultBase}.pdf${MEDIA_V}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-9 items-center gap-2 rounded-lg border border-stone-200 px-3 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60"
@@ -382,9 +397,9 @@ export default function DictateApp() {
             </a>
           </div>
         </div>
-        <a href={`${resultBase}.pdf`} target="_blank" rel="noopener noreferrer" className="mt-4 block">
+        <a href={`${resultBase}.pdf${MEDIA_V}`} target="_blank" rel="noopener noreferrer" className="mt-4 block">
           <img
-            src={`${resultBase}.jpg`}
+            src={`${resultBase}.jpg${MEDIA_V}`}
             alt={T.resultSheet}
             loading="lazy"
             className="w-full rounded-xl border border-stone-200"
@@ -395,6 +410,7 @@ export default function DictateApp() {
       <footer className="mt-6 text-xs text-stone-500">
         <p>{T.source}</p>
       </footer>
+      </>}
     </ReadingPage>
     </div>
   )

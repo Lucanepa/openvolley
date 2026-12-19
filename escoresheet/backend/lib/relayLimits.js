@@ -79,6 +79,21 @@ export const NEW_ROOM_SHARE = 0.8
  */
 export const RELAY_ANON_SHARE = 0.6
 
+/**
+ * The wide network of an address bucket (server.js ipKey, lib/auth.js
+ * ipBucketKey: an IPv6 /64 as "2001:db8:0:1::/64", an IPv4 address): its
+ * IPv6 /48 or IPv4 /24, what one site or one rented block holds. Anything
+ * else (null, 'unknown') as it is. Chaos test 2026-12-18 (A3): shares counted
+ * per IPv4 address or IPv6 /56 alone were filled by five addresses.
+ */
+export function wideNetOf(bucket) {
+  if (typeof bucket !== 'string') return bucket ?? null
+  const v6 = /^([0-9a-f]{1,4}):([0-9a-f]{1,4}):([0-9a-f]{1,4}):[0-9a-f]{1,4}::\/64$/.exec(bucket)
+  if (v6) return `${v6[1]}:${v6[2]}:${v6[3]}::/48`
+  const v4 = /^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/.exec(bucket)
+  return v4 ? `${v4[1]}.0/24` : bucket
+}
+
 // approxHeapBytes: an upper bound on the heap V8 keeps of a parsed JSON value
 // (Node 22 / 24, 64-bit, no pointer compression), so that no layout a socket
 // chooses can make a stored bundle take more heap than the relay's limits

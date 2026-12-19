@@ -18,7 +18,8 @@ const THUMB = {
   md: 'mt-0.5 inline-block h-4 w-4 rounded-full bg-white shadow transition-transform',
   lg: 'mt-0.5 inline-block h-6 w-6 rounded-full bg-white shadow transform transition-transform',
 };
-const THUMB_ON = { md: 'translate-x-4.5', lg: 'translate-x-5' };
+// on: 2 px from the right end, as 2 px from the left when off (lg had 4 px: svrz_rc's translate-x-5)
+const THUMB_ON = { md: 'translate-x-4.5', lg: 'translate-x-5.5' };
 const ON = { brand: 'bg-red-600', amber: 'bg-amber-500' };
 const OFF = 'bg-stone-300';
 
@@ -54,7 +55,10 @@ export function Switch({ checked, onCheckedChange, size = 'md', tone = 'brand', 
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onCheckedChange?.(!checked)}
-      className={cn(TRACK[size], checked ? ON[tone] : OFF, FOCUS_RING, 'disabled:opacity-50', className)}
+      // a 44 px tap area around the small track (final tests 18.12.2026, A5-F17).
+      // p-0: outside .ov-kit the legacy `button { padding }` (styles.css, 10px 14px
+      // on tablets) shrank the content box and pushed the thumb off the track.
+      className={cn(TRACK[size], 'p-0', checked ? ON[tone] : OFF, FOCUS_RING, 'disabled:opacity-50', "before:absolute before:-inset-x-1 before:-inset-y-3 before:content-['']", className)}
       {...rest}
     >
       <span className={cn(THUMB[size], checked ? THUMB_ON[size] : 'translate-x-0.5')} />
@@ -80,7 +84,7 @@ export function SwitchCard({ checked, onCheckedChange, title, hint, count, busy 
         aria-busy={busy || undefined}
         disabled={disabled || busy}
         onClick={() => onCheckedChange?.(!checked)}
-        className={cn('flex w-full items-center gap-3 rounded-lg text-left disabled:opacity-60', FOCUS_RING)}
+        className={cn('flex w-full items-center gap-3 rounded-lg bg-transparent p-0 text-left disabled:opacity-60', FOCUS_RING)}
       >
         <SwitchTrack checked={checked} />
         <span className="min-w-0 flex-1">
