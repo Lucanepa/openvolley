@@ -6,7 +6,6 @@
  * per-inbox limits see. Sign-up and sign-in had the strict check already;
  * these did not:
  *   - the admin's address change (PATCH /api/admin/accounts/:id { email })
- *   - an invite's invited_email (POST /api/admin/invites, a club manager link)
  *   - server.js isValidEmail (the account's own address for send-info /
  *     send-pin): an address stored before the strict check is no address
  * Each answers 400 (or mails nothing) now. Made-up addresses only; the
@@ -106,15 +105,6 @@ describe('one plain address everywhere (SEC-35)', { skip: SKIP }, () => {
     const { rows: [after] } = await sql.query('SELECT email FROM auth.users WHERE id = $1', [users.target.id])
     assert.equal(after.email, fine.trim().toLowerCase())
     await sql.query('UPDATE auth.users SET email = $2 WHERE id = $1', [users.target.id, users.target.email])
-  })
-
-  it('an invite\'s invited_email takes one plain address only', async () => {
-    for (const email of LOOSE) {
-      const r = await call(users.admin, 'POST', '/api/admin/invites', { label: 'Club manager', role: 'club_manager', club_id: club.id, invited_email: email, max_uses: 1 })
-      assert.equal(r.status, 400, `${email}: ${r.text}`)
-    }
-    const ok = await call(users.admin, 'POST', '/api/admin/invites', { label: 'Club manager', role: 'club_manager', club_id: club.id, invited_email: `cm-${run}@example.ch`, max_uses: 1 })
-    assert.equal(ok.status, 201, ok.text)
   })
 
   it('an address stored before the strict check gets no mail (send-info)', async () => {

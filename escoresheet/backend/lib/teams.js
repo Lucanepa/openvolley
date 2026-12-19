@@ -20,8 +20,7 @@
  *   deleteRoster({ actorId, teamId, game })     until kick-off too (409 OV_GAME_STARTED)
  * Club managers of the club (and admins):
  *   clubTeams({ clubId })                       the club's teams with their managers
- *   teamInviteBody(body)                        a team link within the limits below
- *   removeManager({ actorId, clubId, teamId, userId })  the team links it redeemed are revoked too
+ *   removeManager({ actorId, clubId, teamId, userId })  the team manager row only
  * Scorers (indoor canReadTeams, the read right of the saved teams):
  *   scorerRosters({ userId, games })            the sent rosters the scoring tablet keeps
  *   markUsed({ userId, body })                  accepted in Match Setup (who, which match)
@@ -56,11 +55,6 @@ import { WRONG_GENDER, teamGenderOf } from './licences.js'
 import { connectClient } from './pgClient.js'
 import { createHash } from 'node:crypto'
 
-// A team link (owner, 2026-11-08): a few uses, never unlimited, gone after 90 days at most
-export const TEAM_INVITE_MAX_USES = 10
-export const TEAM_INVITE_MAX_DAYS = 90
-export const TEAM_INVITE_DEFAULT_USES = 3
-export const TEAM_INVITE_DEFAULT_DAYS = 30
 // FIVB 4.1.1 (and VolleyManager's own limit): 14 players on the scoresheet, two liberos at most
 export const GAME_ROSTER_MAX_PLAYERS = 14
 // at most 12 players besides the liberos: 13 or 14 only with two liberos
@@ -125,28 +119,6 @@ const addDays = (day, n) => {
   return t.toISOString().slice(0, 10)
 }
 
-/**
- * A club manager's team link body: { label, max_uses, expires_at } within the
- * limits above (defaults: 3 uses, 30 days), or { error }. The team, its club
- * and the role are the route's, never the body's.
- */
-export function teamInviteBody (body, now = Date.now()) {
-  if (body == null) body = {}
-  if (!isPlainObject(body)) return { error: 'body: must be an object' }
-  let maxUses = TEAM_INVITE_DEFAULT_USES
-  if (body.max_uses != null) {
-    maxUses = Number.isInteger(body.max_uses) ? body.max_uses : NaN
-    if (!(maxUses >= 1 && maxUses <= TEAM_INVITE_MAX_USES)) return { error: `max_uses: 1 to ${TEAM_INVITE_MAX_USES}` }
-  }
-  let expires = new Date(now + TEAM_INVITE_DEFAULT_DAYS * DAY_MS)
-  if (body.expires_at != null) {
-    expires = typeof body.expires_at === 'string' ? new Date(body.expires_at) : null
-    if (!expires || Number.isNaN(expires.getTime())) return { error: 'expires_at: an ISO date-time' }
-    if (expires.getTime() <= now) return { error: 'expires_at: must be in the future' }
-    if (expires.getTime() > now + TEAM_INVITE_MAX_DAYS * DAY_MS) return { error: `expires_at: at most ${TEAM_INVITE_MAX_DAYS} days ahead` }
-  }
-  return { body: { max_uses: maxUses, expires_at: expires.toISOString() } }
-}
 
 /**
  * A game roster body { players, staff }: the saved-team rules (names,
@@ -223,7 +195,7 @@ const genderOf = (raw) => {
  * @param {object} [o.licences]  lib/licences.js (db/024: a player of the club's players list
  *   with the other gender than the team's is refused, OV_WRONG_GENDER)
  */
-export function createTeams ({ pool, audit, savedTeams, clubs, licences = null, logger = console, clock = () => new Date() } = {}) {
+export function createTeams ({ pool, audit, savedTeams, clubs, licences = null, access = null, logger = console, clock = () => new Date() } = {}) {
   const log = logger
   let lastSweep = 0
 
@@ -749,18 +721,14 @@ export function createTeams ({ pool, audit, savedTeams, clubs, licences = null, 
                                           ORDER BY lower(coalesce(${nameSql('p')}, u.email)))
                             FROM public.team_managers tm JOIN auth.users u ON u.id = tm.user_id
                             LEFT JOIN public.profiles p ON p.user_id = u.id
-                           WHERE tm.team_id = ct.id), '[]') AS managers,
-                (SELECT count(*)::int FROM public.invite_codes i
-                  WHERE i.team_id = ct.id AND i.revoked_at IS NULL AND (i.expires_at IS NULL OR i.expires_at > now())
-                    AND (i.max_uses IS NULL OR i.uses < i.max_uses)) AS open_links
+                           WHERE tm.team_id = ct.id), '[]') AS managers
            FROM public.club_teams ct WHERE ct.club_id = $1
           ORDER BY lower(ct.team_name)`, [clubId])
       return ok({
         teams: rows.map((r) => ({
           id: r.id,
           name: r.name,
-          managers: (r.managers || []).map((m) => ({ user_id: m.user_id, email: m.email, name: m.name ?? null, added_at: m.added_at ?? null })),
-          open_links: r.open_links
+          managers: (r.managers || []).map((m) => ({ user_id: m.user_id, email: m.email, name: m.name ?? null, added_at: m.added_at ?? null }))
         }))
       })
     })
@@ -768,11 +736,8 @@ export function createTeams ({ pool, audit, savedTeams, clubs, licences = null, 
 
   /**
    * DELETE /api/club/:id/teams/:teamId/managers/:userId: the account no
-   * longer manages the team. The team links it redeemed are revoked with it
-   * (be-clubs-teams-5: also for anyone it passed them on to), and the same
-   * link refuses it from now on (lib/accounts.js redeemTeamLink). It is in no
-   * club through the team (db/036), so it keeps no club data either.
-   * { removed, links_revoked }
+   * longer manages the team. It is in no club through the team (db/036), so
+   * it keeps no club data either. { removed }
    */
   async function removeManager ({ actorId, clubId, teamId, userId } = {}) {
     if (!isUuid(clubId) || !isUuid(teamId) || !isUuid(userId)) return notFound()
@@ -782,16 +747,8 @@ export function createTeams ({ pool, audit, savedTeams, clubs, licences = null, 
           WHERE tm.team_id = ct.id AND ct.id = $1 AND ct.club_id = $2 AND tm.user_id = $3`, [teamId, clubId, userId])
       if (!rowCount) throw abort(notFound())
       await audit(client, { actorId, action: 'team.managers', targetUserId: userId, details: { team_id: teamId, club_id: clubId, removed: true } })
-      const { rows: links } = await client.query(
-        `UPDATE public.invite_codes i SET revoked_at = now()
-          WHERE i.team_id = $1 AND i.revoked_at IS NULL
-            AND EXISTS (SELECT 1 FROM public.invite_redemptions r WHERE r.invite_id = i.id AND r.user_id = $2)
-          RETURNING i.id, i.label`, [teamId, userId])
-      for (const l of links) {
-        await audit(client, { actorId, action: 'invite.revoke', details: { invite_id: l.id, label: l.label, reason: 'team_manager_removed' }, app: 'indoor' })
-      }
-      return ok({ removed: userId, links_revoked: links.length })
-    }))
+      return ok({ removed: userId })
+    })).finally(() => access?.invalidate?.(userId))
   }
 
   // ---------------------------------------------------------------- scorers

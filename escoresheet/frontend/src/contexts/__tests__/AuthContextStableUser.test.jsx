@@ -30,7 +30,7 @@ vi.mock('../../lib/apiClient', () => {
   }
 })
 vi.mock('../../utils/backendConfig', () => ({ getCloudApiUrl: (path) => `https://example.test${path}` }))
-vi.mock('../../lib/accountApi', () => ({ fetchMe: vi.fn(async () => ({ data: { clubs: [] }, error: null })), redeemInvite: vi.fn() }))
+vi.mock('../../lib/accountApi', () => ({ fetchMe: vi.fn(async () => ({ data: { clubs: [] }, error: null })), requestAccess: vi.fn() }))
 const refresh = vi.hoisted(() => ({ savedTeams: vi.fn(async () => {}), rosters: vi.fn(async () => {}), club: vi.fn(async () => {}) }))
 vi.mock('../../db/savedTeams', () => ({ clearSavedTeams: vi.fn(async () => {}), refreshSavedTeams: refresh.savedTeams }))
 vi.mock('../../db/gameRosters', () => ({ clearGameRosters: vi.fn(async () => {}), refreshGameRosters: refresh.rosters, GAME_ROSTERS_REFRESH_MS: 900000 }))

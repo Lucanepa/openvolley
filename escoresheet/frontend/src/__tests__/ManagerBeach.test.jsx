@@ -22,12 +22,10 @@ vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth.value }))
 const api = vi.hoisted(() => ({
   admin: {
     listAccounts: vi.fn(async () => ({ data: { accounts: [] }, error: null, status: 200 })),
-    listInvites: vi.fn(async () => ({ data: { invites: [] }, error: null, status: 200 })),
     listOfficialGames: vi.fn(async () => ({ data: { games: [] }, error: null, status: 200 })),
     listMatches: vi.fn(async () => ({ data: { matches: [] }, error: null, status: 200 })),
     listAudit: vi.fn(async () => ({ data: { entries: [], next_before: null }, error: null, status: 200 })),
     setRoles: vi.fn(async () => ({ data: { roles: ['beach:scorer'] }, error: null, status: 200 })),
-    createInvite: vi.fn(async () => ({ data: { code: 'ABCD-EFGH-JKLM', invite: { label: 'Tour', role: 'scorer', sport: 'beach' } }, error: null, status: 200 }))
   },
   savedTeamsApi: { fetchBundle: vi.fn(async () => ({ data: { version: '0', competitions: [], teams: [] }, error: null, status: 200 })) },
   scoresheetsApi: { list: vi.fn(async () => ({ data: { matches: [] }, error: null, status: 200 })), pdf: vi.fn() },
@@ -54,7 +52,6 @@ vi.mock('../lib/apiClient', () => ({
 }))
 
 import ManagerApp, { managerFooter } from '../ManagerApp'
-import { redeemedText } from '../components/auth/InviteCodeForm'
 import ManageConsole, { manageTabsFor } from '../components/manage/ManageConsole'
 import AccountsPanel from '../components/manage/AccountsPanel'
 import AuditPanel, { auditDetailsLine } from '../components/manage/AuditPanel'
@@ -78,7 +75,6 @@ function setAuth({ user = { id: 'u-1', email: 'bea@club.ch', email_confirmed_at:
     signOut: vi.fn(async () => ({ error: null })),
     resetPassword: vi.fn(),
     fetchProfile: vi.fn(async () => null),
-    redeemInvite: vi.fn(async () => ({ data: { roles: ['beach:scorer'] }, error: null })),
     resendConfirmation: vi.fn(async () => ({ data: { sent: true }, error: null })),
     refreshUser: vi.fn(async () => null)
   }
@@ -97,15 +93,15 @@ describe('managerBrand', () => {
 
   it('tabs: OpenBeach has no official games or closed matches, but scoresheets and tournaments (T1); roles of its own app', () => {
     const beach = MANAGER_BRANDS.beach
-    expect(manageTabsFor(accessFromRoles(['admin']), beach)).toEqual(['accounts', 'invites', 'scoresheets', 'audit', 'activity', 'teams', 'tournaments'])
+    expect(manageTabsFor(accessFromRoles(['admin']), beach)).toEqual(['accounts', 'scoresheets', 'audit', 'activity', 'teams', 'tournaments'])
     expect(manageTabsFor(accessFromRoles(['beach:competition_manager']), beach)).toEqual(['scoresheets', 'teams', 'tournaments'])
     expect(manageTabsFor(accessFromRoles(['beach:scorer']), beach)).toEqual([])
     // an indoor competition manager manages nothing in OpenBeach, and the reverse
     expect(manageTabsFor(accessFromRoles(['competition_manager']), beach)).toEqual([])
     expect(manageTabsFor(accessFromRoles(['beach:competition_manager']))).toEqual([])
     // OpenVolley's console: as before
-    expect(manageTabsFor(accessFromRoles(['admin']))).toEqual(['accounts', 'invites', 'clubs', 'games', 'matches', 'scoresheets', 'audit', 'activity', 'teams'])
-    expect(manageTabsFor(accessFromRoles(['admin']), MANAGER_BRANDS.indoor)).toEqual(['accounts', 'invites', 'clubs', 'games', 'matches', 'scoresheets', 'calendar', 'audit', 'activity', 'teams', 'settings'])
+    expect(manageTabsFor(accessFromRoles(['admin']))).toEqual(['accounts', 'clubs', 'games', 'matches', 'scoresheets', 'audit', 'activity', 'teams'])
+    expect(manageTabsFor(accessFromRoles(['admin']), MANAGER_BRANDS.indoor)).toEqual(['accounts', 'clubs', 'games', 'matches', 'scoresheets', 'calendar', 'audit', 'activity', 'teams', 'settings'])
   })
 
   it('accessForApp: the beach flags; indoor is the access itself', () => {
@@ -140,16 +136,15 @@ describe('ManagerApp as OpenBeach\'s manager', () => {
     expect(api.fetchMe).not.toHaveBeenCalled()
   })
 
-  it('admin: seven tabs, every list asked for ?app=beach, a link to OpenBeach', async () => {
+  it('admin: six tabs, every list asked for ?app=beach, a link to OpenBeach', async () => {
     setAuth({ roles: ['admin'] })
     renderBeach()
-    expect(railButtons().map(b => b.textContent)).toEqual(['manage.tabs.accounts', 'manage.accounts.filterPending', 'manage.accounts.filterAll', 'manage.tabs.invites', 'manage.tabs.scoresheets', 'manage.tabs.audit', 'manage.tabs.activity', 'manage.tabs.teams', 'manage.tabs.tournaments'])
+    expect(railButtons().map(b => b.textContent)).toEqual(['manage.tabs.accounts', 'manage.accounts.filterPending', 'manage.accounts.filterAll', 'manage.tabs.scoresheets', 'manage.tabs.audit', 'manage.tabs.activity', 'manage.tabs.teams', 'manage.tabs.tournaments'])
     expect(screen.getByRole('link', { name: 'managerBeach.openAppLong' })).toHaveAttribute('href', BEACH_APP)
     expect(screen.getByAltText('OpenBeach')).toBeInTheDocument()
     await waitFor(() => expect(api.admin.listAccounts).toHaveBeenCalledWith({ filter: 'pending', q: undefined, app: 'beach' }))
     expect(api.admin.listAccounts).toHaveBeenCalledWith({ filter: 'pending', app: 'beach' })
-    for (const tab of ['invites', 'scoresheets', 'audit', 'teams']) fireEvent.click(railButtons().find(b => b.textContent === `manage.tabs.${tab}`))
-    await waitFor(() => expect(api.admin.listInvites).toHaveBeenCalledWith({ app: 'beach' }))
+    for (const tab of ['scoresheets', 'audit', 'teams']) fireEvent.click(railButtons().find(b => b.textContent === `manage.tabs.${tab}`))
     await waitFor(() => expect(api.scoresheetsApi.list).toHaveBeenCalledWith(expect.objectContaining({ app: 'beach' })))
     await waitFor(() => expect(api.admin.listAudit).toHaveBeenCalledWith({ limit: 50, before: undefined, app: 'beach' }))
     await waitFor(() => expect(api.savedTeamsApi.fetchBundle).toHaveBeenCalledWith({ sport: 'beach' }))
@@ -181,8 +176,8 @@ describe('ManagerApp as OpenBeach\'s manager', () => {
     expect(screen.queryByTestId('manage-console')).toBeNull()
     fireEvent.click(within(page).getByRole('button', { name: 'managerBeach.joinButton' }))
     await waitFor(() => expect(api.joinApp).toHaveBeenCalledWith('beach'))
-    const step = await screen.findByTestId('manager-invite-step')
-    expect(within(step).getByText('managerBeach.inviteStepBody')).toBeInTheDocument()
+    const step = await screen.findByTestId('manager-waiting')
+    expect(within(step).getByText('managerBeach.waitingBody')).toBeInTheDocument()
     expect(within(step).getByRole('link', { name: 'managerBeach.openAppLong' })).toHaveAttribute('href', BEACH_APP)
   })
 
@@ -199,8 +194,8 @@ describe('ManagerApp as OpenBeach\'s manager', () => {
   it('a member without a beach role: the invite step (an indoor scorer is pending here)', async () => {
     setAuth({ roles: ['scorer'] })
     renderBeach()
-    const step = await screen.findByTestId('manager-invite-step')
-    expect(within(step).getByText('managerBeach.inviteStepBody')).toBeInTheDocument()
+    const step = await screen.findByTestId('manager-waiting')
+    expect(within(step).getByText('managerBeach.waitingBody')).toBeInTheDocument()
     expect(within(step).getByText('managerBeach.nativeAppsNote')).toBeInTheDocument()
     expect(api.fetchMe).toHaveBeenCalledTimes(1)
   })
@@ -209,7 +204,7 @@ describe('ManagerApp as OpenBeach\'s manager', () => {
     api.fetchMe.mockResolvedValueOnce({ data: null, error: { status: 503 }, status: 503 })
     setAuth({ roles: [] })
     renderBeach()
-    expect(await screen.findByTestId('manager-invite-step')).toBeInTheDocument()
+    expect(await screen.findByTestId('manager-waiting')).toBeInTheDocument()
   })
 
   it('beach scorer: "you\'re all set" with OpenBeach\'s text and link, no /api/me', () => {
@@ -246,8 +241,8 @@ describe('ManagerApp as OpenBeach\'s manager', () => {
   it('OpenVolley\'s manager never asks /api/me and keeps its texts', () => {
     setAuth({ roles: [] })
     render(<ManagerApp />)
-    expect(screen.getByTestId('manager-invite-step')).toBeInTheDocument()
-    expect(screen.getByText('managerSite.inviteStepBody')).toBeInTheDocument()
+    expect(screen.getByTestId('manager-waiting')).toBeInTheDocument()
+    expect(screen.getByText('managerSite.waitingBody')).toBeInTheDocument()
     expect(api.fetchMe).not.toHaveBeenCalled()
   })
 })
@@ -358,33 +353,8 @@ describe('auditDetailsLine', () => {
   })
 })
 
-// Final-run fixes: the invite texts follow the role that was granted, and the
-// footer names OpenVolley's version as such
-describe('OpenBeach manager: invite wording and footer', () => {
-  const t = (key) => key
-  it('the redeem success text follows the granted role', () => {
-    expect(redeemedText(t, { role_granted: 'beach:scorer', sport: 'beach' })).toBe('access.redeemedAs.scorer')
-    expect(redeemedText(t, { role_granted: 'scorer' })).toBe('access.redeemedAs.scorer')
-    expect(redeemedText(t, { role_granted: 'beach:referee', sport: 'beach' })).toBe('access.redeemedAs.referee')
-    expect(redeemedText(t, { role_granted: 'beach:competition_manager', sport: 'beach' })).toBe('access.redeemedAs.beach_competition_manager')
-    expect(redeemedText(t, { role_granted: 'competition_manager' })).toBe('access.redeemedAs.competition_manager')
-    expect(redeemedText(t, { roles: ['scorer'] })).toBe('access.redeemed')
-    expect(redeemedText(t, null)).toBe('access.redeemed')
-  })
-
-  it('every locale has the role texts, and no invite text promises "scorer" for every code', () => {
-    for (const [name, loc] of Object.entries({ en, de, deCH, fr, it_ })) {
-      for (const k of ['scorer', 'referee', 'competition_manager', 'beach_competition_manager']) {
-        expect(loc.access.redeemedAs[k], `${name} ${k}`).toBeTruthy()
-      }
-      expect(loc.access.redeemedAs.competition_manager, name).not.toBe(loc.access.redeemedAs.scorer)
-      expect(loc.access.redeemedAs.beach_competition_manager, name).not.toBe(loc.access.redeemedAs.scorer)
-    }
-    expect(en.managerBeach.inviteStepBody).not.toMatch(/approved beach scorer/)
-    expect(en.managerSite.inviteStepBody).not.toMatch(/approved scorer/)
-    expect(en.access.redeemedAs.beach_competition_manager).not.toMatch(/score official matches/)
-  })
-
+// Final-run fixes: the footer names OpenVolley's version as such
+describe('OpenBeach manager: footer', () => {
   it('the footer: OpenVolley as before; OpenBeach names the version as OpenVolley\'s', () => {
     expect(managerFooter(MANAGER_BRANDS.indoor, '2.3.0')).toBe('OpenVolley 2.3.0')
     expect(managerFooter(MANAGER_BRANDS.beach, '2.3.0')).toBe('OpenBeach · OpenVolley 2.3.0')

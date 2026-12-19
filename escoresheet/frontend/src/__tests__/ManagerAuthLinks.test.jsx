@@ -43,7 +43,6 @@ function setAuth({ user = null } = {}) {
     signOut: vi.fn(async () => ({ error: null })),
     resetPassword: vi.fn(async () => ({ data: { requested: true }, error: null })),
     fetchProfile: vi.fn(async () => null),
-    redeemInvite: vi.fn(),
     refreshUser: vi.fn(async () => null)
   }
 }

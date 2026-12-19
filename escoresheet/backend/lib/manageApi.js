@@ -7,9 +7,11 @@
  *
  *   GET    /api/me                                    any signed-in account (roles, flags per app)
  *   POST   /api/account/join { app }                  any signed-in account (joins indoor|beach)
- *   POST   /api/account/redeem-invite                 any signed-in account
- *   POST   /api/account/invite-preview { code }       the same: what redeeming would do, nothing kept
- *                                                    (the manager asks before it redeems a team link)
+ *   POST   /api/account/requests { requests }         any signed-in account asks for roles (sign-up
+ *                                                    requests, lib/accountRequests.js askForAccount)
+ *   *      invite codes and links (redeem-invite, invite-preview, admin/invites, club and team
+ *          manager-invites, club/:id/invites, club/:id/teams/:id/invites)   410 OV_INVITES_REMOVED
+ *                                                    (removed 19.12.2026; server.js answers before the session)
  *   POST   /api/match/official-check                  canScore in body.sport_type (else 403 OV_SCORER_REQUIRED)
  *   *      /api/admin/*[?app=indoor|beach]            isAdmin  (else 403 OV_FORBIDDEN), except:
  *   POST   /api/admin/matches/:id/reopen             isAdmin, or beach canManageTeams for a BEACH
@@ -72,15 +74,10 @@
  *   PUT    /api/admin/clubs/:id/managers             isAdmin: { user_ids } the club's managers (db/020), each an
  *                                                    account linked to the club (lib/clubs.js managerCandidates)
  *   GET    /api/admin/clubs/:id/manager-candidates   isAdmin: the accounts linked to the club
- *   POST   /api/admin/clubs/:id/manager-invites      isAdmin: { email } a club manager link mailed (db/029)
  *   GET/PATCH /api/club/:id                          a manager of that club (db/020), or isAdmin:
  *                                                    the club; PATCH { contact_email }
  *   GET    /api/club/:id/members                     the same: the accounts that score for it
  *   DELETE /api/club/:id/members/:userId             the same: the club link only
- *   GET/POST /api/club/:id/invites                   the same: that club's codes; new ones are
- *                                                    indoor, of the club, scorer|referee, <= 50 uses,
- *                                                    <= 90 days (lib/clubs.js clubInviteBody)
- *   POST   /api/club/:id/invites/:inviteId/revoke    the same: a code of that club only
  *   GET    /api/games/calendar?from=&to=&region=     isAdmin, indoor canManageTeams (any region) or a
  *                                                    regional admin (its regions): one region's
  *                                                    schedule of a month view (region required),
@@ -169,8 +166,6 @@
 
 import { fail, invalid, notFound, ok, unavailable } from './accounts.js'
 import { regionCode } from './regionAdmins.js'
-import { clubInviteBody } from './clubs.js'
-import { teamInviteBody } from './teams.js'
 import { LICENCE_LISTS } from './licences.js'
 import { SPORTS, accessForSport, sportsWith } from './access.js'
 import { mayManageCompetition } from './savedTeams.js'
@@ -205,7 +200,7 @@ const UUID_PART = '[0-9a-fA-F-]{36}'
 // route below then checks the target is of its regions, adminOr)
 const REGION_ADMIN_PATHS = [
   /^\/api\/admin\/accounts$/, new RegExp(`^/api/admin/accounts/${UUID_PART}/(roles|clubs)$`),
-  /^\/api\/admin\/clubs$/, new RegExp(`^/api/admin/clubs/${UUID_PART}(/managers|/manager-candidates|/manager-invites)?$`),
+  /^\/api\/admin\/clubs$/, new RegExp(`^/api/admin/clubs/${UUID_PART}(/managers|/manager-candidates)?$`),
   /^\/api\/admin\/sv-clubs$/, /^\/api\/admin\/official-games$/, /^\/api\/admin\/matches$/,
   new RegExp(`^/api/admin/matches/${UUID_PART}/(release-game|reopen)$`),
   // db/069: its regions' "Sponsors on clothing"
@@ -213,11 +208,17 @@ const REGION_ADMIN_PATHS = [
 ]
 const NOT_YOUR_REGION = () => fail(403, 'OV_NOT_YOUR_REGION', 'This is not of your region')
 
+// Invite codes and links were removed (owner decision 19.12.2026: sign-up requests and approval only).
+// Their old paths answer 410 OV_INVITES_REMOVED, signed in or not (server.js answers before the session).
+export const INVITES_REMOVED_RE = /^\/api\/(account\/(redeem-invite|invite-preview)|admin\/invites(\/|$)|admin\/clubs\/[^/]+\/manager-invites$|club\/[^/]+\/invites(\/|$)|club\/[^/]+\/teams\/[^/]+\/invites$)/
+export const INVITES_REMOVED = () => fail(410, 'OV_INVITES_REMOVED', 'Invite codes are gone: ask for access in Manager and wait for approval')
+
 /** Which family a path belongs to, or null (also used by server.js, before the module loads). */
 export function manageFamilyOf (pathname) {
   if (pathname === '/api/me') return 'me'
   if (pathname === '/api/account/join') return 'join'
-  if (pathname === '/api/account/redeem-invite' || pathname === '/api/account/invite-preview') return 'account'
+  if (INVITES_REMOVED_RE.test(pathname)) return 'invites'
+  if (pathname === '/api/account/requests') return 'account'
   if (pathname === '/api/match/official-check') return 'officialCheck'
   // the removed approval paths (APPROVAL_REMOVED), the admin search included
   if (pathname === '/api/approvals' || pathname.startsWith('/api/approvals/') || pathname === '/api/account/approvals' ||
@@ -344,11 +345,6 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     if (!(await teams.teamOfClub(m[1], m[2]))) return notFound()
     return fn(m, c)
   }
-  const teamInvite = clubTeam((m, c) => {
-    const r = teamInviteBody(c.body)
-    if (r.error) return invalid(r.error)
-    return accounts.createInvite({ actorId: c.user.id, body: { ...r.body, label: 'Team link', role: 'team_manager', team_id: m[2], club_id: m[1], sport: 'indoor' }, app: 'indoor' })
-  })
   // GET /api/game-rosters: an indoor scorer (the saved teams' read right)
   const readIndoorTeams = (m, c) => (accessForSport(c.access, 'indoor').canReadTeams ? null : FORBIDDEN())
   // db/024: a club's licence lists (lib/licences.js); 404 on a server built without it
@@ -364,13 +360,6 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
   // the saved team editor's VolleyManager names: OpenVolley's competition managers (and admins)
   const manageIndoorTeams = (m, c) => (accessForSport(c.access, 'indoor').canManageTeams ? null : FORBIDDEN())
 
-  const clubInvite = (m, c) => {
-    const r = clubs ? clubInviteBody(c.body) : null
-    if (!r) return notFound()
-    if (r.error) return invalid(r.error)
-    return accounts.createInvite({ actorId: c.user.id, body: { ...r.body, club_id: m[1], sport: 'indoor' }, app: 'indoor' })
-  }
-
   // [method, regex, need, handler(match, ctx)]
   const routes = [
     ['GET', /^\/api\/me$/, 'any', async (m, c) => {
@@ -380,8 +369,8 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
       return r
     }],
     ['POST', /^\/api\/account\/join$/, 'any', (m, c) => accounts.joinApp({ userId: c.user.id, body: c.body })],
-    ['POST', /^\/api\/account\/redeem-invite$/, 'any', (m, c) => accounts.redeemInvite({ userId: c.user.id, code: c.body?.code })],
-    ['POST', /^\/api\/account\/invite-preview$/, 'any', (m, c) => accounts.redeemInvite({ userId: c.user.id, code: c.body?.code, preview: true })],
+    // POST /api/account/requests (lib/accountRequests.js askForAccount): the sign-up's role requests, asked after sign-up
+    ['POST', /^\/api\/account\/requests$/, 'any', (m, c) => req((r) => r.askForAccount({ userId: c.user.id, body: c.body }))],
     // db/028: the manager's notices (lib/signupNotices.js), each account its own
     ['GET', /^\/api\/notifications$/, 'any', (m, c) => (notices ? notices.list({ userId: c.user.id, app: q(c.query, 'app') }) : notFound())],
     ['POST', /^\/api\/notifications\/read$/, 'any', (m, c) => (notices ? notices.markRead({ userId: c.user.id, app: q(c.query, 'app'), body: c.body }) : notFound())],
@@ -416,7 +405,6 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     // db/067: a regional admin picks the managers of its regions' clubs
     ['PUT', new RegExp(`^/api/admin/clubs/${ID}/managers$`), adminOr(clubOfRegion), (m, c) => club((cl) => cl.setManagers({ actorId: c.user.id, id: m[1], body: c.body, regions: c.regions }))],
     ['GET', new RegExp(`^/api/admin/clubs/${ID}/manager-candidates$`), adminOr(clubOfRegion), (m) => club((cl) => cl.managerCandidates({ id: m[1] }))],
-    ['POST', new RegExp(`^/api/admin/clubs/${ID}/manager-invites$`), adminOr(clubOfRegion), (m, c) => club((cl) => cl.inviteManager({ actorId: c.user.id, id: m[1], body: c.body, lang: c.lang, regions: c.regions }))],
     // db/025: an admin decides any part of a sign-up request
     ['POST', new RegExp(`^/api/admin/accounts/${ID}/requests$`), 'admin', (m, c) => req((r) => r.decide({ actorId: c.user.id, userId: m[1], body: c.body, scope: { admin: true } }))],
     // The app's switches (db/021): OpenVolley's admins and competition managers
@@ -448,16 +436,12 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     ['PATCH', new RegExp(`^/api/club/${ID}$`), clubManagerOf, (m, c) => club((cl) => cl.setContact({ actorId: c.user.id, id: m[1], body: c.body }))],
     ['GET', new RegExp(`^/api/club/${ID}/members$`), clubManagerOf, (m) => club((cl) => cl.members({ id: m[1] }))],
     ['DELETE', new RegExp(`^/api/club/${ID}/members/${ID}$`), clubManagerOf, (m, c) => club((cl) => cl.removeMember({ actorId: c.user.id, id: m[1], userId: m[2] }))],
-    ['GET', new RegExp(`^/api/club/${ID}/invites$`), clubManagerOf, (m) => club(() => accounts.listInvites({ clubId: m[1] }))],
-    ['POST', new RegExp(`^/api/club/${ID}/invites$`), clubManagerOf, clubInvite],
-    ['POST', new RegExp(`^/api/club/${ID}/invites/${ID}/revoke$`), clubManagerOf, (m, c) => club(() => accounts.revokeInvite({ actorId: c.user.id, id: m[2], clubId: m[1] }))],
     // db/044: the club's API tokens (lib/clubApi.js); the secret is shown once, at creation
     ['GET', new RegExp(`^/api/club/${ID}/api-tokens$`), clubManagerOf, (m) => (clubApi ? clubApi.list({ clubId: m[1] }) : notFound())],
     ['POST', new RegExp(`^/api/club/${ID}/api-tokens$`), clubManagerOf, (m, c) => (clubApi ? clubApi.create({ actorId: c.user.id, clubId: m[1], body: c.body }) : notFound())],
     ['DELETE', new RegExp(`^/api/club/${ID}/api-tokens/${ID}$`), clubManagerOf, (m, c) => (clubApi ? clubApi.revoke({ actorId: c.user.id, clubId: m[1], id: m[2] }) : notFound())],
     // db/023: the club's teams, their team links and team managers
     ['GET', new RegExp(`^/api/club/${ID}/teams$`), clubManagerOf, (m) => team((tm) => tm.clubTeams({ clubId: m[1] }))],
-    ['POST', new RegExp(`^/api/club/${ID}/teams/${ID}/invites$`), clubManagerOf, teamInvite],
     ['DELETE', new RegExp(`^/api/club/${ID}/teams/${ID}/managers/${ID}$`), clubManagerOf, (m, c) => team((tm) => tm.removeManager({ actorId: c.user.id, clubId: m[1], teamId: m[2], userId: m[3] }))],
     // db/025: the sign-up requests of the club (scorer, team manager, club manager)
     ['GET', new RegExp(`^/api/club/${ID}/requests$`), clubManagerOf, (m) => req((r) => r.listForClub({ clubId: m[1] }))],
@@ -507,9 +491,6 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     // ... apps before db/048 ask here for the dates of birth of the people they
     // add to a roster: none is kept, the answer is empty
     ['GET', /^\/api\/club-licences\/dob$/, readIndoorTeams, (m, c) => lic((l) => l.scorerDob({ userId: c.user.id, clubId: q(c.query, 'club')?.toLowerCase() }))],
-    ['GET', /^\/api\/admin\/invites$/, 'admin', (m, c) => accounts.listInvites({ app: q(c.query, 'app') })],
-    ['POST', /^\/api\/admin\/invites$/, 'admin', (m, c) => accounts.createInvite({ actorId: c.user.id, body: c.body, app: q(c.query, 'app') })],
-    ['POST', new RegExp(`^/api/admin/invites/${ID}/revoke$`), 'admin', (m, c) => accounts.revokeInvite({ actorId: c.user.id, id: m[1] })],
     // db/067: a regional admin sees, releases and reopens the official matches of its regions' games
     ['GET', /^\/api\/admin\/official-games$/, adminOr(anyRegion), (m, c) => accounts.listOfficialGames({ from: q(c.query, 'from'), to: q(c.query, 'to'), q: q(c.query, 'q') ?? '', regions: listRegions(c) })],
     ['GET', /^\/api\/admin\/matches$/, adminOr(anyRegion), (m, c) => accounts.listMatches({ state: q(c.query, 'state') || 'closed', q: q(c.query, 'q') ?? '', limit: q(c.query, 'limit'), app: q(c.query, 'app'), regions: listRegions(c) })],
@@ -667,6 +648,7 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     const family = manageFamilyOf(pathname)
     if (!family) return notFound()
     if (family === 'approvals') return APPROVAL_REMOVED()
+    if (family === 'invites') return INVITES_REMOVED()
     const early = familyRefusal(family, method, access, pathname)
     if (early) return early
     if (family === 'beach') return beach ? beach.route({ method, pathname, query, body, user, access }) : notFound()

@@ -8,8 +8,8 @@ import { Banner, Notice } from '../../ui'
  * "Email address not confirmed yet" with "Send a new link", for a signed-in
  * account whose address is unconfirmed (new accounts, when the server sends
  * confirmation emails). Nothing for confirmed or signed-out users. Shown in
- * the profile and on the manager's invite-code step (an unconfirmed account
- * gets no role, so no code works before the confirmation).
+ * the profile and on the manager's waiting-for-approval step (an unconfirmed
+ * account gets no role, so no approval comes before the confirmation).
  */
 export default function EmailConfirmBanner({ className }) {
   const { t } = useTranslation()

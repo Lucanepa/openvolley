@@ -12,7 +12,7 @@ const tr = vi.hoisted(() => vi.fn((key, opts) => (typeof opts === 'string' ? opt
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: tr, i18n: { language: 'en' } }) }))
 const okRes = (data, status = 200) => ({ data, error: null, status })
 const api = vi.hoisted(() => ({
-  club: { get: vi.fn(), setContact: vi.fn(), members: vi.fn(), removeMember: vi.fn(), listInvites: vi.fn(), createInvite: vi.fn(), revokeInvite: vi.fn(), teams: vi.fn(), createTeamLink: vi.fn(), removeTeamManager: vi.fn(), licences: vi.fn(), putLicences: vi.fn(), deleteLicenceRow: vi.fn(), requests: vi.fn(), decideRequests: vi.fn(), apiTokens: vi.fn(), createApiToken: vi.fn(), revokeApiToken: vi.fn() }
+  club: { get: vi.fn(), setContact: vi.fn(), members: vi.fn(), removeMember: vi.fn(), teams: vi.fn(), removeTeamManager: vi.fn(), licences: vi.fn(), putLicences: vi.fn(), deleteLicenceRow: vi.fn(), requests: vi.fn(), decideRequests: vi.fn(), apiTokens: vi.fn(), createApiToken: vi.fn(), revokeApiToken: vi.fn() }
 }))
 vi.mock('../../lib/accountApi', async (orig) => ({ ...(await orig()), clubApi: api.club }))
 
@@ -35,7 +35,6 @@ beforeEach(() => {
   api.club.teams.mockResolvedValue(okRes({ teams: [{ id: 't-h1', name: 'VBC Musterdorf H1', open_links: 0, managers: [] }] }))
   api.club.licences.mockResolvedValue(okRes({ season: '2026/27', lists: { players: { count: 2, manual: 1 }, scorers: { count: 0 }, coaches: { count: 1 } }, people: [MARCO, HANS] }))
   api.club.requests.mockResolvedValue(okRes({ requests: [] }))
-  api.club.listInvites.mockResolvedValue(okRes({ invites: [] }))
 })
 
 describe('My club pages', () => {

@@ -1,5 +1,7 @@
 # Team managers: a team prepares its own roster before the game
 
+> **Removed 19.12.2026 (owner decision: sign-up requests and approval only).** Invite codes and team/club links are gone. The text below describes the old mechanism; the API answers its paths 410 `OV_INVITES_REMOVED`.
+
 Status: built on `feat/team-managers` (db/023). Not deployed.
 
 Owner, 2026-11-08, after SVRZ approved the eScoresheet:

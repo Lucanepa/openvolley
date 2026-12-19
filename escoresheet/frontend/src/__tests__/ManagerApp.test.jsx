@@ -19,16 +19,14 @@ vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth.value }))
 const api = vi.hoisted(() => ({
   admin: {
     listAccounts: vi.fn(async () => ({ data: { accounts: [] }, error: null, status: 200 })),
-    listInvites: vi.fn(async () => ({ data: { invites: [] }, error: null, status: 200 })),
     listOfficialGames: vi.fn(async () => ({ data: { games: [] }, error: null, status: 200 })),
     listMatches: vi.fn(async () => ({ data: { matches: [] }, error: null, status: 200 })),
     listAudit: vi.fn(async () => ({ data: { entries: [], next_before: null }, error: null, status: 200 }))
   },
   savedTeamsApi: { fetchBundle: vi.fn(async () => ({ data: { version: '0', competitions: [], teams: [] }, error: null, status: 200 })) },
-  scoresheetsApi: { list: vi.fn(async () => ({ data: { matches: [] }, error: null, status: 200 })), pdf: vi.fn() },
-  previewInvite: vi.fn()
+  scoresheetsApi: { list: vi.fn(async () => ({ data: { matches: [] }, error: null, status: 200 })), pdf: vi.fn() }
 }))
-vi.mock('../lib/accountApi', async (orig) => ({ ...(await orig()), admin: api.admin, savedTeamsApi: api.savedTeamsApi, scoresheetsApi: api.scoresheetsApi, previewInvite: api.previewInvite }))
+vi.mock('../lib/accountApi', async (orig) => ({ ...(await orig()), admin: api.admin, savedTeamsApi: api.savedTeamsApi, scoresheetsApi: api.scoresheetsApi }))
 vi.mock('../db/savedTeams', () => ({ storeSavedTeamsBundle: vi.fn(async () => []) }))
 vi.mock('../lib/apiClient', () => ({
   apiFrom: () => {
@@ -58,7 +56,6 @@ function setAuth({ user: given = { id: 'u-1', email: 'admin@club.ch' }, roles = 
     signOut: vi.fn(async () => ({ error: null })),
     resetPassword: vi.fn(),
     fetchProfile: vi.fn(async () => null),
-    redeemInvite: vi.fn(async () => ({ data: { roles: ['competition_manager'] }, error: null })),
     resendConfirmation: vi.fn(async () => ({ data: { sent: true }, error: null })),
     refreshUser: vi.fn(async () => null)
   }
@@ -137,7 +134,7 @@ describe('ManagerApp (manager.openvolley.app)', () => {
     render(<ManagerApp />)
     expect(screen.getByTestId('manage-console')).toBeInTheDocument()
     expect(railButtons().map(b => b.textContent)).toEqual([
-      'manage.tabs.accounts', 'manage.accounts.filterPending', 'manage.accounts.filterAll', 'manage.tabs.invites', 'manage.tabs.clubs', 'manage.tabs.games',
+      'manage.tabs.accounts', 'manage.accounts.filterPending', 'manage.accounts.filterAll', 'manage.tabs.clubs', 'manage.tabs.games',
       'manage.tabs.matches', 'manage.tabs.scoresheets', 'manage.tabs.calendar', 'manage.tabs.audit', 'manage.tabs.activity', 'manage.tabs.teams', 'manage.tabs.settings'
     ])
     expect(screen.queryByRole('button', { name: 'manage.backToApp' })).toBeNull()
@@ -169,9 +166,9 @@ describe('ManagerApp (manager.openvolley.app)', () => {
     render(<ManagerApp />)
     expect(railButtons().find(b => b.getAttribute('aria-current') === 'page').textContent).toBe('manage.tabs.audit')
     await waitFor(() => expect(api.admin.listAudit).toHaveBeenCalled())
-    fireEvent.click(railButtons().find(b => b.textContent === 'manage.tabs.invites'))
-    expect(window.location.hash).toBe('#invites')
-    expect(railButtons().find(b => b.getAttribute('aria-current') === 'page').textContent).toBe('manage.tabs.invites')
+    fireEvent.click(railButtons().find(b => b.textContent === 'manage.tabs.clubs'))
+    expect(window.location.hash).toBe('#clubs')
+    expect(railButtons().find(b => b.getAttribute('aria-current') === 'page').textContent).toBe('manage.tabs.clubs')
   })
 
   it('the hash is handed to the console as is: a tab added there is restored too', () => {
@@ -208,24 +205,21 @@ describe('ManagerApp (manager.openvolley.app)', () => {
       { id: 'r1', kind: 'scorer', club_id: 'c1', club_name: 'VBC Musterdorf', team_id: null, team_name: null }
     ] }
     render(<ManagerApp />)
-    const note = within(screen.getByTestId('manager-invite-step')).getByTestId('manager-open-requests')
+    const page = screen.getByTestId('manager-waiting')
+    const note = within(page).getByTestId('manager-open-requests')
     expect([...note.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['access.requests.kinds.scorer · VBC Musterdorf', 'access.requests.kinds.referee'])
     expect(note).toHaveTextContent('access.requests.yourRequestBody')
-    // the invite code still works next to it
-    expect(within(screen.getByTestId('manager-invite-step')).getByLabelText('access.inviteCodeLabel')).toBeInTheDocument()
+    // no code field: only the waiting text, and the requests stay open for an approver
+    expect(within(page).queryByLabelText('access.inviteCodeLabel')).toBeNull()
+    expect(within(page).queryByTestId('request-access-form')).toBeNull()
   })
 
-  it('pending account: the next step is the club\'s invite code, with the way without one', async () => {
+  it('pending account: "waiting for approval" with the sign-out, and no code field', async () => {
     setAuth({ roles: [] })
     render(<ManagerApp />)
-    const page = screen.getByTestId('manager-invite-step')
-    expect(within(page).getByRole('heading', { name: 'managerSite.inviteStepTitle' })).toBeInTheDocument()
-    expect(within(page).getByText('managerSite.inviteStepBody')).toBeInTheDocument()
-    expect(within(page).getByText('managerSite.inviteStepNoCode')).toBeInTheDocument()
-    expect(within(page).getByLabelText('access.inviteCodeLabel')).toBeInTheDocument()
-    // the web app, and a word for the desktop / Android apps
-    expect(within(page).getByRole('link', { name: 'managerSite.openAppLong' })).toHaveAttribute('href', APP_URL)
-    expect(within(page).getByText('managerSite.nativeAppsNote')).toBeInTheDocument()
+    const page = screen.getByTestId('manager-waiting')
+    expect(within(page).getByRole('heading', { name: 'managerSite.waitingTitle' })).toBeInTheDocument()
+    expect(within(page).getByText('managerSite.waitingBody')).toBeInTheDocument()
     expect(within(page).getByText('managerSite.signedInAs')).toBeInTheDocument()
     // "account created" belongs to a sign-up made just now only
     expect(within(page).queryByText('managerSite.accountCreated')).toBeNull()
@@ -238,10 +232,9 @@ describe('ManagerApp (manager.openvolley.app)', () => {
   it('pending account, address not confirmed: "confirm your email" with "Send a new link" above the code', async () => {
     setAuth({ user: { id: 'u-2', email: 'lea@club.ch', email_confirmed_at: null }, roles: [] })
     render(<ManagerApp />)
-    const step = screen.getByTestId('manager-invite-step')
+    const step = screen.getByTestId('manager-waiting')
     const banner = within(step).getByTestId('email-confirm-banner')
     expect(banner).toHaveTextContent('authEmail.notConfirmed')
-    expect(within(step).getByLabelText('access.inviteCodeLabel')).toBeInTheDocument()
     fireEvent.click(within(banner).getByRole('button', { name: 'authEmail.resend' }))
     await waitFor(() => expect(auth.value.resendConfirmation).toHaveBeenCalledTimes(1))
     expect(await within(step).findByText('authEmail.resent')).toBeInTheDocument()
@@ -258,17 +251,8 @@ describe('ManagerApp (manager.openvolley.app)', () => {
   it('pending account, address confirmed: no "confirm your email"', () => {
     setAuth({ user: { id: 'u-2', email: 'lea@club.ch' }, roles: [] })
     render(<ManagerApp />)
-    expect(screen.getByTestId('manager-invite-step')).toBeInTheDocument()
+    expect(screen.getByTestId('manager-waiting')).toBeInTheDocument()
     expect(screen.queryByTestId('email-confirm-banner')).toBeNull()
-  })
-
-  it('pending account: a redeemed invite code sends the code to the server', async () => {
-    setAuth({ roles: [] })
-    render(<ManagerApp />)
-    const page = screen.getByTestId('manager-invite-step')
-    fireEvent.change(within(page).getByLabelText('access.inviteCodeLabel'), { target: { value: 'ABCD-EFGH-JKLM' } })
-    fireEvent.click(within(page).getByRole('button', { name: 'access.redeem' }))
-    await waitFor(() => expect(auth.value.redeemInvite).toHaveBeenCalledWith('ABCD-EFGH-JKLM'))
   })
 
   it('approved scorer without a manage role: "you\'re all set", not "no access"', () => {
@@ -280,18 +264,18 @@ describe('ManagerApp (manager.openvolley.app)', () => {
     expect(within(page).getByText('managerSite.nativeAppsNote')).toBeInTheDocument()
     expect(screen.queryByTestId('manager-no-access')).toBeNull()
     expect(screen.queryByTestId('manage-console')).toBeNull()
-    // a code for a manage role can still be entered, behind a quiet button
-    expect(within(page).queryByLabelText('access.inviteCodeLabel')).toBeNull()
-    fireEvent.click(within(page).getByRole('button', { name: 'managerSite.haveManagerCode' }))
-    expect(within(page).getByLabelText('access.inviteCodeLabel')).toBeInTheDocument()
+    // a role can still be asked for, behind a quiet button
+    expect(within(page).queryByTestId('request-access-form')).toBeNull()
+    fireEvent.click(within(page).getByRole('button', { name: 'managerSite.askForRoles' }))
+    expect(within(page).getByTestId('request-access-form')).toBeInTheDocument()
   })
 
-  it('referee-only account: no access, with the "ask an admin" text and the invite code', () => {
+  it('referee-only account: no access, with the text and the request for a role', () => {
     setAuth({ roles: ['referee'] })
     render(<ManagerApp />)
     const page = screen.getByTestId('manager-no-access')
     expect(within(page).getByText('managerSite.noAccessBody')).toBeInTheDocument()
-    expect(within(page).getByLabelText('access.inviteCodeLabel')).toBeInTheDocument()
+    expect(within(page).getByTestId('request-access-form')).toBeInTheDocument()
     expect(screen.queryByTestId('manage-console')).toBeNull()
   })
 
@@ -404,7 +388,7 @@ describe('ManagerApp #signup (accounts are made here)', () => {
     expect(auth.value.signUp).not.toHaveBeenCalled()
   })
 
-  it('a new account is signed in and lands on the invite code step, "account created" on top', async () => {
+  it('a new account is signed in and lands on the waiting step, "account created" on top', async () => {
     setAuth({ user: null })
     // The backend confirms at sign-up: the form signs in, and the app follows the session
     auth.value.signIn = vi.fn(async () => {
@@ -417,16 +401,16 @@ describe('ManagerApp #signup (accounts are made here)', () => {
     const page = screen.getByTestId('manager-sign-up')
     fill(page, { ...valid, 'auth.licenceNumber': '123456' })
     fireEvent.click(within(page).getByRole('button', { name: 'Create account' }))
-    await waitFor(() => expect(screen.getByTestId('manager-invite-step')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('manager-waiting')).toBeInTheDocument())
     rerender(<ManagerApp />)
-    const step = screen.getByTestId('manager-invite-step')
+    const step = screen.getByTestId('manager-waiting')
     expect(within(step).getByRole('status')).toHaveTextContent('managerSite.accountCreated')
-    expect(within(step).getByRole('heading', { name: 'managerSite.inviteStepTitle' })).toBeInTheDocument()
-    expect(within(step).getByLabelText('access.inviteCodeLabel')).toBeInTheDocument()
+    expect(within(step).getByRole('heading', { name: 'managerSite.waitingTitle' })).toBeInTheDocument()
+    expect(within(step).queryByLabelText('access.inviteCodeLabel')).toBeNull()
     expect(window.location.hash).toBe('')
   })
 
-  it('a confirmation link was mailed: signed in at once, the invite step says where the link went', async () => {
+  it('a confirmation link was mailed: signed in at once, the waiting step says where the link went', async () => {
     setAuth({ user: null })
     // The server mails a link and lets the unconfirmed account sign in
     auth.value.signUp = vi.fn(async () => ({
@@ -444,10 +428,10 @@ describe('ManagerApp #signup (accounts are made here)', () => {
     const page = screen.getByTestId('manager-sign-up')
     fill(page, { ...valid, Email: ' lea@club.ch ' })
     fireEvent.click(within(page).getByRole('button', { name: 'Create account' }))
-    await waitFor(() => expect(screen.getByTestId('manager-invite-step')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('manager-waiting')).toBeInTheDocument())
     expect(signIn).toHaveBeenCalledWith('lea@club.ch', 'secret1234')
     rerender(<ManagerApp />)
-    const step = screen.getByTestId('manager-invite-step')
+    const step = screen.getByTestId('manager-waiting')
     expect(within(step).getByText('managerSite.accountCreated')).toBeInTheDocument()
     expect(within(step).getByTestId('signup-link-sent')).toHaveTextContent('authEmail.signUpLinkSent')
     expect(within(step).getByTestId('email-confirm-banner')).toBeInTheDocument()
@@ -472,7 +456,7 @@ describe('ManagerApp #signup (accounts are made here)', () => {
     const page = screen.getByTestId('manager-sign-up')
     fill(page, valid)
     fireEvent.click(within(page).getByRole('button', { name: 'Create account' }))
-    await waitFor(() => expect(screen.getByTestId('manager-invite-step')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('manager-waiting')).toBeInTheDocument())
     expect(screen.queryByTestId('signup-link-sent')).toBeNull()
   })
 
@@ -488,7 +472,7 @@ describe('ManagerApp #signup (accounts are made here)', () => {
     const page = screen.getByTestId('manager-sign-up')
     fill(page, valid)
     fireEvent.click(within(page).getByRole('button', { name: 'Create account' }))
-    await waitFor(() => expect(screen.getByTestId('manager-invite-step')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('manager-waiting')).toBeInTheDocument())
     expect(screen.getByText('managerSite.accountCreated')).toBeInTheDocument()
     await waitFor(() => expect(window.location.hash).toBe(''))
 
@@ -501,7 +485,7 @@ describe('ManagerApp #signup (accounts are made here)', () => {
     // Another account, still pending, signs in in the same tab
     setAuth({ user: { id: 'u-other', email: 'max@club.ch' }, roles: [] })
     rerender(<ManagerApp />)
-    const step = screen.getByTestId('manager-invite-step')
+    const step = screen.getByTestId('manager-waiting')
     expect(within(step).queryByText('managerSite.accountCreated')).toBeNull()
   })
 
@@ -511,7 +495,7 @@ describe('ManagerApp #signup (accounts are made here)', () => {
     expect(screen.getByTestId('manager-sign-up')).toBeInTheDocument()
     setAuth({ user: { id: 'u-1', email: 'lea@club.ch' }, roles: [] })
     rerender(<ManagerApp />)
-    expect(screen.getByTestId('manager-invite-step')).toBeInTheDocument()
+    expect(screen.getByTestId('manager-waiting')).toBeInTheDocument()
     await waitFor(() => expect(window.location.hash).toBe(''))
     setAuth({ user: null })
     rerender(<ManagerApp />)
@@ -553,113 +537,6 @@ describe('ManagerApp #signup (accounts are made here)', () => {
     fill(page, valid)
     fireEvent.click(within(page).getByRole('button', { name: 'Create account' }))
     expect(await within(page).findByRole('alert')).toHaveTextContent('This email is already registered')
-  })
-})
-
-// fe-auth-client-7, delta-fe-manage-3: a team or club manager link kept on
-// the device is redeemed only after the signed-in account said yes
-describe('ManagerApp: a kept team link asks first', () => {
-  const LINK = 'ov:pendingTeamLink'
-  const CODE = 'ABCD-EFGH-JKMN'
-  const keepLink = (kind = 'team') => localStorage.setItem(LINK, JSON.stringify({ code: CODE, at: Date.now(), ...(kind === 'club' ? { kind } : {}) }))
-  const teamPreview = { data: { role_granted: 'team_manager', already_had: false, preview: true, team: { id: 't-1', name: 'VBC Example H1', club_name: 'VBC Example' } }, error: null, status: 200 }
-  beforeEach(() => {
-    vi.clearAllMocks()
-    localStorage.clear()
-    window.history.replaceState(null, '', '/')
-    api.previewInvite.mockResolvedValue(teamPreview)
-  })
-
-  it('names the team and the account, and redeems only on Yes', async () => {
-    keepLink()
-    setAuth({ user: { id: 'u-7', email: 'coach@example.test' }, roles: [] })
-    render(<ManagerApp />)
-    const q = await screen.findByTestId('team-link-question')
-    expect(api.previewInvite).toHaveBeenCalledWith(CODE)
-    expect(auth.value.redeemInvite).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toHaveTextContent('managerSite.linkAskTeam')
-    expect(q).toHaveTextContent('managerSite.linkAskTeamBody')
-    auth.value.redeemInvite.mockResolvedValue({ data: { role_granted: 'team_manager', team: { name: 'VBC Example H1' } }, error: null })
-    fireEvent.click(within(q).getByTestId('team-link-yes'))
-    await waitFor(() => expect(auth.value.redeemInvite).toHaveBeenCalledWith(CODE))
-    await waitFor(() => expect(screen.queryByTestId('team-link-question')).toBeNull())
-    expect(localStorage.getItem(LINK)).toBeNull()
-  })
-
-  it('Forget this link: nothing redeemed, nothing kept', async () => {
-    keepLink()
-    setAuth({ roles: ['admin'] })
-    render(<ManagerApp />)
-    fireEvent.click(await screen.findByTestId('team-link-forget-question'))
-    await waitFor(() => expect(screen.queryByTestId('team-link-question')).toBeNull())
-    expect(localStorage.getItem(LINK)).toBeNull()
-    expect(auth.value.redeemInvite).not.toHaveBeenCalled()
-  })
-
-  it('Use another account: signs out, nothing redeemed, the link kept for the next sign-in', async () => {
-    keepLink('club')
-    api.previewInvite.mockResolvedValue({ data: { role_granted: 'club_manager', already_had: false, preview: true, club: { id: 'c-1', name: 'VBC Example' } }, error: null, status: 200 })
-    setAuth({ roles: ['scorer'] })
-    // signing out clears the device (AuthContext clearLocalAccountData)
-    auth.value.signOut = vi.fn(async () => { localStorage.removeItem(LINK); return { error: null } })
-    render(<ManagerApp />)
-    expect(await screen.findByRole('dialog')).toHaveTextContent('managerSite.linkAskClub')
-    fireEvent.click(screen.getByTestId('team-link-other-account'))
-    await waitFor(() => expect(auth.value.signOut).toHaveBeenCalled())
-    await waitFor(() => expect(JSON.parse(localStorage.getItem(LINK) || 'null')).toMatchObject({ code: CODE, kind: 'club' }))
-    expect(auth.value.redeemInvite).not.toHaveBeenCalled()
-  })
-
-  it('a link opened in a signed-in tab (hashchange) asks too', async () => {
-    setAuth({ roles: ['admin'] })
-    render(<ManagerApp />)
-    expect(screen.getByTestId('manage-console')).toBeInTheDocument()
-    expect(api.previewInvite).not.toHaveBeenCalled()
-    await act(async () => {
-      window.history.replaceState(null, '', `/#team=${CODE}`)
-      window.dispatchEvent(new HashChangeEvent('hashchange'))
-    })
-    expect(await screen.findByTestId('team-link-question')).toBeInTheDocument()
-    expect(auth.value.redeemInvite).not.toHaveBeenCalled()
-  })
-
-  it('a club manager link mailed to another address: no Yes, only another account or forget', async () => {
-    keepLink('club')
-    api.previewInvite.mockResolvedValue({ data: null, error: { code: 'OV_INVITE_OTHER_ACCOUNT', status: 403, message: 'x' }, status: 403 })
-    setAuth({ roles: [] })
-    render(<ManagerApp />)
-    const q = await screen.findByTestId('team-link-question')
-    expect(within(q).queryByTestId('team-link-yes')).toBeNull()
-    expect(within(q).getByTestId('team-link-question-error')).toHaveTextContent('access.errors.inviteOtherAccount')
-    expect(within(q).getByTestId('team-link-other-account')).toBeInTheDocument()
-  })
-
-  it('a link that can no longer work is forgotten without a question', async () => {
-    keepLink()
-    api.previewInvite.mockResolvedValue({ data: null, error: { code: 'OV_INVITE_REMOVED', status: 409, message: 'x' }, status: 409 })
-    setAuth({ roles: [] })
-    render(<ManagerApp />)
-    await waitFor(() => expect(localStorage.getItem(LINK)).toBeNull())
-    expect(screen.queryByTestId('team-link-question')).toBeNull()
-    expect(auth.value.redeemInvite).not.toHaveBeenCalled()
-  })
-
-  it('an older server without the preview: asked all the same, without the team\'s name', async () => {
-    keepLink()
-    api.previewInvite.mockResolvedValue({ data: null, error: { status: 404, message: 'Not found' }, status: 404 })
-    setAuth({ roles: [] })
-    render(<ManagerApp />)
-    expect(await screen.findByRole('dialog')).toHaveTextContent('managerSite.linkAskTeamUnnamed')
-    expect(auth.value.redeemInvite).not.toHaveBeenCalled()
-  })
-
-  it('signed out: the sign-in card\'s note forgets the link', () => {
-    keepLink()
-    setAuth({ user: null })
-    render(<ManagerApp />)
-    fireEvent.click(within(screen.getByTestId('team-link-note')).getByTestId('team-link-forget'))
-    expect(localStorage.getItem(LINK)).toBeNull()
-    expect(screen.queryByTestId('team-link-note')).toBeNull()
   })
 })
 

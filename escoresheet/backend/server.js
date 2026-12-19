@@ -478,23 +478,14 @@ const SUPPORT_LOGS_RATE_LIMIT_MAX = 6
 const CLICK_LOG_RATE_LIMIT_MAX = 30
 const CLICK_LOG_IP_RATE_LIMIT_MAX = 240
 const OFFICIAL_CHECK_RATE_LIMIT_MAX = 120 // /api/match/official-check per user and minute
-// Invite redemption and preview (/api/account/redeem-invite, invite-preview):
-// every call per account and minute (PERM-14: a sequence of successful calls
-// was unlimited, a DB transaction each) ...
+// The signed-in account calls (GET /api/me, POST /api/account/requests ...): every call per account and minute
 const ACCOUNT_RATE_LIMIT_MAX = 30
-// ... and the FAILED attempts (a code refused: wrong, expired, used up ...)
-// per account, and per IP (/64) with a higher ceiling: a hall's Wi-Fi is one
-// address, and one account's typos must not lock everyone behind it. Only a
-// failure counts: a success, a refused call (429) and a server error are refunded.
-const REDEEM_FAILURES = { max: 10, windowMs: 10 * 60 * 1000 }
-const REDEEM_IP_FAILURES = { max: 50, windowMs: 10 * 60 * 1000 }
-const redeemLimiter = createAttemptLimiter(REDEEM_FAILURES)
-const redeemIpLimiter = createAttemptLimiter(REDEEM_IP_FAILURES)
-/** A redeem / preview answer that counts as a failed attempt: a code refused (4xx), not a bad body or a 429. */
-const isRedeemFailure = (r) => !!r && r.status >= 401 && r.status < 500 && r.status !== 429
 // Approval with a PIN was removed (owner 27.11.2026: officials sign by hand).
 // Its old paths answer 410 at once, without a session (lib/manageApi.js APPROVAL_REMOVED).
 const APPROVAL_REMOVED_BODY = { data: null, error: { message: 'Approval with a PIN was removed. Officials sign by hand.', code: 'OV_APPROVAL_REMOVED' } }
+// Invite codes and links were removed (owner decision 19.12.2026): the old paths
+// answer 410 at once, without a session (lib/manageApi.js INVITES_REMOVED_RE)
+const INVITES_REMOVED_BODY = { data: null, error: { message: 'Invite codes are gone: ask for access in Manager and wait for approval', code: 'OV_INVITES_REMOVED' } }
 // /api/club/v1/* (lib/clubApi.js): refused tokens per IP (/64), counted BEFORE
 // the token lookup (a refused token costs no query once the address is over),
 // every other answer refunded
@@ -506,7 +497,9 @@ const CLUB_API_TOKEN_RATE_LIMIT_MAX = 240 // /api/club/v1/* per token and minute
 function manageFamilyOf(pathname) {
   if (pathname === '/api/me') return 'me'
   if (pathname === '/api/account/join') return 'join'
-  if (pathname === '/api/account/redeem-invite' || pathname === '/api/account/invite-preview') return 'account'
+  // the removed invite codes and links (INVITES_REMOVED_RE in lib/manageApi.js), before the admin family
+  if (/^\/api\/(account\/(redeem-invite|invite-preview)|admin\/invites(\/|$)|admin\/clubs\/[^/]+\/manager-invites$|club\/[^/]+\/invites(\/|$)|club\/[^/]+\/teams\/[^/]+\/invites$)/.test(pathname)) return 'invites'
+  if (pathname === '/api/account/requests') return 'account'
   if (pathname === '/api/match/official-check') return 'officialCheck'
   if (pathname === '/api/approvals' || pathname.startsWith('/api/approvals/') || pathname === '/api/account/approvals' ||
     pathname === '/api/account/approval-pin' || pathname === '/api/account/approval-pin/remove' || pathname === '/api/admin/approvals') return 'approvals'
@@ -892,13 +885,13 @@ function getDataLayer() {
     const accounts = acc.createAccounts({ pool: db.pool, db, restore, access, clubs: () => clubs, teams: () => teams, requests: () => requests, eraseAccount: auth.eraseAccount, mailer,
       // an admin's new game PIN (POST /api/admin/matches/:id/pin): hashed like every PIN, its old count ends
       pins, onGamePinChanged: (externalId) => pinFailureLimiter.pinChanged(externalId, ['game']) })
-    // db/029: a club manager link for someone not linked to the club, mailed
-    clubs = cl.createClubs({ pool: db.pool, audit: accounts.audit, access, createInvite: accounts.createInvite, mailer })
+    // db/029: the club's managers and members (lib/clubs.js)
+    clubs = cl.createClubs({ pool: db.pool, audit: accounts.audit, access, mailer })
     // Saved teams; deletes and roster replacements are audited
     const savedTeams = svt.createSavedTeams({ pool: db.pool, audit: accounts.audit })
     // A club's licence lists (db/024, lib/licences.js): My club, "Add from club", the gender check
     const licences = lic.createLicences({ pool: db.pool, audit: accounts.audit, clubs })
-    teams = tms.createTeams({ pool: db.pool, audit: accounts.audit, savedTeams, clubs, licences })
+    teams = tms.createTeams({ pool: db.pool, audit: accounts.audit, savedTeams, clubs, licences, access })
     // An official match's rosters fill the teams' saved teams and the clubs'
     // lists (lib/rosterSaveBack.js, owner 2026-11-19), after each matches write
     // (saveBack.note below). OV_SAVE_BACK_TEST_MS: tests only, a shorter quiet
@@ -5607,7 +5600,7 @@ function handleHttpRequest(req, res) {
   }
 
   // Approved scorers, admin console and saved teams (lib/manageApi.js,
-  // docs/scorer-accounts-spec.md section 5): /api/account/redeem-invite,
+  // docs/scorer-accounts-spec.md section 5):
   // /api/match/official-check, /api/admin/*, /api/saved-teams*, and (db/012)
   // GET /api/me and POST /api/account/join. Every call
   // needs a session; the roles come from the database (lib/access.js). The
@@ -5616,6 +5609,11 @@ function handleHttpRequest(req, res) {
   if (manageFamily === 'approvals') {
     req.resume()
     sendJson(res, 410, APPROVAL_REMOVED_BODY, { 'Cache-Control': 'no-store' })
+    return
+  }
+  if (manageFamily === 'invites') {
+    req.resume()
+    sendJson(res, 410, INVITES_REMOVED_BODY, { 'Cache-Control': 'no-store' })
     return
   }
   if (manageFamily) {
@@ -5650,21 +5648,6 @@ function handleHttpRequest(req, res) {
           sendJson(res, 503, DB_UNAVAILABLE_BODY, { 'Retry-After': '5', ...noStore })
           return
         }
-        // Invite codes: failed attempts per account AND per IP (/64, a higher
-        // ceiling), counted up front (parallel guesses) and refunded unless the
-        // answer is a failure
-        const redeemKeys = manageFamily === 'account' ? [[redeemLimiter, `u:${user.id}`], [redeemIpLimiter, `ip:${ipBucketKey(clientIp)}`]] : []
-        const refundRedeem = () => { for (const [limiter, k] of redeemKeys) limiter.refund(k) }
-        if (redeemKeys.length) {
-          const over = redeemKeys.map(([limiter, k]) => limiter.isLimited(k))
-          if (over.some(Boolean)) {
-            // the refused call is no attempt: a burst never prolongs the lock
-            refundRedeem()
-            req.resume()
-            sendJson(res, 429, { data: null, error: { message: 'Too many attempts. Please wait a few minutes.', code: 'OV_TOO_MANY_ATTEMPTS' } }, { 'Retry-After': String(REDEEM_FAILURES.windowMs / 1000), ...noStore })
-            return
-          }
-        }
         let body = {}
         if (req.method !== 'GET' && req.method !== 'DELETE' && req.method !== 'HEAD') {
           // An admin's rebuilt scoresheet PDF (POST /api/scoresheets/:id/rebuild)
@@ -5675,19 +5658,13 @@ function handleHttpRequest(req, res) {
               ? await readJsonBody(req, layer.storage.maxBodyBytes)
               : await readJsonBody(req)
           } catch (err) {
-            refundRedeem()
             sendBodyError(res, err, rebuild ? { tooLargeBody: layer.storage.bodyTooLarge().body } : undefined)
             return
           }
         } else {
           req.resume()
         }
-        let r
-        try {
-          r = await layer.manage.route({ method: req.method, pathname: url.pathname, query: url.searchParams, body, user, access, ip: clientIp, lang: String(req.headers['accept-language'] || '').slice(0, 512) })
-        } finally {
-          if (!isRedeemFailure(r)) refundRedeem()
-        }
+        const r = await layer.manage.route({ method: req.method, pathname: url.pathname, query: url.searchParams, body, user, access, ip: clientIp, lang: String(req.headers['accept-language'] || '').slice(0, 512) })
         if (r.status === 200 && r.changes?.length) publishChanges(r.changes)
         // A scoresheet PDF (lib/scoresheets.js): the file itself, never cached
         if (r.status === 200 && r.file) {

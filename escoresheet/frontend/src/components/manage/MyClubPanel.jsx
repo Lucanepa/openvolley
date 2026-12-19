@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { clubApi } from '../../lib/accountApi'
-import InvitesPanel from './InvitesPanel'
 import ClubTeamsSection from './ClubTeamsSection'
 import ClubLicencesSection from './ClubLicencesSection'
 import RequestsSection from './RequestsSection'
@@ -16,8 +15,7 @@ import { ListFilterBar, useListFilter } from '../ListFilterBar'
  * club(s): the contact address that gets the final scoresheets, the accounts
  * that score for the club, its teams, its licence lists from VolleyManager
  * (db/024), the sign-up requests of the club (db/025: approve or reject who
- * says they score, manage a team or manage the club), and the club's invite
- * codes. Taking someone off the
+ * says they score, manage a team or manage the club). Taking someone off the
  * club removes the club link only: the account and its roles stay. An account
  * that manages several clubs picks one first.
  *
@@ -65,9 +63,8 @@ function ClubSections({ part, club, onOpenPerson, onOpenTeam }) {
   switch (part) {
     case 'requests': return <RequestsSection club={club} /> // db/025: who signed up for this club and waits for a yes
     case 'members': return <ClubMembers club={club} />
-    case 'teams': return <ClubTeamsSection club={club} onOpenTeam={onOpenTeam} /> // db/023: the club's teams and their team links
+    case 'teams': return <ClubTeamsSection club={club} onOpenTeam={onOpenTeam} /> // db/023: the club's teams and their team managers
     case 'licences': return <ClubLicencesSection club={club} onOpenPerson={onOpenPerson} /> // db/024: the licence lists from VolleyManager
-    case 'invites': return <InvitesPanel club={club} title={t('manage.myClub.invites')} />
     case 'api': return <ClubApiSection club={club} /> // db/044: the club's API tokens
     default: return <ClubContact clubId={club.id} />
   }

@@ -39,6 +39,9 @@
  * Sign-up (lib/auth.js createAccount, in its transaction):
  *   parseSignUpRequests(raw, { app })   the body's `requests`, or { error }
  *   storeSignUpRequests(client, userId, rows)  checks the clubs and teams, inserts
+ * After sign-up (invite codes were removed 19.12.2026, the only way in now):
+ *   askForAccount({ userId, body })     POST /api/account/requests: the same parts, asked
+ *                                       by a signed-in account; nothing is granted
  * Public (no account, no personal data, server.js rate-limits it per IP):
  *   publicClubs()                       GET /api/public/clubs: club ids, names and
  *                                       Swiss Volley numbers with their teams' ids and names
@@ -540,5 +543,39 @@ export function createAccountRequests ({ pool, accounts, access = null, logger =
     })).finally(() => access?.invalidate?.(userId))
   }
 
-  return { publicClubs, mine, requestsOfMany, accountsWithRequests, listForClub, listForTeam, decide }
+  /**
+   * POST /api/account/requests { requests }: a signed-in account asks for roles
+   * after its sign-up (invite codes are gone, 19.12.2026). The same parts and
+   * checks as the sign-up's `requests`; nothing is granted here: an approver
+   * decides them. A part already open stays as it is. { added, requests } (200).
+   */
+  async function askForAccount ({ userId, body } = {}) {
+    if (!isUuid(userId)) return fail(401, 'invalid_token', 'Not signed in')
+    if (!isPlainObject(body)) return invalid('body: must be an object')
+    const parsed = parseSignUpRequests(body.requests, { app: null })
+    if (parsed.error) return invalid(parsed.error)
+    if (!parsed.rows.length) return invalid('requests: ask for at least one role')
+    return guarded('ask', () => withTx(async (client) => {
+      if (!(await hasTable(client))) throw abort(notFound())
+      if (!(await accounts.confirmationOf(client, userId))) throw abort(fail(404, 'OV_ACCOUNT_NOT_FOUND', 'This account does not exist (any more)'))
+      let added
+      try {
+        added = await storeSignUpRequests(client, userId, parsed.rows, { logger: log })
+      } catch (err) {
+        if (err instanceof SignUpRequestError) throw abort(invalid(err.message))
+        throw err
+      }
+      await accounts.audit(client, {
+        actorId: userId,
+        action: 'account.request_ask',
+        targetUserId: userId,
+        details: { kinds: parsed.rows.map((r) => r.kind), added },
+        app: 'indoor'
+      })
+      const { rows: mineNow } = await client.query(`${PART_SELECT} WHERE r.user_id = $1`, [userId])
+      return ok({ added, requests: mineNow.map((r) => partOut(r, { own: true })).sort(byKind) })
+    }))
+  }
+
+  return { publicClubs, mine, requestsOfMany, accountsWithRequests, listForClub, listForTeam, decide, askForAccount }
 }

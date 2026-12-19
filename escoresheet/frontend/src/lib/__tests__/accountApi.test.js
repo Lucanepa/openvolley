@@ -6,7 +6,7 @@ vi.mock('../../utils/backendConfig', () => ({
 }))
 
 import { apiRequest } from '../apiClient'
-import { redeemInvite, officialCheck, admin, savedTeamsApi, errorKeyOf, formatInviteCode, fetchMe, joinApp, OFFICIAL_CHECK_CONFIRM_TIMEOUT_MS, refreshSponsorRegions } from '../accountApi'
+import { requestAccess, officialCheck, admin, savedTeamsApi, errorKeyOf, fetchMe, joinApp, OFFICIAL_CHECK_CONFIRM_TIMEOUT_MS, refreshSponsorRegions } from '../accountApi'
 import { sponsorsAskedFor, SPONSOR_REGIONS_KEY } from '../../domain/sponsors'
 
 function jsonResponse(body, status = 200) {
@@ -47,7 +47,7 @@ describe('apiRequest', () => {
 
   it('turns a network failure into status 0', async () => {
     globalThis.fetch = vi.fn(async () => { throw new TypeError('Failed to fetch') })
-    const res = await apiRequest('GET', '/api/admin/invites')
+    const res = await apiRequest('GET', '/api/admin/accounts')
     expect(res.status).toBe(0)
     expect(res.error.network).toBe(true)
   })
@@ -77,12 +77,10 @@ describe('accountApi endpoints', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('hits the exact paths and bodies of the contract', async () => {
-    await redeemInvite(' abcd-efgh-jkmn ')
+    await requestAccess([{ kind: 'scorer', club_id: 'c-1' }])
     await officialCheck({ game_n: 123, scheduled_at: null, external_id: 'match_1' })
     await admin.listAccounts({ filter: 'all', q: 'a b' })
     await admin.setRoles('u-1', { add: ['scorer'] })
-    await admin.createInvite({ label: 'Club', max_uses: null, expires_at: null })
-    await admin.revokeInvite('i-1')
     await admin.listOfficialGames({ from: '2026-10-01', to: '2026-10-14' })
     await admin.listMatches({ state: 'open', limit: 50 })
     await admin.reopenMatch('m-1', { reason: 'typo' })
@@ -103,12 +101,10 @@ describe('accountApi endpoints', () => {
 
     const calls = globalThis.fetch.mock.calls.map((_, i) => call(i))
     expect(calls.map(c => `${c.method} ${c.url.replace('http://backend.test', '')}`)).toEqual([
-      'POST /api/account/redeem-invite',
+      'POST /api/account/requests',
       'POST /api/match/official-check',
       'GET /api/admin/accounts?filter=all&q=a%20b',
       'POST /api/admin/accounts/u-1/roles',
-      'POST /api/admin/invites',
-      'POST /api/admin/invites/i-1/revoke',
       'GET /api/admin/official-games?from=2026-10-01&to=2026-10-14',
       'GET /api/admin/matches?state=open&limit=50',
       'POST /api/admin/matches/m-1/reopen',
@@ -127,16 +123,15 @@ describe('accountApi endpoints', () => {
       'DELETE /api/saved-teams/teams/t-1',
       'PUT /api/saved-teams/teams/t-1/roster'
     ])
-    expect(calls[0].body).toEqual({ code: 'abcd-efgh-jkmn' })
+    expect(calls[0].body).toEqual({ requests: [{ kind: 'scorer', club_id: 'c-1' }] })
     expect(calls[1].body).toEqual({ game_n: 123, scheduled_at: null, sport_type: 'indoor', external_id: 'match_1' })
     expect(calls[3].body).toEqual({ add: ['scorer'], remove: [] })
-    expect(calls[4].body).toEqual({ label: 'Club', club: null, role: 'scorer', max_uses: null, expires_at: null })
-    expect(calls[8].body).toEqual({ reason: 'typo' })
-    expect(calls[22].body).toEqual({ players: [], staff: [] })
-    expect(calls[13].body).toBeUndefined()
-    expect(calls[14].body).toBeUndefined()
+    expect(calls[6].body).toEqual({ reason: 'typo' })
+    expect(calls[20].body).toEqual({ players: [], staff: [] })
+    expect(calls[11].body).toBeUndefined()
     expect(calls[12].body).toBeUndefined()
-    expect(calls[16].body).toEqual({ name: 'Tour', season: '2026', sport: 'beach', vm_leagues: [] })
+    expect(calls[10].body).toBeUndefined()
+    expect(calls[14].body).toEqual({ name: 'Tour', season: '2026', sport: 'beach', vm_leagues: [] })
   })
 
   it('the Errors tab deletes a device\'s, an account\'s or only the guests\' errors (audit SEC-02)', async () => {
@@ -152,9 +147,9 @@ describe('accountApi endpoints', () => {
   })
 })
 
-describe('errorKeyOf and formatInviteCode', () => {
+describe('errorKeyOf', () => {
   it('maps codes to i18n keys', () => {
-    expect(errorKeyOf({ code: 'OV_INVITE_EXPIRED', status: 410 })).toBe('access.errors.inviteExpired')
+    expect(errorKeyOf({ code: 'OV_INVITES_REMOVED', status: 410 })).toBe('access.errors.invitesRemoved')
     expect(errorKeyOf({ code: 'OV_SELF_DEMOTE', status: 409 })).toBe('manage.accounts.selfDemote')
     expect(errorKeyOf({ code: 'OV_EMAIL_UNCONFIRMED', status: 409 })).toBe('access.errors.emailUnconfirmed')
     expect(errorKeyOf({ network: true, status: 0 })).toBe('manage.errors.offline')
@@ -164,11 +159,6 @@ describe('errorKeyOf and formatInviteCode', () => {
     expect(errorKeyOf({ status: 403 })).toBe('manage.errors.forbidden')
     expect(errorKeyOf({ status: 500 })).toBe('manage.errors.generic')
     expect(errorKeyOf(null)).toBeNull()
-  })
-  it('groups an invite code as the user types', () => {
-    expect(formatInviteCode('abcdefgh')).toBe('ABCD-EFGH')
-    expect(formatInviteCode('ab cd-ef gh jk mn pq')).toBe('ABCD-EFGH-JKMN')
-    expect(formatInviteCode('ABCD')).toBe('ABCD')
   })
 })
 
@@ -184,26 +174,15 @@ describe('per-app calls (OpenBeach\'s manager)', () => {
 
   it('the admin lists take ?app=; without it the URLs are as before', async () => {
     await admin.listAccounts({ filter: 'all', app: 'beach' })
-    await admin.listInvites({ app: 'beach' })
     await admin.listAudit({ limit: 50, app: 'beach' })
     await admin.listAccounts({ filter: 'pending' })
-    await admin.listInvites()
     await admin.listAudit({ limit: 50 })
     expect(globalThis.fetch.mock.calls.map(c => c[0].replace('http://backend.test', ''))).toEqual([
       '/api/admin/accounts?filter=all&app=beach',
-      '/api/admin/invites?app=beach',
       '/api/admin/audit?limit=50&app=beach',
       '/api/admin/accounts?filter=pending',
-      '/api/admin/invites',
       '/api/admin/audit?limit=50'
     ])
-  })
-
-  it('a beach invite carries sport; an indoor one sends what it sent', async () => {
-    await admin.createInvite({ label: 'Tour', role: 'scorer', max_uses: 30, sport: 'beach' })
-    await admin.createInvite({ label: 'Club', role: 'scorer' })
-    expect(call(0).body).toEqual({ label: 'Tour', club: null, role: 'scorer', max_uses: 30, sport: 'beach' })
-    expect(call(1).body).toEqual({ label: 'Club', club: null, role: 'scorer', max_uses: 1 })
   })
 
   it('GET /api/me and POST /api/account/join', async () => {

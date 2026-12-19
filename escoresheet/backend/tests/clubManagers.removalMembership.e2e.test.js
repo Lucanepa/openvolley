@@ -14,6 +14,7 @@ import { randomBytes } from 'node:crypto'
 import pg from 'pg'
 import { SKIP, bootServer, api, provisionDatabase, sleep } from './helpers/e2eServer.js'
 import { grantRoles } from './helpers/pgTestDb.js'
+import { accountWithApprovedRequests } from './helpers/approvedAccess.js'
 import { zurichDay } from '../lib/clubs.js'
 
 describe('a removed club manager leaves the club (PERM-12)', { skip: SKIP }, () => {
@@ -61,14 +62,9 @@ describe('a removed club manager leaves the club (PERM-12)', { skip: SKIP }, () 
     await db?.drop()
   })
 
-  it('an outsider made manager by a link, then taken off: no member, no home games any more', async () => {
-    // a scorer role from anywhere (another club's code, an admin)
-    const out = await account('Outsider', ['scorer'])
-    const inv = await call(users.admin, 'POST', `/api/admin/clubs/${club.id}/manager-invites`, { email: out.email })
-    assert.equal(inv.status, 201, inv.text)
-    const red = await call(out, 'POST', '/api/account/redeem-invite', { code: inv.json.data.code })
-    assert.equal(red.status, 200, red.text)
-    assert.equal(red.json.data.role_granted, 'club_manager')
+  it('an outsider approved as manager, then taken off: no member, no home games any more', async () => {
+    // a sign-up that asked for the club's manager role; an admin approved it
+    const out = await accountWithApprovedRequests(srv.base, users.admin, { name: 'Outsider', requests: [{ kind: 'club_manager', club_id: club.id }] })
     assert.deepEqual(await clubsOf(out), ['SC Testheim'])
     assert.deepEqual(await todayGames(out), ['930301'])
     // the admin takes the managers off
@@ -92,15 +88,8 @@ describe('a removed club manager leaves the club (PERM-12)', { skip: SKIP }, () 
     assert.deepEqual(await todayGames(own), ['930301'])
   })
 
-  it('a manager who redeemed the club\'s scorer code meanwhile keeps that membership', async () => {
-    const both = await account('Both')
-    const inv = await call(users.admin, 'POST', `/api/admin/clubs/${club.id}/manager-invites`, { email: both.email })
-    assert.equal((await call(both, 'POST', '/api/account/redeem-invite', { code: inv.json.data.code })).status, 200)
-    const code = await call(users.admin, 'POST', '/api/admin/invites', { label: 'SC Testheim scorers', club_id: club.id, max_uses: 5 })
-    assert.equal(code.status, 201, code.text)
-    const red = await call(both, 'POST', '/api/account/redeem-invite', { code: code.json.data.code })
-    assert.equal(red.status, 200, red.text)
-    assert.equal(red.json.data.role_granted, 'scorer')
+  it('a manager who was also approved as the club\'s scorer meanwhile keeps that membership', async () => {
+    const both = await accountWithApprovedRequests(srv.base, users.admin, { name: 'Both', requests: [{ kind: 'club_manager', club_id: club.id }, { kind: 'scorer', club_id: club.id }] })
     assert.equal((await call(users.admin, 'PUT', `/api/admin/clubs/${club.id}/managers`, { user_ids: [] })).status, 200)
     assert.deepEqual(await clubsOf(both), ['SC Testheim'])
   })

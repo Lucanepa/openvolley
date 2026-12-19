@@ -20,7 +20,7 @@
  * clients behave as before (a beach-only account is pending for them).
  *
  * The sport is always the sport of the ROW being written (a match, a saved
- * team's competition, an invite code), never what the calling app says it is.
+ * team's competition), never what the calling app says it is.
  * Unknown role values are kept but grant nothing.
  */
 

@@ -13,6 +13,6 @@ describe('manageTabsFor: My teams (db/023)', () => {
 
   it('leaves it out of the OpenBeach console', () => {
     const teamManager = { ...accessFromRoles([]), managedTeams: [{ id: 't1' }] }
-    expect(manageTabsFor(teamManager, { app: 'beach', tabs: ['accounts', 'invites', 'scoresheets', 'audit', 'activity', 'teams', 'tournaments'] })).toEqual([])
+    expect(manageTabsFor(teamManager, { app: 'beach', tabs: ['accounts', 'scoresheets', 'audit', 'activity', 'teams', 'tournaments'] })).toEqual([])
   })
 })

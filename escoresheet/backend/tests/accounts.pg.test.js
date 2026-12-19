@@ -1,4 +1,4 @@
-// lib/accounts.js on Postgres: invite codes, role changes, admin match
+// lib/accounts.js on Postgres: role changes, admin match
 // actions (reopen, release game, editors) and the audit log.
 import { describe, it, before, after } from 'node:test'
 import assert from 'node:assert/strict'
@@ -7,27 +7,8 @@ import pg from 'pg'
 import { createPgQuery } from '../lib/pgQuery.js'
 import { createMatchRestore } from '../lib/matchRestore.js'
 import { createAccessResolver, accessFromRoles } from '../lib/access.js'
-import { createAccounts, normalizeInviteCode, hashInviteCode, generateInviteCode, INVITE_ALPHABET, AUDIT_ACTIONS, emailDigest } from '../lib/accounts.js'
+import { createAccounts, AUDIT_ACTIONS, emailDigest } from '../lib/accounts.js'
 import { SKIP_PG, createTestDatabase, quietLogger } from './helpers/pgTestDb.js'
-
-describe('invite code helpers (pure)', () => {
-  it('generates 12 Crockford characters shown as XXXX-XXXX-XXXX', () => {
-    for (let i = 0; i < 50; i++) {
-      const { code, normalized } = generateInviteCode()
-      assert.match(code, /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/)
-      assert.equal(code.replace(/-/g, ''), normalized)
-      for (const ch of normalized) assert.ok(INVITE_ALPHABET.includes(ch), ch)
-    }
-  })
-  it('normalises case, spaces, dashes and O/I/L', () => {
-    assert.equal(normalizeInviteCode(' abcd-efgh-jkmn '), 'ABCDEFGHJKMN')
-    assert.equal(normalizeInviteCode('oOiI LlAB CDEF'), '001111ABCDEF')
-    assert.equal(normalizeInviteCode('ABCD-EFGH-JKM'), null, 'too short')
-    assert.equal(normalizeInviteCode('ABCD-EFGH-JKMU'), null, 'U is not in the alphabet')
-    assert.equal(normalizeInviteCode(42), null)
-    assert.equal(hashInviteCode('ABCDEFGHJKMN').length, 32)
-  })
-})
 
 describe('accounts on Postgres', { skip: SKIP_PG }, () => {
   let tdb, pool, db, restore, access, accounts, logger
@@ -74,239 +55,6 @@ describe('accounts on Postgres', { skip: SKIP_PG }, () => {
   after(async () => {
     await pool?.end()
     await tdb?.drop()
-  })
-
-  describe('invites', () => {
-    it('creates a code that is shown once and stored only as a hash', async () => {
-      const r = await accounts.createInvite({ actorId: ids.admin, body: { label: 'VBC Test', club: 'VBC', max_uses: 2 } })
-      assert.equal(r.status, 201, JSON.stringify(r.body))
-      const { invite, code } = r.body.data
-      assert.match(code, /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/)
-      assert.equal(invite.code_hint, code.slice(-4))
-      assert.equal(invite.role, 'scorer')
-      assert.equal(invite.state, 'active')
-      assert.equal(invite.max_uses, 2)
-      assert.equal(invite.created_by_name, 'Admin Test')
-      assert.ok(Math.abs(new Date(invite.expires_at) - Date.now() - 30 * 86400000) < 60000, 'expires in 30 days')
-      // No plaintext anywhere in the table or the audit log
-      const plain = code.replace(/-/g, '')
-      const { rows } = await pool.query('SELECT row_to_json(i)::text AS t FROM public.invite_codes i')
-      for (const { t } of rows) assert.equal(t.includes(plain) || t.includes(code), false)
-      const { rows: [h] } = await pool.query('SELECT code_hash FROM public.invite_codes WHERE id = $1', [invite.id])
-      assert.deepEqual(h.code_hash, hashInviteCode(plain))
-      assert.equal(JSON.stringify(await auditOf('invite.create')).includes(plain), false)
-      assert.equal(JSON.stringify(logger.lines).includes(plain), false)
-      // listed without the code
-      const list = await accounts.listInvites()
-      assert.equal(JSON.stringify(list.body).includes(plain), false)
-      assert.ok(list.body.data.invites.some((i) => i.id === invite.id))
-    })
-
-    it('validates the create body', async () => {
-      const bad = async (body, code = 'OV_INVALID_REQUEST') => {
-        const r = await accounts.createInvite({ actorId: ids.admin, body })
-        assert.equal(r.status, 400, JSON.stringify(body))
-        assert.equal(r.body.error.code, code)
-      }
-      await bad({})
-      await bad({ label: 'x'.repeat(121) })
-      await bad({ label: 'ok', role: 'admin' }, 'OV_INVALID_ROLE')
-      await bad({ label: 'ok', max_uses: 0 })
-      await bad({ label: 'ok', max_uses: 10001 })
-      await bad({ label: 'ok', expires_at: 'soon' })
-      await bad({ label: 'ok', expires_at: '2001-01-01T00:00:00Z' })
-      const unlimited = await accounts.createInvite({ actorId: ids.admin, body: { label: 'Open', role: 'referee', max_uses: null, expires_at: null } })
-      assert.equal(unlimited.status, 201)
-      assert.equal(unlimited.body.data.invite.max_uses, null)
-      assert.equal(unlimited.body.data.invite.expires_at, null)
-    })
-
-    it('redeems once per account, normalising the typed code; max uses, idempotent re-redeem', async () => {
-      const { body: { data: { code, invite } } } = await accounts.createInvite({ actorId: ids.admin, body: { label: 'Two uses', max_uses: 2 } })
-      const typed = code.toLowerCase().replace(/-/g, ' ').replace(/0/g, 'o').replace(/1/g, 'l')
-      const r = await accounts.redeemInvite({ userId: ids.pending, code: typed })
-      assert.equal(r.status, 200, JSON.stringify(r.body))
-      assert.deepEqual(r.body.data, { roles: ['scorer'], role_granted: 'scorer', already_had: false })
-      assert.deepEqual(await rolesOf(ids.pending), ['scorer'])
-      assert.equal((await access.get(ids.pending)).canScore, true, 'access cache invalidated')
-      // again: idempotent, not counted
-      const again = await accounts.redeemInvite({ userId: ids.pending, code })
-      assert.equal(again.status, 200)
-      assert.equal(again.body.data.already_had, true)
-      assert.deepEqual(await rolesOf(ids.pending), ['scorer'], 'role added once')
-      // an account without a profile row gets one
-      assert.equal((await accounts.redeemInvite({ userId: ids.noprofile, code })).status, 200)
-      assert.deepEqual(await rolesOf(ids.noprofile), ['scorer'])
-      // used up
-      const used = await accounts.redeemInvite({ userId: ids.pending2, code })
-      assert.equal(used.status, 409)
-      assert.equal(used.body.error.code, 'OV_INVITE_USED_UP')
-      const { rows: [inv] } = await pool.query('SELECT uses FROM public.invite_codes WHERE id = $1', [invite.id])
-      assert.equal(inv.uses, 2)
-      const redeems = (await auditOf('invite.redeem')).filter((a) => a.details.invite_id === invite.id)
-      assert.equal(redeems.length, 2)
-      assert.equal(redeems[0].target_user_id, ids.pending)
-      assert.deepEqual(redeems[0].details, { invite_id: invite.id, label: 'Two uses', role: 'scorer' })
-    })
-
-    it('expired is 410, revoked and unknown are 404, garbage is 400', async () => {
-      const exp = await accounts.createInvite({ actorId: ids.admin, body: { label: 'Expiring', expires_at: new Date(Date.now() + 60000).toISOString() } })
-      await pool.query("UPDATE public.invite_codes SET expires_at = now() - interval '1 minute' WHERE id = $1", [exp.body.data.invite.id])
-      const r1 = await accounts.redeemInvite({ userId: ids.pending2, code: exp.body.data.code })
-      assert.equal(r1.status, 410)
-      assert.equal(r1.body.error.code, 'OV_INVITE_EXPIRED')
-
-      const rev = await accounts.createInvite({ actorId: ids.admin, body: { label: 'Revoked' } })
-      const rv = await accounts.revokeInvite({ actorId: ids.admin, id: rev.body.data.invite.id })
-      assert.equal(rv.status, 200)
-      assert.equal(rv.body.data.invite.state, 'revoked')
-      assert.equal((await accounts.revokeInvite({ actorId: ids.admin, id: rev.body.data.invite.id })).status, 200, 'idempotent')
-      assert.equal((await auditOf('invite.revoke')).filter((a) => a.details.invite_id === rev.body.data.invite.id).length, 1)
-      const r2 = await accounts.redeemInvite({ userId: ids.pending2, code: rev.body.data.code })
-      assert.equal(r2.status, 404)
-      assert.equal(r2.body.error.code, 'OV_INVITE_INVALID')
-      assert.equal((await accounts.redeemInvite({ userId: ids.pending2, code: 'ZZZZ-ZZZZ-ZZZZ' })).body.error.code, 'OV_INVITE_INVALID')
-      assert.equal((await accounts.redeemInvite({ userId: ids.pending2, code: 'nope' })).status, 404)
-      assert.equal((await accounts.redeemInvite({ userId: ids.pending2 })).status, 400)
-      assert.equal((await accounts.revokeInvite({ actorId: ids.admin, id: randomUUID() })).status, 404)
-      assert.deepEqual(await rolesOf(ids.pending2), [])
-    })
-
-    it('a competition manager code grants that role', async () => {
-      const { body: { data: { code } } } = await accounts.createInvite({ actorId: ids.admin, body: { label: 'CM', role: 'competition_manager' } })
-      const id = await user('cm', [])
-      const r = await accounts.redeemInvite({ userId: id, code })
-      assert.deepEqual(r.body.data.roles, ['competition_manager'])
-    })
-
-    // be-accounts-4, x-test-gaps-12: what a repeat or a used-up club code does, not only its answer
-    describe('club codes: every use counted, a removal sticks', () => {
-      let clubId
-      const memberOf = async (id) => (await pool.query('SELECT count(*)::int AS n FROM public.account_clubs WHERE user_id = $1 AND club_id = $2', [id, clubId])).rows[0].n
-      const usesOf = async (inviteId) => (await pool.query('SELECT uses FROM public.invite_codes WHERE id = $1', [inviteId])).rows[0].uses
-      const redemptionsOf = async (inviteId) => (await pool.query('SELECT user_id FROM public.invite_redemptions WHERE invite_id = $1 ORDER BY redeemed_at', [inviteId])).rows.map((r) => r.user_id)
-      const clubCode = async (body) => (await accounts.createInvite({ actorId: ids.admin, body: { label: 'Club code', club_id: clubId, ...body } })).body.data
-      before(async () => {
-        clubId = (await pool.query("INSERT INTO public.clubs (name) VALUES ('VBC Codeburg') RETURNING id")).rows[0].id
-      })
-
-      it('used up: an account that holds the role already is refused and joins nothing', async () => {
-        const { code, invite } = await clubCode({ max_uses: 1 })
-        const helper = await user('helper', [])
-        assert.equal((await accounts.redeemInvite({ userId: helper, code })).status, 200)
-        assert.equal(await memberOf(helper), 1)
-        const outsider = await user('outsider', ['scorer'])
-        const r = await accounts.redeemInvite({ userId: outsider, code })
-        assert.equal(r.status, 409, JSON.stringify(r.body))
-        assert.equal(r.body.error.code, 'OV_INVITE_USED_UP')
-        assert.equal(await memberOf(outsider), 0)
-        assert.equal(await usesOf(invite.id), 1)
-        assert.deepEqual(await redemptionsOf(invite.id), [helper])
-      })
-
-      it('a scorer joining the club through the code uses it: counted, recorded, audited; a repeat is not', async () => {
-        const { code, invite } = await clubCode({ max_uses: 2 })
-        const joiner = await user('joiner', ['scorer'])
-        const r = await accounts.redeemInvite({ userId: joiner, code })
-        assert.equal(r.status, 200, JSON.stringify(r.body))
-        assert.deepEqual(r.body.data, { roles: ['scorer'], role_granted: 'scorer', already_had: true })
-        assert.equal(await memberOf(joiner), 1)
-        assert.equal(await usesOf(invite.id), 1)
-        assert.deepEqual(await redemptionsOf(invite.id), [joiner])
-        assert.ok((await auditOf('account.clubs')).some((a) => a.target_user_id === joiner && a.details.invite_id === invite.id && a.details.joined === clubId))
-        // again: nothing new, not counted
-        assert.equal((await accounts.redeemInvite({ userId: joiner, code })).status, 200)
-        assert.equal(await usesOf(invite.id), 1)
-        // a scorer already in the club: nothing to give, not counted
-        const inside = await user('inside', ['scorer'])
-        await pool.query('INSERT INTO public.account_clubs (user_id, club_id) VALUES ($1, $2)', [inside, clubId])
-        assert.equal((await accounts.redeemInvite({ userId: inside, code })).body.data.already_had, true)
-        assert.equal(await usesOf(invite.id), 1)
-      })
-
-      it('taken off the club: the same code does not bring the account back, a new one does', async () => {
-        const { code, invite } = await clubCode({ max_uses: 5 })
-        const leaver = await user('leaver', [])
-        assert.equal((await accounts.redeemInvite({ userId: leaver, code })).status, 200)
-        // as the club manager's Remove (lib/clubs.js removeMember)
-        await pool.query('DELETE FROM public.account_clubs WHERE user_id = $1 AND club_id = $2', [leaver, clubId])
-        const r = await accounts.redeemInvite({ userId: leaver, code })
-        assert.equal(r.status, 409, JSON.stringify(r.body))
-        assert.equal(r.body.error.code, 'OV_INVITE_REMOVED')
-        assert.equal(await memberOf(leaver), 0)
-        assert.equal(await usesOf(invite.id), 1)
-        const fresh = await clubCode({ max_uses: 1 })
-        assert.equal((await accounts.redeemInvite({ userId: leaver, code: fresh.code })).status, 200)
-        assert.equal(await memberOf(leaver), 1)
-      })
-
-      it('a preview answers as a redeem would, and keeps nothing', async () => {
-        const { code, invite } = await clubCode({ max_uses: 1 })
-        const looker = await user('looker', [])
-        const auditsBefore = (await pool.query('SELECT count(*)::int AS n FROM public.audit_log')).rows[0].n
-        const p = await accounts.redeemInvite({ userId: looker, code, preview: true })
-        assert.equal(p.status, 200, JSON.stringify(p.body))
-        assert.deepEqual(p.body.data, { roles: ['scorer'], role_granted: 'scorer', already_had: false, preview: true })
-        assert.deepEqual(await rolesOf(looker), [])
-        assert.equal(await memberOf(looker), 0)
-        assert.equal(await usesOf(invite.id), 0)
-        assert.equal((await pool.query('SELECT count(*)::int AS n FROM public.audit_log')).rows[0].n, auditsBefore)
-        // the refusals are the redeem's
-        await accounts.redeemInvite({ userId: looker, code })
-        const peeker = await user('peeker', [])
-        assert.equal((await accounts.redeemInvite({ userId: peeker, code, preview: true })).body.error.code, 'OV_INVITE_USED_UP')
-      })
-    })
-
-    // be-accounts-6: a code stands only while its creator may still make it
-    describe('codes and their creator', () => {
-      const stateOf = async (inviteId) => (await accounts.listInvites()).body.data.invites.find((i) => i.id === inviteId)?.state
-
-      it('an admin demoted: the codes it made are dead (listed revoked)', async () => {
-        const leaving = await user('leaving', ['admin'])
-        const { code, invite } = (await accounts.createInvite({ actorId: leaving, body: { label: 'Forever', role: 'competition_manager', max_uses: null, expires_at: null } })).body.data
-        assert.equal(await stateOf(invite.id), 'active')
-        await pool.query("UPDATE public.profiles SET roles = '{}' WHERE user_id = $1", [leaving])
-        assert.equal(await stateOf(invite.id), 'revoked')
-        const newcomer = await user('newcomer', [])
-        const r = await accounts.redeemInvite({ userId: newcomer, code })
-        assert.equal(r.status, 404, JSON.stringify(r.body))
-        assert.deepEqual(await rolesOf(newcomer), [])
-      })
-
-      it('an account deleted: the codes it made are dead', async () => {
-        const gone = await user('gone', ['admin'])
-        const { code, invite } = (await accounts.createInvite({ actorId: gone, body: { label: 'Orphan', role: 'scorer', max_uses: 10 } })).body.data
-        await pool.query('DELETE FROM public.profiles WHERE user_id = $1', [gone])
-        await pool.query('DELETE FROM auth.users WHERE id = $1', [gone])
-        assert.equal((await pool.query('SELECT created_by FROM public.invite_codes WHERE id = $1', [invite.id])).rows[0].created_by, null)
-        assert.equal(await stateOf(invite.id), 'revoked')
-        const newcomer = await user('newcomer2', [])
-        assert.equal((await accounts.redeemInvite({ userId: newcomer, code })).status, 404)
-        assert.deepEqual(await rolesOf(newcomer), [])
-      })
-
-      it('a club manager taken off the club: its club codes are dead; another manager\'s and an admin\'s stay', async () => {
-        const clubId = (await pool.query("INSERT INTO public.clubs (name) VALUES ('VBC Codehausen') RETURNING id")).rows[0].id
-        const cmA = await user('cma', [])
-        const cmB = await user('cmb', [])
-        await pool.query('INSERT INTO public.club_managers (club_id, user_id) VALUES ($1, $2), ($1, $3)', [clubId, cmA, cmB])
-        const mk = async (actorId) => (await accounts.createInvite({ actorId, body: { label: 'Club scorers', club_id: clubId, max_uses: 5 } })).body.data
-        const a = await mk(cmA)
-        const b = await mk(cmB)
-        const ad = await mk(ids.admin)
-        await pool.query('DELETE FROM public.club_managers WHERE club_id = $1 AND user_id = $2', [clubId, cmA])
-        assert.deepEqual([await stateOf(a.invite.id), await stateOf(b.invite.id), await stateOf(ad.invite.id)], ['revoked', 'active', 'active'])
-        const s1 = await user('s1', [])
-        assert.equal((await accounts.redeemInvite({ userId: s1, code: a.code })).status, 404)
-        assert.equal((await accounts.redeemInvite({ userId: s1, code: b.code })).status, 200)
-        const s2 = await user('s2', [])
-        assert.equal((await accounts.redeemInvite({ userId: s2, code: ad.code })).status, 200)
-        // a club manager's code without its club (the club deleted) is dead too
-        await pool.query('UPDATE public.invite_codes SET club_id = NULL WHERE id = $1', [b.invite.id])
-        assert.equal(await stateOf(b.invite.id), 'revoked')
-      })
-    })
   })
 
   describe('roles', () => {
@@ -642,7 +390,7 @@ describe('accounts on Postgres', { skip: SKIP_PG }, () => {
   it('a database outage is 503 OV_DB_UNAVAILABLE, never a throw', async () => {
     const deadPool = new pg.Pool({ connectionString: 'postgres://nobody:x@127.0.0.1:1/none', connectionTimeoutMillis: 500 })
     const dead = createAccounts({ pool: deadPool, db, restore, access, logger })
-    for (const r of [await dead.listInvites(), await dead.redeemInvite({ userId: ids.pending2, code: 'ABCD-EFGH-JKMN' }), await dead.listAudit({})]) {
+    for (const r of [await dead.listAudit({})]) {
       assert.equal(r.status, 503)
       assert.equal(r.body.error.code, 'OV_DB_UNAVAILABLE')
       assert.equal(r.body.error.retryable, true)

@@ -7,7 +7,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k, o) => (typeof o === 'string' ? o : k), i18n: { language: 'en' } }) }))
 
 const api = vi.hoisted(() => ({
-  admin: { listOfficialGames: vi.fn(), listMatches: vi.fn(), listAccounts: vi.fn(), listInvites: vi.fn() },
+  admin: { listOfficialGames: vi.fn(), listMatches: vi.fn(), listAccounts: vi.fn() },
   clubs: { list: vi.fn() }
 }))
 vi.mock('../../lib/accountApi', async (orig) => ({ ...(await orig()), admin: { ...(await orig()).admin, ...api.admin }, clubsApi: api.clubs }))
@@ -15,7 +15,6 @@ vi.mock('../../lib/accountApi', async (orig) => ({ ...(await orig()), admin: { .
 import OfficialGamesPanel from '../manage/OfficialGamesPanel'
 import ClosedMatchesPanel from '../manage/ClosedMatchesPanel'
 import AccountsPanel from '../manage/AccountsPanel'
-import InvitesPanel from '../manage/InvitesPanel'
 
 const ok = (data) => ({ data, error: null, status: 200 })
 
@@ -71,22 +70,5 @@ describe('Official games', () => {
     api.admin.listOfficialGames.mockResolvedValue(ok({ games: [g(1), g(2)], total: 6000 }))
     render(<OfficialGamesPanel />)
     expect(await screen.findByTestId('games-cut')).toHaveTextContent('manage.games.cut')
-  })
-})
-
-describe('the invite codes list', () => {
-  it('a region drop-down (the code\'s club) and a search', async () => {
-    api.admin.listInvites.mockResolvedValue(ok({ invites: [
-      { id: 'i1', code_hint: 'AB', label: 'Scorers 2026', club: 'KSC Wiedikon', club_region: 'SVRZ', role: 'scorer', sport: 'indoor', uses: 0, state: 'active' },
-      { id: 'i2', code_hint: 'CD', label: 'Referees', club: 'Volley Solothurn', club_region: 'SVRBESO', role: 'referee', sport: 'indoor', uses: 0, state: 'active' }
-    ] }))
-    render(<InvitesPanel app="indoor" />)
-    fireEvent.change(await screen.findByTestId('invites-filter-region'), { target: { value: 'SVRBESO' } })
-    expect(screen.queryByText('Scorers 2026')).toBeNull()
-    expect(screen.getByText('Referees')).toBeInTheDocument()
-    fireEvent.change(screen.getByTestId('invites-filter-region'), { target: { value: '' } })
-    fireEvent.change(screen.getByTestId('invites-filter-search'), { target: { value: 'wiedikon' } })
-    expect(screen.getByText('Scorers 2026')).toBeInTheDocument()
-    expect(screen.queryByText('Referees')).toBeNull()
   })
 })

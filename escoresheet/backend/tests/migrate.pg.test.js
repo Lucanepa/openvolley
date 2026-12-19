@@ -53,14 +53,21 @@ const byHand = (from, to, opts) => BASE_SQL + '\n' + numbered(from, to, opts).ma
 const AT_033_SQL = byHand(2, 33)
 const AT_031_SQL = byHand(2, 31)
 const WITHOUT_027_SQL = byHand(2, 33, { without: [27] })
-// the reference: every numbered file of this checkout, by hand
-const BY_HAND_SQL = byHand(2, NEWEST)
+// the reference: every numbered file of this checkout, by hand, but db/070: it
+// drops the invite tables that 036 (and 007, re-run by hand) still read and
+// create, so a runner run over the reference applies 070 itself, as a database
+// that has the record would (the rerun files need the invite tables to exist)
+const BY_HAND_SQL = byHand(2, NEWEST, { without: [70] })
 const quiet = () => {}
 const quietLog = (lines) => ({ log: (l) => lines.push(l), warn: (l) => lines.push(l), error: (l) => lines.push(l) })
 
-/** Everything of the public and auth schemas that a migration can change (not ov_meta: the record itself). */
+/**
+ * Everything of the public and auth schemas that a migration can change (not ov_meta: the record itself).
+ * The two invite tables db/070 drops are left out: an old file re-run by hand
+ * (007 creates them) brings them back, and the runner drops them again.
+ */
 async function snapshot (db) {
-  const q = async (sql) => (await db.query(sql)).rows.map((r) => Object.values(r).join(' | '))
+  const q = async (sql) => (await db.query(sql)).rows.map((r) => Object.values(r).join(' | ')).filter((row) => !/invite_(codes|redemptions)/.test(row))
   return {
     columns: await q(`SELECT table_schema, table_name, column_name, data_type, udt_name, is_nullable, coalesce(column_default, '')
                         FROM information_schema.columns WHERE table_schema IN ('public', 'auth') ORDER BY 1, 2, 3`),

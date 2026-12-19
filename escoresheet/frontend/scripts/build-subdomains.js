@@ -118,7 +118,7 @@ export const subdomains = {
   manager: {
     name: 'OpenVolley Manager',
     shortName: 'Manager',
-    description: "Prepare your team's squad and the roster of each game for the OpenVolley eScoresheet. Clubs, invite codes and official games for competition managers.",
+    description: "Prepare your team's squad and the roster of each game for the OpenVolley eScoresheet. Clubs and official games for competition managers.",
     title: 'OpenVolley Manager',
     mainEntry: 'manager-main',
     themeColor: '#ffffff',
@@ -134,7 +134,7 @@ export const subdomains = {
   'manager-beach': {
     name: 'OpenBeach Manager',
     shortName: 'Manager',
-    description: 'Accounts, invite codes and saved beach teams for OpenBeach admins and competition managers',
+    description: 'Accounts and saved beach teams for OpenBeach admins and competition managers',
     title: 'OpenBeach Manager',
     mainEntry: 'manager-beach-main',
     themeColor: '#ffffff',

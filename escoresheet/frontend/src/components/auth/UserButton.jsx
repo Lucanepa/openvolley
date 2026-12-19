@@ -5,11 +5,11 @@ import { useAuth } from '../../contexts/AuthContext'
 import LoginModal from './LoginModal'
 import ProfileModal from './ProfileModal'
 import MatchHistory from './MatchHistory'
-import RedeemInviteModal from './RedeemInviteModal'
+import { RequestAccessModal } from './RequestAccessForm'
 import SignOutDialog from './SignOutDialog'
 import RoleChips from './RoleChips'
 import { openManage } from '../../utils/manageNav'
-import { CalendarDays, ChevronDown, ChevronRight, KeyRound, LogOut, ShieldCheck, User, Users } from 'lucide-react'
+import { CalendarDays, ChevronDown, ChevronRight, LogOut, ShieldCheck, User, UserPlus, Users } from 'lucide-react'
 import { cn, FOCUS_RING } from '../../ui'
 import { MenuPopover } from '../../ui/MenuPopover.jsx'
 
@@ -41,7 +41,7 @@ export default function UserButton({ style = {}, fullWidth = false, inline = fal
   const [showLogin, setShowLogin] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
   const [showMatchHistory, setShowMatchHistory] = useState(false)
-  const [showRedeem, setShowRedeem] = useState(false)
+  const [showRequest, setShowRequest] = useState(false)
   const [showSignOut, setShowSignOut] = useState(false)
   const [showDropdown, setShowDropdown] = useState(false)
   const dropdownButtonRef = useRef(null)
@@ -128,16 +128,16 @@ export default function UserButton({ style = {}, fullWidth = false, inline = fal
       onClose={() => setShowMatchHistory(false)}
     />
 
-    <RedeemInviteModal
-      open={showRedeem}
-      onClose={() => setShowRedeem(false)}
+    <RequestAccessModal
+      open={showRequest}
+      onClose={() => setShowRequest(false)}
     />
 
     <SignOutDialog open={showSignOut} onClose={() => setShowSignOut(false)} />
   </>)
 
   // Access rows: admin console, saved teams (competition managers) and the
-  // invite code for any account that cannot score yet (pending, or a referee
+  // a request for roles for any account that cannot score yet (pending, or a referee
   // or competition manager without the scorer role). Hiding them is cosmetic:
   // the server refuses every action without the role. The console rows are
   // left out while a match is open (App never opens the console over one).
@@ -155,9 +155,9 @@ export default function UserButton({ style = {}, fullWidth = false, inline = fal
       </button>
     )}
     {access?.known && !access?.canScore && (
-      <button type="button" onClick={() => { close(); setShowRedeem(true) }} className={rowClass}>
-        <KeyRound size={iconPx} aria-hidden="true" className="text-amber-600" />
-        {t('manage.menuInviteCode')}
+      <button type="button" onClick={() => { close(); setShowRequest(true) }} className={rowClass}>
+        <UserPlus size={iconPx} aria-hidden="true" className="text-amber-600" />
+        {t('manage.menuAskAccess')}
       </button>
     )}
   </>)

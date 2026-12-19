@@ -91,7 +91,7 @@ describe('scorer accounts end to end', { skip: SKIP }, () => {
     if (statusDir) rmSync(statusDir, { recursive: true, force: true })
   })
 
-  it('a pending account scores test matches only, until it redeems an invite code', async () => {
+  it('a pending account scores test matches only, until an admin gives it a role', async () => {
     const p = await account('pending', { first: 'Pia' })
     const prof = await api(srv.base, '/api/auth/profile', { body: { access_token: p.token } })
     assert.deepEqual(prof.json.data.roles, [], 'sign-up gives no role, whatever the client sent')
@@ -111,53 +111,13 @@ describe('scorer accounts end to end', { skip: SKIP }, () => {
     expectCode(await call(p, 'POST', '/api/match/official-check', { game_n: 5 }), 403, 'OV_SCORER_REQUIRED')
     expectCode(await call(p, 'GET', '/api/saved-teams'), 403, 'OV_FORBIDDEN')
 
-    const inv = await call(users.admin, 'POST', '/api/admin/invites', { label: 'Club X', club: 'VBC X' })
-    assert.equal(inv.status, 201, inv.text)
-    assert.equal(inv.headers.get('cache-control'), 'no-store')
-    const red = await call(p, 'POST', '/api/account/redeem-invite', { code: inv.json.data.code.toLowerCase() })
-    assert.equal(red.status, 200, red.text)
-    assert.deepEqual(red.json.data, { roles: ['scorer'], role_granted: 'scorer', already_had: false })
+    const granted = await call(users.admin, 'POST', `/api/admin/accounts/${p.id}/roles`, { add: ['scorer'] })
+    assert.equal(granted.status, 200, granted.text)
     const ok = await dbCall(p, 'matches', 'insert', { data: official })
     assert.equal(ok.status, 200, ok.text)
     assert.equal((await upload(p, 'backup', 'backups/backup_g1/b1.json', '{"x":1}')).status, 200, 'a scorer stores its backups')
-    // single use: another pending account cannot use it
-    const q = await account('pending2')
-    expectCode(await call(q, 'POST', '/api/account/redeem-invite', { code: inv.json.data.code }), 409, 'OV_INVITE_USED_UP')
-    const audit = await auditRows('invite.redeem')
-    assert.equal(audit.length, 1)
-    assert.equal(audit[0].target_user_id, p.id)
-  })
-
-  it('invite codes: expired 410, revoked 404, and failed attempts are rate limited per account and IP', async () => {
-    const r = await account('redeemer')
-    const mk = async (body) => (await call(users.admin, 'POST', '/api/admin/invites', { label: 'L', ...body })).json.data
-    const exp = await mk({})
-    await sql.query("UPDATE public.invite_codes SET expires_at = now() - interval '1 second' WHERE id = $1", [exp.invite.id])
-    expectCode(await call(r, 'POST', '/api/account/redeem-invite', { code: exp.code }), 410, 'OV_INVITE_EXPIRED')
-    const rev = await mk({})
-    assert.equal((await call(users.admin, 'POST', `/api/admin/invites/${rev.invite.id}/revoke`)).json.data.invite.state, 'revoked')
-    expectCode(await call(r, 'POST', '/api/account/redeem-invite', { code: rev.code }), 404, 'OV_INVITE_INVALID')
-
-    // a fresh account and IP: 10 failed attempts, then 429 for 10 minutes
-    const brute = await account('brute')
-    const ip = { 'cf-connecting-ip': '198.18.0.77' }
-    for (let i = 0; i < 10; i++) {
-      expectCode(await call(brute, 'POST', '/api/account/redeem-invite', { code: `ZZZZ-ZZZZ-ZZ${String(i).padStart(2, '0')}`.replace(/\d/g, 'Z') }, ip), 404, 'OV_INVITE_INVALID')
-    }
-    const blocked = await call(brute, 'POST', '/api/account/redeem-invite', { code: (await mk({})).code }, ip)
-    expectCode(blocked, 429, 'OV_TOO_MANY_ATTEMPTS')
-    assert.equal(blocked.headers.get('retry-after'), '600')
-    // PERM-14: one account's failures do not lock another account on the same
-    // address (the address has its own, higher ceiling: tests/accounts.redeemRate.e2e.test.js)
-    const other = await account('other-ip')
-    expectCode(await call(other, 'POST', '/api/account/redeem-invite', { code: 'ZZZZ-ZZZZ-ZZZZ' }, ip), 404, 'OV_INVITE_INVALID')
-    expectCode(await call(other, 'POST', '/api/account/redeem-invite', { code: 'ZZZZ-ZZZZ-ZZZZ' }, { 'cf-connecting-ip': '198.18.0.78' }), 404, 'OV_INVITE_INVALID')
-    // a success does not count
-    const fresh = await account('fresh-ok')
-    const fip = { 'cf-connecting-ip': '198.18.0.90' }
-    for (let i = 0; i < 9; i++) await call(fresh, 'POST', '/api/account/redeem-invite', { code: 'ZZZZ-ZZZZ-ZZZZ' }, fip)
-    assert.equal((await call(fresh, 'POST', '/api/account/redeem-invite', { code: (await mk({})).code }, fip)).status, 200)
-    expectCode(await call(fresh, 'POST', '/api/account/redeem-invite', { code: 'ZZZZ-ZZZZ-ZZZZ' }, fip), 404, 'OV_INVITE_INVALID')
+    const audit = (await auditRows('account.roles')).filter((e) => e.target_user_id === p.id)
+    assert.ok(audit.some((e) => e.details.added?.includes('scorer')), 'the grant is audited')
   })
 
   it('an admin approves a pending account', async () => {
@@ -324,8 +284,7 @@ describe('scorer accounts end to end', { skip: SKIP }, () => {
   it('the admin routes refuse non-admins (403) and anonymous callers (401)', async () => {
     const id = randomUUID()
     const routes = [
-      ['GET', '/api/admin/accounts'], ['POST', `/api/admin/accounts/${id}/roles`], ['GET', '/api/admin/invites'], ['POST', '/api/admin/invites'],
-      ['POST', `/api/admin/invites/${id}/revoke`], ['GET', '/api/admin/official-games'], ['GET', '/api/admin/matches'],
+      ['GET', '/api/admin/accounts'], ['POST', `/api/admin/accounts/${id}/roles`], ['GET', '/api/admin/official-games'], ['GET', '/api/admin/matches'],
       ['POST', `/api/admin/matches/${id}/reopen`], ['POST', `/api/admin/matches/${id}/editors`], ['POST', `/api/admin/matches/${id}/release-game`],
       ['GET', '/api/admin/audit'], ['GET', '/api/admin/nope']
     ]
@@ -335,7 +294,6 @@ describe('scorer accounts end to end', { skip: SKIP }, () => {
     }
     expectCode(await call(users.admin, 'GET', '/api/admin/nope'), 404, 'OV_NOT_FOUND')
     expectCode(await call(users.admin, 'POST', '/api/admin/matches/not-a-uuid/reopen', { reason: 'xyz' }), 404, 'OV_NOT_FOUND')
-    expectCode(await call(users.admin, 'DELETE', '/api/admin/invites'), 405, 'OV_METHOD_NOT_ALLOWED')
     const games = await call(users.admin, 'GET', '/api/admin/official-games')
     assert.equal(games.status, 200, games.text)
   })
@@ -440,7 +398,7 @@ describe('scorer accounts end to end', { skip: SKIP }, () => {
     assert.deepEqual([...new Set(allBeach.json.data.competitions.map((x) => x.sport))], ['beach'])
 
     // never through /api/db (not on the allowlist), anonymous or signed in
-    for (const table of ['competitions', 'competition_teams', 'competition_players', 'competition_staff', 'invite_codes', 'invite_redemptions', 'audit_log']) {
+    for (const table of ['competitions', 'competition_teams', 'competition_players', 'competition_staff', 'audit_log']) {
       expectCode(await dbCall(null, table, 'select', { columns: '*' }), 400, 'OV_INVALID_REQUEST')
       expectCode(await dbCall(users.admin, table, 'select', { columns: '*' }), 400, 'OV_INVALID_REQUEST')
       expectCode(await dbCall(users.admin, table, 'insert', { data: { name: 'x' } }), 400, 'OV_INVALID_REQUEST')

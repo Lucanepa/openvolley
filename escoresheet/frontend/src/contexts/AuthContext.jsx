@@ -5,11 +5,10 @@ import { profileUpdateColumns, confirmedProfileRow, PROFILE_NOT_SAVED } from '..
 import { discardUnsentLogs } from '../utils/logger'
 import { discardUnsentClicks } from '../diagnostics'
 import { accessFromRoles, accessChanged, NO_ACCESS, ACCESS_CHANGED_EVENT } from '../lib/access'
-import { fetchMe, redeemInvite as apiRedeemInvite } from '../lib/accountApi'
+import { fetchMe, requestAccess as apiRequestAccess } from '../lib/accountApi'
 import { clearSavedTeams, refreshSavedTeams } from '../db/savedTeams'
 import { clearGameRosters, refreshGameRosters, GAME_ROSTERS_REFRESH_MS } from '../db/gameRosters'
 import { clearClubPlayers, refreshClubPlayers } from '../db/clubPlayers'
-import { clearPendingTeamLink } from '../utils/teamLink'
 import { TODAY_GAMES_CACHE_KEY } from '../lib/todayGamesCache'
 import { OFFLINE_PREP_KEY } from '../lib/offlinePrep'
 import i18n from 'i18next'
@@ -101,7 +100,7 @@ function dropOldApiCache() {
 
 /**
  * Everything this device keeps for the account that was signed in: its
- * profile and clubs, today's games and what "Prepare for offline" found, a team link not redeemed yet, the
+ * profile and clubs, today's games and what "Prepare for offline" found, the
  * officials' approval addresses an older version kept, the console lines not uploaded yet, the
  * saved-team, sent-roster and licence caches, and the old service worker
  * copies of API answers. Removed whenever
@@ -113,9 +112,8 @@ function dropOldApiCache() {
  */
 export function clearLocalAccountData({ keepUserId = null } = {}) {
   removeAccountEntries(keepUserId)
-  // A team or club manager link opened here and not redeemed: never for the
-  // next account (fe-auth-client-7, delta-fe-manage-3)
-  clearPendingTeamLink()
+  // a team or club manager link kept by an older version (codes are gone)
+  try { localStorage.removeItem('ov:pendingTeamLink') } catch { /* storage blocked */ }
   // the officials' addresses an older version kept (approval with a PIN, removed 27.11.2026)
   try { localStorage.removeItem('ov.approvalEmails') } catch { /* storage blocked */ }
   // Console lines not uploaded yet belong to this account: never upload
@@ -138,7 +136,7 @@ export function clearOtherAccountsData(userId) {
 }
 
 // A pending account re-reads its profile this often, so an admin's approval
-// (or an invite redeemed on another device) shows without a reload.
+// (or a role approved on another device) shows without a reload.
 export const PENDING_PROFILE_POLL_MS = 60000
 
 // The same content as before keeps the same object (owner 2026-11-11: "it
@@ -381,8 +379,7 @@ export function AuthProvider({ children, app = null }) {
           // db/048: the optional licence number, never a date of birth
           license_number: profileData.licenceNumber || null,
           // No roles: the server never takes them from the client. New
-          // accounts are pending until an admin approves them or they
-          // redeem an invite code.
+          // accounts are pending until an admin or a manager approves them.
           sport_type: app === 'beach' ? 'beach' : 'indoor'
         }
       }
@@ -568,7 +565,7 @@ export function AuthProvider({ children, app = null }) {
   const known = !!accessSource
   // db/018: the account's clubs (from /api/me, else the cache of this account)
   const [clubsState, setClubsState] = useState(null)
-  // bumped to load the clubs again (an invite code that carries a club)
+  // bumped to load the clubs again (after a request for roles)
   const [clubsReload, setClubsReload] = useState(0)
   // The account whose first /api/me of this page load answered (or failed,
   // or took over 5 s): until then the manager console does not decide its
@@ -702,30 +699,21 @@ export function AuthProvider({ children, app = null }) {
     }
   }, [userId, access.isPending, fetchProfile])
 
-  // Redeem a club invite code. On success the new roles apply at once (the
-  // profile is then re-read from the server).
-  const redeemInvite = useCallback(async (code) => {
+  // Ask for roles (POST /api/account/requests). Nothing is granted here: an
+  // approver decides. The open requests come again from /api/me.
+  const requestAccess = useCallback(async (requests) => {
     if (!hasBackend() || !user) return { data: null, error: { message: 'Not authenticated', status: 401 }, status: 401 }
-    const result = await apiRedeemInvite(code)
-    if (!result.error && Array.isArray(result.data?.roles)) {
-      setProfile(prev => {
-        const next = { ...(prev || readCachedProfile() || { user_id: user.id }), roles: result.data.roles }
-        cacheProfile(next)
-        return next
-      })
-      fetchProfile(user.id)
-      // a code may carry a club (db/018): the clubs come again from /api/me
-      setClubsReload((n) => n + 1)
-    }
+    const result = await apiRequestAccess(requests)
+    if (!result.error) setClubsReload((n) => n + 1)
     return result
-  }, [user, fetchProfile])
+  }, [user])
 
   const value = useMemo(() => ({
     user,
     profile: currentProfile,
     access,
     meLoaded,
-    redeemInvite,
+    requestAccess,
     loading,
     isAuthenticated: !!user,
     signIn,
@@ -741,7 +729,7 @@ export function AuthProvider({ children, app = null }) {
     fetchProfile,
     getCachedProfile,
     deleteAccount
-  }), [user, currentProfile, access, meLoaded, redeemInvite, loading, signIn, signInWithPasskey, signUp, signOut, updateProfile, updateLicenceNumber, updateEmail, resetPassword, resendConfirmation, refreshUser, fetchProfile, getCachedProfile, deleteAccount])
+  }), [user, currentProfile, access, meLoaded, requestAccess, loading, signIn, signInWithPasskey, signUp, signOut, updateProfile, updateLicenceNumber, updateEmail, resetPassword, resendConfirmation, refreshUser, fetchProfile, getCachedProfile, deleteAccount])
 
   return (
     <AuthContext.Provider value={value}>

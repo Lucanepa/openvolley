@@ -26,15 +26,12 @@
  *     managerCandidates({ id })           the accounts linked to the club: its members (account_clubs; via
  *                                         'scorer' with that role, else 'member'),
  *                                         the managers of its teams (db/023) and its managers (db/020)
- *     inviteManager({ actorId, id, body, lang })  { email }: a club manager link (db/029) mailed to
- *                                         someone not linked to the club yet; { invite, link, mailed }
  *   club managers of that club, and admins (/api/club/:id/..., db/020)
  *     clubDetail({ id })                  the club with its teams, contact address and scorer count
  *     setContact({ actorId, id, body })   { contact_email } (null clears it)
  *     members({ id })                     the accounts that score for the club
  *     removeMember({ actorId, id, userId })  the club link; with the last one the scorer or referee
  *                                         role the club gave (and nothing else did) goes too
- *     clubInviteBody(body)                an invite code body within a club manager's limits
  *     isManager(userId, clubId)           does the account manage the club?
  *   everyone else (lib/accounts.js)
  *     clubsOf(client, userId)             [{ id, name, teams }] of an account
@@ -51,7 +48,6 @@
 
 import { ACCOUNT_UNCONFIRMED, CONFIRMATION_PARAMS, fail, invalid, isUuid, notFound, ok, unavailable, unconfirmedSql } from './accounts.js'
 import { seasonOf, sportOf } from './officialGame.js'
-import { pickLang } from './mailer.js'
 import { ADMIN_ROLES, normalizeRoles } from './access.js'
 import { connectClient } from './pgClient.js'
 import { EMAIL_RE } from './emailAddress.js'
@@ -66,12 +62,8 @@ export const GAME_NOT_IN_SCHEDULE = () => fail(403, 'OV_GAME_NOT_IN_SCHEDULE',
 
 const MAX_TEAMS = 60
 const MAX_MANAGERS = 10
-// A club manager's invite codes (owner, 2026-10-29): scorer or referee, the
-// club fixed, at most 50 uses, never unlimited, gone after 90 days at most
-export const CLUB_INVITE_ROLES = Object.freeze(['scorer', 'referee'])
-export const CLUB_INVITE_MAX_USES = 50
-export const CLUB_INVITE_MAX_DAYS = 90
-const DAY_MS = 24 * 60 * 60 * 1000
+// the scorer and referee roles a club can give (its account links, dropClubRoles)
+const CLUB_ROLES = Object.freeze(['scorer', 'referee'])
 // one strict address (lib/emailAddress.js)
 // The schedule fields the scorer app maps into a match (LoadOfficialMatchModal
 // mapSupabaseToMatchFormat): read through to_jsonb, so a column a schedule
@@ -126,29 +118,6 @@ export function contactEmail (raw) {
   return s.length >= 3 && s.length <= 254 && EMAIL_RE.test(s) ? s : undefined
 }
 
-/**
- * A club manager's invite code body: { label, role, max_uses, expires_at }
- * within the limits above (defaults: scorer, 1 use, 30 days), or { error }.
- * The club and the sport are the route's, never the body's.
- */
-export function clubInviteBody (body, now = Date.now()) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: 'body: must be an object' }
-  const role = body.role == null ? 'scorer' : body.role
-  if (!CLUB_INVITE_ROLES.includes(role)) return { error: 'role: scorer or referee' }
-  let maxUses = 1
-  if (body.max_uses != null) {
-    maxUses = Number.isInteger(body.max_uses) ? body.max_uses : NaN
-    if (!(maxUses >= 1 && maxUses <= CLUB_INVITE_MAX_USES)) return { error: `max_uses: 1 to ${CLUB_INVITE_MAX_USES}` }
-  }
-  let expires = new Date(now + 30 * DAY_MS)
-  if (body.expires_at != null) {
-    expires = typeof body.expires_at === 'string' ? new Date(body.expires_at) : null
-    if (!expires || Number.isNaN(expires.getTime())) return { error: 'expires_at: an ISO date-time' }
-    if (expires.getTime() > now + CLUB_INVITE_MAX_DAYS * DAY_MS) return { error: `expires_at: at most ${CLUB_INVITE_MAX_DAYS} days ahead` }
-  }
-  return { body: { label: body.label, role, max_uses: maxUses, expires_at: expires.toISOString() } }
-}
-
 /** A club's team list from a body: unique (case-insensitive), trimmed names; undefined when invalid. */
 export function teamList (raw) {
   if (!Array.isArray(raw) || raw.length > MAX_TEAMS) return undefined
@@ -169,10 +138,8 @@ export function teamList (raw) {
  * @param {(client: any, entry: object) => Promise<void>} o.audit  lib/accounts.js audit (throws)
  * @param {{ invalidate?: (userId: string) => void }} [o.access]
  */
-// A club manager link (db/029): one use, two weeks
-export const MANAGER_LINK_DAYS = 14
 
-export function createClubs ({ pool, audit, access = null, createInvite = null, mailer = null, logger = console } = {}) {
+export function createClubs ({ pool, audit, access = null, logger = console } = {}) {
   const log = logger
 
   async function withTx (fn) {
@@ -604,10 +571,7 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   }
 
   /**
-   * DELETE /api/admin/clubs/:id: its teams and memberships go with it, and its
-   * open codes are revoked first (be-clubs-teams-8: invite_codes.club_id is
-   * ON DELETE SET NULL, so a scorer code of the club would go on giving the
-   * role without a club).
+   * DELETE /api/admin/clubs/:id: its teams and memberships go with it.
    */
   async function remove ({ actorId, id } = {}) {
     if (!isUuid(id)) return notFound()
@@ -615,13 +579,8 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
       const { rows: [cur] } = await client.query('SELECT name FROM public.clubs WHERE id = $1 FOR UPDATE', [id])
       if (!cur) throw abort(notFound())
       const { rows: members } = await client.query('SELECT user_id FROM public.account_clubs WHERE club_id = $1', [id])
-      const { rows: revoked } = await client.query(
-        'UPDATE public.invite_codes SET revoked_at = now() WHERE club_id = $1 AND revoked_at IS NULL RETURNING id, label', [id])
-      for (const r of revoked) {
-        await audit(client, { actorId, action: 'invite.revoke', details: { invite_id: r.id, label: r.label, reason: 'club_deleted' }, app: 'indoor' })
-      }
       await client.query('DELETE FROM public.clubs WHERE id = $1', [id])
-      await audit(client, { actorId, action: 'club.delete', details: { club_id: id, name: cur.name, scorers: members.length, codes_revoked: revoked.length } })
+      await audit(client, { actorId, action: 'club.delete', details: { club_id: id, name: cur.name, scorers: members.length } })
       for (const m of members) access?.invalidate?.(m.user_id)
       return ok({ deleted: id })
     }))
@@ -856,7 +815,7 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
    * PUT /api/admin/clubs/:id/managers { user_ids }: the club's managers, the
    * whole list. Each one is an account linked to the club (owner 2026-11-11:
    * "managers can be picked from members of that club ... no random
-   * emails"); anyone else gets a link (inviteManager).
+   * emails"); anyone else signs up in Manager and asks for it.
    */
   async function setManagers ({ actorId, id, body, regions = null } = {}) {
     if (!isUuid(id)) return notFound()
@@ -870,7 +829,7 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
       const linked = new Set((await candidatesOf(client, id)).map((x) => x.id))
       const outside = ids.filter((x) => !linked.has(x))
       if (outside.length) {
-        throw abort(fail(422, 'OV_NOT_A_CLUB_MEMBER', 'Pick a manager from the club\'s accounts, or send a club manager link', outside.join(', ')))
+        throw abort(fail(422, 'OV_NOT_A_CLUB_MEMBER', 'Pick a manager from the club\'s accounts: a new one signs up in Manager and asks to manage the club', outside.join(', ')))
       }
       const { rows: before } = await client.query('SELECT user_id FROM public.club_managers WHERE club_id = $1', [id])
       // db/067: a regional admin takes no admin's or super admin's manager status, on or off
@@ -897,63 +856,6 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
     })
   }
 
-  /**
-   * POST /api/admin/clubs/:id/manager-invites { email }: a one-use club
-   * manager link (db/029, two weeks) for someone not linked to the club,
-   * mailed to `email` (lib/mailer.js club_manager_invite) and answered too,
-   * so the admin can pass it on when the mail does not arrive. The link works
-   * for an account of that address only (db/036 invited_email; another
-   * account answers 403 OV_INVITE_OTHER_ACCOUNT). { invite, link, mailed }
-   */
-  async function inviteManager ({ actorId, id, body, lang = null, regions = null } = {}) {
-    if (!isUuid(id)) return notFound()
-    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
-    if (!email || email.length > 254 || !EMAIL_RE.test(email)) return invalid('email: an email address')
-    if (!createInvite) return notFound()
-    let club, inviter
-    try {
-      ({ rows: [club] } = await pool.query('SELECT id, name FROM public.clubs WHERE id = $1', [id]))
-      if (!club) return notFound()
-      // db/067: a regional admin invites a new person (no account yet: the link
-      // makes them a member of this club of its region), or an account of its
-      // regions; never an admin, never an account of another region
-      if (regions) {
-        const { rows: [who] } = await pool.query(
-          `SELECT u.id, p.roles, EXISTS (
-              SELECT 1 FROM public.account_clubs ac JOIN public.clubs c ON c.id = ac.club_id WHERE ac.user_id = u.id AND c.region = ANY($2::text[])
-              UNION ALL
-              SELECT 1 FROM public.account_requests ar JOIN public.clubs c ON c.id = ar.club_id WHERE ar.user_id = u.id AND c.region = ANY($2::text[])) AS of_region
-            FROM auth.users u LEFT JOIN public.profiles p ON p.user_id = u.id
-            WHERE lower(u.email) = $1 LIMIT 1`, [email, regions])
-        if (who && normalizeRoles(who.roles).some((x) => ADMIN_ROLES.includes(x))) return fail(403, 'OV_FORBIDDEN', 'A regional admin does not make an admin a club manager')
-        if (who && !who.of_region) return fail(403, 'OV_NOT_YOUR_REGION', 'This is not of your region')
-      }
-      ;({ rows: [inviter] } = await pool.query(
-        `SELECT ${nameSql('p')} AS name FROM auth.users u LEFT JOIN public.profiles p ON p.user_id = u.id WHERE u.id = $1`, [actorId]))
-    } catch (err) {
-      log.error?.(`[clubs] manager invite failed: ${err?.code || ''} ${String(err?.message || err).slice(0, 200)}`)
-      return unavailable()
-    }
-    const made = await createInvite({
-      actorId,
-      body: { label: `Club manager · ${email}`.slice(0, 120), role: 'club_manager', club_id: id, sport: 'indoor', max_uses: 1, expires_at: new Date(Date.now() + MANAGER_LINK_DAYS * DAY_MS).toISOString(), invited_email: email },
-      app: 'indoor'
-    })
-    if (made.status !== 201) return made
-    const { invite, code } = made.body.data
-    const base = String(mailer?.managerUrl || 'https://manager.openvolley.app').replace(/\/+$/, '')
-    const link = `${base}/#club=${encodeURIComponent(code)}`
-    let mailed = false
-    if (mailer?.enabled) {
-      try {
-        const r = await mailer.send('club_manager_invite', { to: email, lang: pickLang(body?.lang, lang), link, vars: { club: club.name, inviter: inviter?.name || '', days: String(MANAGER_LINK_DAYS) } })
-        mailed = r?.sent === true
-      } catch (err) {
-        log.error?.(`[clubs] club manager link mail failed: ${String(err?.code || err?.message || err).slice(0, 120)}`)
-      }
-    }
-    return ok({ invite, link, code, mailed }, 201)
-  }
 
 
   // ---------------------------------------------------------------- club managers
@@ -1034,7 +936,8 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
    * it left before) and nothing else did, taken away when the account is in no club any more (inside
    * removeMember's transaction; audited account.roles). Returns the roles
    * removed. Where a role came from is read from the audit: invite.redeem of
-   * a code (its club), account.request_approve (the club of the part) and
+   * a code joined to a club (history: the codes are gone, db/070; its details
+   * carry the club), account.request_approve (the club of the part) and
    * account.roles (an admin's grant, or the role an approved request added in
    * the same transaction).
    */
@@ -1043,24 +946,23 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
     if (other) return []
     const { rows: [prof] } = await client.query('SELECT roles FROM public.profiles WHERE user_id = $1 LIMIT 1 FOR UPDATE', [userId])
     const before = Array.isArray(prof?.roles) ? prof.roles : []
-    const held = CLUB_INVITE_ROLES.filter((r) => before.includes(r))
+    const held = CLUB_ROLES.filter((r) => before.includes(r))
     if (!held.length) return []
-    // a role any club gave (a club's code or a club's approval) and nothing
+    // a role any club gave (a club's approval, or a club's old code) and nothing
     // else gave: with no club left, no club explains it any more. A referee
-    // role only when THIS club's code gave it: since PERM-20 a club's referee
-    // code joins no club, so leaving another club says nothing about it
+    // role only when THIS club gave it: leaving another club says nothing about it
     const { rows } = await client.query(
       `SELECT r.role FROM unnest($2::text[]) AS r(role)
         WHERE EXISTS (SELECT 1 FROM public.audit_log a
                        WHERE a.target_user_id = $1
                          AND ((a.action = 'invite.redeem' AND a.details ->> 'role' = r.role
-                               AND EXISTS (SELECT 1 FROM public.invite_codes i WHERE i.id::text = a.details ->> 'invite_id' AND i.club_id IS NOT NULL
-                                              AND (r.role <> 'referee' OR i.club_id = $3::uuid)))
+                               AND a.details ->> 'club_id' IS NOT NULL
+                               AND (r.role <> 'referee' OR a.details ->> 'club_id' = $3::text))
                            OR (a.action = 'account.request_approve' AND a.details ->> 'kind' = r.role AND a.details ->> 'club_id' IS NOT NULL)))
           AND NOT EXISTS (SELECT 1 FROM public.audit_log a
                            WHERE a.target_user_id = $1
                              AND ((a.action = 'invite.redeem' AND a.details ->> 'role' = r.role
-                                   AND NOT EXISTS (SELECT 1 FROM public.invite_codes i WHERE i.id::text = a.details ->> 'invite_id' AND i.club_id IS NOT NULL))
+                                   AND a.details ->> 'club_id' IS NULL)
                                OR (a.action = 'account.request_approve' AND a.details ->> 'kind' = r.role
                                    AND a.details ->> 'club_id' IS NULL)
                                OR (a.action = 'account.roles' AND coalesce(a.details -> 'added', '[]'::jsonb) ? r.role
@@ -1077,7 +979,7 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   }
 
   return {
-    list, create, update, remove, vmTeams, svClubs, setAccountClubs, setRule, setManagers, managerCandidates, inviteManager,
+    list, create, update, remove, vmTeams, svClubs, setAccountClubs, setRule, setManagers, managerCandidates,
     clubDetail, setContact, members, removeMember, isManager,
     clubsOf, clubsOfMany, managedClubsOf, namesOf, ruleOn, verdict, todayGames
   }

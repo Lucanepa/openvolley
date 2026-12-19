@@ -82,8 +82,10 @@ const LOCK_KEY_SQL = "hashtextextended('openvolley:migrate', 0)"
 
 // What each hand-applied file left, to check a first run's baseline against
 // (true when the file's objects are there): one cheap catalog predicate per
-// file, on objects no later file up to 033 drops. null: the file changes data
-// only (003), nothing in the catalog tells whether it ran.
+// file, on objects no later file up to 033 drops (db/070 drops public.invite_codes,
+// so the probes of 007, 012, 018 and 029 look at the other objects, and 029 at the
+// table only while it is there). null: the file changes data only (003), nothing
+// in the catalog tells whether it ran.
 const rel = (name) => `to_regclass('${name}') IS NOT NULL`
 const col = (table, column) => `EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('${table}') AND attname = '${column}' AND NOT attisdropped)`
 const trg = (table, name) => `EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = '${name}' AND tgrelid = to_regclass('${table}'))`
@@ -94,12 +96,12 @@ export const PROBES = {
   4: col('public.match_live_state', 'best_of'),
   5: all(rel('public.match_editors'), col('public.matches', 'created_by')),
   6: trg('public.matches', 'matches_touch_updated_at'),
-  7: all(rel('public.audit_log'), rel('public.invite_codes'), col('public.matches', 'closed_at')),
+  7: all(rel('public.audit_log'), col('public.matches', 'closed_at')),
   8: col('public.match_live_state', 'tto_started_at'),
   9: all(col('public.competitions', 'sport'), col('public.competition_players', 'country')),
   10: rel('auth.app_tokens'),
   11: all(rel('public.match_approvals'), rel('auth.approval_pins')),
-  12: all(rel('auth.app_memberships'), col('public.invite_codes', 'sport'), col('public.audit_log', 'app')),
+  12: all(rel('auth.app_memberships'), col('public.audit_log', 'app')),
   // 013 leaves the index alone on a database without matches.sport_type
   13: `NOT ${col('public.matches', 'sport_type')}
        OR EXISTS (SELECT 1 FROM pg_index i WHERE i.indexrelid = to_regclass('public.matches_official_game_uidx') AND pg_get_expr(i.indpred, i.indrelid) LIKE '%beach%')`,
@@ -107,7 +109,7 @@ export const PROBES = {
   15: all(rel('public.event_revisions'), col('public.events', 'voided_at')),
   16: rel('public.activity_log'),
   17: col('public.matches', 'remarks'),
-  18: all(rel('public.clubs'), rel('public.account_clubs'), col('public.invite_codes', 'club_id')),
+  18: all(rel('public.clubs'), rel('public.account_clubs')),
   19: rel('public.match_scorer_devices'),
   20: all(rel('public.club_managers'), col('public.clubs', 'contact_email')),
   21: all(rel('public.app_settings'), rel('public.match_final_mails')),
@@ -118,7 +120,8 @@ export const PROBES = {
   26: col('public.club_licences', 'source'),
   27: col('auth.users', 'banned_until'),
   28: rel('public.notifications'),
-  29: `EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'invite_codes_role_team_check' AND conrelid = to_regclass('public.invite_codes')
+  29: `to_regclass('public.invite_codes') IS NULL
+       OR EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'invite_codes_role_team_check' AND conrelid = to_regclass('public.invite_codes')
        AND pg_get_constraintdef(oid) LIKE '%club_manager%')`,
   30: all(trg('public.club_managers', 'club_managers_roles'), trg('public.team_managers', 'team_managers_roles')),
   31: `EXISTS (SELECT 1 FROM pg_proc WHERE oid = to_regprocedure('public.ov_manager_rows_changed()') AND prosecdef)`,
