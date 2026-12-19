@@ -225,31 +225,6 @@ export function quietLogger () {
 }
 
 /**
- * Gives an account its access directly, as the approval of its sign-up requests
- * or an admin's grant would (invite codes were removed 19.12.2026, db/070):
- * roles (profiles.roles), club links (account_clubs), team manager rows
- * (team_managers) and club manager rows (club_managers). `db`: a client, a
- * pool, or a connection string.
- */
-export async function giveAccess (db, userId, { roles = [], clubs = [], teamManagerOf = [], clubManagerOf = [] } = {}) {
-  if (typeof db === 'string') {
-    const c = new pg.Client({ connectionString: db })
-    await c.connect()
-    try { return await giveAccess(c, userId, { roles, clubs, teamManagerOf, clubManagerOf }) } finally { await c.end() }
-  }
-  if (roles.length) await grantRoles(db, userId, roles)
-  for (const club of clubs) {
-    await db.query('INSERT INTO public.account_clubs (user_id, club_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [userId, club])
-  }
-  for (const team of teamManagerOf) {
-    await db.query('INSERT INTO public.team_managers (team_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [team, userId])
-  }
-  for (const club of clubManagerOf) {
-    await db.query('INSERT INTO public.club_managers (club_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [club, userId])
-  }
-}
-
-/**
  * Give an account roles directly in SQL (new accounts have none since db/007:
  * they are pending and may only write test matches). Tests only.
  * @param {{query: Function}} db  pg Client/Pool or a connection string
