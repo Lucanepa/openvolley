@@ -148,7 +148,7 @@ export function manageTabsFor(access, brand = null) {
  * `headerActions` go before it in the header; `phoneTop` above the panel
  * below sm (what the phone's header has no room for).
  */
-export default function ManageConsole({ tab, onTab, onClose, headerActions, phoneTop = null }) {
+export default function ManageConsole({ tab, onTab, onClose, headerActions, phoneTop = null, signUpNotes = null }) {
   const { t } = useTranslation()
   const { user, access } = useAuth()
   const brand = useManagerBrand()
@@ -310,7 +310,7 @@ export default function ManageConsole({ tab, onTab, onClose, headerActions, phon
         {visited.has('data') && <ConsolePanel id="data" current={current}><PanelGate><DataPanel {...pageProps('data')} /></PanelGate></ConsolePanel>}
         {visited.has('errors') && <ConsolePanel id="errors" current={current}><ErrorsPanel {...pageProps('errors')} /></ConsolePanel>}
         {visited.has('sql') && <ConsolePanel id="sql" current={current}><Suspense fallback={<PageSpinner />}><SqlPanel /></Suspense></ConsolePanel>}
-        {visited.has('profile') && <ConsolePanel id="profile" current={current}><ProfilePanel askForRole={allowed.length === 1 && brand.app !== 'beach'} /></ConsolePanel>}
+        {visited.has('profile') && <ConsolePanel id="profile" current={current}><ProfilePanel askForRole={allowed.length === 1 && brand.app !== 'beach'} signUpNotes={signUpNotes} /></ConsolePanel>}
         {visited.has('tournaments') && <ConsolePanel id="tournaments" current={current}><PanelGate><TournamentsPanel {...pageProps('tournaments')} /></PanelGate></ConsolePanel>}
         </RowListCards.Provider>
       </ConsoleShell>

@@ -2978,6 +2978,9 @@
     "handoffExpired": "This link has expired or was already used. Open your profile from the app again.",
     "handoffSwitchTitle": "Switch account?",
     "handoffSwitchBody": "This browser is signed in as {{current}}. Sign in as {{next}} instead? The sign-in as {{current}} ends here.",
+    "handoffSignInTitle": "Sign in to your profile?",
+    "handoffSignInBody": "Sign in as {{next}} to open your profile here?",
+    "handoffSignInConfirm": "Sign in",
     "handoffSwitchConfirm": "Switch account"
   },
   "matchHistory": {

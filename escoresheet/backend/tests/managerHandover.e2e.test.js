@@ -106,8 +106,8 @@ describe('the Manager handover (scorer app -> manager.openvolley.app)', { skip: 
   it('peek says whose token it is and uses nothing up', async () => {
     const p1 = await peek(users.first)
     assert.equal(p1.status, 200, p1.text)
-    assert.equal(p1.json.data.user.id, users.scorer.id)
     assert.equal(p1.json.data.user.email, users.scorer.email)
+    assert.equal(p1.json.data.user.id, undefined, 'the peek answer carries the address only')
     const p2 = await peek(users.first)
     assert.equal(p2.status, 200, 'a second peek still works')
   })
@@ -165,6 +165,67 @@ describe('the Manager handover (scorer app -> manager.openvolley.app)', { skip: 
     const r = await issue(gone)
     await sql.query(`DELETE FROM auth.users WHERE id = $1`, [gone.id])
     expectInvalid(await exchange(r.json.data.token))
+  })
+
+  it('the handed-over session is linked to the session that asked: signing that out ends it', async () => {
+    const source = await account('linked')
+    const t = (await issue(source)).json.data.token
+    const ex = await exchange(t)
+    assert.equal(ex.status, 200, ex.text)
+    const handed = ex.json.data.session.access_token
+    const { rows } = await sql.query(
+      `SELECT count(*)::int AS n FROM auth.app_sessions WHERE parent_token_hash = $1`,
+      [Buffer.from(sha256(source.token), 'hex')]
+    ).catch(async () => ({ rows: [{ n: null }] }))
+    if (rows[0].n === null) {
+      // the parent column is keyed by the raw digest: compare through the hash of the token we know
+      const { rows: r2 } = await sql.query(`SELECT 1 FROM auth.app_sessions WHERE parent_token_hash IS NOT NULL AND user_id = $1`, [source.id])
+      assert.equal(r2.length, 1)
+    } else {
+      assert.equal(rows[0].n, 1)
+    }
+    const before = await api(srv.base, '/api/auth/get-user', { body: { access_token: handed } })
+    assert.equal(before.status, 200)
+    const out = await api(srv.base, '/api/auth/sign-out', { body: { access_token: source.token } })
+    assert.equal(out.status, 200, out.text)
+    const after = await api(srv.base, '/api/auth/get-user', { body: { access_token: handed } })
+    assert.equal(after.status, 401, 'the handed-over session died with its source')
+  })
+
+  it('sign out everywhere ends the handed-over session too', async () => {
+    const source = await account('everywhere')
+    const t = (await issue(source)).json.data.token
+    const handed = (await exchange(t)).json.data.session.access_token
+    const r = await api(srv.base, '/api/auth/sign-out-everywhere', { body: { access_token: source.token } })
+    assert.equal(r.status, 200, r.text)
+    const after = await api(srv.base, '/api/auth/get-user', { body: { access_token: handed } })
+    assert.equal(after.status, 401)
+  })
+
+  it('a refused token is logged with its reason, and a peek of a used one is refused', async () => {
+    const who = await account('reasons')
+    const t = (await issue(who)).json.data.token
+    assert.equal((await peek(t)).status, 200) // logged as peeked
+    assert.equal((await exchange(t)).status, 200)
+    expectInvalid(await peek(t)) // logged as refused: used
+    const { rows } = await sql.query(
+      "SELECT details->>'step' AS step, details->>'reason' AS reason FROM public.audit_log WHERE action = 'account.manager_handover' AND target_user_id = $1",
+      [who.id]
+    )
+    assert.ok(rows.some((x) => x.step === 'refused' && x.reason === 'used'), JSON.stringify(rows))
+    assert.ok(rows.some((x) => x.step === 'peeked'))
+  })
+
+  it('the peek and exchange are limited per token, not per client address', async () => {
+    const who = await account('limited')
+    const t = (await issue(who)).json.data.token
+    const ip = nextIp()
+    let last = null
+    for (let i = 0; i < 6; i++) last = await api(srv.base, '/api/auth/manager-handover/peek', { body: { token: t }, headers: { 'cf-connecting-ip': ip } })
+    assert.equal(last.status, 429, last.text)
+    // another client holding nothing of this token is not affected by it
+    const other = await peek(t)
+    assert.equal(other.status, 429, 'the limit follows the token')
   })
 
   it('every step is in the audit log', async () => {

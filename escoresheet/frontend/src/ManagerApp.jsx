@@ -215,7 +215,7 @@ function SignInScreen({ initialMode = null, onCreateAccount }) {
 }
 
 /** #signup: accounts are made here (the scorer apps link to this page). */
-function SignUpScreen({ onBack }) {
+function SignUpScreen({ onSignedUp, onBack }) {
   const { t } = useTranslation()
   const text = useBrandText()
   const [loginOpen, setLoginOpen] = useState(false)
@@ -228,6 +228,7 @@ function SignUpScreen({ onBack }) {
             {text.signUpBody && <p className="mt-2 text-sm text-stone-600">{text.signUpBody}</p>}
           </div>
           <SignUpForm
+            onSignedUp={onSignedUp}
             onSwitchToLogin={() => setLoginOpen(true)}
             // db/025: OpenVolley's sign-up says what the account does (clubs
             // are OpenVolley's: OpenBeach's sign-up asks nothing)
@@ -450,6 +451,11 @@ function ManagerPages({ authLink = null }) {
     setSignInMode(null)
   }, [])
   const [route, goRoute, replaceRoute] = useHashRoute(takeLink)
+  // After sign-up, the profile shows "account created" and where the link went
+  // (this session only; kept from the waiting screen, owner 19.12.2026)
+  const [justSignedUp, setJustSignedUp] = useState(false)
+  const [linkSentTo, setLinkSentTo] = useState(null)
+  const [linkQueued, setLinkQueued] = useState(false)
 
   // The link carries the language the email was written in (en/de/fr/it):
   // follow it unless the site already shows that language (de-CH for de).
@@ -484,11 +490,26 @@ function ManagerPages({ authLink = null }) {
   const userId = user?.id ?? null
   useEffect(() => { if (userId) askLicence(userId) }, [userId])
 
+  // "Account created" belongs to the session that made the account only
+  const isSignedIn = Boolean(user)
+  useEffect(() => {
+    if (isSignedIn) return
+    setJustSignedUp(false)
+    setLinkSentTo(null)
+  }, [isSignedIn])
+
   const openSignUp = useCallback(() => {
     // "Back to sign in" shows the card, not the dialog an email link opened
     setSignInMode(null)
     goRoute(SIGN_UP_HASH)
   }, [goRoute])
+
+  const onSignedUp = useCallback(({ signedIn, linkSentTo: sentTo = null, linkQueued: queued = false }) => {
+    if (!signedIn) return
+    setJustSignedUp(true)
+    setLinkSentTo(sentTo)
+    setLinkQueued(queued)
+  }, [])
 
   // The open tab lives in the URL hash, so a reload or a bookmark keeps it.
   // `push`: a page of its own (a game's roster), so Back returns to the tab
@@ -529,7 +550,7 @@ function ManagerPages({ authLink = null }) {
     return (
       <div className="ov-kit">
         {route === SIGN_UP_HASH
-          ? <SignUpScreen onBack={() => goRoute('')} />
+          ? <SignUpScreen onSignedUp={onSignedUp} onBack={() => goRoute('')} />
           : <SignInScreen initialMode={signInMode} onCreateAccount={openSignUp} />}
       </div>
     )
@@ -552,7 +573,7 @@ function ManagerPages({ authLink = null }) {
   }
 
   // No onClose: there is no app to go back to; the header links to it instead.
-  return <ManageConsole tab={tab} onTab={selectTab} headerActions={<ConsoleHeaderActions />} />
+  return <ManageConsole tab={tab} onTab={selectTab} headerActions={<ConsoleHeaderActions />} signUpNotes={{ justSignedUp, linkSentTo, linkQueued }} />
 }
 
 /** The profile tab of the open console (ManageConsole reads the hash; the page is told). */
@@ -595,17 +616,17 @@ function HandoffHost({ token, onDone }) {
         onDone()
         return
       }
+      // whose token it is: the address only. The same account already here:
+      // nothing to exchange. Otherwise an exchange follows a click (never a
+      // silent sign-in, so a link cannot sign this browser in unasked)
       const target = peeked.data.user
-      if (user?.id === target.id) {
+      const same = !!user?.email && user.email.toLowerCase() === String(target.email).toLowerCase()
+      if (same) {
         showProfileTab()
         onDone()
         return
       }
-      if (user) {
-        setAsk({ email: target.email, proceed: () => { setAsk(null); void exchange() } })
-        return
-      }
-      await exchange()
+      setAsk({ email: target.email, switching: !!user, proceed: () => { setAsk(null); void exchange() } })
     }
     void run()
   }, [loading, user, token, signOut, signInWithHandover, onDone, t])
@@ -613,15 +634,17 @@ function HandoffHost({ token, onDone }) {
   if (!ask) return null
   return (
     // above the console (z 1100): the question comes while the console is up
-    <LayeredModal title={t('auth.handoffSwitchTitle')} open onClose={onDone} width={420} zIndex={10050}>
+    <LayeredModal title={ask.switching ? t('auth.handoffSwitchTitle') : t('auth.handoffSignInTitle')} open onClose={onDone} width={420} zIndex={10050}>
       <div className="ov-kit space-y-4" data-testid="handoff-switch">
         <p className="text-sm text-stone-600">
-          {t('auth.handoffSwitchBody', { current: user?.email || '', next: ask.email })}
+          {ask.switching
+            ? t('auth.handoffSwitchBody', { current: user?.email || '', next: ask.email })
+            : t('auth.handoffSignInBody', { next: ask.email })}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" size="lg" onClick={onDone}>{t('common.cancel', 'Cancel')}</Button>
           <Button variant="primary" size="lg" onClick={ask.proceed} data-testid="handoff-switch-confirm">
-            {t('auth.handoffSwitchConfirm')}
+            {ask.switching ? t('auth.handoffSwitchConfirm') : t('auth.handoffSignInConfirm')}
           </Button>
         </div>
       </div>

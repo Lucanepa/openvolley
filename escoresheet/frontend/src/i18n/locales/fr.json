@@ -2971,6 +2971,9 @@
     "handoffExpired": "Ce lien a expiré ou a déjà été utilisé. Ouvre à nouveau ton profil depuis l'application.",
     "handoffSwitchTitle": "Changer de compte ?",
     "handoffSwitchBody": "Ce navigateur est connecté en tant que {{current}}. Te connecter plutôt en tant que {{next}} ? La connexion en tant que {{current}} se termine ici.",
+    "handoffSignInTitle": "Se connecter à ton profil ?",
+    "handoffSignInBody": "Te connecter ici en tant que {{next}} pour ouvrir ton profil ?",
+    "handoffSignInConfirm": "Se connecter",
     "handoffSwitchConfirm": "Changer de compte"
   },
   "matchHistory": {

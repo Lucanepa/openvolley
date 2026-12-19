@@ -16,6 +16,7 @@ vi.mock('react-i18next', () => ({
 const auth = vi.hoisted(() => ({ value: null }))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth.value }))
 
+const handover = vi.hoisted(() => ({ peek: vi.fn(async () => ({ data: { user: { email: 'scorer@example.ch' } }, error: null })) }))
 const api = vi.hoisted(() => ({
   admin: {
     listAccounts: vi.fn(async () => ({ data: { accounts: [] }, error: null, status: 200 })),
@@ -29,7 +30,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../lib/accountApi', async (orig) => ({ ...(await orig()), admin: api.admin, savedTeamsApi: api.savedTeamsApi, scoresheetsApi: api.scoresheetsApi }))
 vi.mock('../db/savedTeams', () => ({ storeSavedTeamsBundle: vi.fn(async () => []) }))
 vi.mock('../lib/apiClient', () => ({
-  apiAuth: new Proxy({}, { get: () => vi.fn(async () => ({ data: null, error: null })) }),
+  apiAuth: new Proxy({ peekManagerHandover: (...a) => handover.peek(...a) }, { get: (t, k) => (k in t ? t[k] : vi.fn(async () => ({ data: null, error: null }))) }),
   // the profile tab's own calls (sessions, passkeys, security) answer nothing here
   apiFrom: () => {
     const b = { select: () => b, in: () => b, limit: () => b, then: (r) => Promise.resolve({ data: [], error: null }).then(r) }
@@ -59,7 +60,8 @@ function setAuth({ user: given = { id: 'u-1', email: 'admin@club.ch' }, roles = 
     resetPassword: vi.fn(),
     fetchProfile: vi.fn(async () => null),
     resendConfirmation: vi.fn(async () => ({ data: { sent: true }, error: null })),
-    refreshUser: vi.fn(async () => null)
+    refreshUser: vi.fn(async () => null),
+    signInWithHandover: vi.fn(async () => ({ data: null, error: null }))
   }
 }
 
@@ -378,5 +380,39 @@ describe('managerSite strings', () => {
   })
   it('Swiss German writes ss', () => {
     expect(JSON.stringify(deCH.managerSite)).not.toContain('ß')
+  })
+})
+
+// The Manager's handover (utils/managerHandoff.js): an exchange follows a click, always
+describe('ManagerApp handover from a scorer app', () => {
+  const TOKEN = 'a'.repeat(43)
+  beforeEach(() => { handover.peek.mockClear() })
+
+  it('signed out: asks first, and exchanges only after the button', async () => {
+    setAuth({ user: null })
+    render(<ManagerApp handoff={TOKEN} />)
+    expect(await screen.findByTestId('handoff-switch')).toBeInTheDocument()
+    expect(handover.peek).toHaveBeenCalledWith(TOKEN)
+    expect(auth.value.signInWithHandover).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('handoff-switch-confirm'))
+    await waitFor(() => expect(auth.value.signInWithHandover).toHaveBeenCalledWith(TOKEN))
+  })
+
+  it('the same account already signed in (by address): no question, no exchange', async () => {
+    setAuth({ user: { id: 'u-9', email: 'Scorer@example.ch' }, roles: ['scorer'] })
+    render(<ManagerApp handoff={TOKEN} />)
+    await waitFor(() => expect(handover.peek).toHaveBeenCalled())
+    expect(screen.queryByTestId('handoff-switch')).toBeNull()
+    expect(auth.value.signInWithHandover).not.toHaveBeenCalled()
+  })
+
+  it('another account signed in: asked, and the old sign-in ends only on the button', async () => {
+    setAuth({ user: { id: 'u-1', email: 'other@club.ch' }, roles: ['scorer'] })
+    render(<ManagerApp handoff={TOKEN} />)
+    expect(await screen.findByTestId('handoff-switch')).toBeInTheDocument()
+    expect(auth.value.signOut).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('handoff-switch-confirm'))
+    await waitFor(() => expect(auth.value.signInWithHandover).toHaveBeenCalledWith(TOKEN))
+    expect(auth.value.signOut).toHaveBeenCalled()
   })
 })

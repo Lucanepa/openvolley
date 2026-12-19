@@ -2977,6 +2977,9 @@
     "handoffExpired": "Questo link è scaduto o è già stato usato. Apri di nuovo il profilo dall'app.",
     "handoffSwitchTitle": "Cambiare account?",
     "handoffSwitchBody": "Questo browser è connesso come {{current}}. Accedere invece come {{next}}? L'accesso come {{current}} termina qui.",
+    "handoffSignInTitle": "Accedere al tuo profilo?",
+    "handoffSignInBody": "Accedere qui come {{next}} per aprire il tuo profilo?",
+    "handoffSignInConfirm": "Accedi",
     "handoffSwitchConfirm": "Cambia account"
   },
   "matchHistory": {

@@ -3050,6 +3050,9 @@
     "handoffExpired": "De Link isch abgloffe oder scho bruucht worde. Öffne dis Profil us dr App nomal.",
     "handoffSwitchTitle": "Konto wächsle?",
     "handoffSwitchBody": "Dr Browser isch als {{current}} agmeldet. Stattdessen als {{next}} aameldä? D Aameldig als {{current}} ändet hie.",
+    "handoffSignInTitle": "Bi dim Profil aameldä?",
+    "handoffSignInBody": "Hie als {{next}} aameldä, zum dis Profil öffne?",
+    "handoffSignInConfirm": "Aameldä",
     "handoffSwitchConfirm": "Konto wächsle"
   },
   "matchHistory": {

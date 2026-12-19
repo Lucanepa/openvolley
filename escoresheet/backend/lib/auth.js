@@ -335,10 +335,12 @@ const DEFAULTS = Object.freeze({
     passkeyIp: { max: 60, windowMs: 5 * 60 * 1000 },
     passkeyUser: { max: 20, windowMs: 15 * 60 * 1000 },
     passkeyAddedUser: { max: 5, windowMs: 60 * 60 * 1000 },
-    // Manager handover (db/071): per client for all three steps, and per
-    // account for issuing (a token is 60 s; a new one retires the open ones)
-    handoverIp: { max: 60, windowMs: 15 * 60 * 1000 },
-    handoverUser: { max: 10, windowMs: 15 * 60 * 1000 }
+    // Manager handover (db/071): per client for issuing; per account for
+    // issuing (a new token retires the open ones); per token for peek and
+    // exchange (a hall behind one NAT must not starve its scorers)
+    handoverIp: { max: 120, windowMs: 15 * 60 * 1000 },
+    handoverUser: { max: 10, windowMs: 15 * 60 * 1000 },
+    handoverToken: { max: 5, windowMs: 60 * 1000 }
   },
   // Per account and source: 10 failures lock that source out of that
   // account. accountLockout is the account-wide ceiling: past it, a source
@@ -1098,7 +1100,8 @@ export function createAuth(options = {}) {
     passkeyUser: resolveLimiter(cfg.limits.passkeyUser),
     passkeyAddedUser: resolveLimiter(cfg.limits.passkeyAddedUser),
     handoverIp: resolveLimiter(cfg.limits.handoverIp),
-    handoverUser: resolveLimiter(cfg.limits.handoverUser)
+    handoverUser: resolveLimiter(cfg.limits.handoverUser),
+    handoverToken: resolveLimiter(cfg.limits.handoverToken)
   }
   const lockout = typeof cfg.lockout.check === 'function' ? cfg.lockout : createLockout(cfg.lockout)
   const accountLockout = cfg.accountLockout ? createLockout(cfg.accountLockout) : null
@@ -1373,16 +1376,20 @@ export function createAuth(options = {}) {
    * and revoke all sessions" (or account deletion) has run. Returns null when
    * the hash changed or the user is gone.
    */
-  async function createSession(userId, verifiedHash, client = pool) {
+  async function createSession(userId, verifiedHash, client = pool, parentHash = null) {
     const token = generateToken()
+    // parentHash (a manager handover, db/071): the session it came from. The row
+    // is cascaded away with that session (sign-out, sign-out everywhere, a
+    // password change), and no row is made if that session is already gone.
     const { rows } = await client.query(
-      `INSERT INTO ${T.sessions} (token_hash, user_id, created_at, expires_at, last_seen_at)
-       SELECT $1, u.id, now(), now() + make_interval(secs => $3), now()
+      `INSERT INTO ${T.sessions} (token_hash, user_id, created_at, expires_at, last_seen_at, parent_token_hash)
+       SELECT $1, u.id, now(), now() + make_interval(secs => $3), now(), $5::bytea
          FROM ${T.users} u
-        WHERE u.id = $2 AND u.encrypted_password = $4
+        WHERE u.id = $2 AND u.encrypted_password IS NOT DISTINCT FROM $4
+          AND ($5::bytea IS NULL OR EXISTS (SELECT 1 FROM ${T.sessions} p WHERE p.token_hash = $5::bytea))
           FOR SHARE OF u
        RETURNING floor(extract(epoch FROM expires_at))::bigint AS expires_at`,
-      [hashToken(token), userId, Math.min(cfg.sessionTtlSec, cfg.absoluteTtlSec), verifiedHash]
+      [hashToken(token), userId, Math.min(cfg.sessionTtlSec, cfg.absoluteTtlSec), verifiedHash, parentHash]
     )
     if (!rows[0]) return null
     const expiresAt = Number(rows[0].expires_at)
@@ -3177,8 +3184,10 @@ export function createAuth(options = {}) {
   // --- the Manager handover (db/071) ------------------------------------------
   // The scorer app (signed in) asks for a token, then opens
   // manager.openvolley.app/#handoff=<token>. The Manager peeks at whose token
-  // it is (no change), then exchanges it once for a normal session. Only the
-  // SHA-256 is stored (auth.app_tokens, purpose manager_profile, 60 s).
+  // it is (no change), then exchanges it once for a session. Only the SHA-256
+  // is stored (auth.app_tokens, purpose manager_profile, 60 s). The session it
+  // makes is linked to the session that asked (parent_token_hash): signing that
+  // out, or every session, ends it too.
   const HANDOVER_PURPOSE = 'manager_profile'
   const HANDOVER_TTL_SEC = 60
   const INVALID_HANDOVER = () => fail(401, 'This link has expired or was already used. Open your profile from the app again.', 'invalid_handover')
@@ -3193,62 +3202,91 @@ export function createAuth(options = {}) {
     if (userBlocked) return userBlocked
     if (!(await tokensAvailable())) return UNAVAILABLE()
     const token = generateToken()
+    const sourceHash = hashToken(bearerOf(body, ctx))
     await withTransaction(async (client) => {
       // a new token retires the account's open ones
       await client.query(`UPDATE ${T.tokens} SET used_at = now() WHERE user_id = $1 AND purpose = $2 AND used_at IS NULL`, [v.user.id, HANDOVER_PURPOSE])
       await client.query(
-        `INSERT INTO ${T.tokens} (hash, purpose, user_id, expires_at) VALUES ($1, $2, $3, now() + make_interval(secs => $4))`,
-        [hashToken(token), HANDOVER_PURPOSE, v.user.id, HANDOVER_TTL_SEC]
+        `INSERT INTO ${T.tokens} (hash, purpose, user_id, expires_at, source_token_hash) VALUES ($1, $2, $3, now() + make_interval(secs => $4), $5)`,
+        [hashToken(token), HANDOVER_PURPOSE, v.user.id, HANDOVER_TTL_SEC, sourceHash]
       )
     })
     await audit('account.manager_handover', v.user.id, { step: 'issued' }, requestApp(body))
     return ok({ token, expires_in: HANDOVER_TTL_SEC })
   }
 
-  /** The account of an open handover token (not used, not expired), or null. */
-  async function openHandover(token) {
-    const { rows } = await pool.query(
-      `SELECT to_jsonb(u) AS u FROM ${T.tokens} t JOIN ${T.users} u ON u.id = t.user_id
-        WHERE t.hash = $1 AND t.purpose = $2 AND t.used_at IS NULL AND t.expires_at > now()`,
-      [hashToken(token), HANDOVER_PURPOSE]
-    )
-    const u = rows[0]?.u
-    if (!u || isUserBlocked(u) || isUnconfirmed(u, await usersColumns())) return null
-    return u
+  /** Why a handover row may not be used (null: it may). */
+  async function handoverRefusal(row) {
+    if (!row) return null
+    if (row.used_at) return 'used'
+    if (!row.live) return 'expired'
+    if (isUserBlocked(row.u) || isUnconfirmed(row.u, await usersColumns())) return 'blocked'
+    return null
   }
 
-  /** POST manager-handover/peek { token } -> { user: { id, email } }. Uses nothing up. */
+  /** The row of a handover token, used or not, with its account (null: no such token). */
+  async function handoverRow(hash) {
+    const { rows } = await pool.query(
+      `SELECT t.user_id, t.used_at, (t.expires_at > now()) AS live, to_jsonb(u) AS u
+         FROM ${T.tokens} t JOIN ${T.users} u ON u.id = t.user_id
+        WHERE t.hash = $1 AND t.purpose = $2`,
+      [hash, HANDOVER_PURPOSE]
+    )
+    return rows[0] ?? null
+  }
+
+  /** A refused handover with a row behind it is logged with its reason (never without one). */
+  async function refuseHandover(row, body, reason) {
+    if (row) await audit('account.manager_handover', row.user_id, { step: 'refused', reason }, requestApp(body))
+    return INVALID_HANDOVER()
+  }
+
+  /** POST manager-handover/peek { token } -> { user: { email } }. Uses nothing up. */
   async function managerHandoverPeek(body, ctx) {
     const blocked = limit('handoverIp', ipKey(ctx.ip))
     if (blocked) return blocked
     const token = typeof body.token === 'string' ? body.token : ''
     if (!isWellFormedToken(token)) return INVALID_HANDOVER()
-    const u = await openHandover(token)
-    if (!u) return INVALID_HANDOVER()
-    return ok({ user: { id: u.id, email: u.email } })
+    const hash = hashToken(token)
+    const perToken = limit('handoverToken', hash.toString('hex'))
+    if (perToken) return perToken
+    const row = await handoverRow(hash)
+    const reason = await handoverRefusal(row)
+    if (reason) return refuseHandover(row, body, reason)
+    await audit('account.manager_handover', row.user_id, { step: 'peeked' }, requestApp(body))
+    return ok({ user: { email: row.u.email } })
   }
 
-  /** POST manager-handover/exchange { token } -> a sign-in answer (the session of the Manager). */
+  /** POST manager-handover/exchange { token } -> a sign-in answer (the Manager's session). */
   async function managerHandoverExchange(body, ctx) {
     const blocked = limit('handoverIp', ipKey(ctx.ip))
     if (blocked) return blocked
     const token = typeof body.token === 'string' ? body.token : ''
     if (!isWellFormedToken(token)) return INVALID_HANDOVER()
+    const hash = hashToken(token)
+    const perToken = limit('handoverToken', hash.toString('hex'))
+    if (perToken) return perToken
     // One statement takes the token: a used, expired or unknown one matches no row
     const { rows } = await pool.query(
       `UPDATE ${T.tokens} SET used_at = now()
         WHERE hash = $1 AND purpose = $2 AND used_at IS NULL AND expires_at > now()
-        RETURNING user_id`,
-      [hashToken(token), HANDOVER_PURPOSE]
+        RETURNING user_id, source_token_hash`,
+      [hash, HANDOVER_PURPOSE]
     )
-    if (!rows[0]) return INVALID_HANDOVER()
+    if (!rows[0]) {
+      const row = await handoverRow(hash)
+      const reason = await handoverRefusal(row)
+      return reason ? refuseHandover(row, body, reason) : INVALID_HANDOVER()
+    }
     const cols = await usersColumns()
     const { rows: ur } = await pool.query(`SELECT to_jsonb(u) AS u FROM ${T.users} u WHERE u.id = $1`, [rows[0].user_id])
     const user = ur[0]?.u
-    if (!user || isUserBlocked(user) || isUnconfirmed(user, cols)) return INVALID_HANDOVER()
-    const session = await createSession(user.id, user.encrypted_password)
-    if (!session) return INVALID_HANDOVER() // the account changed or went while we looked
+    if (!user || isUserBlocked(user) || isUnconfirmed(user, cols)) return refuseHandover({ user_id: rows[0].user_id }, body, 'blocked')
+    const session = await createSession(user.id, user.encrypted_password, pool, rows[0].source_token_hash)
+    if (!session) return refuseHandover({ user_id: user.id }, body, 'changed') // the source session or the account went while we looked
     await audit('account.manager_handover', user.id, { step: 'used' }, requestApp(body))
+    // as a password or passkey sign-in: the source counts as the owner's (SIGNIN-CEILING-OWNER-LOCKOUT)
+    if (typeof user.email === 'string' && user.email) await noteKnownSource(normalizeEmail(user.email), ipKey(ctx.ip))
     return await finishSignIn(user, cols, session)
   }
 

@@ -53,7 +53,9 @@ export const MIGRATIONS_SQL = ['005_match_ownership.sql', '006_matches_updated_a
 // on through the admin endpoint; migration034.pg.test.js checks the default.
 export const CLUB_RULE_OFF_SQL = 'UPDATE public.club_rule SET enabled = false, changed_at = now() WHERE id;'
 const SYNTHETIC_SQL = readFileSync(join(here, '..', 'fixtures', 'synthetic_schema.sql'), 'utf8')
-export const SCHEMA_SQL = SYNTHETIC_SQL + '\n' + MIGRATIONS_SQL + '\n' + CLUB_RULE_OFF_SQL
+// db/002 (the session store) before the migrations, as in production: 071 links its rows to it
+const SESSIONS_SQL = readFileSync(join(here, '..', '..', 'db', '002_app_sessions.sql'), 'utf8')
+export const SCHEMA_SQL = SYNTHETIC_SQL + '\n' + SESSIONS_SQL + '\n' + MIGRATIONS_SQL + '\n' + CLUB_RULE_OFF_SQL
 // The synthetic schema with 005 only (no 006 trigger, no 007): for the suites
 // that test pgQuery's own behaviour without the later triggers.
 export const SCHEMA_SQL_005_ONLY = SYNTHETIC_SQL + '\n' + readFileSync(join(here, '..', '..', 'db', '005_match_ownership.sql'), 'utf8')

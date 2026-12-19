@@ -2679,6 +2679,9 @@
     "handoffExpired": "Dieser Link ist abgelaufen oder schon benutzt worden. Öffne dein Profil in der App noch einmal.",
     "handoffSwitchTitle": "Konto wechseln?",
     "handoffSwitchBody": "Dieser Browser ist als {{current}} angemeldet. Stattdessen als {{next}} anmelden? Die Anmeldung als {{current}} endet hier.",
+    "handoffSignInTitle": "Beim Profil anmelden?",
+    "handoffSignInBody": "Hier als {{next}} anmelden, um dein Profil zu öffnen?",
+    "handoffSignInConfirm": "Anmelden",
     "handoffSwitchConfirm": "Konto wechseln"
   },
   "matchHistory": {

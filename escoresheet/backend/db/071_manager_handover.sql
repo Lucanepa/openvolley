@@ -12,6 +12,14 @@
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 
+-- The session a handover makes is linked to the session that asked for the
+-- token: cascaded away with it (sign-out, sign-out everywhere, a password change)
+ALTER TABLE auth.app_sessions ADD COLUMN IF NOT EXISTS parent_token_hash bytea
+  REFERENCES auth.app_sessions (token_hash) ON DELETE CASCADE;
+-- and the token knows that session, so the exchange can link to it
+ALTER TABLE auth.app_tokens ADD COLUMN IF NOT EXISTS source_token_hash bytea
+  REFERENCES auth.app_sessions (token_hash) ON DELETE CASCADE;
+
 ALTER TABLE auth.app_tokens DROP CONSTRAINT IF EXISTS app_tokens_purpose_check;
 ALTER TABLE auth.app_tokens
   ADD CONSTRAINT app_tokens_purpose_check
