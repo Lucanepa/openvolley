@@ -1714,6 +1714,8 @@
       "closed": "Clôturé",
       "notListed": "Pas dans la liste ?",
       "manual": "Saisir le match moi-même",
+      "asTest": "En test",
+      "asTestHint": "En test : un match test avec les données de ce match. Le vrai match n’est pas touché.",
       "offlinePrepared": "Pas de connexion : la liste préparée à {{time}}."
     }
   },

@@ -218,6 +218,22 @@ describe('MatchSetup smoke render', () => {
     expect(screen.queryByLabelText('matchSetup.gameNumber')).toBeNull() // the info page did not open
   })
 
+  // Home's "As test": the schedule game fills the test match made for it; a
+  // test match is pre-confirmed and local only, so no other picked game does
+  it('a game picked as test fills the test match, a plain pick never does', async () => {
+    store.tables.matches = new Map([[1, { id: 1, status: 'scheduled', test: true, seedKey: 'test-match-default-0123456789ab', matchInfoConfirmedAt: '2026-10-06T10:00:00Z', ...PINS }]])
+    const used = vi.fn()
+    const game = { gameN: '930001', date: '2026-10-29', time: '18:00', home: 'VBC Musterdorf H1', away: 'VBC Other H1', league: '2L', hall: 'Halle Musterdorf', city: 'Zürich', bestOf: 5 }
+    const plain = render(<Setup matchId={1} initialOfficialGame={game} onInitialOfficialGameUsed={used} />)
+    await waitFor(() => expect(used).toHaveBeenCalledTimes(1))
+    expect(screen.queryByLabelText('matchSetup.gameNumber')).toBeNull()
+    plain.unmount()
+
+    render(<Setup matchId={1} initialOfficialGame={{ ...game, asTest: true }} onInitialOfficialGameUsed={used} />)
+    await waitFor(() => expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue('930001'))
+    expect(screen.getByLabelText('matchSetup.hall')).toHaveValue('Halle Musterdorf')
+  })
+
   // The final scoresheet by email (db/021): a referee's optional address is
   // saved with the match's officials (never public: officials are read by the
   // match's scorers only)

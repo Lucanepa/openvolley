@@ -106,3 +106,34 @@ describe('App: New match → Official match while a match is being recorded', ()
     expect(button('Restore match')).toBeTruthy()
   })
 })
+
+// "As test" on today's games (owner 2026-12-19): the schedule game opens in
+// the device's test match, to score it for practice beside the real one
+describe('App: Official game → As test', () => {
+  it('opens a test match filled with the picked game; no official match is made', async () => {
+    const userId = '00000000-0000-4000-8000-0000000000aa'
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+    localStorage.setItem('api_auth_token', JSON.stringify({
+      access_token: 'token-test', expires_at: Math.floor(Date.now() / 1000) + 30 * 24 * 3600, user: { id: userId }
+    }))
+    // offline: the day's cached list (lib/todayGamesCache)
+    localStorage.setItem('ov:todayGames', JSON.stringify({ userId, day, data: { day, clubs: ['VBC Musterdorf'], games: [{
+      game_number: '930001', datetime: `${day}T18:00:00`, team_home: 'VBC Musterdorf H1', team_away: 'VBC Other H1',
+      league: '2L', gender: 'men', hall: 'Halle Musterdorf', city: 'Zürich', match_format: 5, club: 'VBC Musterdorf', claim: { mine: false, closed: false }
+    }] } }))
+    mountApp()
+    await waitFor(() => expect(menuOfficialMatch()).toBeTruthy())
+    fireEvent.click(menuOfficialMatch())
+    await waitFor(() => expect(document.querySelector('[data-testid="today-game-test"]')).toBeTruthy())
+    fireEvent.click(document.querySelector('[data-testid="today-game-test"]'))
+
+    const fieldWith = (value) => [...document.querySelectorAll('input')].find(i => i.value === value)
+    await waitFor(() => expect(fieldWith('930001')).toBeTruthy(), { timeout: 8000 })
+    expect(fieldWith('Halle Musterdorf')).toBeTruthy()
+    const matches = await db.matches.toArray()
+    expect(matches).toHaveLength(1)
+    expect(matches[0].test).toBe(true)
+    expect(await db.sync_queue.count()).toBe(0)
+    localStorage.removeItem('ov:todayGames')
+  }, 20000)
+})

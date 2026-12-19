@@ -1715,6 +1715,8 @@
       "closed": "Chiusa",
       "notListed": "Non è nella lista?",
       "manual": "Inserisci tu la partita",
+      "asTest": "Come test",
+      "asTestHint": "Come test: una partita test con i dati di questa partita. La partita vera non viene toccata.",
       "offlinePrepared": "Nessuna connessione: la lista preparata alle {{time}}."
     }
   },

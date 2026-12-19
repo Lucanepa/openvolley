@@ -3715,12 +3715,14 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // account's clubs): once the new match's stored fields are in, the info page
   // opens (its Back snapshot taken first, as for "Load match from schedule")
   // and the game fills it, with the same checks as a schedule pick. Never on a
-  // created or test match.
+  // created or test match, but for a test match opened for that game (Home's
+  // "As test", App createTestMatchData: the game carries asTest).
   const [pickedGamePhase, setPickedGamePhase] = useState(0)
   useEffect(() => {
     if (!initialOfficialGame || pickedGamePhase !== 0 || !matchId || storedAppliedFor !== matchId) return
     // a guest match is local too, but takes the schedule the guest picked
-    if (match?.matchInfoConfirmedAt || (isLocalOnly(match) && !isGuestMatch(match))) {
+    const forTest = initialOfficialGame.asTest === true && match?.test === true
+    if (!forTest && (match?.matchInfoConfirmedAt || (isLocalOnly(match) && !isGuestMatch(match)))) {
       onInitialOfficialGameUsed?.()
       return
     }
