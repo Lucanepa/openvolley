@@ -1463,6 +1463,7 @@
       "restoreOlderAnyway": "Älteri Kopie widerherstelle",
       "continueFromServer": "Vom Stand uf em Server wiitermache",
       "liveRoomNewer": "Das Spiel wird grad uf emne andere Grät gschribe: Satz {{set}}, {{score}} ({{time}}). Das Backup cha es paar Aktione hinedri sii.",
+      "liveOlderConfirm": "Das ander Grät staht jetzt bi {{live}}, die Kopie nume bi {{backup}}. Wotsch die ältere Kopie trotzdem widerherstelle? Das ander Grät ghört denn uf, dä Match z schribe, und was nume det staht, goht verlore.",
       "restoreFromCloudBackup": "Vo Cloud-Backup widerherstelle",
       "restoreFromCloudDesc": "Gib d Spiilnummere und d PIN ii, zum Cloud-Backups z sueche.",
       "gameN": "Spiil #",

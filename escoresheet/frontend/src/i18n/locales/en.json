@@ -1464,6 +1464,7 @@
       "restoreOlderAnyway": "Restore the older copy",
       "continueFromServer": "Continue from the server's state",
       "liveRoomNewer": "This match is being scored on another device right now: set {{set}}, {{score}} ({{time}}). This backup may be a few actions behind.",
+      "liveOlderConfirm": "The other device is at {{live}} now, this copy only at {{backup}}. Restore this older copy anyway? That device then stops scoring this match, and what only it has is lost.",
       "restoreFromCloudBackup": "Restore from cloud backup",
       "restoreFromCloudDesc": "Enter the match number and PIN to search for cloud backups.",
       "gameN": "Match #",

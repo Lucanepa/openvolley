@@ -1456,6 +1456,7 @@
       "restoreOlderAnyway": "Ältere Kopie wiederherstellen",
       "continueFromServer": "Vom Stand auf dem Server weitermachen",
       "liveRoomNewer": "Dieses Spiel wird gerade auf einem anderen Gerät geschrieben: Satz {{set}}, {{score}} ({{time}}). Dieses Backup kann ein paar Aktionen zurückliegen.",
+      "liveOlderConfirm": "Das andere Gerät steht jetzt bei {{live}}, diese Kopie nur bei {{backup}}. Willst du diese ältere Kopie trotzdem wiederherstellen? Das andere Gerät hört dann auf, dieses Spiel zu schreiben, und was nur dort steht, geht verloren.",
       "restoreFromCloudBackup": "Aus Cloud-Backup wiederherstellen",
       "restoreFromCloudDesc": "Gib die Spielnummer und PIN ein, um Cloud-Backups zu suchen.",
       "gameN": "Spiel #",
