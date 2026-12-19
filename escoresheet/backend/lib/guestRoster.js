@@ -8,6 +8,7 @@
  *
  *   POST /api/guest/roster-pins  { seedKey, scorerKey, pins }  the scorer's device registers the upload PINs
  *   POST /api/guest/roster       { seedKey, team, pin, roster } the coach's upload (the PIN of that team)
+ *   POST /api/guest/roster/check { seedKey | gameNumber, team, pin } the PIN proved: the team names (nothing before)
  *   POST /api/guest/roster/take  { seedKey, scorerKey, team }   the scorer reads the pending roster
  *   POST /api/guest/roster/clear { seedKey, scorerKey, team }   the scorer accepted or rejected it
  *   POST /api/guest/roster/drop  { seedKey, scorerKey }         the match is closed
@@ -41,9 +42,18 @@ export const ROSTER_TTL_MS = 6 * 60 * 60 * 1000
 export const EMPTY_ROOM_TTL_MS = 2 * 60 * 60 * 1000
 export const GUEST_ROOMS_MAX = 500
 // rooms per registering address bucket (IPv6 /64, IPv4 address: a hall behind one NAT
-// with a busy day of guest matches) and per wide network (IPv6 /48, IPv4 /24)
-export const GUEST_ROOMS_PER_ADDRESS = 24
-export const GUEST_ROOMS_PER_NET = 48
+// with a busy day of guest matches) and per wide network (IPv6 /48, IPv4 /24).
+// 48 per address: a tournament hall with no accounts runs a match about every
+// 15 minutes on 3 courts, ~12 an hour, and a room lives up to 6 h (2 h while empty);
+// the 25th match of the old limit (24) was refused in R3 (18.12.2026). The network
+// share is twice that, the total of 500 stays.
+export const GUEST_ROOMS_PER_ADDRESS = 48
+export const GUEST_ROOMS_PER_NET = 96
+// Retry-After of a refused registration: until the share's oldest room expires
+export const BUSY_RETRY_MIN_S = 60
+export const BUSY_RETRY_MAX_S = 3600
+// a team name kept for the coach's page (shown only once the upload PIN is proved)
+const TEAM_NAME_MAX = 60
 const SEED_KEY_RE = /^[A-Za-z0-9_-]{4,128}$/
 const KEY_RE = /^[A-Za-z0-9_-]{22,64}$/
 const PIN_RE = /^\d{6}$/
@@ -73,6 +83,13 @@ export function createGuestRosterStore({
     for (const room of rooms.values()) if (room[field] === value) n++
     return n
   }
+  // seconds until the first room of this share expires, within the retry limits
+  const retryAfterOf = (field, value) => {
+    let first = Infinity
+    for (const room of rooms.values()) if (room[field] === value && room.expires < first) first = room.expires
+    return Math.min(BUSY_RETRY_MAX_S, Math.max(BUSY_RETRY_MIN_S, Math.ceil((first - now()) / 1000)))
+  }
+  const teamName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, TEAM_NAME_MAX) : null)
 
   /** The room of `seedKey` when it is live and its scorer holds `scorerKey`; else a reason. */
   function roomFor(seedKey, scorerKey) {
@@ -89,16 +106,18 @@ export function createGuestRosterStore({
      * match. The caller proved it scores the match (server.js: the relay room's
      * game PIN), so its key takes the room over. `address` / `net`: the
      * caller's address bucket and wide network, for their shares (null: none).
-     * @returns {{ ok: true } | { ok: false, reason: 'invalid'|'full'|'busy' }}
+     * `teams` ({ home, away }): the names the coach's page shows after the PIN is proved.
+     * @returns {{ ok: true } | { ok: false, reason: 'invalid'|'full'|'busy', retryAfterSec?: number }}
      */
-    register(seedKey, scorerKey, pins, { address = null, net = null, number = null } = {}) {
+    register(seedKey, scorerKey, pins, { address = null, net = null, number = null, teams = null } = {}) {
       if (typeof seedKey !== 'string' || !SEED_KEY_RE.test(seedKey) || typeof scorerKey !== 'string' || !KEY_RE.test(scorerKey)) return { ok: false, reason: 'invalid' }
       if (!pins || typeof pins !== 'object' || !PIN_RE.test(String(pins.upload_home ?? '')) || !PIN_RE.test(String(pins.upload_away ?? ''))) return { ok: false, reason: 'invalid' }
       sweep()
       const t = now()
       let room = rooms.get(seedKey)
       if (!room) {
-        if ((address != null && countOf('address', address) >= perAddress) || (net != null && countOf('net', net) >= perNet)) return { ok: false, reason: 'busy' }
+        if (address != null && countOf('address', address) >= perAddress) return { ok: false, reason: 'busy', retryAfterSec: retryAfterOf('address', address) }
+        if (net != null && countOf('net', net) >= perNet) return { ok: false, reason: 'busy', retryAfterSec: retryAfterOf('net', net) }
         if (rooms.size >= maxRooms) return { ok: false, reason: 'full' }
         room = { scorer: null, pins: {}, rosters: { home: null, away: null }, expires: 0, uploaded: false, address, net }
         rooms.set(seedKey, room)
@@ -106,6 +125,7 @@ export function createGuestRosterStore({
       room.scorer = mac('scorer', scorerKey)
       // the match number a coach types (owner 18.12.2026, D2): never the internal code
       room.number = typeof number === 'string' && number.trim() ? number.trim().slice(0, 32) : null
+      room.teams = { home: teamName(teams?.home), away: teamName(teams?.away) }
       room.pins = { home: mac('upload_home', String(pins.upload_home)), away: mac('upload_away', String(pins.upload_away)) }
       room.expires = t + (room.uploaded ? ttlMs : emptyTtlMs)
       return { ok: true }
@@ -131,6 +151,29 @@ export function createGuestRosterStore({
       // a room with an upload lives the whole TTL
       if (!room.uploaded) { room.uploaded = true; room.expires = t + ttlMs }
       return { ok: true }
+    },
+
+    /**
+     * The PIN of a team proved (the coach's page, before the upload): the team
+     * names, and nothing about the match before it. By seedKey, or by MATCH
+     * NUMBER as submitByNumber (the newest of the rooms whose PIN it is).
+     * @returns {{ ok: true, seedKey: string, teams: { home: string|null, away: string|null } } | { ok: false, reason: 'no-room'|'wrong-pin'|'invalid' }}
+     */
+    prove(seedKey, team, pin) {
+      if (!TEAMS.includes(team) || !PIN_RE.test(String(pin ?? '').trim())) return { ok: false, reason: 'invalid' }
+      const found = roomFor(seedKey)
+      if (found.reason) return { ok: false, reason: found.reason }
+      if (!same(found.room.pins[team], mac(`upload_${team}`, String(pin).trim()))) return { ok: false, reason: 'wrong-pin' }
+      return { ok: true, seedKey, teams: found.room.teams || { home: null, away: null } }
+    },
+    proveByNumber(number, team, pin) {
+      const want = typeof number === 'string' || typeof number === 'number' ? String(number).trim() : ''
+      if (!want || want.length > 32 || !TEAMS.includes(team) || !PIN_RE.test(String(pin ?? '').trim())) return { ok: false, reason: 'invalid' }
+      sweep()
+      const typed = mac(`upload_${team}`, String(pin).trim())
+      let hit = null
+      for (const [k, room] of rooms) if (room.number === want && same(room.pins[team], typed) && (!hit || room.expires > hit[1].expires)) hit = [k, room]
+      return hit ? this.prove(hit[0], team, pin) : { ok: false, reason: 'wrong-pin' }
     },
 
     /**

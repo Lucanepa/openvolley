@@ -17,7 +17,10 @@ const sync = vi.hoisted(() => ({
   validateUploadPinSupabase: vi.fn(),
   uploadRosterToCloud: vi.fn()
 }))
-const guest = vi.hoisted(() => ({ uploadGuestRoster: vi.fn(async () => ({ ok: true, status: 200 })) }))
+const guest = vi.hoisted(() => ({
+  uploadGuestRoster: vi.fn(async () => ({ ok: true, status: 200 })),
+  checkGuestRosterPin: vi.fn(async () => ({ ok: false, status: 403 }))
+}))
 const cloudList = vi.hoisted(() => ({ matches: [] }))
 vi.mock('../utils/serverDataSync', async (importOriginal) => ({ ...(await importOriginal()), ...sync }))
 vi.mock('../utils/guestRoster', async (importOriginal) => ({ ...(await importOriginal()), ...guest }))
@@ -84,5 +87,33 @@ describe('roster upload to a guest match', () => {
     fireEvent.change(await screen.findByTestId('roster-match-code'), { target: { value: ` ${CODE} ` } })
     fireEvent.click(screen.getByTestId('roster-match-code-go'))
     await uploadFromPicked()
+  })
+
+  // R5 18.12.2026: "Home vs Away" after the number and PIN were typed. The names come from the
+  // server's PIN check (nothing about the match before it proved the PIN).
+  it('typed number: the team names appear once the server has proved the PIN, never before', async () => {
+    sync.listAvailableMatches.mockResolvedValue({ success: true, matches: [] })
+    guest.checkGuestRosterPin.mockResolvedValueOnce({ ok: true, status: 200, data: { teams: { home: 'VBC Musterdorf', away: 'Volley Beispiel' } } })
+    render(<UploadRosterApp />)
+    fireEvent.change(await screen.findByTestId('roster-match-code'), { target: { value: '4711' } })
+    fireEvent.click(screen.getByTestId('roster-match-code-go'))
+    const pin = await screen.findByLabelText('uploadRoster.uploadPin')
+    expect(screen.queryByText('VBC Musterdorf')).toBeNull()
+    fireEvent.change(pin, { target: { value: '12345' } })
+    expect(guest.checkGuestRosterPin).not.toHaveBeenCalled()
+    fireEvent.change(pin, { target: { value: '123456' } })
+    expect(await screen.findByText('VBC Musterdorf')).toBeTruthy()
+    expect(screen.getByText('Volley Beispiel')).toBeTruthy()
+    expect(guest.checkGuestRosterPin).toHaveBeenCalledWith({ gameNumber: '4711', seedKey: null }, 'home', '123456')
+  })
+
+  it('a refused PIN check shows no names', async () => {
+    sync.listAvailableMatches.mockResolvedValue({ success: true, matches: [] })
+    render(<UploadRosterApp />)
+    fireEvent.change(await screen.findByTestId('roster-match-code'), { target: { value: '4711' } })
+    fireEvent.click(screen.getByTestId('roster-match-code-go'))
+    fireEvent.change(await screen.findByLabelText('uploadRoster.uploadPin'), { target: { value: '000000' } })
+    await waitFor(() => expect(guest.checkGuestRosterPin).toHaveBeenCalled())
+    expect(screen.getAllByText('common.homeTeam').length).toBeGreaterThan(0)
   })
 })

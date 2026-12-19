@@ -34,6 +34,18 @@ describe('global lookup client', () => {
     expect((await registerLookup({ ...match, gamePin: '' }, { fetchImpl })).reason).toBe('incomplete')
   }, 30000)
 
+  it('a busy server (503 OV_BUSY, Retry-After 5) is asked again by itself (the restore lookup; the entry save and the backup save share the helper, utils/__tests__/globalPending.test.js)', async () => {
+    vi.useFakeTimers()
+    try {
+      const busy = () => json(503, { data: null, error: { message: 'Server busy, retry shortly', code: 'OV_BUSY', retryable: true } }, { 'Retry-After': '5' })
+      fetchImpl.mockResolvedValueOnce(busy()).mockResolvedValueOnce(json(200, { data: { matches: [], live: [] }, error: null }))
+      const pending = findByNumber('990556', '246802', { fetchImpl })
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await pending).toEqual({ ok: true, keys: [], live: [] })
+      expect(fetchImpl).toHaveBeenCalledTimes(2)
+    } finally { vi.useRealTimers() }
+  })
+
   it('finds by number + PIN: unwraps each answer here; a lock says the wait', async () => {
     const wrap = await wrapKey(KEY, '246802')
     fetchImpl.mockResolvedValueOnce(json(200, { data: { matches: [{ wrap, at: 'x' }] }, error: null }))

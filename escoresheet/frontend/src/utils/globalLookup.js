@@ -17,6 +17,7 @@ import { getCloudApiUrl } from './backendConfig'
 import { derivePinKey, KDF_PARAMS } from './backupCrypto/kdf'
 import { fromBase64, randomBytes, toBase64 } from './backupCrypto/envelope'
 import { isGlobalKey } from './globalCloud'
+import { fetchRetryingBusy } from './globalPending'
 
 const AAD = new TextEncoder().encode('openvolley-global-lookup-v1')
 const PIN_RE = /^\d{6}$/
@@ -31,7 +32,7 @@ async function post(action, payload, { fetchImpl = fetch } = {}) {
   const url = getCloudApiUrl(`/api/global/${action}`)
   if (!url) return { ok: false, reason: 'no-backend', status: 0 }
   try {
-    const res = await fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    const res = await fetchRetryingBusy(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }, { fetchImpl })
     const json = await res.json().catch(() => null)
     if (!res.ok || json?.error) {
       const header = Number(res.headers?.get?.('Retry-After'))

@@ -87,6 +87,14 @@ export const uploadGuestRoster = (seedKey, team, pin, roster, options) =>
 export const uploadGuestRosterByNumber = (gameNumber, team, pin, roster, options) =>
   post('/api/guest/roster', { gameNumber: String(gameNumber).trim(), team, pin: String(pin ?? '').trim(), roster }, options)
 
+/**
+ * The team's upload PIN checked before the upload (by number, else by code):
+ * the server answers the team names only when the PIN is right.
+ * @returns {Promise<{ok: boolean, data?: { teams: { home: string|null, away: string|null } }, error?: object}>}
+ */
+export const checkGuestRosterPin = ({ gameNumber = null, seedKey = null }, team, pin, options) =>
+  post('/api/guest/roster/check', { ...(gameNumber ? { gameNumber: String(gameNumber).trim() } : { seedKey }), team, pin: String(pin ?? '').trim() }, options)
+
 /** A typed match number as the server takes it, else null. */
 export function guestNumberOf(raw) {
   const s = typeof raw === 'string' ? raw.trim() : ''
