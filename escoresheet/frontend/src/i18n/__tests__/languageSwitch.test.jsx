@@ -9,6 +9,7 @@ import i18n from '../index.js'
 import fr from '../locales/fr.json'
 import deCH from '../locales/de-CH.json'
 import en from '../locales/en.json'
+import it_ from '../locales/it.json'
 
 function Probe() {
   const { t } = useTranslation()
@@ -31,5 +32,14 @@ describe('switching the language', () => {
     // a key Swiss German leaves out comes from English (de-CH, de, en)
     expect(i18n.languages).toEqual(['de-CH', 'de', 'en'])
     expect(i18n.t('modal.cancel')).toBe(en.modal.cancel)
+  })
+
+  it('never shows English in between: the bundle is there when the language changes', async () => {
+    const seen = []
+    const onChange = () => seen.push(i18n.t('common.cancel'))
+    i18n.on('languageChanged', onChange)
+    await i18n.changeLanguage('it')
+    i18n.off('languageChanged', onChange)
+    expect(seen).toEqual([it_.common.cancel])
   })
 })

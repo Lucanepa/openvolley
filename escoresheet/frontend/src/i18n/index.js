@@ -64,7 +64,14 @@ if (initialLng !== 'en') {
   loadLocale('en')
 }
 
-// Lazy-load locale bundles on language change
+// Load the bundle before switching: switching first rendered every string in
+// English (the fallback) until the bundle arrived, then the new language
+const switchLanguage = i18n.changeLanguage.bind(i18n)
+i18n.changeLanguage = async (lng, ...rest) => {
+  if (lng) await loadLocale(lng).catch(() => { /* offline: the fallback shows */ })
+  return switchLanguage(lng, ...rest)
+}
+
 const syncHtmlLang = (lng) => {
   if (typeof document !== 'undefined') document.documentElement.lang = lng
 }
