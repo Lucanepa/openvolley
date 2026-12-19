@@ -522,7 +522,13 @@ export function rosterFromOcr (data, { circled, ringAt, struck } = {}) {
         // 2026-11-26: such rows were dropped without a word)
         const first = words.findIndex((w) => NAME_WORD.test(w.text))
         const dateAt = words.findIndex((w) => birthDateLike(w.text))
-        if (first >= 0 && dateAt > first) {
+        // without a date too (owner 19.12.2026: import the names): two names
+        // and the gender letter, no date or year (a footer line has one)
+        const dateless = first >= 0 && dateAt < 0 &&
+          words.some((w, k) => k > first && NAME_WORD.test(w.text)) &&
+          words.some((w, k) => k > first && GENDER_WORD.test(w.text)) &&
+          !words.slice(first).some((w) => /\d{4}/.test(w.text))
+        if (first >= 0 && (dateAt > first || dateless)) {
           const before = words[first - 1]
           rawLicence = before && /^\d{1,7}$/.test(before.text) && words[first].x0 - before.x1 < 3 * height ? before.text : ''
           const x0 = Math.min(headers[0].x, words[first].x0 - 3 * height)

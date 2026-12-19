@@ -273,6 +273,22 @@ describe('rosterFromOcr: real photos\' failure patterns (made-up lists)', () => 
     expect(fieldIssues(importedRosterOf(r, 'ocr')).players[1].licence).toBeTruthy()
   })
 
+  it('rows without a date, or without an SV number and a date, are kept; a footer line is not (owner 19.12.2026)', () => {
+    const r = rosterFromOcr(page(listHead,
+      person(140, '123456', 'Anna', 'Muster', '14.03.2004'),
+      wl(180, [['234567', 100], ['Bea', 200], ['Beispiel', 400], ['F', 610]]),
+      wl(220, [['Cleo', 200], ['Exemple', 400], ['F', 610]]),
+      wl(300, [['Musterdorf', 200], ['Unterschrift', 400], ['01.09.2026', 660]])))
+    expect(r.players.map((p) => [p.licence, p.firstName, p.lastName, p.dob])).toEqual([
+      ['123456', 'Anna', 'Muster', '14/03/2004'],
+      ['234567', 'Bea', 'Beispiel', ''],
+      ['', 'Cleo', 'Exemple', '']
+    ])
+    const issues = fieldIssues(importedRosterOf(r, 'ocr'))
+    expect(issues.players[2].licence).toBeTruthy()
+    expect(issues.players[2].licence.level).not.toBe('invalid')
+  })
+
   it('a row written in by hand under the table is shown, every field to check', () => {
     const r = rosterFromOcr(page(listHead,
       person(140, '123456', 'Anna', 'Muster', '14.03.2004'),
