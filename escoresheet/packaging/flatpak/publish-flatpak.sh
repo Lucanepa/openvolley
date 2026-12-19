@@ -124,7 +124,7 @@ for t in flatpak flatpak-builder ostree gpg gpgconf dpkg-deb python3; do
   command -v "$t" >/dev/null || die "$t not found (apt install flatpak flatpak-builder ostree)"
 done
 [[ -d "$FP_GNUPG" && -f "$FP_PASS" ]] || die "no Flatpak repo key in $FP_GNUPG (publish-flatpak.sh --init-key, or restore it from Vaultwarden)"
-[[ "$(stat -c %a "$FP_PASS")" == 600 ]] || die "$FP_PASS is mode $(stat -c %a "$FP_PASS"); chmod 600 it"
+[[ "$(stat -L -c %a "$FP_PASS")" == 600 ]] || die "$FP_PASS is mode $(stat -L -c %a "$FP_PASS"); chmod 600 it"
 [[ "$(fpgpg --with-colons --list-secret-keys | grep -c '^sec:')" == 1 ]] || die "$FP_GNUPG must hold exactly one secret key"
 # the primary key's fingerprint: the first "fpr" after "sec" (subkeys follow)
 FPR=$(fpgpg --with-colons --list-secret-keys | awk -F: '$1 == "sec" { s = 1; next } s && $1 == "fpr" { print $10; exit }')

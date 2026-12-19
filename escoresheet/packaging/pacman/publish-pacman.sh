@@ -199,7 +199,7 @@ if [[ -n "$DEB" ]]; then
 fi
 
 [[ -d "$PM_GNUPG" && -f "$PM_PASS" ]] || die "no pacman repo key in $PM_GNUPG (publish-pacman.sh --init-key, or restore it from Vaultwarden)"
-[[ "$(stat -c %a "$PM_PASS")" == 600 ]] || die "$PM_PASS is mode $(stat -c %a "$PM_PASS"); chmod 600 it"
+[[ "$(stat -L -c %a "$PM_PASS")" == 600 ]] || die "$PM_PASS is mode $(stat -L -c %a "$PM_PASS"); chmod 600 it"
 [[ "$(pmgpg --with-colons --list-secret-keys | grep -c '^sec:')" == 1 ]] || die "$PM_GNUPG must hold exactly one secret key"
 FPR=$(pmgpg --with-colons --list-secret-keys | awk -F: '$1 == "sec" { s = 1; next } s && $1 == "fpr" { print $10; exit }')
 if [[ -f "$ARCH_DIR/fingerprint.txt" && "$(tr -d '[:space:]' < "$ARCH_DIR/fingerprint.txt")" != "$FPR" ]]; then
