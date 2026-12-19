@@ -176,7 +176,7 @@ CREATE TABLE public.svrz_games (
   datetime text, date text, time text,
   team_home text, team_away text, league text, gender text,
   hall text, city text, hall_address text, hall_postal_code text,
-  match_type text, match_level text, championship_type text, group_display text,
+  match_type text, match_level text, championship_type text, group_display text, phase_name text,
   linesman_1 text, linesman_2 text,
   match_format int,
   referee_1 text, referee_2 text,

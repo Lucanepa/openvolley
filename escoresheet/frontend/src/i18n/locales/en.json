@@ -4388,6 +4388,22 @@
       "noColumns": "The query returned no columns."
     },
     "calendar": {
+      "home": "Home game",
+      "away": "Away game",
+      "homeShort": "H",
+      "awayShort": "A",
+      "facts": {
+        "when": "When",
+        "home": "Home",
+        "away": "Away",
+        "game": "Game",
+        "league": "League",
+        "competition": "Competition",
+        "format": "Format",
+        "hall": "Hall",
+        "referees": "Referees",
+        "linesmen": "Line judges"
+      },
       "any": "all",
       "reset": "Reset filters",
       "previous": "Previous month",

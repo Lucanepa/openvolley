@@ -4387,6 +4387,22 @@
       "noColumns": "La query non ha restituito colonne."
     },
     "calendar": {
+      "home": "Partita in casa",
+      "away": "Partita in trasferta",
+      "homeShort": "C",
+      "awayShort": "T",
+      "facts": {
+        "when": "Quando",
+        "home": "Casa",
+        "away": "Ospite",
+        "game": "Partita",
+        "league": "Lega",
+        "competition": "Competizione",
+        "format": "Formato",
+        "hall": "Palestra",
+        "referees": "Arbitri",
+        "linesmen": "Giudici di linea"
+      },
       "any": "tutti",
       "reset": "Azzera i filtri",
       "previous": "Mese precedente",
