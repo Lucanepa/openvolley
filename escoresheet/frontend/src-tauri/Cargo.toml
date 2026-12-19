@@ -82,7 +82,7 @@ libloading = "0.9"
 # (hotspot/windows.rs). Same version as tauri's (wry/webview2-com), so only
 # features are added.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "Foundation",
   "Foundation_Collections",
   "Foundation_Metadata",
