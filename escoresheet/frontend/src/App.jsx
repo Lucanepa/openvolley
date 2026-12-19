@@ -3348,7 +3348,9 @@ export default function App() {
     return { referees: seededReferees, scorers: seededScorers }
   }
 
-  async function createTestMatchData() {
+  // officialGame: the schedule game picked "As test" on Home (TodayGamesModal),
+  // which Match Setup then fills in; none for a plain test match
+  async function createTestMatchData(officialGame = null) {
     // Clear any stray draft data from previous sessions
     await db.match_setup.clear()
 
@@ -3477,6 +3479,9 @@ export default function App() {
       // Match Setup opens filled: the home screen stays until it has read
       // the test match (utils/preload), never 'Not set' first (OV-18)
       await preloadMatchSetup(createdMatchId)
+      // set only here, once the test match exists: a pick that ended on a
+      // dialog never fills another match later
+      setPendingOfficialGame(officialGame ? { ...officialGame, asTest: true } : null)
       setMatchId(createdMatchId)
       setShowMatchSetup(true)
       setShowCoinToss(false)
@@ -3503,7 +3508,7 @@ export default function App() {
     return true
   }
 
-  async function createNewTestMatch() {
+  async function createNewTestMatch(officialGame = null) {
     if (testMatchLoading) return
     if (await keyStoreMatchBlocks()) return
 
@@ -3518,7 +3523,7 @@ export default function App() {
           setHomeWhilePreparing({ official: shownOfficialMatch, test: shownTestMatch, matchStatus: shownMatchStatus, matchInfoData: shownMatchInfoData })
           try {
             await clearLocalTestData()
-            await openFromHome(createTestMatchData)
+            await openFromHome(() => createTestMatchData(officialGame))
           } catch (error) {
             console.error('Failed to prepare test match:', error)
             setAlertModal(t('home.modals.unableToPrepareTestMatch', { error: error.message || error }))
@@ -3542,7 +3547,7 @@ export default function App() {
       await clearLocalTestData()
 
       // Create test match locally only - no Supabase interaction
-      await createTestMatchData()
+      await createTestMatchData(officialGame)
     } catch (error) {
       console.error('Failed to prepare test match:', error)
       setAlertModal(t('home.modals.unableToPrepareTestMatch', { error: error.message || error }))
@@ -4618,6 +4623,10 @@ export default function App() {
                   setTodayGamesOpen(false)
                   setPendingOfficialGame(game)
                   openFromHome(createNewOfficialMatch)
+                }}
+                onPickTest={(game) => {
+                  setTodayGamesOpen(false)
+                  openFromHome(() => createNewTestMatch(game))
                 }}
                 onManual={() => {
                   setTodayGamesOpen(false)

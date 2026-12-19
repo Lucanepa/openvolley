@@ -1713,6 +1713,8 @@
       "closed": "Abgeschlossen",
       "notListed": "Nicht in der Liste?",
       "manual": "Spiel selbst eingeben",
+      "asTest": "Als Test",
+      "asTestHint": "Als Test: ein Testspiel mit den Daten dieses Spiels. Das echte Spiel bleibt, wie es ist.",
       "offlinePrepared": "Keine Verbindung: die Liste, vorbereitet um {{time}}."
     }
   },
