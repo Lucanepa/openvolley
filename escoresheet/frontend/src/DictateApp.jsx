@@ -132,7 +132,15 @@ export default function DictateApp() {
   const startLang = String(i18n.resolvedLanguage || i18n.language || '').startsWith('de') ? 'de' : 'en'
   const [lang, setLang] = useState(startLang)
   const [version, setVersion] = useState(() => (new URLSearchParams(window.location.search).get('v') === 'exceptional' ? 'exc' : 'orig'))
-  const [view, setView] = useState(() => (new URLSearchParams(window.location.search).get('view') === 'real' ? 'real' : 'dictation'))
+  // each view has its own address: /dictate/dictation and /dictate/real-match (?view=real kept for old links)
+  const [view, setView] = useState(() => (/\/real-match\/?$/.test(window.location.pathname) || new URLSearchParams(window.location.search).get('view') === 'real' ? 'real' : 'dictation'))
+  const pickView = (next) => {
+    setView(next)
+    const q = new URLSearchParams(window.location.search)
+    q.delete('view')
+    const qs = q.toString()
+    window.history.replaceState(null, '', `/dictate/${next === 'real' ? 'real-match' : 'dictation'}${qs ? `?${qs}` : ''}${window.location.hash}`)
+  }
   // the real-match view speaks French and Italian too
   const appLang = String(i18n.resolvedLanguage || i18n.language || '').slice(0, 2)
   const watchLang = lang === 'en' && (appLang === 'fr' || appLang === 'it') ? appLang : lang
@@ -203,7 +211,7 @@ export default function DictateApp() {
         <SegmentedControl
           ariaLabel={T.view}
           value={view}
-          onChange={setView}
+          onChange={pickView}
           options={[{ value: 'dictation', label: T.viewDictation }, { value: 'real', label: T.viewReal }]}
         />
         {view === 'dictation' && <SegmentedControl
