@@ -132,7 +132,19 @@ export default function DictateApp() {
   const startLang = String(i18n.resolvedLanguage || i18n.language || '').startsWith('de') ? 'de' : 'en'
   const [lang, setLang] = useState(startLang)
   const [version, setVersion] = useState(() => (new URLSearchParams(window.location.search).get('v') === 'exceptional' ? 'exc' : 'orig'))
-  const [view, setView] = useState(() => (new URLSearchParams(window.location.search).get('view') === 'real' ? 'real' : 'dictation'))
+  // each view has its own address: /dictate/dictation, /dictate/real-match (?view=real still opens it)
+  const [view, setViewState] = useState(() => (window.location.pathname.startsWith('/dictate/real-match') || new URLSearchParams(window.location.search).get('view') === 'real' ? 'real' : 'dictation'))
+  const setView = (v) => {
+    setViewState(v)
+    const q = new URLSearchParams(window.location.search)
+    q.delete('view')
+    window.history.pushState(null, '', `/dictate/${v === 'real' ? 'real-match' : 'dictation'}${q.size ? `?${q}` : ''}`)
+  }
+  useEffect(() => {
+    const onPop = () => setViewState(window.location.pathname.startsWith('/dictate/real-match') ? 'real' : 'dictation')
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
   // the real-match view speaks French and Italian too
   const appLang = String(i18n.resolvedLanguage || i18n.language || '').slice(0, 2)
   const watchLang = lang === 'en' && (appLang === 'fr' || appLang === 'it') ? appLang : lang

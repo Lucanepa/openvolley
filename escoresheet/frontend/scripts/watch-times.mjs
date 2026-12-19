@@ -518,7 +518,7 @@ async function main () {
   const sets = sheet.sets.map(s => states.map((st, i) => (st.set === s.index ? times[i] : undefined)).filter(v => v !== undefined))
   for (const [i, s] of sets.entries()) console.log(`set ${sheet.sets[i].index}: ${s.map(v => (v == null ? '?' : Math.round(v))).join(' ')}`)
   if (args.includes('--write')) {
-    sheet.video = { event: Number(eventId), start, points: sets }
+    sheet.video = { ...sheet.video, event: Number(eventId), start, points: sets } // keeps replays and lag
     writeFileSync(file, JSON.stringify(sheet) + '\n')
   }
 }

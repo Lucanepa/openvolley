@@ -118,13 +118,17 @@ describe.skipIf(!existsSync(join(PDF_DIR, '401089.pdf')))('reader on the origina
 })
 
 describe('the real-match view steps', () => {
-  it('gives a point the time its rally starts, other steps the time their score stood', async () => {
+  it('gives a point the time it is scored, other steps the time their score stood, and a replay its own', async () => {
     const { watchSteps } = await import('../../WatchMatch.jsx')
-    const sheet = { ...s401078, video: { event: 0, start: 0, points: s401078.sets.map((_, si) => Array.from({ length: 60 }, (_, i) => si * 1000 + i * 10)) } }
+    const sheet = { ...s401078, video: { event: 0, start: 0, points: s401078.sets.map((_, si) => Array.from({ length: 60 }, (_, i) => si * 1000 + i * 10)), replays: [{ set: 1, after: 2, time: 25 }] } }
     const steps = watchSteps(sheet)
-    const firstPoint = steps.find(s => s.kind === 'point')
-    expect(firstPoint.time).toBe(sheet.video.points[0][1] - 20)
-    expect(steps.filter(s => s.kind === 'point')[1].time).toBe(sheet.video.points[0][1])
+    // the overlay shows a score 11 s after the point
+    const points = steps.filter(s => s.kind === 'point')
+    expect(points[0].time).toBe(Math.max(0, sheet.video.points[0][1] - 11))
+    expect(points[1].time).toBe(sheet.video.points[0][2] - 11)
+    const replay = steps.find(s => s.kind === 'replay')
+    expect(replay).toMatchObject({ set: 1, after: 2, time: 25, score: points[1].score })
+    expect(steps[steps.indexOf(points[1]) + 1]).toBe(replay)
     const to = steps.find(s => s.kind === 'timeout')
     expect(to.time).toBe(Math.floor(steps.indexOf(to) >= 0 ? sheet.video.points[to.set - 1][to.after] : NaN))
     expect(steps.filter(s => s.kind === 'point').length).toBe(s401078.results.sets.reduce((n, r) => n + r.A.P + r.B.P, 0))

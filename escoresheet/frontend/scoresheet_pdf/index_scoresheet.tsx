@@ -193,10 +193,23 @@ const fetchAllScoresheets = async (): Promise<ScoresheetItem[]> => {
   }
 };
 
+const SCORESHEET_HANDOFF_KEY = 'ov:scoresheetHandoff';
+
 // Load match data from sessionStorage (a page opened without ?matchId=)
 const loadMatchData = () => {
   try {
-    const dataStr = sessionStorage.getItem('scoresheetData');
+    let dataStr = sessionStorage.getItem('scoresheetData');
+    // A one-off copy from a page that opened this one (the real-match view,
+    // src/WatchMatch.jsx): localStorage, because a new window of the desktop
+    // or Android app does not always get the opener's sessionStorage. Taken
+    // once, kept in this window's sessionStorage for a reload.
+    if (!dataStr) {
+      dataStr = localStorage.getItem(SCORESHEET_HANDOFF_KEY);
+      if (dataStr) {
+        localStorage.removeItem(SCORESHEET_HANDOFF_KEY);
+        try { sessionStorage.setItem('scoresheetData', dataStr); } catch { /* too big for it: no reload copy */ }
+      }
+    }
     if (!dataStr) {
       return null;
     }
