@@ -38,4 +38,19 @@ describe('ConsoleShell tree', () => {
     const rail = screen.getAllByRole('navigation')[0]
     expect(within(rail).getByRole('button', { name: /My Club/ }).getAttribute('aria-current')).toBe('page')
   })
+
+  it('a re-render leaves the bottom bar where it is; only a tab change moves it', () => {
+    const el = (cur, body) => <ConsoleShell eyebrow="Manage" tabs={tabs} navLabel="nav" onSelect={() => {}} current={cur}>{body}</ConsoleShell>
+    // scrollIntoView also scrolls the page (Android jump): the bar must never use it
+    Element.prototype.scrollIntoView = vi.fn()
+    const { rerender } = render(el('a', 'x'))
+    const bar = screen.getAllByRole('navigation')[1]
+    bar.scrollLeft = 50
+    rerender(el('a', 'y'))
+    expect(bar.scrollLeft).toBe(50)
+    rerender(el('z', 'y'))
+    expect(bar.scrollLeft).not.toBe(50)
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+    delete Element.prototype.scrollIntoView
+  })
 })

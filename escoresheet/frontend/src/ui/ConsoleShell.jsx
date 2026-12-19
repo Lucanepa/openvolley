@@ -21,6 +21,14 @@ const RAIL_ITEM =
 const BAR_ITEM =
   `shrink-0 min-w-[68px] px-2.5 py-1.5 inline-flex flex-col items-center gap-1 rounded-xl text-[10px] font-medium leading-none transition-colors ${FOCUS_RING}`;
 
+// A deep link can land on a tab parked off-screen; bring it in. Stable identity so
+// React runs it only when the active button changes, and it moves the bar only:
+// scrollIntoView ran on every render and scrolled the whole page on Android.
+function centerInBar(el) {
+  const bar = el?.closest('nav');
+  if (bar) bar.scrollLeft = el.offsetLeft - (bar.clientWidth - el.offsetWidth) / 2;
+}
+
 /**
  * @param {object} props
  * @param {React.ReactNode} props.logo        brand mark, sized h-7 w-auto.
@@ -107,7 +115,7 @@ export function ConsoleShell({ logo, eyebrow, badge, actions, tabs, current, onS
               <button
                 key={ch.id}
                 type="button"
-                ref={ch.id === currentChild ? (el) => { if (el && el.scrollIntoView) el.scrollIntoView({ inline: 'center', block: 'nearest' }); } : undefined}
+                ref={ch.id === currentChild ? centerInBar : undefined}
                 onClick={() => onSelectChild?.(open.id, ch.id)}
                 aria-current={currentChild === ch.id ? 'page' : undefined}
                 className={cn('shrink-0 px-3 h-8 inline-flex items-center rounded-lg text-xs font-medium whitespace-nowrap transition-colors', FOCUS_RING, currentChild === ch.id ? 'bg-slate-900 text-white' : 'text-stone-600 bg-stone-100 hover:bg-stone-200')}
@@ -122,8 +130,7 @@ export function ConsoleShell({ logo, eyebrow, badge, actions, tabs, current, onS
             <button
               key={tb.id}
               type="button"
-              // A deep link can land on a tab parked off-screen; bring it in.
-              ref={tb.id === current ? (el) => { if (el && el.scrollIntoView) el.scrollIntoView({ inline: 'center', block: 'nearest' }); } : undefined}
+              ref={tb.id === current ? centerInBar : undefined}
               onClick={() => onSelect(tb.id)}
               aria-current={current === tb.id && !currentChild ? 'page' : undefined}
               className={cn(BAR_ITEM, current === tb.id ? 'bg-slate-900 text-white' : 'text-stone-500 hover:bg-stone-100')}
