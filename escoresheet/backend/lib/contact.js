@@ -110,7 +110,7 @@ export const SOURCES = Object.freeze(['app', 'website'])
 export const SECTION_IDS = Object.freeze([
   'home', 'setup', 'rosters', 'roster-details', 'coin-toss', 'scoring', 'subs-timeouts', 'sanctions', 'set-end', 'match-end',
   'corrections', 'connections', 'hall-server', 'referee', 'bench', 'livescore', 'handover', 'sync-offline', 'install-updates',
-  'global', 'club-manager', 'team-links', 'requests', 'team-manager', 'club-licences', 'club-api', 'manager-accounts'
+  'global', 'club-manager', 'requests', 'team-manager', 'club-licences', 'club-api', 'manager-accounts'
 ])
 export const CONTACT_AREAS = Object.freeze([...SECTION_IDS, 'other'])
 // The names in the mail body (the subject keeps the id)
@@ -136,7 +136,6 @@ export const SECTION_NAMES = Object.freeze({
   'install-updates': 'Installing, updates',
   global: 'Global tool',
   'club-manager': 'My club (club managers)',
-  'team-links': 'Team links',
   requests: 'Sign-up requests and approvals',
   'team-manager': 'My teams: squad and game rosters',
   'club-licences': 'Club licence lists',

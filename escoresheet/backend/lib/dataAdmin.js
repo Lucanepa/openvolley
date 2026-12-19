@@ -49,7 +49,7 @@ export const SCHEMA = 'public'
 // The logs and the records: rows that only the backend's own code may write
 export const READ_ONLY_TABLES = Object.freeze([
   'audit_log', 'activity_log', 'event_revisions', 'match_closures', 'match_approvals',
-  'match_final_mails', 'match_scoresheets', 'deleted_matches', 'invite_redemptions',
+  'match_final_mails', 'match_scoresheets', 'deleted_matches',
   'svrz_sync_log', 'svrz_games_removed',
   // db/052: people erased on request (keyed hashes); a deleted row would undo an erasure
   'redacted_people',

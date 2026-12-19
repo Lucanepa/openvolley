@@ -53,8 +53,8 @@
  * email_confirmed_at is NULL (GoTrue did too), EXCEPT accounts this server
  * created with a confirmation link (raw_app_meta_data.ov_email_confirmation =
  * 'link'). Those may sign in while unconfirmed, but get no role until the
- * address is confirmed: lib/accounts.js refuses redeem-invite and an admin's
- * role grant for them (409 OV_EMAIL_UNCONFIRMED), so a pending account cannot
+ * address is confirmed: lib/accounts.js refuses an approval of their sign-up
+ * requests and an admin's role grant for them (409 OV_EMAIL_UNCONFIRMED), so a pending account cannot
  * become a scorer, referee or competition manager under an address it never
  * proved. The profile and the admin Accounts list show the address as
  * unconfirmed, and whoever owns the mailbox can take the account over with a
@@ -221,7 +221,7 @@ const DEFAULTS = Object.freeze({
   // Mirrors handle_new_user() from frontend/src/db/migrations/001_auth_profiles.sql.
   // `roles` is never taken from the client: it always gets defaultRoles.
   // New accounts get no role: they are pending until an admin approves them
-  // or they redeem an invite code (db/007, lib/accounts.js). Until then they
+  // or an admin or a manager approves their sign-up requests (db/025). Until then they
   // score test matches only.
   defaultRoles: [],
   defaultCountry: 'CHE',

@@ -97,7 +97,7 @@ import nodemailer from 'nodemailer'
 import { legalUrl } from './legalLinks.js'
 
 export const MAIL_LANGS = Object.freeze(['en', 'de', 'fr', 'it'])
-export const MAIL_KINDS = Object.freeze(['reset', 'confirm', 'password_changed', 'passkey_added', 'email_changed', 'sign_in_attempts', 'scoresheet', 'scoresheet_test', 'scoresheet_no_pdf', 'signup', 'club_manager_invite', 'team_manager_proposal'])
+export const MAIL_KINDS = Object.freeze(['reset', 'confirm', 'password_changed', 'passkey_added', 'email_changed', 'sign_in_attempts', 'scoresheet', 'scoresheet_test', 'scoresheet_no_pdf', 'signup', 'team_manager_proposal'])
 export const DEFAULT_MANAGER_URL = 'https://manager.openvolley.app'
 export const DEFAULT_FROM_NAME = 'OpenVolley'
 export const DEFAULT_MANAGER_URL_BEACH = 'https://manager-beach.openvolley.app'
@@ -145,7 +145,7 @@ export function mailBrandOf(kind, app) {
 // account mails. email_changed (a changed login address) is an account mail too.
 // "user" carries the mails a signed-in user asks for to its own address
 // (sendUser: the game PIN, the match information), which have no kind.
-export const MAIL_BUDGET_OF = Object.freeze({ reset: 'account', password_changed: 'account', passkey_added: 'account', email_changed: 'account', sign_in_attempts: 'sign_in', confirm: 'confirm', scoresheet: 'scoresheet', scoresheet_test: 'scoresheet_test', scoresheet_no_pdf: 'notify', signup: 'signup', club_manager_invite: 'notify', team_manager_proposal: 'notify' })
+export const MAIL_BUDGET_OF = Object.freeze({ reset: 'account', password_changed: 'account', passkey_added: 'account', email_changed: 'account', sign_in_attempts: 'sign_in', confirm: 'confirm', scoresheet: 'scoresheet', scoresheet_test: 'scoresheet_test', scoresheet_no_pdf: 'notify', signup: 'signup', team_manager_proposal: 'notify' })
 // scoresheet: a busy match day (a dozen recipients a game) must not starve
 // the account mails, nor be starved by them; scoresheet_test: test mails
 // (any scorer, any time) must not use up the final scoresheets' budget
@@ -175,9 +175,8 @@ export const DEFAULT_MAX_PER_INBOX = 5
 // scoresheet_test: a scorer mails its own test scoresheets, never a flood.
 // The final scoresheet is not capped: a club's contact gets every game of a
 // tournament day.
-// club_manager_invite: an admin types the address, so one inbox is capped like a confirmation
 // (sendUser: its own count per inbox, the same maximum)
-const INBOX_CAPPED = new Set(['reset', 'confirm', 'scoresheet_test', 'club_manager_invite'])
+const INBOX_CAPPED = new Set(['reset', 'confirm', 'scoresheet_test'])
 // Kinds with a per-inbox hourly cap of their own (a counter per kind, not the
 // one above), so one inbox cannot use up their budget (SEC-32). None since
 // the approval notices went (approval with a PIN removed 27.11.2026).
@@ -615,44 +614,6 @@ const T = {
         : 'Ricevi questa e-mail come responsabile della società. Nulla viene concesso prima di un’approvazione.']
     })
   },
-  // A club manager link (lib/clubs.js inviteManager, db/029), to someone an
-  // admin named who is not linked to the club yet. vars: club, inviter (may
-  // be ''), days. The link opens the manager: sign in or create an account.
-  club_manager_invite: {
-    en: (v) => ({
-      subject: `You are invited to manage ${v.club} on OpenVolley`,
-      before: ['Hello,', `${v.inviter || 'An OpenVolley admin'} invites you to be a club manager of ${v.club} on OpenVolley: you make the club's invite codes, approve its sign-ups and look after its members and teams.`,
-        `Open the link, then sign in or create an account. The link works once and expires in ${v.days} days.`],
-      button: 'Become club manager',
-      after: ['If you did not expect this, ignore this email: nothing changes.']
-    }),
-    de: (v) => ({
-      subject: `Einladung: ${v.club} auf OpenVolley verwalten`,
-      before: ['Hallo', `${v.inviter || 'Ein OpenVolley-Admin'} lädt dich ein, ${v.club} auf OpenVolley als Vereinsverantwortliche/r zu verwalten: Du erstellst die Einladungscodes des Vereins, gibst seine Registrierungen frei und betreust seine Mitglieder und Teams.`,
-        `Öffne den Link und melde dich an oder erstelle ein Konto. Der Link funktioniert einmal und läuft nach ${v.days} Tagen ab.`],
-      button: 'Vereinsverantwortliche/r werden',
-      after: ['Wenn du das nicht erwartet hast, ignoriere diese E-Mail: Es ändert sich nichts.']
-    }),
-    fr: (v) => ({
-      subject: `Invitation à gérer ${v.club} sur OpenVolley`,
-      before: ['Bonjour,', `${v.inviter || 'Un admin d’OpenVolley'} t’invite à devenir responsable du club ${v.club} sur OpenVolley : tu crées les codes d’invitation du club, approuves ses inscriptions et suis ses membres et ses équipes.`,
-        `Ouvre le lien, puis connecte-toi ou crée un compte. Le lien fonctionne une seule fois et expire dans ${v.days} jours.`],
-      button: 'Devenir responsable du club',
-      after: ['Si tu ne t’y attendais pas, ignore cet e-mail : rien ne change.']
-    }),
-    it: (v) => ({
-      subject: `Invito a gestire ${v.club} su OpenVolley`,
-      before: ['Buongiorno,', `${v.inviter || 'Un admin di OpenVolley'} ti invita a diventare responsabile della società ${v.club} su OpenVolley: crei i codici d’invito della società, approvi le sue registrazioni e segui i suoi membri e le sue squadre.`,
-        `Apri il link, poi accedi o crea un account. Il link funziona una sola volta e scade tra ${v.days} giorni.`],
-      button: 'Diventare responsabile della società',
-      after: ['Se non te lo aspettavi, ignora questa e-mail: non cambia nulla.']
-    })
-  },
-  // The final scoresheet (lib/finalMail.js), the PDF attached. vars: teams,
-  // game ('' when none), date, result ('' when unknown), corrected; pdf:
-  // false when it goes without the PDF (that follows), late: the PDF that
-  // was missing from it; technical: the match's technical remarks, never
-  // printed on its sheet (lines, technicalRemarkLines), listed after the facts
   scoresheet: {
     en: (v) => ({
       subject: `${v.corrected ? 'Corrected scoresheet' : 'Scoresheet'}: ${v.teams}`,
