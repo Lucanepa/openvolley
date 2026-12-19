@@ -1,0 +1,7 @@
+OpenVolley 26.12.9
+- Import d'effectif : les joueurs sans licence ni date de naissance sont aussi importés
+- S'entraîner sur un vrai match de ligue nationale (Dictée › Vrai match)
+- Calendrier Manager : détails des matchs et vue du jour avec « +N »
+- Préparation du match : le PIN du match figure dans Infos du match et peut être téléchargé
+- La page Manager ne saute plus sur téléphone
+- Changer de langue n'affiche plus l'anglais un instant

@@ -1,0 +1,7 @@
+OpenVolley 26.12.9
+- Roster import: players without licence or birth date are imported too
+- Practise along a real national league match (Dictation › Real match)
+- Manager calendar: match details and a "+N" day view
+- Match setup: the game PIN is in Match info and can be downloaded
+- The Manager page no longer jumps on phones
+- Switching the language no longer flashes English
