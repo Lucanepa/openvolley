@@ -19,6 +19,7 @@ import { SegmentedControl } from './ui/SegmentedControl.jsx'
 import { SectionHeader } from './ui/SectionHeader.jsx'
 import { cn } from './ui/cn.js'
 import { HOWTO } from './dictateHowto.js'
+import WatchMatch from './WatchMatch.jsx'
 
 const LOGO = '/openvolley_logo.png'
 // A changed media file gets a new name: the same name would be served
@@ -69,7 +70,10 @@ const TEXT = {
     howTitle2: 'How to enter the special steps',
     howLead: 'The steps that need more than a tap on Point, as OpenVolley shows them (screenshots of the English app). Tap a step number to jump there in the video.',
     excOnly: 'Version with exceptional substitutions',
-    stepsAt: 'In the dictation'
+    stepsAt: 'In the dictation',
+    viewDictation: 'Dictation',
+    viewReal: 'Real match',
+    view: 'View'
   },
   de: {
     kicker: 'OpenVolley · Testspiel',
@@ -102,7 +106,10 @@ const TEXT = {
     howTitle2: 'So erfasst du die speziellen Schritte',
     howLead: 'Die Schritte, die mehr als einen Tipp auf Punkt brauchen, so wie OpenVolley sie zeigt (Screenshots der englischen App). Tippe auf eine Schrittnummer, um im Video dorthin zu springen.',
     excOnly: 'Version mit ausnahmsweisen Auswechslungen',
-    stepsAt: 'Im Diktat'
+    stepsAt: 'Im Diktat',
+    viewDictation: 'Diktat',
+    viewReal: 'Echtes Spiel',
+    view: 'Ansicht'
   }
 }
 
@@ -125,6 +132,10 @@ export default function DictateApp() {
   const startLang = String(i18n.resolvedLanguage || i18n.language || '').startsWith('de') ? 'de' : 'en'
   const [lang, setLang] = useState(startLang)
   const [version, setVersion] = useState(() => (new URLSearchParams(window.location.search).get('v') === 'exceptional' ? 'exc' : 'orig'))
+  const [view, setView] = useState(() => (new URLSearchParams(window.location.search).get('view') === 'real' ? 'real' : 'dictation'))
+  // the real-match view speaks French and Italian too
+  const appLang = String(i18n.resolvedLanguage || i18n.language || '').slice(0, 2)
+  const watchLang = lang === 'en' && (appLang === 'fr' || appLang === 'it') ? appLang : lang
   const [data, setData] = useState(null)
   const [now, setNow] = useState(0)
   const videoRef = useRef(null)
@@ -190,12 +201,19 @@ export default function DictateApp() {
           options={[{ value: 'de', label: 'DE' }, { value: 'en', label: 'EN' }]}
         />
         <SegmentedControl
+          ariaLabel={T.view}
+          value={view}
+          onChange={setView}
+          options={[{ value: 'dictation', label: T.viewDictation }, { value: 'real', label: T.viewReal }]}
+        />
+        {view === 'dictation' && <SegmentedControl
           ariaLabel={T.version}
           value={version}
           onChange={setVersion}
           options={[{ value: 'orig', label: T.original }, { value: 'exc', label: T.exceptional }]}
-        />
+        />}
       </div>
+      {view === 'real' ? <WatchMatch lang={watchLang} /> : <>
       {version === 'exc' && <p className="mb-4 max-w-3xl text-xs text-stone-500">{T.exceptionalNote}</p>}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
@@ -392,6 +410,7 @@ export default function DictateApp() {
       <footer className="mt-6 text-xs text-stone-500">
         <p>{T.source}</p>
       </footer>
+      </>}
     </ReadingPage>
     </div>
   )

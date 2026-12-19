@@ -418,6 +418,7 @@ file tar). The policy must say so (F8).
 | Desktop updater | Fetches `https://get.openvolley.app/desktop/latest.json`, falling back to GitHub. 60 s after start, every 6 h, at sign-in, on demand; never during a live match (`src-tauri/src/updater.rs`). Sends nothing beyond the HTTP request (IP, user agent) |
 | Android | Installed from an F-Droid client: never checks on its own. Sideloaded: asks once (default off). Only with **yes** does it read `get.openvolley.app/fdroid/repo/index-v2.json` at most every 24 h (`utils/androidUpdate.js`). This is consent (a) |
 | `app.openvolley.app` home page | On a desktop OS (outside the desktop app) the browser fetches `api.github.com/repos/Lucanepa/openvolley/releases` to link the newest installer (F14) |
+| `app.openvolley.app/dictate`, Real match view (privacy 1.38) | Embeds the volleyballarena.tv replay player (an iframe; only `/dictate/*` may frame it, `csp.js` `WATCH_VIDEO_ORIGIN`). Nothing loads from volleyballarena.tv until the user taps "Load the video from volleyballarena.tv"; then the browser sends its IP to volleyballarena.tv |
 
 ### 4.17 Activity log and event history (2.4.0; db/015, db/016)
 

@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-**OpenVolley und OpenBeach** · Version 1.37 · Stand: 18. Dezember 2026
+**OpenVolley und OpenBeach** · Version 1.38 · Stand: 19. Dezember 2026
 
 Diese Erklärung gibt es auf Deutsch, Englisch, Französisch und Italienisch.
 Massgebend ist die englische Fassung.
@@ -1014,6 +1014,11 @@ support@openvolley.app.
   Desktop-Systems, ruft dein Browser bei GitHub (`api.github.com`, USA) die
   Liste der neuesten Versionen ab, um den passenden Download anzubieten. Dabei
   erhält GitHub deine IP-Adresse.
+- **Echtes Spiel auf der Diktat-Seite (app.openvolley.app/dictate):** Der
+  Player der Aufzeichnung kommt von volleyballarena.tv (der Streaming-Seite
+  von Swiss Volley) und lädt erst, wenn du auf die Schaltfläche tippst, die
+  das sagt. Dann verbindet sich dein Browser mit volleyballarena.tv, das
+  deine IP-Adresse erhält; es gilt dessen Datenschutzerklärung.
 - **Dateien aus einem Gast-Spiel:** Die Spielinfos, die Spiel-PIN, das PDF des
   Spielberichts und die Spieldaten werden beim Herunterladen als Dateien auf
   deinem Gerät gespeichert. Nichts davon geht an meinen Server.
