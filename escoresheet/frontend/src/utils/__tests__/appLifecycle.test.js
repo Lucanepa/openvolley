@@ -8,6 +8,7 @@ import {
   exitQuestion,
   getLiveMatch,
   installAppLifecycle,
+  pushBackHandler,
   isDesktopScoretable,
   liveOf,
   quitQuestion,
@@ -562,6 +563,24 @@ describe('Android app', () => {
     expect(exitApp).toHaveBeenCalled()
     uninstall()
     expect(win.__ovAndroidBack).toBeUndefined()
+  })
+
+  it('Back goes to the screen with unsaved work first (the roster editor), no exit question', async () => {
+    const { win, exitApp } = androidWin()
+    const ask = vi.fn().mockResolvedValue(true)
+    const uninstall = installAppLifecycle({ win, ask })
+    const screen = vi.fn(() => true)
+    const remove = pushBackHandler(screen)
+    expect(win.__ovAndroidBack()).toBe(true)
+    await flush()
+    expect(screen).toHaveBeenCalledTimes(1)
+    expect(ask).not.toHaveBeenCalled()
+    remove()
+    win.__ovAndroidBack() // the screen is gone: the exit question again
+    await flush()
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Exit OpenVolley?' }))
+    expect(exitApp).toHaveBeenCalled()
+    uninstall()
   })
 
   it('Exit writes the match\'s last backup file before the app closes', async () => {

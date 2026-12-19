@@ -103,6 +103,7 @@ vi.mock('../../utils/logger', () => ({ uploadBackupToCloud: vi.fn(), uploadLogsT
 vi.mock('../../utils/parseRosterPdf', () => ({ parseRosterPdf: vi.fn() })) // pdf.js worker import
 
 import MatchSetup from '../MatchSetup'
+import { getConfirmSnapshot, settleConfirm } from '../../ui/uiStore.js'
 import { ScaleProvider } from '../../contexts/ScaleContext'
 
 // As in main.jsx
@@ -263,5 +264,36 @@ describe('Roster import: Remote · PDF · Photo', () => {
     expect((await screen.findByTestId('roster-import-home')).dataset.mode).toBe('remote')
     expect(await screen.findByTestId('pending-roster-home')).toBeInTheDocument()
     expect(localStorage.getItem(KEY)).toBe('photo')
+  })
+})
+
+describe('Roster editor: Back with typed players asks first (A1, 19.12.2026)', () => {
+  it('no question when nothing changed; with a player typed it asks, Stay keeps it, Discard leaves', async () => {
+    seed()
+    render(<Setup matchId={1} />)
+    await openEditor()
+    // nothing changed: straight back
+    fireEvent.click(screen.getByTestId('roster-back-home'))
+    await waitFor(() => expect(screen.queryByTestId('roster-back-home')).toBeNull())
+    expect(getConfirmSnapshot()).toBeNull()
+
+    await openEditor()
+    fireEvent.change(screen.getByLabelText('Player number'), { target: { value: '7' } })
+    fireEvent.change(document.querySelector('.roster-add .cell-last'), { target: { value: 'Muster' } })
+    fireEvent.change(document.querySelector('.roster-add .cell-first'), { target: { value: 'Max' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'common.add' })[0])
+    await screen.findByDisplayValue('Muster')
+
+    fireEvent.click(screen.getByTestId('roster-back-home'))
+    await waitFor(() => expect(getConfirmSnapshot()).toMatchObject({ title: 'rosterLeave.title' }))
+    settleConfirm(getConfirmSnapshot().id, false) // Stay
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.getByTestId('roster-back-home')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Muster')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('roster-back-home'))
+    await waitFor(() => expect(getConfirmSnapshot()).not.toBeNull())
+    settleConfirm(getConfirmSnapshot().id, true) // Discard
+    await waitFor(() => expect(screen.queryByTestId('roster-back-home')).toBeNull())
   })
 })

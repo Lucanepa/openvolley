@@ -7104,10 +7104,14 @@
     "step2": "Saisis ce code de sauvegarde. L’application demande ensuite le code PIN de l’arbitre.",
     "step3": "D’ici là, tu marques ici. Dès que l’autre appareil a le match, celui-ci s’arrête et indique que le match se joue là-bas."
   },
+  "offlineNotice": {"text": "Pas de connexion. Continue à compter : le match est en sécurité sur cet appareil et sera envoyé dès que la connexion revient."},
+  "rosterLeave": {"title": "Annuler les modifications ?", "message": "Les joueurs que tu as ajoutés ou modifiés ne sont pas encore enregistrés. Seul « Confirmer » les enregistre.", "discard": "Annuler les modifications", "stay": "Rester"},
   "scorerMoved": {
     "otherDeviceUnsent_one": "L'autre appareil avait {{count}} action que cet appareil n'a jamais reçue.",
     "otherDeviceUnsent_other": "L'autre appareil avait {{count}} actions que cet appareil n'a jamais reçues.",
     "deletedElsewhere": "Ce match a été supprimé sur l'autre appareil.",
+    "deletedTitle": "Match supprimé",
+    "deletedClose": "Retour à l'accueil",
     "title": "Tenu sur un autre appareil",
     "body": "Ce match est désormais tenu sur un autre appareil ({{platform}}, {{time}}). Cet appareil ne le tient plus.",
     "bodyUnknown": "Ce match est désormais tenu sur un autre appareil. Cet appareil ne le tient plus.",

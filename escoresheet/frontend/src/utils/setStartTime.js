@@ -76,8 +76,8 @@ export { INTERVAL_MINUTES }
  * proposed 21:00). Without a scheduled time (none, a date without a time, an
  * Easy match): now, and the dialog says so.
  *
- * Sets 2..5: the end of the last set already played + 3 minutes (now when no
- * set has an end); + 10 minutes when that set is set 2 and the match has the
+ * Sets 2..5: the end of the last set already played + 3 minutes, but never
+ * later than now (now when no set has an end); + 10 minutes when that set is set 2 and the match has the
  * 10-minute interval after set 2 (longIntervalAfterSet2, domain/setInterval:
  * set 3, or set 5 in a best-of-3).
  *
@@ -105,7 +105,10 @@ export function defaultSetStartTime({ setIndex, sets = [], now = new Date(), sch
   }
   if (lastEnd === null) return roundToMinute(now.toISOString())
   const minutes = intervalMinutesAfter({ longIntervalAfterSet2: longIntervalAfterSet2 === true }, lastEndIndex)
-  return roundToMinute(new Date(lastEnd + minutes * 60000).toISOString())
+  // never later than now: a set started before the interval is over (the next
+  // one begins as soon as both teams are ready) is not blocked at approval
+  // with "starts at ... but ends at ..."
+  return roundToMinute(new Date(Math.min(lastEnd + minutes * 60000, Math.max(now.getTime(), lastEnd))).toISOString())
 }
 
 /**

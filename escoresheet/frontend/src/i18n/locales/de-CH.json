@@ -7105,10 +7105,14 @@
     "step2": "Gib dä Backup-Code y. D’App fragt dänn nach em Schiri-PIN.",
     "step3": "Bis dahin scorsch du do witer. Sobald das andere Grät s’Spiil het, hört das uf und zeigt, dass s’Spiil dört lauft."
   },
+  "offlineNotice": {"text": "Kei Verbindig. Zähl eifach wiiter: S Spiel isch sicher uf dem Grät gspeicheret und wird gsendet, sobald d Verbindig wider da isch."},
+  "rosterLeave": {"title": "Änderige verwärfe?", "message": "D Spieler, wo du hinzuegfüegt oder gänderet hesch, sind no nöd gspeicheret. Nur „Bestätige“ speicheret sie.", "discard": "Verwärfe", "stay": "Bliibe"},
   "scorerMoved": {
     "otherDeviceUnsent_one": "Das ander Grät hät {{count}} Aktion gha, wo das Grät nie übercho hät.",
     "otherDeviceUnsent_other": "Das ander Grät hät {{count}} Aktione gha, wo das Grät nie übercho hät.",
     "deletedElsewhere": "Das Spiel isch uf em andere Grät glöscht worde.",
+    "deletedTitle": "Spiel glöscht",
+    "deletedClose": "Zrugg zur Startsiite",
     "title": "Uf emne andere Grät gfüehrt",
     "body": "Das Spiil wird jetzt uf emne andere Grät gfüehrt ({{platform}}, {{time}}). Das Grät füehrt s nüme.",
     "bodyUnknown": "Das Spiil wird jetzt uf emne andere Grät gfüehrt. Das Grät füehrt s nüme.",

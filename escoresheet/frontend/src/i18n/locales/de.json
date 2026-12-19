@@ -7093,10 +7093,14 @@
     "step2": "Gib diesen Backup-Code ein. Die App fragt danach nach dem Schiedsrichter-PIN.",
     "step3": "Bis dahin scorst du hier weiter. Sobald das andere Gerät das Spiel hat, hört dieses auf und zeigt, dass das Spiel dort läuft."
   },
+  "offlineNotice": {"text": "Keine Verbindung. Zähl einfach weiter: Das Spiel ist sicher auf diesem Gerät gespeichert und wird gesendet, sobald die Verbindung wieder da ist."},
+  "rosterLeave": {"title": "Änderungen verwerfen?", "message": "Die hinzugefügten oder geänderten Spieler sind noch nicht gespeichert. Nur „Bestätigen“ speichert sie.", "discard": "Verwerfen", "stay": "Bleiben"},
   "scorerMoved": {
     "otherDeviceUnsent_one": "Das andere Gerät hatte {{count}} Aktion, die dieses Gerät nie bekommen hat.",
     "otherDeviceUnsent_other": "Das andere Gerät hatte {{count}} Aktionen, die dieses Gerät nie bekommen hat.",
     "deletedElsewhere": "Dieses Spiel wurde auf dem anderen Gerät gelöscht.",
+    "deletedTitle": "Spiel gelöscht",
+    "deletedClose": "Zurück zur Startseite",
     "title": "Auf einem anderen Gerät geführt",
     "body": "Dieses Spiel wird jetzt auf einem anderen Gerät geführt ({{platform}}, {{time}}). Dieses Gerät führt es nicht mehr.",
     "bodyUnknown": "Dieses Spiel wird jetzt auf einem anderen Gerät geführt. Dieses Gerät führt es nicht mehr.",

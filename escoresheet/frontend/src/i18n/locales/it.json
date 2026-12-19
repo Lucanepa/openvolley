@@ -7110,10 +7110,14 @@
     "step2": "Inserisci questo codice di backup. L’app chiede poi il PIN dell’arbitro.",
     "step3": "Fino ad allora segni qui. Appena l’altro dispositivo ha la partita, questo si ferma e mostra che la partita si svolge là."
   },
+  "offlineNotice": {"text": "Nessuna connessione. Continua a segnare: la partita è al sicuro su questo dispositivo e verrà inviata appena la connessione torna."},
+  "rosterLeave": {"title": "Scartare le modifiche?", "message": "I giocatori che hai aggiunto o modificato non sono ancora salvati. Solo «Conferma» li salva.", "discard": "Scarta", "stay": "Resta"},
   "scorerMoved": {
     "otherDeviceUnsent_one": "L'altro dispositivo aveva {{count}} azione che questo dispositivo non ha mai ricevuto.",
     "otherDeviceUnsent_other": "L'altro dispositivo aveva {{count}} azioni che questo dispositivo non ha mai ricevuto.",
     "deletedElsewhere": "Questa partita è stata eliminata sull'altro dispositivo.",
+    "deletedTitle": "Partita eliminata",
+    "deletedClose": "Torna alla home",
     "title": "Tenuta su un altro dispositivo",
     "body": "Questa partita ora è tenuta su un altro dispositivo ({{platform}}, {{time}}). Questo dispositivo non la tiene più.",
     "bodyUnknown": "Questa partita ora è tenuta su un altro dispositivo. Questo dispositivo non la tiene più.",

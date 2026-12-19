@@ -54,6 +54,7 @@ import { isKnownClosedOnServer, isStaleClosedCopy, wasClosedOnServer } from './u
 import { readHomeMatchStatus } from './utils/homeMatchStatus'
 import { BACKGROUND_HOME_MS, SERVER_CHECK_TIMEOUT_MS, checkCopiesOnServer, cleanUpDuplicateCopies, clearOpenMatch, findDuplicateCopies, copyState, duplicateCopyIds, hasOtherLocalCopy, isOpenOfficialCopy, lastActivityAt, matchToReopen, newestEventOf, noteOpenMatch, readOpenMatch, readServerMatchRows, runDeviceSelfCheck, trackBackground, unsentOfMatch, withinTimeout } from './utils/deviceSelfCheck'
 import SyncSignInBanner from './components/auth/SyncSignInBanner'
+import OfflineNotice from './components/OfflineNotice'
 import useAutoBackup from './hooks/useAutoBackup'
 import { useLatestCallback } from './hooks/useLatestCallback'
 import { pickNativeBackupFile } from './utils/nativeBackup'
@@ -748,6 +749,10 @@ export default function App() {
 
   // The open match's cloud block: OV_SCORER_MOVED shows ScorerMovedModal on
   // every scoring screen of the match (another device scores it now, db/019)
+  // A match deleted on the device that took it over (the relay says so): this
+  // device's copy tells it, with the way home (ScorerMovedModal deleted)
+  const [deletedElsewhereId, setDeletedElsewhereId] = useState(null)
+  const scorerMovedRef = useRef(false)
   const openMatchBlock = useLiveQuery(async () => {
     if (!matchId) return null
     try {
@@ -756,6 +761,8 @@ export default function App() {
       return null
     }
   }, [matchId])
+
+  scorerMovedRef.current = !!matchId && isScorerMoved({ cloudBlock: openMatchBlock })
 
   // A copy the server has closed (utils/matchReopen isStaleClosedCopy): the
   // one Continue asked for, else the open match (scored here when the first
@@ -1871,9 +1878,15 @@ export default function App() {
           // (detail { matchId, count }) for the take-over dialogs, and a notice
           window.dispatchEvent(new CustomEvent('ov-scorer-unsent', { detail: { matchId: message.matchId, count: message.count } }))
           if (Number(message.count) > 0) toast.info(t('scorerMoved.otherDeviceUnsent', { count: Number(message.count) }))
+        } else if (message.type === 'match-deleted' && message.matchId === relayKeyOfCurrent()) {
+          // The relay dropped the match: a device that no longer scores it (the
+          // one it moved to deleted it) says so. The scorer's own device ends
+          // or deletes the match itself and never lands here.
+          if (scorerMovedRef.current) setDeletedElsewhereId(matchId)
         } else if (message.type === 'error' && message.code === 'match-deleted' && message.matchId === relayKeyOfCurrent()) {
           // This match was deleted on the other device: the relay keeps it so (#488 leftover)
-          toast.error(t('scorerMoved.deletedElsewhere'))
+          if (scorerMovedRef.current) setDeletedElsewhereId(matchId)
+          else toast.error(t('scorerMoved.deletedElsewhere'))
         } else if (isRelayErrorFor(message, [relayKeyOfCurrent()])) {
           // The relay refused or lost this match: the next sync carries the PINs
           scorerRelay.pins.reset()
@@ -4332,6 +4345,9 @@ export default function App() {
             helpPanelOpen={helpPanelOpen}
           />
           )}
+          {matchId && !simpleBoardShown && !showCoinToss && !showMatchSetup && !showMatchEnd && (
+            <OfflineNotice connectionStatuses={connectionStatuses} offlineMode={offlineMode} />
+          )}
           <div className="container" style={{
             minHeight: 0,
             flex: '1 1 auto',
@@ -4529,8 +4545,9 @@ export default function App() {
 
             {/* Another device scores this match now (db/019): this one stops
                 here until the scorer takes it back or goes home */}
-            {matchId && isScorerMoved({ cloudBlock: openMatchBlock }) && (
+            {matchId && (isScorerMoved({ cloudBlock: openMatchBlock }) || deletedElsewhereId === matchId) && (
               <ScorerMovedModal
+                deleted={deletedElsewhereId === matchId}
                 scorer={openMatchBlock?.scorer || null}
                 closed={openMatchBlock?.closed === true}
                 guest={openMatchBlock?.guest === true}
