@@ -174,9 +174,9 @@ function Gate({ width, className, children }) {
       className={className}
       logo={<Logo className="h-9 w-auto" />}
       eyebrow={t('managerSite.eyebrow')}
-      corner={<span className="flex items-center gap-2"><ManagerLogsButton /><LanguageSelect compact /></span>}
+      corner={<LanguageSelect compact />}
       footer={managerFooter(brand)}
-      below={<LegalLinks className="text-[11px] text-stone-400" />}
+      below={<div className="space-y-1.5"><div><ManagerLogsButton link /></div><LegalLinks className="text-[11px] text-stone-400" /></div>}
     >
       {children}
     </GateScreen>
@@ -255,15 +255,22 @@ function SignUpScreen({ onSignedUp, onBack }) {
  * technical log): diagnostics mode, its export and "Send to support", the
  * same section as the scorer app's Options › Logs. Signed in or not.
  */
-function ManagerLogsButton() {
+function ManagerLogsButton({ link = false }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button type="button" className={consoleHeaderBtn} onClick={() => setOpen(true)} aria-label={t('managerSite.logs')} title={t('managerSite.logs')} data-testid="manager-logs">
-        <ScrollText size={14} aria-hidden />
-        <span className="hidden sm:inline">{t('managerSite.logs')}</span>
-      </button>
+      {link ? (
+        // signed out: a quiet link under the card, not a header button over the logo
+        <button type="button" className="text-[11px] text-stone-400 underline underline-offset-2 hover:text-stone-600" onClick={() => setOpen(true)} data-testid="manager-logs">
+          {t('managerSite.logsLink')}
+        </button>
+      ) : (
+        <button type="button" className={consoleHeaderBtn} onClick={() => setOpen(true)} aria-label={t('managerSite.logs')} title={t('managerSite.logs')} data-testid="manager-logs">
+          <ScrollText size={14} aria-hidden />
+          <span className="hidden sm:inline">{t('managerSite.logs')}</span>
+        </button>
+      )}
       <Modal open={open} onClose={() => setOpen(false)} title={t('managerSite.logs')} icon={ScrollText} closeLabel={t('common.close', 'Close')}>
         <DiagnosticsSection testIdPrefix="manager" tool="manager" app="indoor" db={null} showAlert={(message, type) => (type === 'error' ? toast.error(message) : toast.info(message))} />
       </Modal>
