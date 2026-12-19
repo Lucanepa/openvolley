@@ -71,6 +71,19 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.8" date="2026-12-19">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.8</url>
+      <description>
+        <ul>
+          <li>Roster editor: asks "Discard the changes?" before typed players are lost</li>
+          <li>No connection: a strip on the scoreboard says you can keep scoring</li>
+          <li>"Connection checks" after the coin toss counts the connected tablets correctly</li>
+          <li>Restoring a match that another device is scoring asks twice</li>
+          <li>Backup files on a USB stick or exported no longer show teams and scores without the PIN</li>
+          <li>Signing out can remove this device's matches</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.7" date="2026-12-18">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.7</url>
       <description>
