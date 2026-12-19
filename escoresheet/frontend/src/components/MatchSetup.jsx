@@ -2984,7 +2984,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         const sendInfoUrl = getCloudApiUrl('/api/match/send-info')
         const auth = authorizationHeader()
         // (the match is new: sendMatchInfoMail waits for the sync's upload)
-        if (sendInfoUrl && auth.Authorization) sendMatchInfoMail({ url: sendInfoUrl, headers: auth, externalId: matchSeedKey })
+        if (sendInfoUrl && auth.Authorization) sendMatchInfoMail({ url: sendInfoUrl, headers: auth, externalId: matchSeedKey, lang: i18n.language })
           .then(data => {
             if (data.success) {
               console.log('[MatchSetup] Match info email sent successfully')
