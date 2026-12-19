@@ -4801,6 +4801,7 @@
         "club_delete": "Club deleted",
         "account_clubs": "Clubs changed",
         "account_regions": "Regional admin changed",
+        "region_sponsors": "Sponsors on clothing changed",
         "club_rule_set": "Club rule switched",
         "club_managers": "Club managers changed",
         "club_contact": "Club contact email changed",
@@ -5108,7 +5109,9 @@
       "finalEmailIsOn": "Final scoresheets are now sent by email",
       "finalEmailIsOff": "Final scoresheets are no longer sent",
       "changed": "Changed",
-      "noMail": "This server cannot send email yet (no mail server set up): nothing goes out, even with the switch on."
+      "noMail": "This server cannot send email yet (no mail server set up): nothing goes out, even with the switch on.",
+      "sponsorsHint": "Yes: the scorer is asked, per team, whether it wears sponsors; the scoresheet prints (+) or (-) after the team names.",
+      "sponsorsSaved": "Saved."
     },
     "myTeams": {
       "suggestions": {

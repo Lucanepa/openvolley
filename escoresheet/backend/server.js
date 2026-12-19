@@ -529,6 +529,8 @@ function manageFamilyOf(pathname) {
 const PUBLIC_CLUBS_RATE_LIMIT_MAX = 30
 // GET /api/public/beach/t/:slug (lib/beachTournaments.js publicTournament): anonymous, per IP
 const PUBLIC_BEACH_RATE_LIMIT_MAX = 120
+// GET /api/public/sponsor-regions (lib/regionAdmins.js sponsorRegions, db/069): anonymous, per IP
+const PUBLIC_SPONSORS_RATE_LIMIT_MAX = 60
 const PUBLIC_BEACH_RE = /^\/api\/public\/beach\/t\/([a-z0-9-]{1,80})$/
 // GET /api/scoresheet-view/:token/:name (lib/scoresheets.js readViewLink): a
 // stored scoresheet PDF by its short-lived link, for the browser's viewer;
@@ -968,7 +970,7 @@ function getDataLayer() {
     const scorer = sd.createScorerDevices({ pool: db.pool, db, audit: accounts.audit })
     // The end of the match records (db/042, lib/retention.js): the daily sweep below
     const retention = ret.createRetention({ pool: db.pool, storage, audit: accounts.audit })
-    dataLayer = { errors, errorAlerts, supportLogs, publicApi, clubApi, retention, db, restore, auth, storage, pins, access, accounts, savedTeams, licences, teams, saveBack, beach, manage, requests, revisions, activity, scoresheets, scorer, finalMail, isScoresheetPdf: ss.isScoresheetPdf, isMatchScoresheetFile: ss.isMatchScoresheetFile, isScoresheetUploadPath: ss.isScoresheetUploadPath, activityCsvLine: act.csvLine, activityCsvColumns: act.CSV_COLUMNS, publicClaim: og.publicClaim, sendAuthResult: au.sendAuthResult, AUTH_ACTIONS: au.AUTH_ACTIONS, ipKey: au.ipBucketKey }
+    dataLayer = { errors, errorAlerts, supportLogs, regionAdmins, publicApi, clubApi, retention, db, restore, auth, storage, pins, access, accounts, savedTeams, licences, teams, saveBack, beach, manage, requests, revisions, activity, scoresheets, scorer, finalMail, isScoresheetPdf: ss.isScoresheetPdf, isMatchScoresheetFile: ss.isMatchScoresheetFile, isScoresheetUploadPath: ss.isScoresheetUploadPath, activityCsvLine: act.csvLine, activityCsvColumns: act.CSV_COLUMNS, publicClaim: og.publicClaim, sendAuthResult: au.sendAuthResult, AUTH_ACTIONS: au.AUTH_ACTIONS, ipKey: au.ipBucketKey }
     return dataLayer
   })
   return dataLayerPromise
@@ -2553,6 +2555,7 @@ const rateLimitMaps = {
   testMail: new Map(),  // /api/scoresheet/test-mail, per user id
   publicBeach: new Map(), // /api/public/beach/t/:slug, per IP
   publicClubs: new Map(), // /api/public/clubs, per IP
+  publicSponsors: new Map(), // /api/public/sponsor-regions, per IP
   scoresheetView: new Map(), // /api/scoresheet-view/*, per IP
   global: new Map(),    // /api/global/*, per IP
   activity: new Map(),  // POST /api/activity, per user id
@@ -5247,6 +5250,28 @@ function handleHttpRequest(req, res) {
         sendJson(res, r.status, r.body, { ...cache, ...(r.status >= 500 ? { 'Retry-After': '5' } : {}) })
       } catch (err) {
         sendLayerError('public-clubs', err)
+      }
+    })()
+    return
+  }
+
+  // The regions whose games ask "Sponsors on clothing" (db/069): region codes
+  // only, anonymous (guests too), per IP; the app keeps it for offline
+  if (url.pathname === '/api/public/sponsor-regions' && req.method === 'GET') {
+    if (!DB_MODE) {
+      sendNoDb()
+      return
+    }
+    if (isRateLimited(ipBucketKey(getClientIp(req)), PUBLIC_SPONSORS_RATE_LIMIT_MAX, 'publicSponsors')) {
+      sendTooMany()
+      return
+    }
+    ;(async () => {
+      try {
+        const layer = await getDataLayer()
+        sendJson(res, 200, { data: { yes: await layer.regionAdmins.sponsorRegions() }, error: null }, { 'Cache-Control': 'public, max-age=300' })
+      } catch (err) {
+        sendLayerError('public-sponsor-regions', err)
       }
     })()
     return

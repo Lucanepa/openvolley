@@ -137,8 +137,8 @@ const openInfo = async () => {
 }
 
 describe('Match setup: sponsors on clothing', () => {
-  beforeEach(() => localStorage.removeItem('sponsorsOnClothing'))
-  afterEach(() => localStorage.removeItem('sponsorsOnClothing'))
+  beforeEach(() => { localStorage.removeItem('sponsorsOnClothing'); localStorage.removeItem('ov:sponsorRegions') })
+  afterEach(() => { localStorage.removeItem('sponsorsOnClothing'); localStorage.removeItem('ov:sponsorRegions') })
 
   it('option off (the default): no box', async () => {
     globalMatch()
@@ -190,5 +190,70 @@ describe('Match setup: sponsors on clothing', () => {
     await openInfo()
     expect(await screen.findByTestId('sponsors-away')).toBeChecked()
     expect(screen.getByTestId('sponsors-home')).not.toBeChecked()
+  })
+
+  // owner 19.12.2026: "the switch is really bad UI": card boxes as at the match end
+  it('the boxes are card checkboxes named after the teams, under one heading, inside the kit', async () => {
+    localStorage.setItem('sponsorsOnClothing', 'true')
+    globalMatch()
+    render(<Setup matchId={1} />)
+    await openInfo()
+    const home = await screen.findByTestId('sponsors-home')
+    expect(home).toHaveAttribute('type', 'checkbox')
+    expect(home.closest('.ov-kit')).not.toBeNull()
+    const block = screen.getByTestId('setup-sponsors')
+    expect(within(block).getAllByRole('checkbox')).toHaveLength(2)
+    expect(within(block).getByRole('checkbox', { name: 'Away V options.sponsorsOnClothing' })).toBe(screen.getByTestId('sponsors-away'))
+    expect(within(block).getByText('options.sponsorsOnClothing')).toBeInTheDocument()
+  })
+
+  // db/069: the region's answer in the manager, kept on the match
+  it('the match\'s own answer: Yes shows the boxes with the option off, No hides them with the option on', async () => {
+    globalMatch({ region: 'SVRZ', sponsorsAsked: true })
+    const first = render(<Setup matchId={1} />)
+    await openInfo()
+    expect(await screen.findByTestId('sponsors-home')).not.toBeChecked()
+    first.unmount()
+    localStorage.setItem('sponsorsOnClothing', 'true')
+    globalMatch({ region: 'SVRI', sponsorsAsked: false })
+    render(<Setup matchId={1} />)
+    await openInfo()
+    expect(screen.queryByTestId('sponsors-home')).toBeNull()
+  })
+
+  const scheduleGame = (region) => ({ gameN: '930001', date: '2026-10-29', time: '18:00', home: 'VBC Musterdorf H1', away: 'VBC Other H1', league: '2L', hall: 'Halle Musterdorf', city: 'Zürich', bestOf: 5, region })
+
+  it('a schedule game takes its region\'s answer from the list kept on the device (into the setup draft)', async () => {
+    localStorage.setItem('ov:sponsorRegions', JSON.stringify({ yes: ['SVRZ'] }))
+    store.tables.matches = new Map([[1, { id: 1, status: 'scheduled', ...PINS }]])
+    render(<Setup matchId={1} initialOfficialGame={scheduleGame('SVRZ')} onInitialOfficialGameUsed={() => {}} />)
+    await waitFor(() => expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue('930001'))
+    expect(await screen.findByTestId('sponsors-home')).not.toBeChecked()
+    await waitFor(() => expect([...(store.tables.match_setup?.values() || [])].some((r) => r.data?.sponsorsAsked === true && r.data?.region === 'SVRZ')).toBe(true))
+  })
+
+  it('Save keeps the match\'s answer', async () => {
+    globalMatch({ game_n: 4711, bestOf: 5, region: 'SVRZ', sponsorsAsked: true })
+    render(<Setup matchId={1} />)
+    await openInfo()
+    fireEvent.click(await screen.findByTestId('sponsors-away'))
+    fireEvent.click(screen.getByRole('button', { name: 'matchSetup.save' }))
+    await waitFor(() => expect(store.tables.matches.get(1)).toMatchObject({ awaySponsors: true, sponsorsMarked: true, sponsorsAsked: true, region: 'SVRZ' }))
+  })
+
+  it('a schedule game of a region saying No: no box, even with the option on', async () => {
+    localStorage.setItem('ov:sponsorRegions', JSON.stringify({ yes: ['SVRZ'] }))
+    localStorage.setItem('sponsorsOnClothing', 'true')
+    store.tables.matches = new Map([[1, { id: 1, status: 'scheduled', ...PINS }]])
+    render(<Setup matchId={1} initialOfficialGame={scheduleGame('SVRI')} onInitialOfficialGameUsed={() => {}} />)
+    await waitFor(() => expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue('930001'))
+    expect(screen.queryByTestId('sponsors-home')).toBeNull()
+  })
+
+  it('a schedule game with no list on the device (never online): the rules before, SVRI shows the boxes', async () => {
+    store.tables.matches = new Map([[1, { id: 1, status: 'scheduled', ...PINS }]])
+    render(<Setup matchId={1} initialOfficialGame={scheduleGame('SVRI')} onInitialOfficialGameUsed={() => {}} />)
+    await waitFor(() => expect(screen.getByLabelText('matchSetup.gameNumber')).toHaveValue('930001'))
+    expect(await screen.findByTestId('sponsors-home')).not.toBeChecked()
   })
 })

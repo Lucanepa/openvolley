@@ -14,7 +14,7 @@ import { randomBytes } from 'node:crypto'
 import pg from 'pg'
 import { SKIP, bootServer, api, provisionDatabase, sleep } from './helpers/e2eServer.js'
 import { grantRoles } from './helpers/pgTestDb.js'
-import { regionList } from '../lib/regionAdmins.js'
+import { regionCode, regionList } from '../lib/regionAdmins.js'
 
 describe('regional admins (unit)', () => {
   it('a region list: unique upper-case codes, sorted; anything else refused', () => {
@@ -23,6 +23,13 @@ describe('regional admins (unit)', () => {
     assert.equal(regionList(['SVR Z']), undefined)
     assert.equal(regionList('SVRZ'), undefined)
     assert.equal(regionList([7]), undefined)
+  })
+
+  it('a region code: upper-case, trimmed; anything else undefined', () => {
+    assert.equal(regionCode(' svrz '), 'SVRZ')
+    assert.equal(regionCode('SVR Z'), undefined)
+    assert.equal(regionCode(['SVRZ']), undefined)
+    assert.equal(regionCode(undefined), undefined)
   })
 })
 
@@ -263,6 +270,53 @@ describe('regional admins end to end', { skip: SKIP }, () => {
     await sql.query("DELETE FROM public.svrz_games WHERE game_number::int BETWEEN 980001 AND 985001")
   })
 
+  // db/069 (owner 2026-12-19: "Zurich games no, Innerschweiz yes")
+  it('Sponsors on clothing per region: default SVRI, anyone reads it, a regional admin sets its own region only', async () => {
+    const pub = async () => {
+      const r = await api(srv.base, '/api/public/sponsor-regions', { method: 'GET', proto: null, headers: { 'cf-connecting-ip': '203.0.113.69' } })
+      assert.equal(r.status, 200, r.text)
+      assert.match(r.headers.get('cache-control') || '', /public/)
+      return r.json.data.yes
+    }
+    // nothing set: the rule before db/069
+    assert.deepEqual(await pub(), ['SVRI'])
+    const own = await call(users.ra, 'GET', '/api/admin/region-settings')
+    assert.equal(own.status, 200, own.text)
+    assert.deepEqual(own.json.data, { yes: ['SVRI'], editable: ['SVRBESO'] })
+    const all = await call(users.admin, 'GET', '/api/admin/region-settings')
+    assert.deepEqual(all.json.data.editable, null)
+    expectCode(await call(users.member, 'GET', '/api/admin/region-settings'), 403)
+    expectCode(await call(users.member, 'PUT', '/api/admin/region-settings', { region: 'SVRBESO', sponsors_on_clothing: true }), 403)
+    expectCode(await call(null, 'PUT', '/api/admin/region-settings', { region: 'SVRBESO', sponsors_on_clothing: true }), 401)
+
+    // its own region: yes
+    const yes = await call(users.ra, 'PUT', '/api/admin/region-settings', { region: 'svrbeso', sponsors_on_clothing: true })
+    assert.equal(yes.status, 200, yes.text)
+    assert.deepEqual(yes.json.data.yes, ['SVRBESO', 'SVRI'])
+    assert.deepEqual(await pub(), ['SVRBESO', 'SVRI'])
+    // another region (also spelled otherwise, or not a string): refused, nothing written
+    for (const region of ['SVRZ', ' svrz ', 'SVRI', ['SVRBESO'], 'SVR BESO']) {
+      expectCode(await call(users.ra, 'PUT', '/api/admin/region-settings', { region, sponsors_on_clothing: false }), 403, 'OV_NOT_YOUR_REGION')
+    }
+    expectCode(await call(users.ra, 'PUT', '/api/admin/region-settings', { region: 'SVRBESO', sponsors_on_clothing: 'yes' }), 400, 'OV_INVALID_REQUEST')
+    // an admin: any region
+    const zh = await call(users.admin, 'PUT', '/api/admin/region-settings', { region: 'SVRI', sponsors_on_clothing: false })
+    assert.equal(zh.status, 200, zh.text)
+    assert.deepEqual(await pub(), ['SVRBESO'])
+    // the same answer again changes nothing and is not audited again
+    assert.equal((await call(users.admin, 'PUT', '/api/admin/region-settings', { region: 'SVRI', sponsors_on_clothing: false })).status, 200)
+    const { rows: logged } = await sql.query("SELECT actor_id, details FROM public.audit_log WHERE action = 'region.sponsors' ORDER BY at, id")
+    assert.deepEqual(logged.map((r) => [r.actor_id, r.details]), [
+      [users.ra.id, { region: 'SVRBESO', before: false, after: true }],
+      [users.admin.id, { region: 'SVRI', before: true, after: false }]
+    ])
+    const { rows: stored } = await sql.query('SELECT region, sponsors_on_clothing, changed_by FROM public.region_settings ORDER BY region')
+    assert.deepEqual(stored, [
+      { region: 'SVRBESO', sponsors_on_clothing: true, changed_by: users.ra.id },
+      { region: 'SVRI', sponsors_on_clothing: false, changed_by: users.admin.id }
+    ])
+  })
+
   it('without regions the account is an admin of nothing again', async () => {
     const off = await call(users.admin, 'PUT', `/api/admin/accounts/${users.ra.id}/regions`, { regions: [] })
     assert.equal(off.status, 200, off.text)
@@ -270,5 +324,6 @@ describe('regional admins end to end', { skip: SKIP }, () => {
     assert.ok(!p.roles.includes('region_admin'))
     expectCode(await call(users.ra, 'GET', '/api/admin/clubs'), 403)
     expectCode(await call(users.ra, 'GET', `/api/club/${clubs.solothurn}/members`), 403)
+    expectCode(await call(users.ra, 'PUT', '/api/admin/region-settings', { region: 'SVRBESO', sponsors_on_clothing: false }), 403)
   })
 })

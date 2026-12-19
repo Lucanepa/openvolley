@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vites
 vi.mock('../accountApi', async (orig) => ({
   ...(await orig()),
   fetchTodayGames: vi.fn(),
+  refreshSponsorRegions: vi.fn(async () => ({ data: { yes: ['SVRI'] }, error: null, status: 200 })),
   fetchGameRosters: vi.fn(),
   fetchClubLicences: vi.fn(),
   markGameRosterUsed: vi.fn(async () => ({ data: { used: true }, error: null, status: 200 })),
@@ -22,7 +23,7 @@ vi.mock('../../utils/rosterPhoto/ocrWarmup', () => ({
 }))
 
 import { db } from '../../db/db'
-import { fetchClubLicences, fetchGameRosters, fetchTodayGames, savedTeamsApi } from '../accountApi'
+import { fetchClubLicences, fetchGameRosters, fetchTodayGames, refreshSponsorRegions, savedTeamsApi } from '../accountApi'
 import { fetchPendingRoster } from '../../utils/remoteRoster'
 import { warmUpBlocker, warmUpOcrFiles } from '../../utils/rosterPhoto/ocrWarmup'
 import { accessFromRoles } from '../access'
@@ -182,6 +183,8 @@ describe('Prepare for offline', () => {
     expect(record.ready).toBe(true)
     for (const item of ['games', 'rosters', 'savedTeams', 'clubLists']) expect(record.items[item]?.state).toBe('na')
     expect(readOfflinePrep(GUEST_PREP_ID, DAY)?.ready).toBe(true)
+    // db/069: the regions asking "Sponsors on clothing" (public, no account), kept for offline
+    expect(refreshSponsorRegions).toHaveBeenCalled()
   })
 
   it('a tool not on the device: not ready, whatever the extras say', async () => {
