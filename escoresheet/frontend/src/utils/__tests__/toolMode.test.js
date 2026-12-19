@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { getToolMode, setToolMode, toolModeLocked, impliedToolMode, toolModeForCountry, toolModeFromIp } from '../toolMode'
+import { getToolMode, setToolMode, toolModeLocked, impliedToolMode, toolModeForCountry, toolModeFromIp, ipToolModeToApply } from '../toolMode'
 
 describe('toolMode', () => {
   beforeEach(() => localStorage.clear())
@@ -37,5 +37,12 @@ describe('toolMode from IP', () => {
     expect(await toolModeFromIp('/api/geo', reply({}, false))).toBeNull()
     expect(await toolModeFromIp('/api/geo', async () => { throw new Error('offline') })).toBeNull()
     expect(await toolModeFromIp(null)).toBeNull()
+  })
+  it('the IP sets the tool at every start unless a match holds it', () => {
+    expect(ipToolModeToApply('global', 'swiss', false)).toBe('global')
+    expect(ipToolModeToApply('global', 'swiss', true)).toBeNull()
+    expect(ipToolModeToApply('global', null, true)).toBe('global')
+    expect(ipToolModeToApply('swiss', 'swiss', false)).toBeNull()
+    expect(ipToolModeToApply(null, 'swiss', false)).toBeNull()
   })
 })
