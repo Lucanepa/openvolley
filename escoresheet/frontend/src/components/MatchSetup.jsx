@@ -4829,74 +4829,79 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   </Field>
                 </div>
               )}
-              {match && !match.test && match.gamePin && (
-                <div data-testid="game-pin-block" className="rounded-lg border border-stone-200 bg-white px-3 py-3">
-                  <div className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">{t('matchSetup.gamePin')}</div>
-                  <div data-testid="game-pin" className="mt-0.5 cursor-text select-text font-mono text-lg font-bold tracking-[0.3em] text-stone-900">{match.gamePin}</div>
-                  <p className="mt-1 text-xs text-stone-500">{t('matchSetup.gamePinDescription')}</p>
-                  {/* a local file: works without internet; the PIN is in it, so the hint says so */}
+            </div>
+          </div>
+
+          {match && !match.test && match.gamePin && (
+            <div data-testid="game-pin-block" className="col-span-5 grid grid-cols-2 items-start gap-x-8 gap-y-3 rounded-xl border border-stone-200/70 bg-stone-50/60 px-4 py-3 stack:col-span-1 stack:grid-cols-1">
+                <div>
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">{t('matchSetup.gamePin')}</div>
+              <div data-testid="game-pin" className="mt-0.5 cursor-text select-text font-mono text-lg font-bold tracking-[0.3em] text-stone-900">{match.gamePin}</div>
+              <p className="mt-1 text-xs text-stone-500">{t('matchSetup.gamePinDescription')}</p>
+                </div>
+                <div>
+              {/* a local file: works without internet; the PIN is in it, so the hint says so */}
+              <Button
+                variant="dark"
+                size="xl"
+                block
+                icon={Download}
+                data-testid="game-pin-download"
+                className="h-auto min-h-11 py-2 text-center leading-snug [&_svg]:shrink-0"
+                onClick={async () => {
+                  try {
+                    await downloadMatchInfo({ gameN, home, away, date, time, hall, city, league, pin: match.gamePin }, window, t)
+                  } catch (err) {
+                    console.error('[MatchSetup] match info download failed:', err)
+                    showAlert(t('matchSetup.downloadFailed', 'The file could not be saved: {{error}}', { error: err?.message || String(err) }), 'error')
+                  }
+                }}
+              >
+                {t('pinNotice.downloadInfo', 'Download PIN and match info')}
+              </Button>
+              <p className="mt-2 text-xs text-stone-500">{t('pinNotice.downloadHint')}</p>
+              {/* the server mails the account's own confirmed address, never the PIN */}
+              {pinNoticeAccountEmail && browserOnline && getCloudApiUrl('/api/match/send-info') && (
+                <div className="mt-3">
                   <Button
-                    variant="dark"
+                    variant="secondary"
                     size="xl"
                     block
-                    icon={Download}
-                    data-testid="game-pin-download"
-                    className="mt-3 h-auto min-h-11 py-2 text-center leading-snug [&_svg]:shrink-0"
+                    icon={Send}
+                    loading={sendingEmail}
+                    data-testid="game-pin-send-info"
+                    className="h-auto min-h-11 py-2 text-center leading-snug [&_svg]:shrink-0"
                     onClick={async () => {
+                      setSendingEmail(true)
                       try {
-                        await downloadMatchInfo({ gameN, home, away, date, time, hall, city, league, pin: match.gamePin }, window, t)
+                        const res = await fetch(getCloudApiUrl('/api/match/send-info'), {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json', ...authorizationHeader() },
+                          body: JSON.stringify({ externalId: match?.seed_key || null, lang: i18n.language })
+                        })
+                        const data = await res.json()
+                        if (data.success) {
+                          showAlert(t('pinNotice.sentToAccount', 'Sent to {{email}}.', { email: pinNoticeAccountEmail }), 'success')
+                        } else {
+                          // auth errors are { message, code }: an object here crashed React (#31)
+                          showAlert((typeof data.error === 'string' ? data.error : data.error?.message) || t('matchSetup.emailFailed') || 'Failed to send email', 'error')
+                        }
                       } catch (err) {
-                        console.error('[MatchSetup] match info download failed:', err)
-                        showAlert(t('matchSetup.downloadFailed', 'The file could not be saved: {{error}}', { error: err?.message || String(err) }), 'error')
+                        console.error('Failed to send email:', err)
+                        showAlert(t('matchSetup.emailFailed') || 'Failed to send email. Check server connection.', 'error')
+                      } finally {
+                        setSendingEmail(false)
                       }
                     }}
                   >
-                    {t('pinNotice.downloadInfo', 'Download PIN and match info')}
+                    {t('matchSetup.sendMatchInfoToAccount', 'Send match info to {{email}}', { email: pinNoticeAccountEmail })}
                   </Button>
-                  <p className="mt-2 text-xs text-stone-500">{t('pinNotice.downloadHint')}</p>
-                  {/* the server mails the account's own confirmed address, never the PIN */}
-                  {pinNoticeAccountEmail && browserOnline && getCloudApiUrl('/api/match/send-info') && (
-                    <div className="mt-3">
-                      <Button
-                        variant="secondary"
-                        size="xl"
-                        block
-                        icon={Send}
-                        loading={sendingEmail}
-                        data-testid="game-pin-send-info"
-                        className="h-auto min-h-11 py-2 text-center leading-snug [&_svg]:shrink-0"
-                        onClick={async () => {
-                          setSendingEmail(true)
-                          try {
-                            const res = await fetch(getCloudApiUrl('/api/match/send-info'), {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json', ...authorizationHeader() },
-                              body: JSON.stringify({ externalId: match?.seed_key || null, lang: i18n.language })
-                            })
-                            const data = await res.json()
-                            if (data.success) {
-                              showAlert(t('pinNotice.sentToAccount', 'Sent to {{email}}.', { email: pinNoticeAccountEmail }), 'success')
-                            } else {
-                              // auth errors are { message, code }: an object here crashed React (#31)
-                              showAlert((typeof data.error === 'string' ? data.error : data.error?.message) || t('matchSetup.emailFailed') || 'Failed to send email', 'error')
-                            }
-                          } catch (err) {
-                            console.error('Failed to send email:', err)
-                            showAlert(t('matchSetup.emailFailed') || 'Failed to send email. Check server connection.', 'error')
-                          } finally {
-                            setSendingEmail(false)
-                          }
-                        }}
-                      >
-                        {t('matchSetup.sendMatchInfoToAccount', 'Send match info to {{email}}', { email: pinNoticeAccountEmail })}
-                      </Button>
-                      <p className="mt-2 text-xs text-stone-500">{t('matchSetup.sendMatchInfoHint')}</p>
-                    </div>
-                  )}
+                  <p className="mt-2 text-xs text-stone-500">{t('matchSetup.sendMatchInfoHint')}</p>
                 </div>
               )}
+                </div>
             </div>
-          </div>
+          )}
 
           {/* Match Officials Row */}
           <div className="col-span-5 grid grid-cols-5 items-start gap-4 stack:col-span-1 stack:grid-cols-1">

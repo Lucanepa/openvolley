@@ -200,15 +200,14 @@ const sendInfoCalls = (fetchMock) => fetchMock.mock.calls.filter(([url]) => url 
 describe('game PIN inside Match info', () => {
   beforeEach(() => { saved.download.mockClear(); alerts.show.mockClear() })
 
-  it('guest: the PIN is in the Game details card, one download button saves PIN and match info, no mail controls', async () => {
+  it('guest: the PIN is one row on the Match info page, one download button saves PIN and match info, no mail controls', async () => {
     storeMatch()
     render(<Setup matchId={1} />)
     const block = await openInfo()
     expect(screen.getByTestId('game-pin')).toHaveTextContent('654321')
-    // inside the card that holds the game number, not a box of its own
-    const card = block.parentElement.parentElement
-    expect(card).toHaveTextContent('matchSetup.gameDetails')
-    expect(card).toHaveTextContent('matchSetup.gameNumber')
+    // one row on the Match info page, below the five columns (game number etc.), not a box of the team cards
+    expect(block.parentElement).toHaveTextContent('matchSetup.gameNumber')
+    expect(block.previousElementSibling).toHaveTextContent('matchSetup.gameDetails')
     expect(screen.getAllByRole('button', { name: /download/i })).toHaveLength(1)
     expect(screen.queryByRole('button', { name: 'Download match info' })).toBeNull()
     fireEvent.click(screen.getByTestId('game-pin-download'))
