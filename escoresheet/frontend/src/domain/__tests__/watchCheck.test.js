@@ -48,19 +48,20 @@ describe('the check against the official scoresheet', () => {
 })
 
 describe('the practice Einsatzliste', () => {
-  it('reads back through the Einsatzliste import as shirt numbers and "Player …"', async () => {
+  it('reads back the real way: SV numbers as licences, LFP marks, no shirt numbers from a PDF', async () => {
     const { practiceRoster, numberWord } = await import('../watchCheck.js')
     const { parseRosterText } = await import('../../utils/parseRosterPdf')
     expect([1, 13, 20, 21, 99].map(numberWord)).toEqual(['One', 'Thirteen', 'Twenty', 'Twentyone', 'Ninetynine'])
     const rows = practiceRoster(s401089, 'A')
-    const text = 'Einsatzliste ' + rows.map(r => `${r.no}. ${r.lastName} ${r.firstName} ${r.dob} ${r.libero ? 'L' : r.captain ? 'C' : ''}`).join(' ')
-    const read = parseRosterText(text).players
-    expect(read.map(p => p.number)).toEqual(rows.map(r => r.no))
-    expect(read.every(p => p.lastName === 'Player')).toBe(true)
-    expect(rows.find(r => r.libero).no).toBe(20)
-    // a date the roster editor does not flag as a placeholder
-    const { isJanuaryFirstDob } = await import('../januaryFirstDob.js')
-    expect(read.every(p => p.dob && !isJanuaryFirstDob(p.dob))).toBe(true)
+    // as the printed rows read: the handwritten shirt number, the SV row, the mark
+    const text = 'Einsatzliste #1 Coach: - ' + rows.map(r => `${r.no} ${r.licence} ${r.firstName} ${r.lastName} ${r.gender} ${r.dob} NLA ${r.lfp ? 'X' : ''} ${r.libero ? 'L' : r.captain ? 'C' : ''}`).join(' ')
+    const read = parseRosterText(text, new Set(rows.filter(r => r.lfp).map(r => r.licence))).players
+    expect(read.map(p => p.licence)).toEqual(rows.map(r => r.licence))
+    expect(read.every(p => p.lastName === 'Player' && p.number === null)).toBe(true)
+    expect(read.filter(p => p.isLfp).length).toBe(s401089.teams.A.players.filter(p => p.lic === 'LFP').length + s401089.teams.A.liberos.filter(l => l.lic === 'LFP').length)
+    // made-up SV numbers: one range per team, never the other team's
+    expect(rows.every(r => /^9101\d\d$/.test(r.licence))).toBe(true)
+    expect(practiceRoster(s401089, 'B').every(r => /^9102\d\d$/.test(r.licence))).toBe(true)
   })
 })
 

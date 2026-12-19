@@ -48,8 +48,7 @@ const TEXT = {
     practice: (team) => `Practice Einsatzliste · ${team}`,
     practiceNote: 'Or start a test match and import these lists in Match setup: print one (or save it as PDF) and import it like a real Einsatzliste.',
     practiceTitle: 'Practice Einsatzliste',
-    practiceHead: ['No.', 'Last name', 'First name', 'Date of birth', 'C / L'],
-    practiceFoot: 'Made for practice: no real names, the dates of birth are made up. C = captain, L = libero (mark them in the roster).',
+    practiceFoot: 'Made for practice: no real names, the SV numbers and dates of birth are made up. The shirt number (left) and C / L (right) stand where a team writes them by hand: the PDF import leaves them out, a photo of the printed list takes them.',
     checkTitle: 'Check your match',
     checkLead: 'At the end (or any time), download your match data in OpenVolley and pick the file here. It is read on this device only.',
     checkPick: 'Pick your match file',
@@ -102,8 +101,7 @@ const TEXT = {
     practice: (team) => `Übungs-Einsatzliste · ${team}`,
     practiceNote: 'Oder starte ein Testspiel und importiere diese Listen in der Spielvorbereitung: druck eine aus (oder speichere sie als PDF) und importiere sie wie eine echte Einsatzliste.',
     practiceTitle: 'Übungs-Einsatzliste',
-    practiceHead: ['Nr.', 'Nachname', 'Vorname', 'Geburtsdatum', 'C / L'],
-    practiceFoot: 'Zum Üben: keine echten Namen, die Geburtsdaten sind erfunden. C = Captain, L = Libero (markiere sie im Kader).',
+    practiceFoot: 'Zum Üben: keine echten Namen, SV-Nummern und Geburtsdaten sind erfunden. Die Rückennummer (links) und C / L (rechts) stehen dort, wo ein Team sie von Hand einträgt: der PDF-Import lässt sie weg, ein Foto der gedruckten Liste übernimmt sie.',
     checkTitle: 'Prüf dein Spiel',
     checkLead: 'Am Ende (oder jederzeit) lädst du in OpenVolley die Spieldaten herunter und wählst die Datei hier. Sie wird nur auf diesem Gerät gelesen.',
     checkPick: 'Deine Spieldatei wählen',
@@ -156,8 +154,7 @@ const TEXT = {
     practice: (team) => `Einsatzliste d’entraînement · ${team}`,
     practiceNote: 'Ou lance un match test et importe ces listes dans la préparation du match : imprime-en une (ou enregistre-la en PDF) et importe-la comme une vraie Einsatzliste.',
     practiceTitle: 'Einsatzliste d’entraînement',
-    practiceHead: ['N°', 'Nom', 'Prénom', 'Date de naissance', 'C / L'],
-    practiceFoot: 'Pour s’entraîner : pas de vrais noms, les dates de naissance sont inventées. C = capitaine, L = libéro (marque-les dans la liste).',
+    practiceFoot: 'Pour s’entraîner : pas de vrais noms, les numéros SV et les dates de naissance sont inventés. Le numéro de maillot (à gauche) et C / L (à droite) sont là où une équipe les écrit à la main : l’import du PDF les laisse de côté, une photo de la liste imprimée les reprend.',
     checkTitle: 'Vérifie ton match',
     checkLead: 'À la fin (ou à tout moment), télécharge les données de ton match dans OpenVolley et choisis le fichier ici. Il est lu sur cet appareil seulement.',
     checkPick: 'Choisir ton fichier de match',
@@ -210,8 +207,7 @@ const TEXT = {
     practice: (team) => `Einsatzliste di prova · ${team}`,
     practiceNote: 'Oppure avvia una partita di prova e importa questi elenchi nella preparazione: stampane uno (o salvalo come PDF) e importalo come una vera Einsatzliste.',
     practiceTitle: 'Einsatzliste di prova',
-    practiceHead: ['N.', 'Cognome', 'Nome', 'Data di nascita', 'C / L'],
-    practiceFoot: 'Per esercitarsi: nessun nome vero, le date di nascita sono inventate. C = capitano, L = libero (segnali nell’elenco).',
+    practiceFoot: 'Per esercitarsi: nessun nome vero, i numeri SV e le date di nascita sono inventati. Il numero di maglia (a sinistra) e C / L (a destra) stanno dove una squadra li scrive a mano: l’import del PDF li tralascia, una foto della lista stampata li riprende.',
     checkTitle: 'Controlla la tua partita',
     checkLead: 'Alla fine (o in qualsiasi momento) scarica i dati della partita in OpenVolley e scegli il file qui. Viene letto solo su questo dispositivo.',
     checkPick: 'Scegli il file della tua partita',
@@ -239,6 +235,13 @@ const TEXT = {
     timesNote: 'Tempi: un punto dove inizia il suo scambio, gli altri passi dove compare il punteggio che seguono.',
     failed: 'Non è stato possibile caricare i passi.'
   }
+}
+
+// Swiss Volley's Einsatzliste headers, as printed (docs/roster-photo-spec.md §2)
+const EINSATZLISTE = {
+  de: { title: 'Einsatzliste', head: ['SV-Nr.', 'Vorname', 'Nachname', 'M / F', 'Geburtsdatum', 'LK', 'LAS', 'E'] },
+  fr: { title: "Liste d'engagement", head: ['N° SV', 'Prénom', 'Nom', 'M / F', 'Date de naissance', 'LK', 'LAS', 'E'] },
+  it: { title: 'Lista di formazione', head: ['N. SV', 'Nome', 'Cognome', 'M / F', 'Data di nascita', 'LK', 'LAS', 'E'] }
 }
 
 const BTN_PRIMARY = 'mt-3 inline-flex h-11 items-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1'
@@ -311,14 +314,20 @@ export default function WatchMatch({ lang }) {
   const esc = (v) => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
   const openPractice = (L) => {
     const rows = practiceRoster(sheet, L)
-    const head = T.practiceHead.map(h => `<th>${esc(h)}</th>`).join('')
-    const body = rows.map(r => `<tr><td>${r.no}.</td><td>${esc(r.lastName)}</td><td>${esc(r.firstName)}</td><td>${esc(r.dob)}</td><td>${r.libero ? 'L' : r.captain ? 'C' : ''}</td></tr>`).join('')
+    // the real list's own words: German, French or Italian (there is no English one)
+    const el = EINSATZLISTE[lang] || EINSATZLISTE.de
+    const league = (sheet.league || '').split(' ')[0]
+    const head = ['', ...el.head, ''].map(h => `<th>${esc(h)}</th>`).join('')
+    const body = rows.map(r => `<tr><td class="hand">${r.no}</td><td>${esc(r.licence)}</td><td>${esc(r.firstName)}</td><td>${esc(r.lastName)}</td><td>${r.gender}</td><td>${esc(r.dob)}</td><td>${esc(league)}</td><td>${r.lfp ? 'X' : ''}</td><td></td><td class="hand">${r.libero ? 'L' : r.captain ? 'C' : ''}</td></tr>`).join('')
     const html = `<!doctype html><html lang="${lang}"><meta charset="utf-8"><title>${esc(T.practiceTitle)}</title>` +
-      '<style>body{font:14px/1.4 Arial,sans-serif;margin:24px;color:#1c1917}table{border-collapse:collapse;margin-top:12px}th,td{border:1px solid #a8a29e;padding:4px 10px;text-align:left}th{font-size:12px}p{font-size:12px;color:#57534e}</style>' +
-      `<h1 style="font-size:18px">Einsatzliste · ${esc(T.practiceTitle)}</h1><p>#${sheet.gameId} · ${esc(teamName(L))} (${L}) · ${esc(sheet.league || '')}</p>` +
-      `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table><p>${esc(T.practiceFoot)}</p></html>`
+      '<style>body{font:13px/1.4 Arial,sans-serif;margin:24px;color:#1c1917}table{border-collapse:collapse;margin-top:12px}th,td{padding:3px 10px;text-align:left}th{font-size:12px;border-bottom:1px solid #a8a29e}p{margin:2px 0}.note{font-size:12px;color:#57534e;margin-top:12px}.hand{color:#1d4ed8;font-style:italic;font-weight:bold}</style>' +
+      `<h1 style="font-size:16px">${esc(el.title)} #1 | ${esc(teamName(L))} (${esc(league)}, ${rows[0]?.gender === 'F' ? '♀' : '♂'})</h1>` +
+      `<p>#${sheet.gameId} | ${esc(sheet.date.split('-').reverse().join('.'))} ${esc(sheet.time || '')} | ${esc(sheet.home)} — ${esc(sheet.away)}</p>` +
+      '<p>Coach: -</p><p>1. Assistant Coach: -</p><p>2. Assistant Coach: -</p>' +
+      `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table><p class="note">${esc(T.practiceFoot)}</p></html>`
     openAppWindow(URL.createObjectURL(new Blob([html], { type: 'text/html' })), { title: T.practiceTitle })
   }
+
 
   // The check: the scorer's own match file against the sheet, on this device
   const pickFile = async (e) => {

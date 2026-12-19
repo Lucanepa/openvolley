@@ -117,17 +117,32 @@ const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 
 export const numberWord = (n) => (n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? ONES[n % 10].toLowerCase() : ''))
 
 /**
- * A practice Einsatzliste of one team, in the simple list form the
- * Einsatzliste import reads ("<no.>. <last name> <first name> <date of birth>"):
- * no names, every player is "Player <number in words>". The import needs a
- * date of birth on every row: 15.06.2000, made up, and not a 1 January
- * (the roster editor flags those as placeholders, domain/januaryFirstDob).
- * @returns {{ no: number, lastName: string, firstName: string, dob: string, libero: boolean, captain: boolean }[]}
+ * A practice Einsatzliste of one team, laid out like Swiss Volley's real
+ * one, so the Einsatzliste import reads it the real way (parseRosterPdf, the
+ * SV-number rows): SV number, first name, last name, M/F, date of birth,
+ * league, LAS (the LFP mark). No names: every player is "<number in words>
+ * Player". The SV numbers are made up (9101nn team A, 9102nn team B, nn the
+ * shirt number), as is the date of birth the layout needs on every row (the
+ * import never keeps it). Shirt numbers, captain and liberos are not printed
+ * on a real list: a team writes them in by hand, the number left of the SV
+ * number; the practice list puts them there.
+ * @returns {{ no: number, licence: string, firstName: string, lastName: string, gender: 'M'|'F', dob: string, lfp: boolean, libero: boolean, captain: boolean }[]}
  */
 export const PRACTICE_DOB = '15.06.2000'
 
 export function practiceRoster (sheet, letter) {
   const t = sheet.teams?.[letter] || { players: [], liberos: [] }
-  const rows = [...t.players.map(p => ({ no: p.no, captain: !!p.captain, libero: false })), ...t.liberos.map(l => ({ no: l.no, captain: false, libero: true }))]
-  return rows.sort((a, b) => a.no - b.no).map(r => ({ ...r, lastName: 'Player', firstName: numberWord(r.no), dob: PRACTICE_DOB }))
+  const gender = /women|damen|femmes|donne/i.test(sheet.league || '') ? 'F' : 'M'
+  const rows = [
+    ...t.players.map(p => ({ no: p.no, lfp: p.lic === 'LFP', captain: !!p.captain, libero: false })),
+    ...t.liberos.map(l => ({ no: l.no, lfp: l.lic === 'LFP', captain: false, libero: true }))
+  ]
+  return rows.sort((a, b) => a.no - b.no).map(r => ({
+    ...r,
+    licence: `910${letter === 'A' ? 1 : 2}${String(r.no).padStart(2, '0')}`,
+    firstName: numberWord(r.no),
+    lastName: 'Player',
+    gender,
+    dob: PRACTICE_DOB
+  }))
 }
