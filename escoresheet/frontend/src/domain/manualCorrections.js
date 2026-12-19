@@ -747,7 +747,11 @@ export function planEditEvent(events, id, values = {}, ctx = {}) {
   const raw = { ...ctx, raw: true }
   const removal = planRemoveAny(events, id, raw)
   if (removal.error) return removal
-  const without = applyPlanToEvents(events, removal)
+  // A substitution is placed on the line-ups as they are without it (later
+  // rotation rows rebuilt), not on the raw rows that still hold its substitute
+  // on court: moved to a later score, it read "not on court" (structuredClone:
+  // finalizePlan works on the plan in place, the raw removal is merged below)
+  const without = applyPlanToEvents(events, ev.type === 'substitution' ? finalizePlan(events, structuredClone(removal), ctx) : removal)
   // A playing coach's sanction kept on him keeps the number it recorded
   // (plays): the form names the role only
   const was = ev.payload || {}
@@ -973,6 +977,18 @@ export function planSetPointTeam(events, id, team, ctx = {}) {
   plan.update = [{ id, changes: { payload: { ...ev.payload, team } } }]
   plan.affectedSets = [setOf(ev)]
   const after = applyPlanToEvents(events, plan)
+  // The deciding set being played, taken to its change of courts: refused as
+  // planAddPoint does, the change of courts is asked by the screen's Decision
+  // change (it would come only at the next point, the sides wrong until then)
+  const setIndex = setOf(ev)
+  if (setIndex === 5 && !ctx.match?.set5CourtSwitched && !setIsFinished(events, setIndex)) {
+    const switchAt = courtSwitchPointOf(setTargetsOf(ctx.match))
+    const was = scoreFromPointEvents(events, setIndex)
+    const now = scoreFromPointEvents(after, setIndex)
+    if (Math.max(was.homePoints, was.awayPoints) < switchAt && Math.max(now.homePoints, now.awayPoints) >= switchAt) {
+      return fail('pointChangesCourts', { set: setNumber(setIndex, ctx), n: switchAt })
+    }
+  }
   plan.log = makeLog('editPoint', after.find(e => e.id === id), after, ctx, { from: describeEvent(ev, events, ctx)?.text || '' })
   if (setHasPointAfter(events, ev)) plan.notes.push(note('recalculated', {}, ctx.t))
   return done(events, plan, ctx)

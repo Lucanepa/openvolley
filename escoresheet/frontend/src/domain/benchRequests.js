@@ -20,7 +20,7 @@
  *    (scorerQueueReducer).
  */
 import { LINEUP_POSITIONS, lineupEntryErrors, lineupCaptainStatus, gameCaptainOptions, teamCaptainNumber } from './lineupEntry'
-import { timeoutRequestIssues, substitutionRequestIssues, substituteInIllegalReason, entryWithoutCompletedRally, isSentOff } from './interruptionRequests'
+import { timeoutRequestIssues, substitutionRequestIssues, substituteInIllegalReason, entryWithoutCompletedRally, isSentOff, playersReplacedByLiberoOnCourt } from './interruptionRequests'
 import { countRegularSubstitutions, MAX_SUBSTITUTIONS_PER_SET } from './substitutions'
 
 export const COURT_ORDER = ['I', 'II', 'III', 'IV', 'V', 'VI']
@@ -181,6 +181,9 @@ export function benchSubstitutionChoices({ events = [], setIndex, team, players 
     if (libero && v && typeof v === 'object' && v.replacedNumber != null) replacedByLibero.add(str(v.replacedNumber))
     onCourt.push({ number: n, position: pos, isLibero: libero })
   }
+  // Recorded line-ups hold plain numbers (the libero replacement is in the
+  // event's liberoSubstitution), not the relay's rich cells: the scorer's rule
+  for (const n of playersReplacedByLiberoOnCourt(events, setIndex, team, { players })) replacedByLibero.add(str(n))
   const used = countRegularSubstitutions(events, team, setIndex)
   const remaining = Math.max(0, MAX_SUBSTITUTIONS_PER_SET - used - pairs.length)
   const pairedOut = new Set(pairs.map((p) => str(p.out)))

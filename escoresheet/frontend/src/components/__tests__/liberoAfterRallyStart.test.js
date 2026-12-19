@@ -13,7 +13,9 @@ const between = (a, b) => { const i = sb.indexOf(a); return sb.slice(i, sb.index
 describe('libero replacement after Start rally', () => {
   it('runAction wraps the libero key: rally start out, the action, rally start back (its start time kept)', () => {
     const wrap = between('const runAction = useCallback((key, body, opts) => {', '}, [runScorerAction, matchId, deferEffect])')
-    expect(wrap).toContain("if (key !== 'libero') return runScorerAction(key, body, opts)")
+    // the libero key, and a game captain designation (Point buttons stay)
+    expect(wrap).toContain("const beforeRallyStart = key === 'libero' || key === 'captain' || String(key).startsWith('captainKept:')")
+    expect(wrap).toContain('if (!beforeRallyStart) return runScorerAction(key, body, opts)')
     expect(wrap).toContain("rallyStatusOf(events, setIndex) === 'in_play'")
     expect(wrap).toContain('await h.discardEvents([taken])')
     expect(wrap).toMatch(/finally \{[\s\S]*db\.events\.add\(\{ \.\.\.row, seq: await h\.getNextSeq\(\) \}\)/)

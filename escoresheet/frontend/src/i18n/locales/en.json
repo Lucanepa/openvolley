@@ -868,6 +868,7 @@
       "actionsFor": "Actions for {{who}}",
       "teamHasWarning": "Team has warning",
       "alreadySanctioned": "Already sanctioned",
+      "noSubstitute": "No bench player may come in now:",
       "afterFinishedRally": "After finished rally"
     },
     "actions": {
@@ -2549,6 +2550,7 @@
     "dropPdfHere": "Drop PDF here or click to select",
     "parsing": "Parsing PDF...",
     "parsedPlayers": "Players",
+    "overRosterMax": "{{count}} players: at most {{max}} play a match. Delete the ones who are not playing, or the scorer chooses them on the tablet.",
     "parsedBench": "Bench officials",
     "confirm": "Confirm upload",
     "cancel": "Cancel",
@@ -7524,6 +7526,7 @@
   },
   "rosterPdf": {
     "tooSlow": "This device could not read the PDF: it took too long. Try again, or enter the players by hand.",
+    "noPlayers": "No players found in this PDF, so nothing was imported. A scanned list: import it as a photo.",
     "failed": "The PDF could not be read: {{reason}}"
   },
   "phonePair": {

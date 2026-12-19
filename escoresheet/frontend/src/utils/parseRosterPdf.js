@@ -39,6 +39,8 @@ const tooBig = (what) => Object.assign(new Error(`This PDF is not a roster (${wh
 export const PDF_WORKER_TIMEOUT_MS = 15000
 export const PDF_MAIN_THREAD_TIMEOUT_MS = 30000
 export const PDF_TIMEOUT_CODE = 'pdf-timeout'
+// A PDF without one readable player row (a scan, the wrong file)
+export const PDF_NO_PLAYERS_CODE = 'pdf-no-players'
 
 // What pdf.js 6's modern build uses without a fallback of its own (5 still
 // brought Math.sumPrecise along)
@@ -293,6 +295,7 @@ export async function parseRosterPdf(file, { plan, workerTimeoutMs = PDF_WORKER_
  */
 export function rosterPdfErrorText(err, t) {
   if (err?.code === PDF_TIMEOUT_CODE) return t('rosterPdf.tooSlow')
+  if (err?.code === PDF_NO_PLAYERS_CODE) return t('rosterPdf.noPlayers')
   return t('rosterPdf.failed', { reason: err?.message || String(err) })
 }
 
@@ -855,7 +858,7 @@ export function officialRoleOf(label) {
  * each slot once; an assistant without its number takes the first free one.
  */
 export function parseLabelledOfficials(text, fullName) {
-  const re = new RegExp(`([^:()|#]{1,80}):\\s*#\\s*(\\d{3,7})\\s*\\|\\s*(${fullName})\\s+(${fullName})\\s*\\((\\d{4})\\)`, 'gu')
+  const re = new RegExp(`([^:()|#]{1,80}):\\s*#\\s*(\\d{3,7})\\s*\\|\\s*(${fullName})\\s+(${fullName})\\s*\\((\\d{4})\\)`, 'giu')
   const out = []
   const taken = new Set()
   let m

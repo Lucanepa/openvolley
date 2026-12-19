@@ -872,6 +872,7 @@
       "actionsFor": "Aktione für {{who}}",
       "teamHasWarning": "Team hät Verwarnung",
       "alreadySanctioned": "Scho sanktioniert",
+      "noSubstitute": "Jetzt dörf kein Spieler vo de Bank ine:",
       "afterFinishedRally": "Nach em beändete Spielzug"
     },
     "actions": {
@@ -2625,6 +2626,7 @@
     "dropPdfHere": "PDF da ablege oder klicke zum uswähle",
     "parsing": "PDF wird analysiert...",
     "parsedPlayers": "Spieler",
+    "overRosterMax": "{{count}} Spieler: Höchschtens {{max}} spieled es Spiel. Lösch die, wo nöd spieled, susch wählt de Schriiber sie uf em Tablet us.",
     "parsedBench": "Bankoffizielli",
     "confirm": "Upload bestätige",
     "cancel": "Abbräche",
@@ -7631,6 +7633,7 @@
   },
   "rosterPdf": {
     "tooSlow": "Das Grät hät s PDF nöd chönne läse: Es hät z lang gange. Probier s nomal oder gib d Spieler vo Hand ii.",
+    "noPlayers": "I dem PDF häts kei Spieler, es isch nüt importiert worde. E gscannti Lischte: Importier sie als Foti.",
     "failed": "S PDF hät nöd chönne gläse werde: {{reason}}"
   },
   "phonePair": {

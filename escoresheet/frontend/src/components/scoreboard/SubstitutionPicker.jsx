@@ -1,3 +1,4 @@
+import CountdownSeconds from './CountdownSeconds'
 import { useState } from 'react'
 import { useTranslation, Trans } from 'react-i18next'
 import Modal from '../Modal'
@@ -375,7 +376,7 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
  * @param {string} props.teamName
  * @param {string|null} props.teamColor
  */
-export default function SubstitutionDialog({ teamLabel, teamName, teamColor, ...picker }) {
+export default function SubstitutionDialog({ teamLabel, teamName, teamColor, timeoutClock = null, ...picker }) {
   const { t } = useTranslation()
   return (
     <Modal
@@ -387,6 +388,14 @@ export default function SubstitutionDialog({ teamLabel, teamName, teamColor, ...
         <span className="flex min-w-0 items-center gap-2">
           <span style={{ ...teamBoxStyle(teamColor) }} className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md px-1.5 text-[13px] font-bold">{teamLabel}</span>
           <span className="min-w-0 truncate">{t('scoreboard.labels.substitutionFull', 'Substitution')}{teamName ? ` · ${teamName}` : ''}</span>
+          {/* the time-out running behind the dialog, its seconds (ends at 0) */}
+          {timeoutClock && (
+            <CountdownSeconds clock={timeoutClock}>{(seconds) => (
+              <span data-testid="sub-dialog-timeout" className="ml-auto shrink-0 rounded-md bg-amber-100 px-2 py-0.5 text-[13px] font-semibold tabular-nums text-amber-900">
+                {t('scoreboard.labels.timeoutFull', 'Time-out')} {Math.max(0, seconds)}
+              </span>
+            )}</CountdownSeconds>
+          )}
         </span>
       }
     >

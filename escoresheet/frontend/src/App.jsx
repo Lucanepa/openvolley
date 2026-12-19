@@ -4357,7 +4357,8 @@ export default function App() {
             helpPanelOpen={helpPanelOpen}
           />
           )}
-          {matchId && !simpleBoardShown && !showCoinToss && !showMatchSetup && !showMatchEnd && (
+          {/* Phone only: the tablet header shows the connection pill, and the row would shrink the court */}
+          {phoneScoringShown && !simpleBoardShown && (
             <OfflineNotice connectionStatuses={connectionStatuses} offlineMode={offlineMode} />
           )}
           <div className="container" style={{

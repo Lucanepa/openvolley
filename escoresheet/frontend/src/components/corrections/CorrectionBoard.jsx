@@ -42,7 +42,7 @@ import {
 import { baseDraft, buildDraft, applyStep, combinedPlan, newIssues, stepLines, planScoreTo } from '../../domain/correctionDraft'
 import { issueText } from '../../domain/recompute'
 import { awardsPoint } from '../../domain/sanctions'
-import { scoreFromPointEvents, getFirstServeForSet } from '../../domain/rules'
+import { scoreFromPointEvents, servingTeamFromLog } from '../../domain/rules'
 import { countSetsWon } from '../../domain/matchEnd'
 import { setLostHeadOfRemark, setLostRemovalSummary } from '../../domain/rectify'
 import LoseSetCard from './LoseSetCard.jsx'
@@ -329,7 +329,8 @@ export default function CorrectionBoard({
   const score = scoreFromPointEvents(draft.events, setIndex)
   const baseScore = scoreFromPointEvents(base.draft.events, setIndex)
   const setPoints = draft.events.filter(e => e.type === 'point' && setOf(e) === setIndex).sort(compareBySeq)
-  const server = isLiveSet ? (setPoints[setPoints.length - 1]?.payload?.team || getFirstServeForSet(setIndex, draft.match)) : null
+  // as the scoring screen: a going back's typed score and chosen serve count
+  const server = isLiveSet ? servingTeamFromLog(draft.events, setIndex, draft.match) : null
   const aKey = teamAKeyOf(draft.match)
   const leftKey = teamASide(draft.match, setIndex) === 'left' ? aKey : otherTeam(aKey)
   const rightKey = otherTeam(leftKey)

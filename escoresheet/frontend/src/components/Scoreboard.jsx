@@ -72,7 +72,7 @@ import { queueEventSync, queueSetScoreSync, queueSetReopenSync, queueSetDeletes,
 import { uploadBackupToCloud, uploadLogsToCloud, triggerContinuousBackup } from '../utils/logger'
 import { sendsCloudBackup } from '../utils/globalCloud'
 import { splitLocalDateTime, parseLocalDateTimeToISO, roundToMinute } from '../utils/timeUtils'
-import { defaultSetStartTime, actualStartRemark, startsFromSchedule, startScheduleOf } from '../utils/setStartTime'
+import { defaultSetStartTime, actualStartRemark, startsFromSchedule, startScheduleOf, typedStartNear } from '../utils/setStartTime'
 import { breakSecondsAfter, hasLongIntervalAfterSet2, isLongInterval, retimedBreakLength } from '../domain/setInterval'
 import { isWalkthroughMatch } from './walkthrough/walkthroughStore'
 import { isMatchFinished as isMatchFinishedUtil, getNextSetIndex } from '../utils/matchFormat'
@@ -2032,7 +2032,10 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   // further down (refs).
   const liberoRallyHelpersRef = useRef({})
   const runAction = useCallback((key, body, opts) => {
-    if (key !== 'libero') return runScorerAction(key, body, opts)
+    // A libero move or a game captain designation during a rally goes before
+    // its rally start: the rally stays in play (the Point buttons stay)
+    const beforeRallyStart = key === 'libero' || key === 'captain' || String(key).startsWith('captainKept:')
+    if (!beforeRallyStart) return runScorerAction(key, body, opts)
     return runScorerAction(key, async () => {
       const h = liberoRallyHelpersRef.current
       let taken = null
@@ -8889,6 +8892,12 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     // goes depends on the option
     const takeBack = replayRallyConfirm.takeBackByOption?.[selectedOption]?.requests ?? replayRallyConfirm.takeBack ?? []
     if (takeBack.length > 0) deferUi(() => setReplayRallyConfirm(null))
+    // the rows taken back with their same-seq rows (a substitution's line-up):
+    // kept on the decision change, so its Undo puts them back
+    const takenBackEvents = takeBack.length > 0
+      ? (await db.events.where('matchId').equals(matchId).toArray())
+        .filter(e => takeBack.some(r => r.setIndex === e.setIndex && Math.floor(r.seq || 0) === Math.floor(e.seq || 0)))
+      : []
     for (const request of takeBack) await undoEventTx(request)
     const events = takeBack.length > 0 ? await db.events.where('matchId').equals(matchId).toArray() : data.events
 
@@ -8948,7 +8957,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             newAwayPoints: oldTeam === 'away' ? data.set.awayPoints - 1 : data.set.awayPoints + 1,
             // The deciding set's courts before this swap: its undo takes back a
             // change of courts the swap led to (settleCourtSwitchAfterUndo)
-            ...(data.set.index === 5 ? { set5CourtSwitchedBefore: !!(await db.matches.get(matchId))?.set5CourtSwitched } : {})
+            ...(data.set.index === 5 ? { set5CourtSwitchedBefore: !!(await db.matches.get(matchId))?.set5CourtSwitched } : {}),
+            ...(takenBackEvents.length > 0 ? { takenBackEvents } : {})
           },
           ts: new Date().toISOString(),
           seq: nextSeq
@@ -10459,6 +10469,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
 
     const lastLiberoEvent = liberoEvents[0]
     const lastLiberoEventIndex = data.events.findIndex(e => e.id === lastLiberoEvent.id)
+    // The libero of that replacement (in, else out): only HIS becoming unable
+    // lifts the completed-rally rule, not the bench libero's (FIVB 19.3.2.2)
+    const actingLibero = String(lastLiberoEvent.payload?.liberoIn ?? lastLiberoEvent.payload?.liberoOut ?? '')
 
     // Special case: Allow immediate libero entry in specific scenarios:
     // 1. After libero BECOMES unable (injury/expulsion/disqualification) - immediate entry
@@ -10470,6 +10483,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       (
         // Allow immediate entry after libero BECOMES unable (not declared)
         (e.type === 'libero_unable' &&
+          String(e.payload?.liberoNumber ?? '') === actingLibero &&
           (e.payload?.reason === 'expulsion' ||
             e.payload?.reason === 'disqualification' ||
             e.payload?.reason === 'injury')) ||
@@ -13275,7 +13289,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           // Both lineups are set - award point immediately
           const otherTeam = team === 'home' ? 'away' : 'home'
           const otherSide = mapTeamKeyToSide(otherTeam)
-          await handlePoint(otherSide, false, { penaltySeq: sanctionSeq })
+          // Never asked as an accidental point: no tap gave it (as the team sanction)
+          await handlePoint(otherSide, true, { penaltySeq: sanctionSeq })
         } else {
           // Lineups not set - show message
           deferUi(() => showAlert(t('scoreboard.dialogs.penaltyRecordedPointLater', 'Penalty recorded. Point will be awarded after both teams set their line-ups.'), 'info'))
@@ -13608,6 +13623,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
 
   // Confirm libero entry
   const runLiberoConfirm = useConfirmAction(onConfirmFailed)
+  // handleExchangeLibero is defined below; the drag's "Exchange libero" dialog confirms through it
+  const exchangeLiberoRef = useRef(null)
   const confirmLibero = useCallback(() => runLiberoConfirm(() => runAction('libero', async () => {
     if (!liberoConfirm || !data?.set) return
     // Closed with the written change (deferUi, one render); every path below
@@ -13618,6 +13635,13 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     // (runAction holds the event mutex for the whole transaction)
 
     const { team, position, playerOut, liberoIn, isExit, replacedPlayer } = liberoConfirm
+
+    // Libero for libero (dragged onto the other libero): the exchange, not an
+    // entry (which refuses a libero going out). Joins this action
+    if (liberoConfirm.isExchange) {
+      await exchangeLiberoRef.current?.(mapTeamKeyToSide(team))
+      return
+    }
 
     // Handle libero EXIT (libero out, original player returns)
     if (isExit) {
@@ -13742,7 +13766,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     // Handle libero ENTRY (the shared libero-entry path)
     await writeLiberoEntry({ team, position, playerOut, liberoType: liberoIn })
     deferUi(() => setSubstitutionDropdown(null)) // Close substitution dropdown if open
-  })), [runAction, deferUi, runLiberoConfirm, liberoConfirm, data?.set, data?.events, data?.match, data?.homePlayers, data?.awayPlayers, matchId, logEvent, getNextSeq, isLiberoUnable, hasPointSinceLastLiberoExchange, writeLiberoEntry])
+  })), [runAction, deferUi, runLiberoConfirm, liberoConfirm, mapTeamKeyToSide, data?.set, data?.events, data?.match, data?.homePlayers, data?.awayPlayers, matchId, logEvent, getNextSeq, isLiberoUnable, hasPointSinceLastLiberoExchange, writeLiberoEntry])
 
   const cancelLibero = useCallback(() => {
     setLiberoDropdown(null)
@@ -14406,6 +14430,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       }, 300))
     }
   }), [runAction, deferUi, rallyStatus, mapSideToTeamKey, getLiberoOnCourt, hasPointSinceLastLiberoExchange, data?.events, data?.set, data?.homePlayers, data?.awayPlayers, data?.match, matchId, logEvent, isLiberoUnable])
+  exchangeLiberoRef.current = handleExchangeLibero
 
   // The key for the binding being edited in the keyboard shortcuts dialog:
   // captured only while it is edited and the dialog is open (as in Options,
@@ -15111,6 +15136,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     return {
       teamLabel: side === 'left' ? teamALabel : teamBLabel,
       teamName: team.name,
+      // a running time-out's countdown: the dialog covers the one on the screen
+      timeoutClock: timeoutModal?.started ? timeoutClock : null,
       teamColor: team.color,
       side,
       court,
@@ -21835,6 +21862,18 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textAlign: 'center', marginBottom: '4px' }}>
                   # {playerNumber}{playerNameForMenu ? ` ${playerNameForMenu}` : ''}
                 </div>
+                {/* No bench player may come in for him: the item stays, greyed,
+                    and a tap says why (it was left out with no reason) */}
+                {playerActionMenu.canSubstitute && availableSubs.length === 0 && !easyNewSub && refusedSubs.length > 0 && (
+                  <SbMenuItem
+                    data-testid="court-menu-no-substitute"
+                    className="opacity-60"
+                    icon={<ArrowUpDown size={16} strokeWidth={2.5} />}
+                    onClick={() => showAlert(`${t('scoreboard.playerMenu.noSubstitute', 'No bench player may come in now:')}\n${refusedSubs.map(r => r.why).join('\n')}`, 'warning')}
+                  >
+                    {t('scoreboard.substitution')}
+                  </SbMenuItem>
+                )}
                 {/* Substitution - auto-fire if only 1 legal substitute, otherwise expandable */}
                 {playerActionMenu.canSubstitute && (availableSubs.length > 0 || easyNewSub) && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -21984,7 +22023,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     (p.libero === 'libero1' || p.libero === 'libero2' || p.libero === 'redesignated')
                   )
                   const otherLiberoUnable = otherLibero && isLiberoUnable(team, otherLibero.number)
-                  const exchangeLiberoDisabled = !hasPointSinceLibero || !!playerActionMenu.liberoLocked || liberos.length < 2 || liberoOnCourtUnable || otherLiberoUnable
+                  const exchangeLiberoDisabled = !hasPointSinceLibero || !!playerActionMenu.liberoLocked || !otherLibero || liberoOnCourtUnable || otherLiberoUnable
 
                   return (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -22001,8 +22040,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                       >
                         {t('scoreboard.playerMenu.liberoOut')}
                       </SbMenuItem>
-                      {/* Exchange Libero button - only if 2 liberos */}
-                      {liberos.length >= 2 && (
+                      {/* Exchange Libero button - only with another active libero
+                          (not one replaced by a re-designation) */}
+                      {otherLibero && (
                         <SbMenuItem
                           tone="libero"
                           onClick={() => handleExchangeLibero(side, () => {
@@ -23521,7 +23561,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               zIndex: 9999,
               ...(centred ? CENTRED_OVERLAY : null)
             }}
-            {...backdropDismiss(cancelLiberoReentry)}
+            /* No backdrop dismiss: a stray tap would be a set-long "Not now" */
+            {...backdropDismiss(cancelLiberoReentry, { enabled: false })}
           >
             <div
               style={{
@@ -24167,7 +24208,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
 
       {setStartTimeModal && (
         <SetStartTimeModal
-          setIndex={setStartTimeModal.setIndex}
+          setIndex={displaySetNumber(setStartTimeModal.setIndex, data?.match?.bestOf)}
           defaultTime={setStartTimeModal.defaultTime}
           fromSchedule={!!setStartTimeModal.fromSchedule}
           onConfirm={confirmSetStartTime}
@@ -24442,6 +24483,25 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               <SbButton
                 className="border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
                 onClick={() => {
+                  // The set's last play is a replay (the point that reached
+                  // the switch was replayed): its decision change gives that
+                  // rally to a team, as the main screen's (handleReplay)
+                  if (replayDecision) {
+                    setReplayRallyConfirm({
+                      event: replayDecision,
+                      kind: 'replay',
+                      continuous: continuousPlay,
+                      description: 'Rally replayed',
+                      options: [
+                        REPLAY_POINT_OPTIONS[mapSideToTeamKey('left')],
+                        REPLAY_POINT_OPTIONS[mapSideToTeamKey('right')],
+                        ...(continuousPlay ? ['record_replay'] : [])
+                      ],
+                      selectedOption: null,
+                      fromDialog: 'courtSwitch'
+                    })
+                    return
+                  }
                   // Find the last point event to open decision change modal
                   if (data?.events && data?.set) {
                     const currentSetEvents = data.events
@@ -25475,6 +25535,17 @@ function LineupModal({ team, teamData, players, matchId, setIndex, mode = 'initi
     [showLiberos, liberos, lineup, players, events, team]
   )
   const liberoEditable = (i) => liberoSlotEditable({ players, events: events || [], team, slot: i === 0 ? 'libero1' : 'libero2' })
+  // The six checked against the libero boxes as edited (an easy match's
+  // first line-up): a libero box cleared, that number may play in the six
+  const playersForSix = useMemo(() => {
+    if (!showLiberos) return players
+    const SLOTS = ['libero1', 'libero2']
+    return (players || []).map(p => {
+      const i = SLOTS.indexOf(p.libero)
+      if (i < 0 || !liberoSlotEditable({ players, events: events || [], team, slot: p.libero })) return p
+      return String(liberos[i] ?? '').trim() === String(p.number) ? p : { ...p, libero: '' }
+    })
+  }, [showLiberos, players, liberos, events, team])
   const liberoErrorText = (code) => ({
     invalid: t('scoreboard.lineupModal.easyLiberoErrors.invalid', '1 to 99'),
     duplicate: t('scoreboard.lineupModal.errors.duplicate', 'Duplicate'),
@@ -25486,8 +25557,8 @@ function LineupModal({ team, teamData, players, matchId, setIndex, mode = 'initi
   // either box of a duplicate clears both (domain/lineupEntry.js)
   const errors = useMemo(() => {
     if (saveFailed) return Object.fromEntries(LINEUP_POSITIONS.map((_, i) => [i, 'saveFailed']))
-    return lineupEntryErrors({ lineup, players, events, team, setIndex, requireAll: confirmAttempted, allowUnknown: easy })
-  }, [saveFailed, lineup, players, events, team, setIndex, confirmAttempted, easy])
+    return lineupEntryErrors({ lineup, players: playersForSix, events, team, setIndex, requireAll: confirmAttempted, allowUnknown: easy })
+  }, [saveFailed, lineup, playersForSix, events, team, setIndex, confirmAttempted, easy])
 
   const poolFor = useCallback((entries) => {
     const list = lineupCandidates({ players, lineup: entries, events, team, setIndex })
@@ -25667,31 +25738,32 @@ function LineupModal({ team, teamData, players, matchId, setIndex, mode = 'initi
     setSaveFailed(false)
   }
 
-  // Rotate lineup clockwise (forward): I->II, II->III, III->IV, IV->V, V->VI, VI->I
-  // Array indices: [IV=0, III=1, II=2, V=3, VI=4, I=5]
-  // Clockwise means each player moves to next position: 0->3, 1->0, 2->1, 3->4, 4->5, 5->2
+  // The dialog's court has the net on top: front row IV III II, back row
+  // V VI I. Array indices: [IV=0, III=1, II=2, V=3, VI=4, I=5].
+  // Clockwise on screen (the arrow) is the game's rotation (domain/rotation.js):
+  // II->I, I->VI, VI->V, V->IV, IV->III, III->II
   const handleRotateClockwise = () => {
     const newLineup = ['', '', '', '', '', '']
-    // IV(0) -> V(3), III(1) -> IV(0), II(2) -> III(1), V(3) -> VI(4), VI(4) -> I(5), I(5) -> II(2)
-    newLineup[3] = lineup[0]  // IV -> V
-    newLineup[0] = lineup[1]  // III -> IV
-    newLineup[1] = lineup[2]  // II -> III
-    newLineup[4] = lineup[3]  // V -> VI
-    newLineup[5] = lineup[4]  // VI -> I
-    newLineup[2] = lineup[5]  // I -> II
+    newLineup[5] = lineup[2]  // II -> I
+    newLineup[4] = lineup[5]  // I -> VI
+    newLineup[3] = lineup[4]  // VI -> V
+    newLineup[0] = lineup[3]  // V -> IV
+    newLineup[1] = lineup[0]  // IV -> III
+    newLineup[2] = lineup[1]  // III -> II
+    setEditHistory(prev => [...prev, { lineup: [...lineup] }]) // Undo last edit restores the six
     setLineup(newLineup)
   }
 
-  // Rotate lineup counterclockwise (backward): I->VI, VI->V, V->IV, IV->III, III->II, II->I
+  // Counterclockwise on screen: back one rotation, I->II, II->III, ... VI->I
   const handleRotateCounterClockwise = () => {
     const newLineup = ['', '', '', '', '', '']
-    // IV(0) -> III(1), III(1) -> II(2), II(2) -> I(5), V(3) -> IV(0), VI(4) -> V(3), I(5) -> VI(4)
-    newLineup[1] = lineup[0]  // IV -> III
-    newLineup[2] = lineup[1]  // III -> II
-    newLineup[5] = lineup[2]  // II -> I
-    newLineup[0] = lineup[3]  // V -> IV
-    newLineup[3] = lineup[4]  // VI -> V
-    newLineup[4] = lineup[5]  // I -> VI
+    newLineup[2] = lineup[5]  // I -> II
+    newLineup[1] = lineup[2]  // II -> III
+    newLineup[0] = lineup[1]  // III -> IV
+    newLineup[3] = lineup[0]  // IV -> V
+    newLineup[4] = lineup[3]  // V -> VI
+    newLineup[5] = lineup[4]  // VI -> I
+    setEditHistory(prev => [...prev, { lineup: [...lineup] }])
     setLineup(newLineup)
   }
 
@@ -25701,7 +25773,7 @@ function LineupModal({ team, teamData, players, matchId, setIndex, mode = 'initi
     const lineupNumbers = lineup.map(n => (n ? Number(n) : null))
 
     // Same checks the boxes show, with every empty box required now
-    if (Object.keys(lineupEntryErrors({ lineup, players, events, team, setIndex, requireAll: true, allowUnknown: easy })).length > 0) {
+    if (Object.keys(lineupEntryErrors({ lineup, players: playersForSix, events, team, setIndex, requireAll: true, allowUnknown: easy })).length > 0) {
       return
     }
     if (showLiberos && Object.keys(easyLiberoErrors({ liberos, lineup, players, events: events || [], team })).length > 0) {
@@ -26224,10 +26296,10 @@ function SetEndTimeModal({ setIndex, winner, homePoints, awayPoints, defaultTime
   const handleConfirm = () => {
     if (isConfirming) return // Prevent double-clicks
     setIsConfirming(true)
-    // Get the date component from defaultTime and combine with entered time
+    // The typed time nearest the proposal (as the start dialog): 23:58 typed
+    // under a proposal of 00:05 is the day before, not a 24-hour set
     const { date } = splitLocalDateTime(defaultTime)
-    // Convert local time to UTC ISO string
-    const isoString = parseLocalDateTimeToISO(date, time)
+    const isoString = typedStartNear(defaultTime, time) ?? parseLocalDateTimeToISO(date, time)
     onConfirm(isoString)
   }
 

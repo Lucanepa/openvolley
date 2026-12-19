@@ -866,6 +866,7 @@
       "actionsFor": "Actions pour {{who}}",
       "teamHasWarning": "Équipe déjà avertie",
       "alreadySanctioned": "Déjà sanctionné",
+      "noSubstitute": "Aucun joueur du banc ne peut entrer maintenant :",
       "afterFinishedRally": "Après un échange terminé"
     },
     "actions": {
@@ -2547,6 +2548,7 @@
     "dropPdfHere": "Glisse le PDF ici ou clique",
     "parsing": "Analyse...",
     "parsedPlayers": "Joueurs détectés",
+    "overRosterMax": "{{count}} joueurs : au plus {{max}} jouent un match. Supprime ceux qui ne jouent pas, sinon le marqueur les choisit sur la tablette.",
     "parsedBench": "Officiels détectés",
     "confirm": "Confirmer l'envoi",
     "cancel": "Annuler",
@@ -7517,6 +7519,7 @@
   },
   "rosterPdf": {
     "tooSlow": "Cet appareil n'a pas pu lire le PDF : cela a pris trop de temps. Réessaie ou saisis les joueurs à la main.",
+    "noPlayers": "Aucun joueur trouvé dans ce PDF, rien n'a été importé. Une liste scannée : importe-la comme photo.",
     "failed": "Le PDF n'a pas pu être lu : {{reason}}"
   },
   "phonePair": {
