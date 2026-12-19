@@ -1,0 +1,7 @@
+OpenVolley 26.12.8
+- Roster editor: asks "Discard the changes?" before typed players are lost
+- No connection: a strip on the scoreboard says you can keep scoring
+- "Connection checks" after the coin toss counts the connected tablets correctly
+- Restoring a match that another device is scoring asks twice
+- Backup files on a USB stick or exported no longer show teams and scores without the PIN
+- Signing out can remove this device's matches
