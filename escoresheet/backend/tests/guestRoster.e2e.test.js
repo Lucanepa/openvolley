@@ -81,6 +81,15 @@ describe('guest roster: /api/guest/* without a database', () => {
     assert.equal(taken.json.pending.roster.coachSignature, null)
   })
 
+  it('the team names come with the right upload PIN only (check), a wrong PIN shows nothing', async () => {
+    const wrong = await api(srv.base, '/api/guest/roster/check', { headers: ip(), body: { seedKey: SEED, team: 'home', pin: '000000' } })
+    assert.equal(wrong.status, 403)
+    assert.equal(JSON.stringify(wrong.json).includes('Musterdorf'), false)
+    const right = await api(srv.base, '/api/guest/roster/check', { headers: ip(), body: { seedKey: SEED, team: 'away', pin: PINS.upload_away } })
+    assert.equal(right.status, 200)
+    assert.deepEqual(right.json.teams, { home: 'VBC Musterdorf', away: 'Volley Beispiel' })
+  })
+
   it('the other team PIN does not open the home roster', async () => {
     const r = await api(srv.base, '/api/guest/roster', { headers: ip(), body: { seedKey: SEED, team: 'home', pin: PINS.upload_away, roster: roster() } })
     assert.equal(r.status, 403)

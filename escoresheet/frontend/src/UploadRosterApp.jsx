@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { findMatchByGameNumber, getMatchData, updateMatchData, listAvailableMatches, getWebSocketStatus, validateUploadPinSupabase, uploadRosterToCloud } from './utils/serverDataSync'
-import { uploadGuestRoster, uploadGuestRosterByNumber, guestNumberOf, isGuestRosterCode, rosterPickerRow } from './utils/guestRoster'
+import { uploadGuestRoster, uploadGuestRosterByNumber, checkGuestRosterPin, guestNumberOf, isGuestRosterCode, rosterPickerRow } from './utils/guestRoster'
 import { rosterGoesToRelay } from './utils/remoteRoster'
 import { listRosterUploadMatches } from './utils/rosterUploadMatches'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -594,7 +594,18 @@ export default function UploadRosterApp() {
     if (match.guest) {
       setServerPinValidated(uploadPin.length === 6)
       setValidationError('')
-      return
+      if (uploadPin.length !== 6) return
+      // the team names come from the server only once it has proved this PIN
+      // (the match list never carries them); a wrong PIN shows nothing here
+      let cancelled = false
+      const guestNumber = match.guestNumber || null
+      checkGuestRosterPin({ gameNumber: guestNumber, seedKey: guestNumber ? null : match.external_id }, team, uploadPin).then((r) => {
+        const names = r.ok ? r.data?.teams : null
+        if (cancelled || !names) return
+        if (names.home) setHomeTeam({ name: names.home })
+        if (names.away) setAwayTeam({ name: names.away })
+      })
+      return () => { cancelled = true }
     }
 
     // Supabase mode: the upload PIN is never sent to the client, so validate it

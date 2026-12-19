@@ -5,7 +5,7 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { createGuestRosterStore } from '../lib/guestRoster.js'
+import { createGuestRosterStore, GUEST_ROOMS_PER_ADDRESS, GUEST_ROOMS_PER_NET, GUEST_ROOMS_MAX, EMPTY_ROOM_TTL_MS } from '../lib/guestRoster.js'
 
 const SEED = 'test-match-default-a1b2c3d4e5f6'
 const KEY = 'AAAAAAAAAAAAAAAAAAAAAA-key_1'
@@ -67,6 +67,49 @@ describe('guest roster: registration', () => {
     assert.equal(s.register(seed(4), KEY, PINS, { address: 'a2', net: 'n' }).ok, true)
     assert.equal(s.register(seed(5), KEY, PINS, { address: 'a3', net: 'n' }).reason, 'busy', 'the network share')
     assert.equal(s.register(seed(6), KEY, PINS, { address: 'b1', net: 'm' }).ok, true, 'another network goes on')
+  })
+})
+
+describe('guest roster: caps and Retry-After (R3 18.12.2026)', () => {
+  it('a hall may register 48 rooms per address and 96 per network, 500 in all', () => {
+    assert.equal(GUEST_ROOMS_PER_ADDRESS, 48)
+    assert.equal(GUEST_ROOMS_PER_NET, 96)
+    assert.equal(GUEST_ROOMS_MAX, 500)
+    const s = createGuestRosterStore()
+    for (let i = 0; i < 48; i++) assert.equal(s.register(`test-match-default-hall${i}xx`, KEY, PINS, { address: 'hall', net: 'n' }).ok, true)
+    const busy = s.register('test-match-default-hall48xx', KEY, PINS, { address: 'hall', net: 'n' })
+    assert.equal(busy.reason, 'busy')
+  })
+
+  it('Retry-After is the time until the share\'s oldest room expires, 60 s to 3600 s', () => {
+    const c = clock()
+    const s = createGuestRosterStore({ now: c.now, perAddress: 2, perNet: 50 })
+    const seed = (i) => `test-match-default-ra${i}xxxx`
+    s.register(seed(1), KEY, PINS, { address: 'a', net: 'n' })
+    c.advance(10 * 60 * 1000)
+    s.register(seed(2), KEY, PINS, { address: 'a', net: 'n' })
+    assert.equal(s.register(seed(3), KEY, PINS, { address: 'a', net: 'n' }).retryAfterSec, 3600, 'a room with hours left: at most an hour')
+    c.advance(EMPTY_ROOM_TTL_MS - 10 * 60 * 1000 - 300 * 1000) // the first room has 300 s left
+    assert.equal(s.register(seed(3), KEY, PINS, { address: 'a', net: 'n' }).retryAfterSec, 300)
+    c.advance(280 * 1000) // 20 s left
+    assert.equal(s.register(seed(3), KEY, PINS, { address: 'a', net: 'n' }).retryAfterSec, 60, 'at least a minute')
+  })
+})
+
+describe('guest roster: the PIN proved shows the team names', () => {
+  it('names only with the right PIN of the room; trimmed to 60 characters; by seed key or number', () => {
+    const s = createGuestRosterStore()
+    s.register(SEED, KEY, PINS, { number: '4711', teams: { home: '  VBC Musterdorf ', away: 'B'.repeat(100) } })
+    assert.equal(s.prove(SEED, 'home', '000000').reason, 'wrong-pin')
+    assert.equal(s.prove(SEED, 'home', '654321').reason, 'wrong-pin', 'the other team\'s PIN')
+    assert.equal(s.prove('test-match-default-none00000', 'home', '123456').reason, 'no-room')
+    const ok = s.prove(SEED, 'home', '123456')
+    assert.deepEqual(ok, { ok: true, seedKey: SEED, teams: { home: 'VBC Musterdorf', away: 'B'.repeat(60) } })
+    assert.equal(s.proveByNumber('4711', 'away', '654321').ok, true)
+    assert.equal(s.proveByNumber('4711', 'away', '123456').reason, 'wrong-pin')
+    assert.equal(s.proveByNumber('9999', 'away', '654321').reason, 'wrong-pin', 'an unknown number answers as a wrong PIN')
+    s.register('test-match-default-b2b2b2b2b2', KEY, PINS)
+    assert.deepEqual(s.prove('test-match-default-b2b2b2b2b2', 'home', '123456').teams, { home: null, away: null })
   })
 })
 

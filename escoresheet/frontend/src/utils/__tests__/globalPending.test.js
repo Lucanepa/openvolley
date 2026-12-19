@@ -11,7 +11,7 @@ vi.mock('../backendConfig', async (orig) => ({ ...(await orig()), getCloudApiUrl
 import { db } from '../../db/db'
 import { uploadGlobalFinal } from '../globalCloud'
 import { saveGlobalCloud } from '../globalCloudDb'
-import { retryGlobalPending, keepGlobalPending, retryWaitMs, isRetryableRefusal, PENDING_MAX_AGE_MS, RETRY_MIN_MS, RETRY_MAX_MS } from '../globalPending'
+import { fetchRetryingBusy, BUSY_TRIES, retryGlobalPending, keepGlobalPending, retryWaitMs, isRetryableRefusal, PENDING_MAX_AGE_MS, RETRY_MIN_MS, RETRY_MAX_MS } from '../globalPending'
 
 const KEY = 'AbCdEfGhIjKlMnOpQrStUv'
 const HOUR = 3600 * 1000
@@ -118,5 +118,30 @@ describe('the refused final uploads of a Global match are kept and sent again (S
     expect(retryWaitMs(86400)).toBe(RETRY_MAX_MS)
     expect(retryWaitMs(null, 0)).toBe(RETRY_MIN_MS)
     expect(retryWaitMs(null, 3)).toBe(8 * RETRY_MIN_MS)
+  })
+})
+
+// R3 18.12.2026: ten requests at once from one address: 503 OV_BUSY, Retry-After 5, retryable
+describe('fetchRetryingBusy', () => {
+  const busy = () => json(503, { data: null, error: { message: 'Server busy, retry shortly', code: 'OV_BUSY', retryable: true } }, { 'Retry-After': '5' })
+  it('asks again after the Retry-After and returns the answer that follows', async () => {
+    const waits = []
+    const fetchImpl = vi.fn().mockResolvedValueOnce(busy()).mockResolvedValueOnce(busy()).mockResolvedValueOnce(stored())
+    const res = await fetchRetryingBusy('https://api.test/x', {}, { fetchImpl, sleep: async (ms) => { waits.push(ms) } })
+    expect(res.status).toBe(200)
+    expect(waits).toEqual([5000, 5000])
+  })
+  it('gives up after BUSY_TRIES more tries and hands back the busy answer', async () => {
+    const fetchImpl = vi.fn(async () => busy())
+    const res = await fetchRetryingBusy('https://api.test/x', {}, { fetchImpl, sleep: async () => {} })
+    expect(res.status).toBe(503)
+    expect(fetchImpl).toHaveBeenCalledTimes(1 + BUSY_TRIES)
+  })
+  it('does not repeat any other answer (a 503 that is not retryable, a 429, a 200)', async () => {
+    for (const r of [json(503, { data: null, error: { code: 'OV_STORAGE_UNAVAILABLE' } }), refused(60), stored()]) {
+      const fetchImpl = vi.fn(async () => r.clone())
+      await fetchRetryingBusy('https://api.test/x', {}, { fetchImpl, sleep: async () => { throw new Error('slept') } })
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+    }
   })
 })
