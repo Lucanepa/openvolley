@@ -247,7 +247,7 @@ whose scorer left first is ended for the new one: its watchers wait for its
 next sync, and its claim (game PIN, scoring device) is held for the rest of its
 take-over grace.
 `/api/admin/*` and `/api/saved-teams*` 300 per user; `/api/match/official-check`
-120 per user; `/api/account/redeem-invite` and `/invite-preview` 30 per user
+120 per user; `/api/account/requests` 30 per user
 and minute (429, `Retry-After: 60`), and at most **10 failed attempts per
 account and 50 per IP (/64) in 10 minutes** (only a refused code counts: a
 success, a refused call and a server error are refunded; 429
@@ -493,15 +493,15 @@ The rules of `db/007_scorer_accounts.sql` (design: `../docs/scorer-accounts-spec
 Roles live in `profiles.roles` and are read from the database (`lib/access.js`,
 cached 30 s per process; a role change through the API takes effect at once),
 never from the request: sign-up drops client `roles`, `/api/db` cannot write
-them, and only the admin roles endpoint, invite redemption and SQL change them.
+them, and only the admin roles endpoint and the approval of sign-up requests (lib/accountRequests.js) and SQL change them.
 
 | Role | Grants |
 |---|---|
 | (none) | **Pending.** New accounts get no role. They score **test matches** only: a non-test match (or its sets, events, live state) is refused with **403 `OV_SCORER_REQUIRED`**, and so is a scoresheet upload (backups stay allowed). Official matches stay on the device until the account is approved. |
-| `scorer` | Writes official (non-test) matches, uploads scoresheets, reads saved teams. Given by an admin (`POST /api/admin/accounts/:id/roles`) or an invite code (`POST /api/account/redeem-invite`). |
+| `scorer` | Writes official (non-test) matches, uploads scoresheets, reads saved teams. Given by an admin (`POST /api/admin/accounts/:id/roles`) or by the approval of a sign-up request (`POST /api/admin/accounts/:id/requests`, `POST /api/club/:id/requests/:userId`). |
 | `referee` | Recognised (not pending); no extra rights yet. |
 | `competition_manager` | Reads and writes saved teams (`/api/saved-teams*`). |
-| team manager (no role, db/023) | Not a role: a `team_managers` row per club team, from a team link (an invite code with `role: 'team_manager'` and `team_id`) or as a manager of the team's club. Edits that team's saved team and sends the roster of each of its games (`/api/team/:id/*`, `docs/team-managers-spec.md`). Scores nothing. |
+| team manager (no role, db/023) | Not a role: a `team_managers` row per club team, from an approved team-manager request (`/api/team/:id/requests`) or as a manager of the team's club. Edits that team's saved team and sends the roster of each of its games (`/api/team/:id/*`, `docs/team-managers-spec.md`). Scores nothing. |
 | `admin`, `super_admin` | Everything above plus `/api/admin/*`. Only a super admin changes a super admin's roles; `super_admin` itself is SQL only; nobody removes their own `admin` (409 `OV_SELF_DEMOTE`). |
 
 **One cloud match per official game.** Key: (beach or not, `game_n`, season),
@@ -542,19 +542,27 @@ match. Only `POST /api/admin/matches/:id/reopen`
 sets the closing status last, in one transaction.
 
 **Audit log** (`public.audit_log`, read through `GET /api/admin/audit`):
-`account.roles`, `invite.create|revoke|redeem`, `match.claim_game`,
+`account.roles`, `account.request_ask`, `match.claim_game`,
 `match.claim_pin`, `match.game_taken` (once per account, game and season a
 day), `match.close`, `match.reopen`, `match.editor_add`, `match.release_game`,
 and the later ones; the full list is `AUDIT_ACTIONS` in `lib/accounts.js`
 (the manager's Audit log has a name for each, checked by
 `frontend/src/components/__tests__/AuditPanel.test.jsx`). Each listed entry
 also carries `club_name`: today's name of the club in `details.club_id` (an
-invite code's club joined: `details.joined`), `null` once the club is deleted
-(`club.delete` keeps the name in its details).
+club the approved request names), `null` once the club is deleted
+(`club.delete` keeps the name in its details). The `invite.*` entries of
+earlier years stay as history.
 
-**Invite codes** are 12 characters of the Crockford alphabet (60 bits), shown
-once as `XXXX-XXXX-XXXX`; only `sha256('ov-invite:' + code)` and the last 4
-characters are stored. Typing is forgiving (case, spaces, dashes, O/0, I/L/1).
+**No invite codes** (owner decision 19.12.2026): codes and links are gone, and
+so are their tables (db/070 drops `invite_codes` and `invite_redemptions`).
+Access comes only from a sign-up request an admin, a regional admin, a club
+manager or a team manager approves. The old paths answer **410
+`OV_INVITES_REMOVED`** before any session check (`INVITES_REMOVED_RE` in
+`lib/manageApi.js`, answered in `server.js`): `/api/account/redeem-invite`,
+`/api/account/invite-preview`, `/api/admin/invites*`,
+`/api/admin/clubs/:id/manager-invites`, `/api/club/:id/invites*` and
+`/api/club/:id/teams/:teamId/invites`. Beach co-manager invitations
+(`/api/beach/invites`) are a different thing and stay.
 
 **Saved teams** (competitions, teams, players with licence numbers, officials;
 no dates of birth since db/048: a `dob` sent is dropped, none is answered) are served by `/api/saved-teams*` only: never on the
@@ -840,7 +848,7 @@ built for this server shows the buttons only when the backend has them. Tests:
 The form is on `manager.openvolley.app/#signup` only (the scorer apps sign in
 and link there). With account emails configured ("Account emails"): the address stays
 unconfirmed, a 24-hour confirmation link is mailed, and the account may sign
-in right away, but gets no role (no invite code, no admin approval) until it
+in right away, but gets no role (no admin approval) until it
 has confirmed the address. Without them: confirmed at once, as before.
 Limits: 5 per hour per IP (/64), 3 per hour per delivered inbox (across IPs;
 `name+tag@` counts as `name@`, and for Gmail `n.a.me@` as `name@`), and 300 created
@@ -848,7 +856,7 @@ accounts per hour in total (requests for existing addresses or that fail are
 not counted, so nobody can use the budget up without creating that many
 accounts); client `roles` in the metadata are dropped and `profiles.roles` is
 never writable by a client. A new account has no role: it is pending until an
-admin approves it or it redeems an invite code (see "Approved scorers").
+admin approves it or its sign-up requests are approved (see "Approved scorers").
 
 ### Retention of match records and requests about one person (`db/042`)
 
@@ -1350,7 +1358,7 @@ Errors: 401 no session, 403 `OV_FORBIDDEN` (role), 400 `OV_INVALID_REQUEST`
 
 | Route | Who | Answer |
 |---|---|---|
-| `POST /api/account/redeem-invite {code}` | any account | `{ roles, role_granted, already_had }`; 404 `OV_INVITE_INVALID`, 410 `OV_INVITE_EXPIRED`, 409 `OV_INVITE_USED_UP`, 409 `OV_EMAIL_UNCONFIRMED` (address not confirmed yet), 429 `OV_TOO_MANY_ATTEMPTS` |
+| `POST /api/account/requests {requests}` | any signed-in account | asks for roles after sign-up (the sign-up's `requests` parts, lib/accountRequests.js `askForAccount`); grants nothing, an approver decides. `{ added, requests }` (200); 409 `OV_EMAIL_UNCONFIRMED` (address not confirmed yet), 422 for a part it may not ask for. The old invite paths answer 410 `OV_INVITES_REMOVED` (see "No invite codes") |
 | `POST /api/match/official-check {game_n, scheduled_at, sport_type, external_id}` | scorer | `{ taken: false }` or `{ taken: true, claim }`, plus `club`: `{ ok: true }` or `{ ok: false, code, home_team, clubs }` (db/018, `docs/scorer-clubs-spec.md`); 403 `OV_SCORER_REQUIRED` |
 | `GET /api/admin/accounts?filter=pending\|all&q=&limit=` | admin | `{ accounts: [{ id, email, first_name, last_name, roles, pending, created_at, last_sign_in_at, email_confirmed, clubs }], can_delete }` |
 | `POST /api/admin/accounts/:userId/delete {email}`, `POST /api/admin/accounts/:userId/reject {email}` | admin | `{ id, deleted: true }` (reject: also `rejected: true`); 400 `OV_CONFIRM_MISMATCH`, 403 `OV_FORBIDDEN` (a super admin, by an admin), 404 `OV_ACCOUNT_NOT_FOUND`, 409 `OV_SELF_DELETE`, 409 `OV_LAST_SUPER_ADMIN`, 409 `OV_NOT_PENDING` (reject of an account with a role). "Deleting an account" |
@@ -1359,8 +1367,6 @@ Errors: 401 no session, 403 `OV_FORBIDDEN` (role), 400 `OV_INVALID_REQUEST`
 | `GET /api/admin/club-teams?q=` | admin | `{ teams: [{ name, club_id, club_name }] }` (VolleyManager team names) |
 | `PUT /api/admin/club-rule {enabled}` | admin | `{ rule }`: scorers score the home games of their clubs only (off until switched on) |
 | `POST /api/admin/accounts/:userId/roles {add, remove}` | admin | `{ id, roles }`; 400 `OV_INVALID_ROLE`, 403, 404, 409 `OV_SELF_DEMOTE`, 409 `OV_EMAIL_UNCONFIRMED` (adding a role to an account that has not confirmed its address) |
-| `GET /api/admin/invites`, `POST /api/admin/invites {label, club?, club_id?, role?, max_uses?, expires_at?}` | admin | list; create **201** `{ invite, code }` (the only time the code is shown; default 1 use, 30 days) |
-| `POST /api/admin/invites/:id/revoke` | admin | `{ invite }` (idempotent) |
 | `GET /api/admin/official-games?from=&to=&q=` | admin | `svrz_games` rows (default Zurich today -1 .. +14, at most 120 days) with the claiming match, if any |
 | `GET /api/admin/matches?state=closed\|open\|all&q=&limit=` | admin | non-test matches with scorer, editors, `closed_at`, `closed_by_name` |
 | `POST /api/admin/matches/:id/reopen {reason}` | admin | `{ match: { id, external_id, status: 'ended', closed_at: null } }`; 409 `OV_NOT_CLOSED` |
@@ -1373,7 +1379,7 @@ Errors: 401 no session, 403 `OV_FORBIDDEN` (role), 400 `OV_INVALID_REQUEST`
 | `GET /api/saved-teams?sport=indoor\|beach\|all` | scorer, competition manager, admin | `{ version, fetched_at, sport, competitions, teams: [{ …, sport, players, staff }] }` (archived competitions included). Owner decision 1: an account without the indoor competition manager right (a scorer) gets of indoor only the teams of its own matches in the current season, of competitions that are not archived: its clubs' teams, the teams they meet at home (`svrz_games`), the teams of the official games of the matches it created or edits (`lib/savedTeams.js` `getBundle` `scope`). No `sport` (or `''`) = **indoor only**, so a 2.1.0 client never sees a beach row; any other value is 400. `version` is the newest `updated_at` of the filtered rows (`'0'` when none). Every competition and team carries `sport`, every player `country` (`null` for indoor). |
 | `POST /api/saved-teams/competitions`, `PATCH`/`DELETE …/competitions/:id[?confirm=<name>]` | competition manager, admin | `{ competition }` (201 on create) / `{ deleted: true }` (cascades; a competition with teams only with its name as `confirm`, else 400 `OV_CONFIRM_NAME`; audited `saved_teams.competition_delete` with the name and the counts). Create takes `sport: 'indoor'\|'beach'` (absent/`null` = indoor); it is fixed: any `sport` in a PATCH is 400 `sport: cannot be changed`. Season: indoor `'2026/27'` (consecutive years), beach `'2026'` (2000-2100). `vm_leagues` (VolleyManager) is indoor only: a non-empty list on beach is 400. |
 | `POST /api/saved-teams/teams`, `PATCH`/`DELETE …/teams/:id[?confirm=<name>]` | competition manager, admin | `{ team }` (201; 409 `OV_DUPLICATE` for a name already in the competition) / `{ deleted: true }` (a team with players or officials only with its name as `confirm`; audited `saved_teams.team_delete`) |
-| `GET /api/club/:id/teams`, `POST /api/club/:id/teams/:teamId/invites {max_uses?, expires_at?}`, `DELETE /api/club/:id/teams/:teamId/managers/:userId` | club manager of the club, admin | db/023. `{ teams: [{ id, name, managers, open_links }] }` / `{ invite, code }` (a team link: at most 10 uses and 90 days, default 3 and 30; the code is shown once) / `{ removed }` (the team link only) |
+| `GET /api/club/:id/teams`, `DELETE /api/club/:id/teams/:teamId/managers/:userId` | club manager of the club, admin | db/023. `{ teams: [{ id, name, managers }] }` / `{ removed }` |
 | `GET /api/team/:id`, `GET`/`PUT /api/team/:id/squad`, `GET /api/team/:id/games`, `GET`/`PUT`/`DELETE /api/team/:id/roster?game=<n>` | team manager of the team, club manager of its club, admin | db/023. The squad is the team's saved team of the current season (`PUT {players, staff}`, saved-team rules; the first save creates it in the season's competition of the team's league, made when there is none). Games: the team's `svrz_games` from today, each with `side`, `locked` (kick-off passed) and a roster summary. A game roster `{players, staff, coach_signature?, captain_signature?}`: at most 14 players, each with a number, one captain, at most 2 liberos, at most 5 officials with each role once; signatures PNG data URLs (≤ 200,000 characters; the coach's needs a Coach, the captain's a captain); no lock (any time); 404 `OV_GAME_NOT_YOURS` for a game the team does not play. No date of birth (db/048): a `dob` in the squad or a roster is dropped; the roster hash changed with it, so a signature given ahead before db/048 is dropped once, at the next send. The content is deleted when a scorer accepts it; rows go 14 days after the game. Admins see every team (`/api/me` `managedTeams`). |
 | (no route: after every `matches` write) | the server (`lib/rosterSaveBack.js`) | db/048, owner 2026-11-19 (`docs/team-managers-spec.md` "Filled from official matches"). After every successful write of a `matches` row (`/api/db`, `/api/match/restore`), off the response path, coalesced per match (60 s quiet, at most 10 min; at start the matches written in the last 6 h; `OV_SAVE_BACK_TEST_MS` shortens the wait outside production): an official indoor match of the current season once it is CLOSED (owner decision 2026-11-23 no. 2, PERM-04: approved / final with `closed_at`; not a test, `game_n > 0`, not exempt, its game in `svrz_games`) fills, for the side whose team is of a club its writer (`closed_by`, else `created_by`) is a member of (another club's team: a `roster_suggestions` row, db/058, for that team's managers to confirm or reject at `GET` / `POST /api/team/:id/roster-suggestions[/:sid]`; a team of no club: add-only, review CR-2, the writer the actor: new people and empty fields only, no number, active or role change, no suggestion), per side (mapped to the schedule's team by name, straight or swapped), the team's saved team of the season (made as a squad's first save when there is none, under its lock): the same person by licence, else name; the match's shirt number wins, the old holder loses it (only the team's latest official match sets numbers); licences filled in; new people added; nobody removed; captain and libero flags kept; a player of the other gender, a duplicate, more than 40 players or 10 officials left out, never the whole save. A club's team: its people with a licence join the club's lists (`source = 'match'`, players and coaches, never over a row the club has, within the 300 rows per club no upload brought). Audited `team.squad.match` (game, side, ids, counts; no name or licence) when anything changed. |
 | `GET /api/game-rosters[?games=<n>,<n>]` | indoor `canReadTeams` (scorer, competition manager, admin) | db/023. `{ fetched_at, games: [{ game_number, season }], rosters: [{ game_number, season, side, team_name, kickoff, players, staff, updated_at, updated_by_name }] }`: without `games` the home games of the caller's clubs from today to +7 days, with `games` those (at most 50). `games` lists every game covered, so the scoring tablet drops a roster the team deleted or a scorer accepted. Accepted rosters are left out. |
@@ -1513,7 +1519,7 @@ Password-reset links, confirmation links for new accounts and the "your password
 - **Brands**: `sign-up`, `reset-password`, `reset-password/confirm` and `resend-confirmation` take an optional `app` (`'beach'` = OpenBeach; anything else or nothing = OpenVolley, as before). It chooses the sender (`MAIL_FROM` / `MAIL_FROM_BEACH`), the name in the texts and the link host (`MANAGER_URL` / `MANAGER_URL_BEACH`), never a URL from the client (`redirectTo` stays ignored). The OpenBeach reset and password-changed mails add "This changes the password of your account for OpenVolley and OpenBeach" (one login). On `sign-up`, a given `app` also records the account's first membership (`auth.app_memberships`, `joined_via = 'signup'`); without one no row is written and the account counts as indoor (docs/app-separation-spec.md). `app` grants no role. Budgets and inbox caps are shared by both brands. The tokens work on either manager (one backend).
 - **Links**: `MANAGER_URL/#reset?token=<43 chars>&lang=de` and `#confirm?token=...` (the token sits in the fragment, so it reaches no server log; the manager page removes it from the address bar at once). 32 random bytes; only `SHA-256(token)` is stored in `auth.app_tokens` (`purpose` reset|confirm, `user_id`, `expires_at`, `used_at`). Reset: 60 minutes, single use; a new request and every password change (also `set-password.mjs`) spend all open reset links of the account. Confirm: 24 hours, single use, a new one replaces the older ones. Rows go with the account (FK cascade) and are swept hourly a week after they were used or expired.
 - **No enumeration by reset**: `reset-password` answers a valid address with the same status, headers and body whether or not an account exists, is not blocked, or the mail fails; the work runs after the answer. With mail on, sign-up of a registered address answers as for a new one and mails the owner a reset link instead (without mail: 422 `user_already_exists`). A new account may still sign in before it confirms, so sign-up followed by sign-in can tell; the sign-up limits below bound that probing. `confirm-email` takes the sign-up `password`: without it the confirmation keeps no password, session or passkey of whoever signed up and answers `set_password_token` (a reset token) for the clicker.
-- **Unconfirmed accounts get no role**: an account created with a confirmation link may sign in at once (test matches, profile), but `redeem-invite` and an admin's role grant answer 409 `OV_EMAIL_UNCONFIRMED` until the address is confirmed (by the confirmation link, or by a reset link, which proves the mailbox too). So nobody becomes a scorer, referee or competition manager under an address they never proved. Removing roles stays possible. If the mails are switched off while such accounts are still unconfirmed, `scripts/set-password.mjs <email> --confirm-email` confirms one by hand (with a new password, which the owner then hands over; it also signs the account out everywhere).
+- **Unconfirmed accounts get no role**: an account created with a confirmation link may sign in at once (test matches, profile), but an approval of its sign-up requests and an admin's role grant answer 409 `OV_EMAIL_UNCONFIRMED` until the address is confirmed (by the confirmation link, or by a reset link, which proves the mailbox too). So nobody becomes a scorer, referee or competition manager under an address they never proved. Removing roles stays possible. If the mails are switched off while such accounts are still unconfirmed, `scripts/set-password.mjs <email> --confirm-email` confirms one by hand (with a new password, which the owner then hands over; it also signs the account out everywhere).
 - **Limits**: reset 10/hour per IP (/64), 3/hour per delivered inbox (`inboxKey`), counted for unknown addresses too; redeeming links (`reset-password/confirm`, `confirm-email`) 30 per 15 min per IP; `resend-confirmation` 3/hour per account and 10/hour per IP.
 - **Audit log** (when `public.audit_log` exists): `account.password_reset_requested` (existing accounts only; never visible in an API answer), `account.password_reset`, `account.email_confirmed`.
 - **Turned off** (no `SMTP_HOST`/`SMTP_PASS`, or `auth.app_tokens` missing): reset answers 503 `reset_unavailable` as before, sign-up confirms at once, `resend-confirmation` answers 503 `confirm_unavailable`. Links already sent stay redeemable while the table exists.
