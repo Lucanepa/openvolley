@@ -128,14 +128,12 @@ export default function MatchHistory({ open, onClose, onSelectMatch }) {
       }
 
       // Combine data
-      const combined = userMatches.map(({ id: _linkId, ...um }) => {
-        const match = byExternalId.get(um.match_external_id) || {}
-        return {
-          ...um,
-          ...match,
-          userRole: um.role
-        }
-      })
+      // A link whose match is gone (deleted) is not listed
+      const combined = userMatches.filter(um => byExternalId.has(um.match_external_id)).map(({ id: _linkId, ...um }) => ({
+        ...um,
+        ...byExternalId.get(um.match_external_id),
+        userRole: um.role
+      }))
 
       setMatches(combined)
     } catch (err) {

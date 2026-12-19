@@ -111,7 +111,14 @@ describe('retention: the sweep', { skip: SKIP_PG }, () => {
     assert.equal(dry.scoresheetFolders, 2)
     assert.equal(await count('SELECT count(*)::int AS n FROM public.matches'), 3, 'a dry run removes nothing')
 
+    // My matches links: those of the swept matches go with them, the kept one stays
+    await owner.query("INSERT INTO auth.users (id, email) VALUES ('00000000-0000-0000-0000-0000000000a1', 'um@example.ch')")
+    for (const ext of ['m-old-closed', 'm-old-open', 'm-kept']) {
+      await owner.query("INSERT INTO public.user_matches (user_id, match_external_id, role) VALUES ('00000000-0000-0000-0000-0000000000a1', $1, 'scorer')", [ext])
+    }
+
     const r = await retention.sweep({ now: NOW })
+    assert.deepEqual((await owner.query('SELECT match_external_id FROM public.user_matches')).rows.map(x => x.match_external_id), ['m-kept'])
     assert.equal(r.cutoffDay, '2024-07-01')
     assert.equal(r.matches, 2)
     assert.equal(r.scoresheetFolders, 2)
