@@ -1,5 +1,5 @@
 [Unit]
-Description=OpenVolley package index re-sign, Wednesday 04:20 (well inside the 30-day Valid-Until)
+Description=OpenVolley APT index validity watch, Wednesday 04:20
 
 [Timer]
 OnCalendar=Wed *-*-* 04:20:00

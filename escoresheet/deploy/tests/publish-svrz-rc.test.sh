@@ -6,12 +6,12 @@
 #   2. publish-pkgs.sh SVRZ.RC_V_amd64.deb (as the release names it, with the
 #      .sig its release build made; a throwaway svrz-rc key here): svrz-rc
 #      is listed by APT at once (no hold-back, no latest.json), OpenVolley's hold
-#      stays, the index is signed and expires (Valid-Until), nothing is
+#      stays, the index is signed and expires after 180 days (Valid-Until), nothing is
 #      written to desktop/, install.sh offers svrz-rc;
 #   3. refused: the .deb without its .sig or with another key's, a different
 #      .deb under a published version, a .deb without /usr/bin/svrz-rc; a
 #      second run with the same .deb changes nothing;
-#   4. --resign (the weekly timer): signs the same index again with a new
+#   4. --resign (by hand): signs the same index again with a new
 #      Valid-Until and syncs apt/dists/ only; refuses with a dirty checkout,
 #      a HEAD not on the reviewed ref, a pool that would change the index,
 #      or anything to publish; pushes up / down to a (stubbed) Kuma URL.
@@ -180,7 +180,7 @@ grep -q 'svrz-rc '"$SV_V"': signature by the svrz-rc release key verifies' "$T/r
 ok "APT: svrz-rc $SV_V listed at once (no hold-back), OpenVolley 2.2.1 still held, index signed, pool file = the given .deb"
 vu=$(sed -n 's/^Valid-Until: //p' "$PUB/apt/dists/stable/Release")
 left=$(( $(date -d "$vu" +%s) - $(date +%s) ))
-(( left > 29 * 86400 && left <= 30 * 86400 )) || bad "Release Valid-Until: $vu"
+(( left > 179 * 86400 && left <= 180 * 86400 )) || bad "Release Valid-Until: $vu"
 grep -q "^Valid-Until: $vu$" "$PUB/apt/dists/stable/InRelease" || bad "InRelease has no Valid-Until"
 ok "APT: the signed Release expires in 30 days ($vu)"
 diff -r "$T/desktop-before-svrz" "$PUB/desktop" >/dev/null || bad "desktop/ changed: an svrz-rc run must write no updater manifest"
@@ -209,6 +209,15 @@ cp "$P" "$T/Packages-before"
 pp "$SV_DEB" > "$T/run2.log" 2>&1 || { cat "$T/run2.log"; bad "run 2 (the same .deb again)"; }
 cmp -s "$T/Packages-before" "$P" || bad "a second run with the same .deb changed the index"
 ok "the same .deb again changes nothing"
+
+# A publish that syncs needs no re-sign timer any more (no systemd here, no heartbeat),
+# and the old flag is still accepted.
+rm -rf "$T/dest2"; mkdir -p "$T/dest2"
+for f in "" --without-resign-timer; do
+  OV_PKGS_DEST="$T/dest2/" "$KIT/publish-pkgs.sh" $f "$SV_DEB" > "$T/sync.log" 2>&1 || { cat "$T/sync.log"; bad "a publish that syncs ($f)"; }
+  [[ -f "$T/dest2/apt/dists/stable/InRelease" ]] || bad "a publish that syncs ($f): nothing synced"
+done
+ok "a publish that syncs needs no re-sign timer; --without-resign-timer is still accepted"
 
 # --- 4. --resign ---------------------------------------------------------------------
 command -v git >/dev/null || { skip "--resign: git not installed"; echo "all $PASS checks passed"; exit 0; }
@@ -240,7 +249,6 @@ left=$(find "$T/dest" -type f ! -path "$T/dest/apt/dists/*" ! -path "$T/dest/ind
 [[ -z "$left" ]] || bad "--resign synced more than apt/dists/: $left"
 [[ "$(cat "$T/dest/index.html")" == old ]] || bad "--resign touched the rest of the served tree"
 grep -q 'status=up' "$T/kuma.log" || bad "--resign: no Kuma up push"
-[[ -s "$H/resign-heartbeat" ]] || bad "--resign: no heartbeat for the publish guard"
 ok "--resign: syncs apt/dists/ only, pushes up"
 : > "$T/kuma.log"
 expect_fail "--resign goes only with --no-sync" rs --no-sync "$SV_DEB"
