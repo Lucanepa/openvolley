@@ -241,6 +241,22 @@ describe('Scoreboard: the accidental rally start check', () => {
     await waitFor(async () => expect((await ofType('rally_start')).length).toBe(rallies + 1))
     expect(askOpen()).toBe(false)
   }, 60000)
+
+  it('a hidden menu (the tablet header menu kept mounted while closed) does not block the Enter key', async () => {
+    localStorage.setItem('keybindingsEnabled', 'true')
+    localStorage.setItem('checkAccidentalRallyStart', 'false')
+    setViewport(1280, 800)
+    mount(await setUpMatch())
+    await playRally()
+    const menu = document.createElement('div')
+    menu.style.display = 'none'
+    menu.innerHTML = '<div role="dialog" aria-modal="true"></div>'
+    document.body.appendChild(menu)
+    const rallies = (await ofType('rally_start')).length
+    fireEvent.keyDown(window, { key: 'Enter' })
+    await waitFor(async () => expect((await ofType('rally_start')).length).toBe(rallies + 1))
+    menu.remove()
+  }, 60000)
 })
 
 // "Check accidental point award": on by default too (owner 09.12.2026)

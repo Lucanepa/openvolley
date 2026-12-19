@@ -6,6 +6,7 @@ import { useDesktopUpdate } from '../hooks/useDesktopUpdate'
 import { getLiveMatch, onLiveMatchChange } from '../utils/appLifecycle'
 import { REPO_COMMAND, blockerText, failureText, mainBlocker, noticeFor } from '../utils/desktopUpdate'
 import { copyToClipboard } from '../utils/networkInfo'
+import { openModalShown } from '../utils/openModal.js'
 
 // "Later" hides the notice for that version until the app starts again.
 let laterVersion = null
@@ -23,7 +24,7 @@ export function resetDesktopUpdateNoticeForTests() {
 }
 
 // A dialog is open (the page's own, or the web update's): the scorer is busy.
-const dialogOpen = () => !!document.querySelector('[aria-modal="true"]')
+const dialogOpen = () => openModalShown()
 
 /**
  * The desktop app's "Update {v} is ready" (src-tauri/src/updater.rs): a

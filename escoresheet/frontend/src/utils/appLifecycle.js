@@ -55,6 +55,7 @@ import { desktopWindowRoleOnce, knownDesktopWindowRole } from '../diagnostics/po
 
 import { emitActivity, flushActivityNow } from './activity/bus'
 import { flushNativeBackups, QUIT_BACKUP_WAIT_MS } from './nativeBackup'
+import { shownModals } from './openModal.js'
 export { allowLeaving } from './leaveGuard.js'
 
 export const LIFECYCLE_EVENT = 'ov-app-lifecycle'
@@ -493,14 +494,6 @@ function androidExit(win) {
  *   legacy modals that have one (data-modal-close). A decision modal without
  *   one stays: it needs an answer.
  */
-function isShown(el, view) {
-  for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
-    const s = view?.getComputedStyle?.(n)
-    if (s && (s.display === 'none' || s.visibility === 'hidden')) return false
-  }
-  return true
-}
-
 function closeOpenDialog(win) {
   const confirm = getConfirmSnapshot()
   if (confirm) {
@@ -508,9 +501,8 @@ function closeOpenDialog(win) {
     return true
   }
   const doc = win.document
-  // only the ones on screen: the tablet header menu stays mounted but hidden
-  // while closed (MainHeader keepMounted), and swallowed every Back
-  const modals = [...(doc?.querySelectorAll?.('[aria-modal="true"]') || [])].filter((m) => isShown(m, doc.defaultView))
+  // only the ones on screen (not the hidden tablet header menu: openModal.js)
+  const modals = doc ? shownModals(doc) : []
   if (modals.length === 0) return false
   const modal = modals[modals.length - 1]
   const close = modal.querySelector?.('[data-modal-close]')

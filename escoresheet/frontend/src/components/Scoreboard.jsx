@@ -40,6 +40,7 @@ import { phoneSignContext, signatureUpdate } from '../domain/phoneSignature'
 import LongPressProgressIndicator from './LongPressProgressIndicator'
 import DraggedPlayerOverlay from './DraggedPlayerOverlay'
 import { setPlayerDragImage } from '../utils/dragImage'
+import { openModalShown } from '../utils/openModal.js'
 import { noteOwnTapClick, trackOwnTapClicks } from '../utils/pointerPresses'
 import { FitText } from '../../scoresheet_pdf/components/FitText'
 import { LOG_REWRITE_EVENTS, liveStateLastAction } from '../utils/refereeLastEvent.js'
@@ -14491,7 +14492,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         accidentalRallyConfirmModal || accidentalPointConfirmModal || undoConfirm || replayConfirm ||
         replayRallyConfirm || liberoRotationModal || liberoReentryModal || sanctionSubstitutionModal ||
         courtSwitchModal || setEndTimeModal || setStartTimeModal || liberoReminder || set5SideServiceModal ||
-        exceptionalSubstitutionModal || substitutionDropdown || playerActionMenu || !!document.querySelector('[aria-modal="true"]')
+        exceptionalSubstitutionModal || substitutionDropdown || playerActionMenu || openModalShown()
 
       // Confirm key (Enter)
       if (key === keyBindings.confirm) {
