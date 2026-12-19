@@ -136,7 +136,7 @@ export function clearOtherAccountsData(userId) {
 }
 
 // A pending account re-reads its profile this often, so an admin's approval
-// (or an invite redeemed on another device) shows without a reload.
+// (or a role approved on another device) shows without a reload.
 export const PENDING_PROFILE_POLL_MS = 60000
 
 // The same content as before keeps the same object (owner 2026-11-11: "it
@@ -379,8 +379,7 @@ export function AuthProvider({ children, app = null }) {
           // db/048: the optional licence number, never a date of birth
           license_number: profileData.licenceNumber || null,
           // No roles: the server never takes them from the client. New
-          // accounts are pending until an admin approves them or they
-          // redeem an invite code.
+          // accounts are pending until an admin or a manager approves them.
           sport_type: app === 'beach' ? 'beach' : 'indoor'
         }
       }
@@ -566,7 +565,7 @@ export function AuthProvider({ children, app = null }) {
   const known = !!accessSource
   // db/018: the account's clubs (from /api/me, else the cache of this account)
   const [clubsState, setClubsState] = useState(null)
-  // bumped to load the clubs again (an invite code that carries a club)
+  // bumped to load the clubs again (after a request for roles)
   const [clubsReload, setClubsReload] = useState(0)
   // The account whose first /api/me of this page load answered (or failed,
   // or took over 5 s): until then the manager console does not decide its

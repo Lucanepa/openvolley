@@ -507,8 +507,7 @@ function useAppMembership(app, userId, ownAccess) {
     let live = true
     fetchMe().then((res) => {
       if (!live) return
-      // Unreadable (offline, server error): carry on to the waiting or no-access
-      // step (a beach co-manager invite makes the account a member too)
+      // Unreadable (offline, server error): carry on to the waiting or no-access step
       setState({ key, member: res?.error ? true : res?.data?.apps?.[app]?.member !== false })
     })
     return () => { live = false }
