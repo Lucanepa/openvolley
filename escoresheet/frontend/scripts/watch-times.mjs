@@ -64,6 +64,32 @@ export function combineBoxTimes (states, top, bottom) {
  * "15" and "16" share a digit, and one wrong digit must count in full.
  */
 export function bitDistance (a, b, width = 0) {
+  if (!width) return halves(a, b, 0)
+  // a pixel of shift either way: the stream draws a number a pixel off now and then
+  let best = Infinity
+  for (const dy of [0, -1, 1]) {
+    for (const dx of [0, -1, 1]) {
+      best = Math.min(best, halves(a, shift(b, width, dx, dy), width))
+      if (best === 0) return 0
+    }
+  }
+  return best
+}
+
+function shift (pic, w, dx, dy) {
+  if (!dx && !dy) return pic
+  const h = pic.length / w
+  const out = new Uint8Array(pic.length)
+  for (let i = 0; i < pic.length; i++) {
+    if (!pic[i]) continue
+    const x = (i % w) + dx
+    const y = Math.floor(i / w) + dy
+    if (x >= 0 && x < w && y >= 0 && y < h) out[y * w + x] = 1
+  }
+  return out
+}
+
+function halves (a, b, width) {
   const half = (from, to) => {
     let diff = 0
     let lit = 0

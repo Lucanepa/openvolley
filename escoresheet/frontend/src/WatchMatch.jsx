@@ -5,14 +5,17 @@
 // scripts/swiss-sheet.mjs) and their video times from the replay's score
 // overlay (scripts/watch-times.mjs). The match file is OpenVolley's own
 // translation of that sheet (domain/swissSheetMatch.js).
-import { useEffect, useMemo, useState } from 'react'
-import { Download, ExternalLink, Play } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Download, ExternalLink, FileCheck, Play, Printer } from 'lucide-react'
 import { Card, CardHeading } from './ui/Card.jsx'
 import { SegmentedControl } from './ui/SegmentedControl.jsx'
 import { SectionHeader } from './ui/SectionHeader.jsx'
 import { cn } from './ui/cn.js'
 import { setTimeline } from './domain/swissSheet.js'
-import { sheetToMatchData } from './domain/swissSheetMatch.js'
+import { sheetToMatchData, sheetToSetupMatch } from './domain/swissSheetMatch.js'
+import { compareWithSheet, practiceRoster } from './domain/watchCheck.js'
+import { isEncryptedBackup } from './utils/backupCrypto/envelope.js'
+import { matchBackupFromFile } from './utils/backupManager.js'
 
 export const WATCH_GAMES = [
   { game: 401100, event: 80102 },
@@ -29,7 +32,7 @@ const TEXT = {
     noEmbed: 'If the player stays empty, open the replay in its own tab.',
     howTitle: 'Before you start',
     how: [
-      'Start a test match in OpenVolley with these two teams and the shirt numbers below (names are not needed).',
+      'Start in one of the ways under “How to start”.',
       'The replay does not jump to a step: move its slider to the time shown.',
       'At the end, compare your scoresheet with OpenVolley\'s own translation of the official one.'
     ],
@@ -39,6 +42,29 @@ const TEXT = {
     libero: 'libero',
     download: 'Match file of the official scoresheet',
     downloadNote: 'Restore it in OpenVolley with Restore match to see the scoresheet this match gives in OpenVolley.',
+    startTitle: 'How to start',
+    setup: 'Match file, ready for the coin toss',
+    setupNote: 'Teams, rosters (shirt numbers), bench and referees filled in. Restore it with Restore match, enter yourself as scorer, then do the coin toss.',
+    practice: (team) => `Practice Einsatzliste · ${team}`,
+    practiceNote: 'Or start a test match and import these lists in Match setup: print one (or save it as PDF) and import it like a real Einsatzliste.',
+    practiceTitle: 'Practice Einsatzliste',
+    practiceHead: ['No.', 'Last name', 'First name', 'Date of birth', 'C / L'],
+    practiceFoot: 'Made for practice: no real names. C = captain, L = libero (mark them in the roster).',
+    checkTitle: 'Check your match',
+    checkLead: 'At the end (or any time), download your match data in OpenVolley and pick the file here. It is read on this device only.',
+    checkPick: 'Pick your match file',
+    checkOk: 'Same as the official scoresheet: every line-up, point, time-out, substitution and sanction.',
+    checkLocked: 'This file is locked with a PIN. Download the match data of a test match, or of this match from Match End.',
+    checkBad: 'This is not an OpenVolley match file.',
+    checkAt: (step, set) => `Step ${step} (set ${set}):`,
+    diff: {
+      set: 'this set is missing in your match.',
+      lineup: (team, exp, got) => `starting line-up of ${team}: the sheet has ${exp}, you have ${got || 'none'}.`,
+      missing: (what) => `the sheet has ${what} here; your match does not.`,
+      extra: (what) => `your match has ${what} here; the sheet does not.`,
+      point: (exp, got) => `the point goes to ${exp}; you gave it to ${got || 'nobody'}.`
+    },
+    showStep: 'Show in the list',
     steps: 'Steps',
     set: 'Set',
     noTime: 'no video time',
@@ -60,7 +86,7 @@ const TEXT = {
     noEmbed: 'Bleibt der Player leer, öffne die Aufzeichnung in einem eigenen Tab.',
     howTitle: 'Bevor du startest',
     how: [
-      'Starte in OpenVolley ein Testspiel mit diesen zwei Teams und den Rückennummern unten (Namen brauchst du nicht).',
+      'Starte auf eine der Arten unter «So startest du».',
       'Die Aufzeichnung springt nicht zu einem Schritt: zieh ihren Regler auf die angezeigte Zeit.',
       'Vergleiche am Ende dein Matchblatt mit OpenVolleys eigener Übersetzung des offiziellen.'
     ],
@@ -70,6 +96,29 @@ const TEXT = {
     libero: 'Libero',
     download: 'Spieldatei des offiziellen Matchblatts',
     downloadNote: 'Stell sie in OpenVolley wieder her mit «Spiel wiederherstellen», dann siehst du das Matchblatt, das dieses Spiel in OpenVolley ergibt.',
+    startTitle: 'So startest du',
+    setup: 'Spieldatei, bereit für die Auslosung',
+    setupNote: 'Teams, Kader (Rückennummern), Bank und Schiedsrichter sind ausgefüllt. Stell sie mit «Spiel wiederherstellen» wieder her, trag dich als Schreiber ein und mach die Auslosung.',
+    practice: (team) => `Übungs-Einsatzliste · ${team}`,
+    practiceNote: 'Oder starte ein Testspiel und importiere diese Listen in der Spielvorbereitung: druck eine aus (oder speichere sie als PDF) und importiere sie wie eine echte Einsatzliste.',
+    practiceTitle: 'Übungs-Einsatzliste',
+    practiceHead: ['Nr.', 'Nachname', 'Vorname', 'Geburtsdatum', 'C / L'],
+    practiceFoot: 'Zum Üben: keine echten Namen. C = Captain, L = Libero (markiere sie im Kader).',
+    checkTitle: 'Prüf dein Spiel',
+    checkLead: 'Am Ende (oder jederzeit) lädst du in OpenVolley die Spieldaten herunter und wählst die Datei hier. Sie wird nur auf diesem Gerät gelesen.',
+    checkPick: 'Deine Spieldatei wählen',
+    checkOk: 'Gleich wie das offizielle Matchblatt: jede Aufstellung, jeder Punkt, jede Auszeit, jeder Wechsel und jede Sanktion.',
+    checkLocked: 'Diese Datei ist mit einer PIN gesperrt. Lade die Spieldaten eines Testspiels herunter oder die dieses Spiels im Spielende.',
+    checkBad: 'Das ist keine OpenVolley-Spieldatei.',
+    checkAt: (step, set) => `Schritt ${step} (Satz ${set}):`,
+    diff: {
+      set: 'dieser Satz fehlt in deinem Spiel.',
+      lineup: (team, exp, got) => `Startaufstellung von ${team}: das Matchblatt hat ${exp}, du hast ${got || 'keine'}.`,
+      missing: (what) => `das Matchblatt hat hier ${what}, dein Spiel nicht.`,
+      extra: (what) => `dein Spiel hat hier ${what}, das Matchblatt nicht.`,
+      point: (exp, got) => `der Punkt geht an ${exp}; du hast ihn ${got ? `${got} gegeben` : 'niemandem gegeben'}.`
+    },
+    showStep: 'In der Liste zeigen',
     steps: 'Schritte',
     set: 'Satz',
     noTime: 'keine Videozeit',
@@ -91,7 +140,7 @@ const TEXT = {
     noEmbed: 'Si le lecteur reste vide, ouvre l\'enregistrement dans son propre onglet.',
     howTitle: 'Avant de commencer',
     how: [
-      'Lance un match test dans OpenVolley avec ces deux équipes et les numéros de maillot ci-dessous (pas besoin des noms).',
+      'Commence d’une des façons décrites sous « Pour commencer ».',
       'L\'enregistrement ne saute pas à une étape : déplace son curseur au temps indiqué.',
       'À la fin, compare ta feuille de match avec la traduction de la feuille officielle faite par OpenVolley.'
     ],
@@ -101,6 +150,29 @@ const TEXT = {
     libero: 'libéro',
     download: 'Fichier du match de la feuille officielle',
     downloadNote: 'Restaure-le dans OpenVolley avec « Restaurer le match » pour voir la feuille de match que ce match donne dans OpenVolley.',
+    startTitle: 'Pour commencer',
+    setup: 'Fichier du match, prêt pour le tirage au sort',
+    setupNote: 'Équipes, listes (numéros de maillot), banc et arbitres remplis. Restaure-le avec « Restaurer le match », inscris-toi comme marqueur, puis fais le tirage au sort.',
+    practice: (team) => `Einsatzliste d’entraînement · ${team}`,
+    practiceNote: 'Ou lance un match test et importe ces listes dans la préparation du match : imprime-en une (ou enregistre-la en PDF) et importe-la comme une vraie Einsatzliste.',
+    practiceTitle: 'Einsatzliste d’entraînement',
+    practiceHead: ['N°', 'Nom', 'Prénom', 'Date de naissance', 'C / L'],
+    practiceFoot: 'Pour s’entraîner : pas de vrais noms. C = capitaine, L = libéro (marque-les dans la liste).',
+    checkTitle: 'Vérifie ton match',
+    checkLead: 'À la fin (ou à tout moment), télécharge les données de ton match dans OpenVolley et choisis le fichier ici. Il est lu sur cet appareil seulement.',
+    checkPick: 'Choisir ton fichier de match',
+    checkOk: 'Identique à la feuille de match officielle : chaque formation, point, temps mort, remplacement et sanction.',
+    checkLocked: 'Ce fichier est verrouillé par un NIP. Télécharge les données d’un match test, ou celles de ce match depuis la fin du match.',
+    checkBad: 'Ce n’est pas un fichier de match OpenVolley.',
+    checkAt: (step, set) => `Étape ${step} (set ${set}) :`,
+    diff: {
+      set: 'ce set manque dans ton match.',
+      lineup: (team, exp, got) => `formation de départ de ${team} : la feuille a ${exp}, tu as ${got || 'aucune'}.`,
+      missing: (what) => `la feuille a ici ${what}, ton match non.`,
+      extra: (what) => `ton match a ici ${what}, la feuille non.`,
+      point: (exp, got) => `le point va à ${exp} ; tu l’as donné à ${got || 'personne'}.`
+    },
+    showStep: 'Montrer dans la liste',
     steps: 'Étapes',
     set: 'Set',
     noTime: 'pas de temps vidéo',
@@ -122,7 +194,7 @@ const TEXT = {
     noEmbed: 'Se il player resta vuoto, apri la registrazione in una scheda a parte.',
     howTitle: 'Prima di iniziare',
     how: [
-      'Avvia una partita di prova in OpenVolley con queste due squadre e i numeri di maglia qui sotto (i nomi non servono).',
+      'Inizia in uno dei modi descritti sotto «Come iniziare».',
       'La registrazione non salta a un passo: sposta il suo cursore al tempo indicato.',
       'Alla fine confronta il tuo referto con la traduzione del referto ufficiale fatta da OpenVolley.'
     ],
@@ -132,6 +204,29 @@ const TEXT = {
     libero: 'libero',
     download: 'File della partita del referto ufficiale',
     downloadNote: 'Ripristinalo in OpenVolley con «Ripristina partita» per vedere il referto che questa partita dà in OpenVolley.',
+    startTitle: 'Come iniziare',
+    setup: 'File della partita, pronto per il sorteggio',
+    setupNote: 'Squadre, elenchi (numeri di maglia), panchina e arbitri compilati. Ripristinalo con «Ripristina partita», inserisciti come segnapunti, poi fai il sorteggio.',
+    practice: (team) => `Einsatzliste di prova · ${team}`,
+    practiceNote: 'Oppure avvia una partita di prova e importa questi elenchi nella preparazione: stampane uno (o salvalo come PDF) e importalo come una vera Einsatzliste.',
+    practiceTitle: 'Einsatzliste di prova',
+    practiceHead: ['N.', 'Cognome', 'Nome', 'Data di nascita', 'C / L'],
+    practiceFoot: 'Per esercitarsi: nessun nome vero. C = capitano, L = libero (segnali nell’elenco).',
+    checkTitle: 'Controlla la tua partita',
+    checkLead: 'Alla fine (o in qualsiasi momento) scarica i dati della partita in OpenVolley e scegli il file qui. Viene letto solo su questo dispositivo.',
+    checkPick: 'Scegli il file della tua partita',
+    checkOk: 'Uguale al referto ufficiale: ogni formazione, punto, time-out, sostituzione e sanzione.',
+    checkLocked: 'Questo file è bloccato con un PIN. Scarica i dati di una partita di prova, o di questa partita dalla fine della partita.',
+    checkBad: 'Questo non è un file di partita di OpenVolley.',
+    checkAt: (step, set) => `Passo ${step} (set ${set}):`,
+    diff: {
+      set: 'questo set manca nella tua partita.',
+      lineup: (team, exp, got) => `formazione iniziale di ${team}: il referto ha ${exp}, tu hai ${got || 'nessuna'}.`,
+      missing: (what) => `qui il referto ha ${what}, la tua partita no.`,
+      extra: (what) => `qui la tua partita ha ${what}, il referto no.`,
+      point: (exp, got) => `il punto va a ${exp}; tu l’hai dato a ${got || 'nessuno'}.`
+    },
+    showStep: 'Mostra nell’elenco',
     steps: 'Passi',
     set: 'Set',
     noTime: 'nessun tempo video',
@@ -145,6 +240,9 @@ const TEXT = {
     failed: 'Non è stato possibile caricare i passi.'
   }
 }
+
+const BTN_PRIMARY = 'mt-3 inline-flex h-11 items-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1'
+const BTN_SECONDARY = 'mt-3 inline-flex h-11 items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60'
 
 const clock = (t) => {
   const s = Math.max(0, Math.round(t))
@@ -175,12 +273,15 @@ export default function WatchMatch({ lang }) {
   const [sheet, setSheet] = useState(null)
   // their player loads only after a tap (privacy 1.38): nothing from their site before
   const [loaded, setLoaded] = useState(false)
+  const [check, setCheck] = useState(null)
+  const listRef = useRef(null)
   const meta = WATCH_GAMES.find(g => g.game === game)
 
   useEffect(() => {
     let alive = true
     setSheet(null)
     setLoaded(false)
+    setCheck(null)
     fetch(`/watch/${game}.json`)
       .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then(d => { if (alive) setSheet(d) })
@@ -191,15 +292,57 @@ export default function WatchMatch({ lang }) {
   const steps = useMemo(() => (sheet?.sets ? watchSteps(sheet) : []), [sheet])
   const teamName = (L) => (!sheet?.homeLetter ? L : L === sheet.homeLetter ? sheet.home : sheet.away)
 
-  const download = () => {
-    const data = sheetToMatchData(sheet)
-    delete data.translationProblems
+  const save = (data, name) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = `MatchData_${game}.json`
+    a.download = name
     a.click()
     URL.revokeObjectURL(url)
+  }
+  const download = () => {
+    const data = sheetToMatchData(sheet)
+    delete data.translationProblems
+    save(data, `MatchData_${game}.json`)
+  }
+  const downloadSetup = () => save(sheetToSetupMatch(sheet), `MatchData_${game}_coin_toss.json`)
+
+  // The practice Einsatzliste in its own page, to print or save as PDF
+  const esc = (v) => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+  const openPractice = (L) => {
+    const rows = practiceRoster(sheet, L)
+    const head = T.practiceHead.map(h => `<th>${esc(h)}</th>`).join('')
+    const body = rows.map(r => `<tr><td>${r.no}.</td><td>${r.lastName}</td><td>${r.firstName}</td><td>${r.dob}</td><td>${r.libero ? 'L' : r.captain ? 'C' : ''}</td></tr>`).join('')
+    const html = `<!doctype html><html lang="${lang}"><meta charset="utf-8"><title>${esc(T.practiceTitle)}</title>` +
+      '<style>body{font:14px/1.4 Arial,sans-serif;margin:24px;color:#1c1917}table{border-collapse:collapse;margin-top:12px}th,td{border:1px solid #a8a29e;padding:4px 10px;text-align:left}th{font-size:12px}p{font-size:12px;color:#57534e}</style>' +
+      `<h1 style="font-size:18px">Einsatzliste · ${esc(T.practiceTitle)}</h1><p>#${sheet.gameId} · ${esc(teamName(L))} (${L}) · ${esc(sheet.league || '')}</p>` +
+      `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table><p>${esc(T.practiceFoot)}</p></html>`
+    window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank', 'noopener')
+  }
+
+  // The check: the scorer's own match file against the sheet, on this device
+  const pickFile = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    let json
+    try { json = JSON.parse(await file.text()) } catch { setCheck({ error: T.checkBad }); return }
+    if (isEncryptedBackup(json)) { setCheck({ error: T.checkLocked }); return }
+    const backup = matchBackupFromFile(json)
+    if (!backup?.match || !Array.isArray(backup.events)) { setCheck({ error: T.checkBad }); return }
+    setCheck({ result: compareWithSheet(sheet, backup) })
+  }
+  const showStep = (n) => {
+    const el = listRef.current?.querySelector(`[data-step="${n}"]`)
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus?.() }
+  }
+  const what = (st) => (st ? `${label(st)} ${teamName(st.team)}` : '')
+  const diffText = (r) => {
+    if (r.kind === 'set') return T.diff.set
+    if (r.kind === 'lineup') return T.diff.lineup(teamName(r.team), r.expected.join(' '), r.got && r.got.join(' '))
+    if (r.kind === 'missing') return T.diff.missing(what(r.expected))
+    if (r.kind === 'extra') return T.diff.extra(what(r.got))
+    return T.diff.point(teamName(r.expected.team), r.got && teamName(r.got.team))
   }
 
   const label = (st) => {
@@ -287,6 +430,45 @@ export default function WatchMatch({ lang }) {
               </>
             )}
           </Card>
+
+          {sheet?.sets && (
+            <Card>
+              <CardHeading title={T.startTitle} />
+              <button type="button" onClick={downloadSetup} className={BTN_PRIMARY}>
+                <Download size={16} aria-hidden="true" /> {T.setup}
+              </button>
+              <p className="mt-2 text-xs text-stone-500">{T.setupNote}</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {[sheet.homeLetter, sheet.homeLetter === 'A' ? 'B' : 'A'].map(L => (
+                  <button key={L} type="button" onClick={() => openPractice(L)} className={BTN_SECONDARY}>
+                    <Printer size={16} aria-hidden="true" /> {T.practice(teamName(L))}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-stone-500">{T.practiceNote}</p>
+            </Card>
+          )}
+
+          {sheet?.sets && (
+            <Card>
+              <CardHeading title={T.checkTitle} />
+              <p className="mt-2 text-sm text-stone-600">{T.checkLead}</p>
+              <label className={cn(BTN_SECONDARY, 'cursor-pointer')}>
+                <FileCheck size={16} aria-hidden="true" /> {T.checkPick}
+                <input type="file" accept=".json,application/json" className="sr-only" onChange={pickFile} />
+              </label>
+              <div aria-live="polite">
+                {check?.error && <p className="mt-3 text-sm font-medium text-red-700">{check.error}</p>}
+                {check && !check.error && check.result === null && <p className="mt-3 text-sm font-medium text-emerald-700">{T.checkOk}</p>}
+                {check?.result && (
+                  <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-stone-800">
+                    <span className="font-semibold">{T.checkAt(check.result.step, check.result.set)}</span> {diffText(check.result)}
+                    <button type="button" onClick={() => showStep(check.result.step)} className="ml-2 underline decoration-stone-400 underline-offset-2 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60">{T.showStep}</button>
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
         </div>
 
         <Card pad="flush">
@@ -295,7 +477,7 @@ export default function WatchMatch({ lang }) {
             {sheet?.home && <p className="mt-1 text-xs font-semibold text-stone-700">{sheet.home} – {sheet.away}</p>}
             <p className="mt-1 text-xs text-stone-500">{T.timesNote}</p>
           </div>
-          <div className="max-h-[55vh] overflow-y-auto overscroll-contain px-2 pb-2 sm:px-3 lg:max-h-[70vh]">
+          <div ref={listRef} className="max-h-[55vh] overflow-y-auto overscroll-contain px-2 pb-2 sm:px-3 lg:max-h-[70vh]">
             {!sheet && <p className="p-3 text-sm text-stone-500">…</p>}
             {sheet?.failed && <p className="p-3 text-sm text-red-700">{T.failed}</p>}
             {steps.map((st, i) => {
@@ -307,7 +489,12 @@ export default function WatchMatch({ lang }) {
               return (
                 <div key={i}>
                   {first && <p className="px-2 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-stone-800">{T.set} {st.set}</p>}
-                  <div className={cn('flex items-start gap-3 px-2 py-1.5', !first && 'border-t border-stone-100')}>
+                  <div
+                    data-step={i + 1}
+                    tabIndex={-1}
+                    className={cn('flex items-start gap-3 px-2 py-1.5 focus:outline-none', !first && 'border-t border-stone-100', check?.result?.step === i + 1 && 'border-l-2 border-l-amber-500 bg-amber-50')}
+                  >
+                    <span className="w-6 shrink-0 pt-0.5 text-right text-[11px] tabular-nums text-stone-400">{i + 1}</span>
                     <span className="w-14 shrink-0 pt-0.5 text-[11px] tabular-nums text-stone-400" title={st.time == null ? T.noTime : undefined}>
                       {st.time == null ? '–' : clock(st.time)}
                     </span>

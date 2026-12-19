@@ -195,3 +195,36 @@ function sanctionPayload (st, team, lineup) {
   }
   return { team, type: TYPE[st.type], playerType: 'official', role: OFFICIAL_ROLE[who] || 'Coach' }
 }
+
+/**
+ * The same match up to the coin toss: teams, rosters, bench and officials
+ * entered and confirmed, nothing played. Restore match opens it where the
+ * scorer starts: the coin toss.
+ * @param {object} sheet anonymizeSheet's result
+ */
+export function sheetToSetupMatch (sheet) {
+  const full = sheetToMatchData(sheet)
+  const { coinTossConfirmed, coinTossTeamA, coinTossTeamB, coinTossServeA, coinTossServeB, firstServe, current_set, set5LeftTeam, set5FirstServe, set5CourtSwitched, remarks, ...match } = full.match
+  const at = match.scheduledAt
+  return {
+    version: 1,
+    lastUpdated: at,
+    match: {
+      ...match,
+      status: 'scheduled',
+      // referees by role (first + last name both asked); the scorer is you
+      officials: (match.officials || []).filter(o => /referee/.test(o.role)).map(o => ({ ...o, firstName: o.role.split(' ')[0], lastName: o.role.split(' ').slice(1).join(' ') })),
+      coinTossConfirmed: false,
+      seedKey: `watch-and-score-setup-${sheet.gameId}`,
+      externalId: `watch-and-score-setup-${sheet.gameId}`,
+      matchInfoConfirmedAt: at,
+      updatedAt: at
+    },
+    homeTeam: full.homeTeam,
+    awayTeam: full.awayTeam,
+    homePlayers: full.homePlayers,
+    awayPlayers: full.awayPlayers,
+    sets: [],
+    events: []
+  }
+}

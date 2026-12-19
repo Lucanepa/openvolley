@@ -12,11 +12,17 @@ describe('overlay pictures', () => {
   })
 
   it('with the width, one differing digit of two counts in full', () => {
-    // 8 wide: the same left half, a different right half
-    const a = Uint8Array.from({ length: 64 }, (_, i) => (i % 8 < 4 ? (i % 3 === 0 ? 1 : 0) : (i % 2)))
-    const b = Uint8Array.from({ length: 64 }, (_, i) => (i % 8 < 4 ? (i % 3 === 0 ? 1 : 0) : 1 - (i % 2)))
+    // 8 wide: the same left column, a right column two pixels apart
+    const a = Uint8Array.from({ length: 64 }, (_, i) => (i % 8 === 1 || i % 8 === 5 ? 1 : 0))
+    const b = Uint8Array.from({ length: 64 }, (_, i) => (i % 8 === 1 || i % 8 === 7 ? 1 : 0))
     expect(bitDistance(a, b)).toBeLessThan(0.8)
     expect(bitDistance(a, b, 8)).toBe(1)
+  })
+
+  it('a number drawn a pixel off is the same number', () => {
+    const a = Uint8Array.from({ length: 64 }, (_, i) => (i % 8 === 2 && i > 8 ? 1 : 0))
+    const b = Uint8Array.from({ length: 64 }, (_, i) => (i % 8 === 3 && i > 8 ? 1 : 0))
+    expect(bitDistance(a, b, 8)).toBe(0)
   })
 
   it('a known number pins the state, unknown ones only one step ahead', () => {
