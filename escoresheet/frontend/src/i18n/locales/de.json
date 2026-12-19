@@ -4366,6 +4366,22 @@
       "noColumns": "Die Abfrage hat keine Spalten zurückgegeben."
     },
     "calendar": {
+      "home": "Heimspiel",
+      "away": "Auswärtsspiel",
+      "homeShort": "H",
+      "awayShort": "A",
+      "facts": {
+        "when": "Wann",
+        "home": "Heim",
+        "away": "Gast",
+        "game": "Spiel",
+        "league": "Liga",
+        "competition": "Wettbewerb",
+        "format": "Modus",
+        "hall": "Halle",
+        "referees": "Schiris",
+        "linesmen": "Linienrichter"
+      },
       "any": "alle",
       "reset": "Filter zurücksetzen",
       "previous": "Vorheriger Monat",

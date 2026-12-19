@@ -4381,6 +4381,22 @@
       "noColumns": "La requête n’a renvoyé aucune colonne."
     },
     "calendar": {
+      "home": "Match à domicile",
+      "away": "Match à l'extérieur",
+      "homeShort": "D",
+      "awayShort": "E",
+      "facts": {
+        "when": "Quand",
+        "home": "Domicile",
+        "away": "Extérieur",
+        "game": "Match",
+        "league": "Ligue",
+        "competition": "Compétition",
+        "format": "Format",
+        "hall": "Salle",
+        "referees": "Arbitres",
+        "linesmen": "Juges de ligne"
+      },
       "any": "tous",
       "reset": "Réinitialiser les filtres",
       "previous": "Mois précédent",

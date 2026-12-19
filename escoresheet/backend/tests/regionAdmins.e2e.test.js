@@ -205,6 +205,7 @@ describe('regional admins end to end', { skip: SKIP }, () => {
     assert.deepEqual(nums(be), ['970001'])
     assert.equal(be.json.data.regions, null)
     assert.equal('claim' in be.json.data.games[0], false, 'schedule columns only')
+    assert.ok('hall_address' in be.json.data.games[0] && 'linesman_1' in be.json.data.games[0], 'the details window\'s columns')
     const zh = await call(cm, 'GET', '/api/games/calendar?from=2026-12-01&to=2026-12-10&region=SVRZ')
     assert.deepEqual(nums(zh), ['970002'])
     // a regional admin: its own region; another one answers nothing, with its regions for the picker

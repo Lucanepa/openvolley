@@ -43,7 +43,7 @@ vi.mock('../../lib/apiClient', () => ({
 }))
 
 import ManageConsole, { manageTabsFor } from '../manage/ManageConsole'
-import { filterGames } from '../manage/GameCalendarPanel'
+import { filterGames, sideOf } from '../manage/GameCalendarPanel'
 import { ManagerBrandProvider } from '../../managerBrand'
 import InvitesPanel from '../manage/InvitesPanel'
 import { accessFromRoles } from '../../lib/access'
@@ -89,6 +89,14 @@ describe('ManageConsole', () => {
     expect(n({ club: 'B', gender: 'men' })).toEqual(['2'])
     expect(n({ referee: 'X' })).toEqual(['1'])
     expect(n({ team: 'C1', league: '2L' })).toEqual([])
+  })
+
+  it('sideOf: a club or team filter marks its games home or away', () => {
+    const g = { team_home: 'Wädivolley D1', team_away: 'OTA VOLLEY D1', club_home_name: 'Wädivolley', club_away_name: 'OTA VOLLEY' }
+    expect(sideOf(g, {})).toBe(null)
+    expect(sideOf(g, { club: 'OTA VOLLEY' })).toBe('away')
+    expect(sideOf(g, { club: 'Wädivolley' })).toBe('home')
+    expect(sideOf(g, { club: 'Wädivolley', team: 'OTA VOLLEY D1' })).toBe('away')
   })
 
   it('renders the tabs in the nav for an admin', async () => {

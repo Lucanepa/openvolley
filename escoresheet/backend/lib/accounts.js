@@ -1540,6 +1540,7 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
       const { rows } = await pool.query(
         `SELECT g.game_number, g.datetime, g.region, g.league, g.gender, g.match_type, g.championship_type,
                 g.team_home, g.team_away, g.club_home_name, g.club_away_name, g.hall, g.city,
+                g.hall_address, g.hall_postal_code, g.group_display, g.phase_name, g.match_format, g.linesman_1, g.linesman_2,
                 coalesce(nullif(btrim(concat_ws(' ', g.referee_1_first_name, g.referee_1_last_name)), ''), g.referee_1) AS referee_1,
                 coalesce(nullif(btrim(concat_ws(' ', g.referee_2_first_name, g.referee_2_last_name)), ''), g.referee_2) AS referee_2
            FROM public.svrz_games g

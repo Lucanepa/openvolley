@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { fetchGameCalendar } from '../../lib/accountApi'
 import { usePanelData, useOnline, OfflineBanner, PanelHead, useErrorText, useKitLang } from './common'
-import { Button, Field, IconButton, Select, RowList, Row, DateRail, EmptyInset, SkeletonRows, Notice, cn, timeLabel, weekdayLabel, dayLabel, todayKey } from '../../ui'
+import { Button, Field, IconButton, KeyValue, Select, RowList, Row, DateRail, EmptyInset, SkeletonRows, Notice, cn, timeLabel, weekdayLabel, dayLabel, todayKey } from '../../ui'
 import { monthGrid, monthNames, weekdayNames, longDayLabel, parseIsoDate } from '../../ui/dateTime'
 import { SCHEDULE_REGIONS, storedRegion, storeRegion } from '../../domain/scheduleRegions'
+import KitModal from './KitModal'
 
 // The filters, each matching a game when one of its fields equals the pick
 export const CALENDAR_FILTERS = [
@@ -24,6 +25,17 @@ export function filterGames(games, picks) {
 }
 
 const dayOf = (g) => String(g.datetime || '').slice(0, 10)
+
+/**
+ * A game's side for the club or team filter: 'home', 'away' or null (no such
+ * filter). owner 2026-12-19: the grid showed only the home team, so a club's
+ * away games looked like other clubs' games.
+ */
+export function sideOf(g, picks) {
+  if (picks.team) return g.team_home === picks.team ? 'home' : g.team_away === picks.team ? 'away' : null
+  if (picks.club) return g.club_home_name === picks.club ? 'home' : g.club_away_name === picks.club ? 'away' : null
+  return null
+}
 const TONE = { women: 'border-rose-400 bg-rose-50', men: 'border-sky-400 bg-sky-50' }
 const DOT = { women: 'bg-rose-400', men: 'bg-sky-400' }
 
@@ -44,6 +56,8 @@ export default function GameCalendarPanel() {
   const [picked, setPicked] = useState(today)
   const [pickedRegion, pickRegion] = useState(storedRegion)
   const [picks, setPicks] = useState({})
+  // the game whose details are open (owner 2026-12-19: "click on it for details")
+  const [openGame, setOpenGame] = useState(null)
 
   const [y, m] = month.split('-').map(Number)
   // the weeks that hold a day of the month (five or six, like kscw.ch)
@@ -122,29 +136,39 @@ export default function GameCalendarPanel() {
               const list = byDay.get(day) || []
               const out = !day.startsWith(month)
               return (
-                <button
+                // the day picks itself on a click anywhere; its number is the keyboard's button, each game its own
+                <div
                   key={day}
-                  type="button"
                   onClick={() => setPicked(day)}
-                  aria-label={`${longDayLabel(day, lang)}: ${t('manage.calendar.games', { count: list.length })}`}
-                  aria-pressed={picked === day}
                   data-testid={`calendar-day-${day}`}
-                  className={cn('flex min-h-16 flex-col items-stretch gap-0.5 border-b border-r border-stone-100 p-1 text-left sm:min-h-28 sm:p-1.5',
+                  className={cn('flex min-h-16 cursor-pointer flex-col items-stretch gap-0.5 border-b border-r border-stone-100 p-1 text-left sm:min-h-28 sm:p-1.5',
                     out && 'bg-stone-50 text-stone-400', picked === day && 'ring-2 ring-inset ring-red-500')}
                 >
-                  <span className={cn('text-xs tabular-nums sm:text-sm', day === today && 'font-bold text-red-600')}>{parseIsoDate(day)?.day}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); setPicked(day) }}
+                    aria-label={`${longDayLabel(day, lang)}: ${t('manage.calendar.games', { count: list.length })}`}
+                    aria-pressed={picked === day}
+                    className={cn('self-start rounded text-xs tabular-nums sm:text-sm', day === today && 'font-bold text-red-600')}
+                  >{parseIsoDate(day)?.day}</button>
                   {/* phone: one dot per game (at most 4), sm+: the first three games */}
-                  <span className="flex flex-wrap gap-0.5 sm:hidden">
+                  <span className="flex flex-wrap gap-0.5 sm:hidden" aria-hidden="true">
                     {list.slice(0, 4).map((g) => <span key={g.game_number} className={cn('size-1.5 rounded-full', DOT[g.gender] || 'bg-stone-400')} />)}
                     {list.length > 4 && <span className="text-[10px] leading-none text-stone-500">+{list.length - 4}</span>}
                   </span>
                   {list.slice(0, 3).map((g) => (
-                    <span key={g.game_number} className={cn('hidden truncate rounded border-l-2 px-1 text-[11px] leading-5 text-stone-800 sm:block', TONE[g.gender] || 'border-stone-400 bg-stone-50')}>
-                      <span className="font-semibold tabular-nums">{timeLabel(g.datetime)}</span> {g.league} {g.team_home}
-                    </span>
+                    <button
+                      key={g.game_number}
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setPicked(day); setOpenGame(g) }}
+                      data-testid={`calendar-chip-${g.game_number}`}
+                      className={cn('hidden truncate rounded border-l-2 px-1 text-left text-[11px] leading-5 text-stone-800 hover:brightness-95 sm:block', TONE[g.gender] || 'border-stone-400 bg-stone-50')}
+                    >
+                      <GameChip g={g} side={sideOf(g, picks)} />
+                    </button>
                   ))}
                   {list.length > 3 && <span className="hidden text-center text-[11px] text-stone-500 sm:block">+{list.length - 3}</span>}
-                </button>
+                </div>
               )
             })}
           </div>
@@ -167,6 +191,7 @@ export default function GameCalendarPanel() {
                 leading={<DateRail weekday={weekdayLabel(g.datetime, lang)} date={dayLabel(g.datetime)} time={timeLabel(g.datetime)} />}
                 title={title}
                 label={title}
+                onOpen={() => setOpenGame(g)}
                 meta={<>
                   <span className="tabular-nums">#{g.game_number}</span>
                   {g.league && <span>{g.league}</span>}
@@ -179,6 +204,45 @@ export default function GameCalendarPanel() {
           })}
         </RowList>
       )}
+      <GameDetails game={openGame} lang={lang} label={label} onClose={() => setOpenGame(null)} />
     </section>
   )
+}
+
+/** An official game's details, opened from the grid or the day's list. */
+function GameDetails({ game: g, lang, label, onClose }) {
+  const { t } = useTranslation()
+  if (!g) return <KitModal open={false} />
+  const f = (key) => t(`manage.calendar.facts.${key}`)
+  const join = (...parts) => parts.filter(Boolean).join(', ')
+  const team = (name, club) => name ? (club && !name.startsWith(club) ? `${name} (${club})` : name) : null
+  const items = [
+    { label: f('when'), value: <span className="tabular-nums">{longDayLabel(dayOf(g), lang)}{timeLabel(g.datetime) ? `, ${timeLabel(g.datetime)}` : ''}</span> },
+    { label: f('home'), value: team(g.team_home, g.club_home_name) },
+    { label: f('away'), value: team(g.team_away, g.club_away_name) },
+    { label: f('game'), value: <span className="tabular-nums">#{g.game_number}</span> },
+    { label: f('league'), value: join(g.league, g.gender && label('gender', g.gender)) },
+    { label: f('competition'), value: join(g.match_type && label('competition', g.match_type), g.phase_name, g.group_display) },
+    { label: f('format'), value: g.match_format === 3 || g.match_format === 5 ? t(g.match_format === 3 ? 'matchSetup.bestOf3' : 'matchSetup.bestOf5') : null },
+    { label: f('hall'), value: join(g.hall, g.hall_address, [g.hall_postal_code, g.city].filter(Boolean).join(' ')) },
+    { label: f('referees'), value: join(g.referee_1, g.referee_2) },
+    { label: f('linesmen'), value: join(g.linesman_1, g.linesman_2) }
+  ].filter((i) => i.value)
+  return (
+    <KitModal open onClose={onClose} title={`${g.team_home || '–'} vs ${g.team_away || '–'}`} closeLabel={t('common.close', 'Close')}>
+      <div data-testid="calendar-game-details"><KeyValue items={items} variant="stats" className="gap-y-3 text-sm" /></div>
+    </KitModal>
+  )
+}
+
+/** A grid game: time, league and "Home – Away", or with a club/team filter H/A, its team and the opponent. */
+function GameChip({ g, side }) {
+  const { t } = useTranslation()
+  const time = <span className="font-semibold tabular-nums">{timeLabel(g.datetime)}</span>
+  if (!side) return <>{time} {g.league} {g.team_home || '–'} – {g.team_away || '–'}</>
+  const [own, other] = side === 'home' ? [g.team_home, g.team_away] : [g.team_away, g.team_home]
+  return <>
+    {time} <span className="inline-block rounded border border-current px-0.5 text-[9px] font-semibold leading-3" title={t(`manage.calendar.${side}`)}>{t(`manage.calendar.${side}Short`)}</span>
+    {' '}{g.league} {own} <span className="text-stone-500">· {other}</span>
+  </>
 }
