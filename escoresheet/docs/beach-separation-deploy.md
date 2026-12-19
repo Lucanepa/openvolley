@@ -1,5 +1,7 @@
 # Deploying the OpenBeach separation and tournaments (S1, S2, T1, T2)
 
+> **Removed 19.12.2026 (owner decision: sign-up requests and approval only).** Invite codes and team/club links are gone. The text below describes the old mechanism; the API answers its paths 410 `OV_INVITES_REMOVED`. The steps below ran in the past and stay as the record; do not run them again.
+
 > **Host moved, 16.10.2026:** production now runs on lenovoserver. The Hetzner VPS belongs to
 > another owner and must never host OpenVolley again. Run the `hetzner#` steps below on
 > lenovoserver with `sudo` (`/opt/openvolley` is root-only there):

@@ -1,5 +1,7 @@
 # Beach saved teams: implementation spec
 
+> **Removed 19.12.2026 (owner decision: sign-up requests and approval only).** Invite codes and team/club links are gone. The text below describes the old mechanism; the API answers its paths 410 `OV_INVITES_REMOVED`.
+
 Extends `scorer-accounts-spec.md` §4.7, §5.5 and §6.4–6.6 (OpenVolley 2.1.0). The OpenVolley admin
 console is the only competition manager, and it manages both indoor and beach competitions.
 OpenBeach reads beach teams and never writes them.

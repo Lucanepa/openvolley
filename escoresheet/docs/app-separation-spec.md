@@ -1,5 +1,7 @@
 # OpenVolley and OpenBeach: one login, separate roles (phase S1, as built)
 
+> **Removed 19.12.2026 (owner decision: sign-up requests and approval only).** Invite codes and team/club links are gone. The text below describes the old mechanism; the API answers its paths 410 `OV_INVITES_REMOVED`.
+
 Plan: `~/ov-ops/openbeach-separation-tournaments-PLAN.md`, sections 1.2 and 1.3, phase S1. Owner decisions D1 (one login per email, per-app membership and roles) and D2 (only the global admin administers both apps in v1).
 
 Sections 1 to 7 are the backend part (S1). Section 8 is phase S2: brand-aware mail, `app` on the auth calls and the OpenBeach manager. The OpenBeach app changes (in-app sign-up removed, "Create account" to manager-beach, role UI from `apps.beach`, the subdomain renames of plan 2.2) live in the openbeach repository and are not part of this repository.
