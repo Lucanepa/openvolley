@@ -1032,6 +1032,12 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   // Relay refused this scoreboard (another device holds the match id, or too
   // many failed claims): shown to the scorer instead of failing silently.
   const [relayRejection, setRelayRejection] = useState(null) // { code, message, at } | null
+  // this device took scoring back and synced again (App loadOfficialVersion): the refusal shown before is over
+  useEffect(() => {
+    const clear = () => setRelayRejection(null)
+    window.addEventListener('ov-relay-reclaimed', clear)
+    return () => window.removeEventListener('ov-relay-reclaimed', clear)
+  }, [])
   // Shown for 45 s from the refusal: a timer of its own (the screen's 1 s
   // clock used to hide it). A refusal again is a new object, from 45 s again.
   useEffect(() => {

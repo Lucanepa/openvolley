@@ -1463,6 +1463,7 @@
       "restoreOlderAnyway": "Ripristina la copia più vecchia",
       "continueFromServer": "Continua dallo stato del server",
       "liveRoomNewer": "Questa partita è segnata in questo momento su un altro dispositivo: set {{set}}, {{score}} ({{time}}). Questo backup può essere indietro di qualche azione.",
+      "liveOlderConfirm": "L'altro dispositivo è a {{live}}, questa copia solo a {{backup}}. Vuoi ripristinare comunque questa copia più vecchia? Quel dispositivo smette di segnare questa partita e ciò che c'è solo lì va perso.",
       "restoreFromCloudBackup": "Ripristina da backup cloud",
       "restoreFromCloudDesc": "Inserisci il numero della partita e il PIN per cercare i backup nel cloud.",
       "gameN": "Partita #",

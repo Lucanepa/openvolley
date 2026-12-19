@@ -40,7 +40,7 @@ import { takesUploadedRoster } from './domain/uploadedRoster'
 import HomeOptionsModal from './components/options/HomeOptionsModal'
 import ConnectTabletsModal from './components/connect/ConnectTabletsModal'
 import { useSyncQueue, useUserMatchLink, checkScorerMoved, askScoringDevice, matchEndUpdateNeeded, isClosedHere, hasStoredSessionToken, noteMatchClosedOnServer } from './hooks/useSyncQueue'
-import { isScorerMoved, takeBackScoring, relaySyncDevice, serverScoreForTakeBack } from './utils/matchHandover'
+import { isScorerMoved, takeBackScoring, relaySyncDevice, serverScoreForTakeBack, resyncRelayWhenDrained } from './utils/matchHandover'
 import { GUEST_MOVED, handoverOf, lockForClaim, takeBackGuestScoring, markHandoverPending, previewGuestCopy } from './utils/guestHandover'
 import GuestHandoverModal from './components/GuestHandoverModal'
 import ScorerMovedModal from './components/ScorerMovedModal'
@@ -63,7 +63,7 @@ import { useDashboardServer } from './hooks/useDashboardServer'
 import { publishEndedLiveStates } from './utils/matchEndLiveState'
 import ballFallback from './ball_fallback.png'
 import { isLocalOnly, usesKeyStore, deletesOnServer } from './domain/matchKind'
-import { serverAheadOf, latestSetScore } from './utils/restoreCompare'
+import { serverAheadOf, latestSetScore, liveRoomAhead } from './utils/restoreCompare'
 import { formatZurichDateTime } from './utils/dateFormatter'
 
 // The scoring screen renders on its own state, data and contexts only: App's
@@ -2221,6 +2221,8 @@ export default function App() {
     if (!r.ok) return { error: r.reason }
     openRestoredMatch(r.matchId, r.cloud)
     try { window.dispatchEvent(new Event('sync-queue-write')) } catch { /* no window */ }
+    // The relay still names the other device the scorer: sync again once the queue is through (B5b 19.12)
+    resyncRelayWhenDrained(() => relaySyncRef.current?.())
     return { ok: true }
   }
 
@@ -5090,6 +5092,29 @@ export default function App() {
                         </button>
                       )}
                     </>
+                  ) : liveRoomAhead(restorePreviewData.liveRoom, restorePreviewData.data?.sets) ? (
+                    // A device scores this match now and is ahead of this copy: never one tap.
+                    // A dead tablet's room may linger, so the second step still restores.
+                    <button
+                      onClick={() => {
+                        const room = restorePreviewData.liveRoom
+                        const mine = latestSetScore(restorePreviewData.data?.sets)
+                        setConfirmModal({
+                          message: t('settings.backup.liveOlderConfirm', {
+                            live: `${room.set ? `${t('scoreboard.set', 'Set')} ${room.set}, ` : ''}${room.home}:${room.away}`,
+                            backup: `${mine.set ? `${t('scoreboard.set', 'Set')} ${mine.set}, ` : ''}${mine.home}:${mine.away}`,
+                            defaultValue: 'The other device is at {{live}} now, this copy only at {{backup}}. Restore this older copy anyway? That device then stops scoring this match, and what only it has is lost.'
+                          }),
+                          onConfirm: () => { setConfirmModal(null); runHomeRestore() },
+                          onCancel: () => setConfirmModal(null)
+                        })
+                      }}
+                      disabled={restoreLoading}
+                      data-testid="restore-older-anyway-live"
+                      className="col-span-2 inline-flex h-11 items-center justify-center rounded-xl border border-red-200 bg-white px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1"
+                    >
+                      {t('settings.backup.restoreOlderAnyway', 'Restore the older copy')}
+                    </button>
                   ) : (
                     <button
                       onClick={() => runHomeRestore()}

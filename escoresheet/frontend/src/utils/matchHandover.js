@@ -583,3 +583,23 @@ export async function retireStaleGameCopies(database) {
   for (const m of refused) if (await retireIfSuperseded(database, m)) n++
   return n
 }
+
+/**
+ * After a take-back: this device's socket claims the relay room again once the
+ * sync queue has sent the claim and the restore (a sync before that is refused
+ * 'scorer-moved'; the next periodic one came 30 s later, and until then every
+ * live update was refused: "another scoresheet holds this match", B5b 19.12).
+ * `sync` runs on the first 'sync-queue-drained' without retries left, else
+ * after timeoutMs; then 'ov-relay-reclaimed' tells the scoreboard to drop the
+ * refusal it showed meanwhile. Returns a cancel function.
+ */
+export function resyncRelayWhenDrained(sync, { target = typeof window !== 'undefined' ? window : null, timeoutMs = 15000 } = {}) {
+  if (!target) return () => {}
+  let timer = null
+  const stop = () => { target.removeEventListener('sync-queue-drained', onDrained); clearTimeout(timer) }
+  const run = () => { stop(); try { sync() } finally { target.dispatchEvent(new Event('ov-relay-reclaimed')) } }
+  const onDrained = (e) => { if (!e?.detail?.pending) run() }
+  target.addEventListener('sync-queue-drained', onDrained)
+  timer = setTimeout(run, timeoutMs)
+  return stop
+}

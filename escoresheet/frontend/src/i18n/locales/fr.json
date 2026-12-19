@@ -1462,6 +1462,7 @@
       "restoreOlderAnyway": "Restaurer la copie plus ancienne",
       "continueFromServer": "Continuer depuis l'état du serveur",
       "liveRoomNewer": "Ce match est noté en ce moment sur un autre appareil : set {{set}}, {{score}} ({{time}}). Cette sauvegarde peut avoir quelques actions de retard.",
+      "liveOlderConfirm": "L'autre appareil en est à {{live}}, cette copie seulement à {{backup}}. Veux-tu quand même restaurer cette copie plus ancienne ? Cet appareil cesse alors de noter ce match, et ce qui n'existe que chez lui est perdu.",
       "restoreFromCloudBackup": "Restaurer depuis la sauvegarde cloud",
       "restoreFromCloudDesc": "Entre le numéro du match et le PIN pour rechercher les sauvegardes cloud.",
       "gameN": "N° de match",
