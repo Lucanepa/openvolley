@@ -607,7 +607,7 @@ export async function uploadBackupToCloud(matchId, backupData) {
 
   try {
     const { backupFileText } = await import('./backupFile')
-    const body = await backupFileText(matchId, backupData, now, { keepConnectionPins: true })
+    const body = await backupFileText(matchId, backupData, now, { keepConnectionPins: true, hideReadable: true })
     const { data, error } = await apiStorage
       .from('backup')
       // Compact: a match's snapshots pretty-printed were about a third bigger

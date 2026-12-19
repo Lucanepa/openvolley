@@ -433,8 +433,45 @@ describe('native backup engine', () => {
     expect(m.state.match.gamePin).toBe('111111') // the stored match is untouched
   })
 
+  describe('a deleted match', () => {
+    it('removeMatchBackups deletes every file of its folder and nothing of another match', async () => {
+      const { engine, store, m, tick } = setup()
+      for (let i = 0; i < 2; i++) { m.point('home'); engine.notify(1); await engine.flush(); tick() }
+      store.dirs.set('game99-other', new Map([[LATEST_FILE, '{}'], ['x.json', '{}']]))
+      expect(store.dirs.get('game12-seed1').size).toBeGreaterThan(1)
+      expect(await engine.removeMatchBackups(m.state.match, 1)).toBe(true)
+      expect(store.dirs.get('game12-seed1').size).toBe(0)
+      expect(store.dirs.get('game99-other').size).toBe(2)
+      expect(engine.lastWrittenOf(1)).toBeNull()
+    })
+  })
+
   describe('encryption', () => {
     const withPins = (m) => Object.assign(m.state.match, { gamePin: '123456', refereePin: '654321' })
+
+    it('a copy for outside the app folder has no readable header, opens with the PIN, and the app folder keeps its own', async () => {
+      const derive = vi.fn(derivePinKey)
+      const { engine, store, m } = setup({ engine: { sealer: createBackupSealer({ derive }) } })
+      withPins(m)
+      m.point('home')
+      engine.notify(1)
+      await engine.flush()
+      const ownText = store.dirs.get('game12-seed1').get(LATEST_FILE)
+      const own = JSON.parse(ownText)
+      expect(own.readable.homeTeam).toBe('A') // the app folder's list needs it
+      const copy = await engine.writeExportCopy(1)
+      expect(copy.dir).toBe('game12-seed1')
+      expect(copy.name).not.toBe(LATEST_FILE)
+      const out = JSON.parse(store.dirs.get(copy.dir).get(copy.name))
+      expect(isEncryptedBackup(out)).toBe(true)
+      expect(out.readable).toMatchObject({ gameN: null, homeTeam: null, awayTeam: null, scheduledAt: null, sets: [] })
+      expect(JSON.stringify(out.readable)).not.toMatch(/"A"|"B"|"12"/)
+      expect((await openEnvelope(out, '654321')).data.events).toHaveLength(1)
+      expect(JSON.parse(await engine.sealedForExport(1)).readable.homeTeam).toBeNull()
+      expect(store.dirs.get(copy.dir).get(LATEST_FILE)).toBe(ownText) // latest.json untouched
+      await engine.removeExportCopy(copy)
+      expect(store.dirs.get(copy.dir).has(copy.name)).toBe(false)
+    })
 
     it('a match with PINs: every file, latest.json too, is an envelope either PIN opens', async () => {
       const derive = vi.fn(derivePinKey)

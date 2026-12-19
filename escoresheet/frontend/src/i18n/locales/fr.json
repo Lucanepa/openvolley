@@ -2890,6 +2890,18 @@
     "signIn": "Se connecter",
     "signUp": "S'inscrire",
     "signOut": "Se déconnecter",
+    "signOutDialog": {
+      "title": "Se déconnecter",
+      "removeLabel": "Supprimer les matchs de cet appareil",
+      "removeHint": "Supprime tous les matchs de cet appareil avec leurs sets, compositions, signatures, PIN, sauvegardes et envois en attente. Les fichiers que tu as exportés toi-même restent.",
+      "lossTitle": "Ces modifications ne sont pas encore envoyées au serveur et seraient perdues :",
+      "lossGame_one": "Match {{game}} : {{count}} modification",
+      "lossGame_other": "Match {{game}} : {{count}} modifications",
+      "lossOther_one": "Autre match : {{count}} modification",
+      "lossOther_other": "Autres matchs : {{count}} modifications",
+      "confirmLoss": "Supprimer quand même",
+      "submit": "Supprimer les matchs et se déconnecter"
+    },
     "login": "Connexion",
     "sending": "Envoi...",
     "resetInstructions": "Saisis ton e-mail et nous t'enverrons un lien de réinitialisation",

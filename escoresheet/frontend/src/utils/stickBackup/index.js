@@ -180,13 +180,19 @@ export function createStickBackup({
           return { status: 'backupFailed', results: [], error: status?.error || 'no backup file was written' }
         }
         const tag = await deviceTag()
+        // The stick's file has no readable header: it is copied from a fresh
+        // sealed copy, not from the app folder's file (engine.writeExportCopy)
+        const out = await engine.writeExportCopy(matchId)
         const copy = (stickIds, destFile) =>
-          platform.mirror({ stickIds, matchDir: file.dir, sourceFile: file.name, destFile, verify: true })
+          platform.mirror({ stickIds, matchDir: out.dir, sourceFile: out.name, destFile, verify: true })
         // -latest.json first: what a restore picks; then this copy's own file
-        const first = await copy(null, `${tag}-latest.json`)
+        let first, second
+        try {
+          first = await copy(null, `${tag}-latest.json`)
+          const okIds = first.filter(r => r.ok).map(r => r.id)
+          second = okIds.length ? await copy(okIds, `${tag}-manual-${compactStamp(now())}.json`) : []
+        } finally { await engine.removeExportCopy(out) }
         if (!first.length) return { status: 'noStick', results: [] }
-        const okIds = first.filter(r => r.ok).map(r => r.id)
-        const second = okIds.length ? await copy(okIds, `${tag}-manual-${compactStamp(now())}.json`) : []
         const results = first.map((r) => {
           const m = r.ok && second.find(x => x.id === r.id)
           return m && !m.ok ? { ...m, label: m.label || r.label } : r
@@ -227,7 +233,12 @@ export function createStickBackup({
         a.lastAt = Date.now()
         try {
           const tag = await deviceTag()
-          const results = await platform.mirror({ stickIds: null, matchDir: w.dir, sourceFile: w.name, destFile: `${tag}-latest.json`, verify: true })
+          const engine = await getEngine()
+          const out = await engine.writeExportCopy(matchId) // no readable header on the stick
+          let results
+          try {
+            results = await platform.mirror({ stickIds: null, matchDir: out.dir, sourceFile: out.name, destFile: `${tag}-latest.json`, verify: true })
+          } finally { await engine.removeExportCopy(out) }
           if (!results.length) { set({ auto: { at: now(), matchId, results: [], status: 'noStick' } }); return }
           const okCount = results.filter(r => r.ok).length
           set({ auto: { at: now(), matchId, results, status: okCount === results.length ? 'ok' : okCount ? 'partial' : 'failed' } })

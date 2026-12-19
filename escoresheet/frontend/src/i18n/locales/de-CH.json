@@ -2891,6 +2891,18 @@
     "signIn": "Aamälde",
     "signUp": "Registriere",
     "signOut": "Abmälde",
+    "signOutDialog": {
+      "title": "Abmälde",
+      "removeLabel": "Spiil vo dem Grät entfernä",
+      "removeHint": "Löscht alli Spiil uf dem Grät mit Sätz, Ufstellige, Underschrifte, PINs, Sicherige und wartende Uploads. Dateie, wo du säuber exportiert hesch, blibed.",
+      "lossTitle": "Die Änderige sind no nöd am Server gschickt worde und giengid verlore:",
+      "lossGame_one": "Spiil {{game}}: {{count}} Änderig",
+      "lossGame_other": "Spiil {{game}}: {{count}} Änderige",
+      "lossOther_one": "Anders Spiil: {{count}} Änderig",
+      "lossOther_other": "Anderi Spiil: {{count}} Änderige",
+      "confirmLoss": "Truugdem entfernä",
+      "submit": "Spiil entfernä und abmälde"
+    },
     "login": "Aamäldig",
     "sending": "Wird gschickt...",
     "resetInstructions": "Gib dini E-Mail-Adresse ii und mir schicked dir en Link zum Zruggsetze",

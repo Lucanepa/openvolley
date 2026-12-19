@@ -45,6 +45,8 @@ describe('backup files that leave the app: hidden header', () => {
     expect(src('../../components/Scoreboard.jsx')).toContain('backupFileText(matchId, await exportMatchData(matchId), new Date(), { hideReadable: true })')
     const me = src('../../components/MatchEnd.jsx')
     expect(me.match(/hideReadable: true \}\)/g)).toHaveLength(2)
+    // the cloud upload of the logger and the stick / Documents copies (engine.sealedForExport)
+    expect(src('../logger.js')).toContain('keepConnectionPins: true, hideReadable: true')
     // L4: a seal that fails leaves the data out of the ZIP, never in the clear
     expect(me).not.toContain('dataStr = JSON.stringify(exportData')
     expect(me).toContain("if (dataStr !== null) zip.file(jsonFilename, dataStr)")
