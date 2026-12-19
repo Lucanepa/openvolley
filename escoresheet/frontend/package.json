@@ -44,7 +44,7 @@
     "check:i18n": "node scripts/check-i18n-keys.js"
   },
   "dependencies": {
-    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/filesystem": "^9.0.0",
     "@capacitor/screen-orientation": "^8.0.2",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/lang-sql": "^6.10.0",
