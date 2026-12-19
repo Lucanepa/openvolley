@@ -867,6 +867,7 @@
       "actionsFor": "Azioni per {{who}}",
       "teamHasWarning": "Squadra già avvertita",
       "alreadySanctioned": "Già sanzionato",
+      "noSubstitute": "Nessun giocatore della panchina può entrare ora:",
       "afterFinishedRally": "Dopo uno scambio concluso"
     },
     "actions": {
@@ -2548,6 +2549,7 @@
     "dropPdfHere": "Trascina il PDF qui o clicca per selezionare",
     "parsing": "Analisi PDF...",
     "parsedPlayers": "Giocatori",
+    "overRosterMax": "{{count}} giocatori: al massimo {{max}} giocano una partita. Elimina chi non gioca, altrimenti li sceglie il segnapunti sul tablet.",
     "parsedBench": "Ufficiali di panchina",
     "confirm": "Conferma caricamento",
     "cancel": "Annulla",
@@ -7523,6 +7525,7 @@
   },
   "rosterPdf": {
     "tooSlow": "Questo dispositivo non è riuscito a leggere il PDF: ci è voluto troppo. Riprova o inserisci i giocatori a mano.",
+    "noPlayers": "Nessun giocatore trovato in questo PDF, non è stato importato nulla. Una lista scansionata: importala come foto.",
     "failed": "Non è stato possibile leggere il PDF: {{reason}}"
   },
   "phonePair": {

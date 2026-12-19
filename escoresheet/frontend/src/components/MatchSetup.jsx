@@ -30,7 +30,7 @@ import { championshipTypeFields } from '../domain/championshipType'
 // The bundled, content-hashed ball (brand/ball.svg): an unhashed /ball.png could
 // stay cached (old green ball) after an update
 const ballImage = ballFallback
-import { parseRosterPdf, rosterPdfErrorText } from '../utils/parseRosterPdf'
+import { parseRosterPdf, rosterPdfErrorText, PDF_NO_PLAYERS_CODE } from '../utils/parseRosterPdf'
 import { importedRosterOf, importedToSetup } from '../domain/importedRoster'
 import { getCloudApiUrl } from '../utils/backendConfig'
 import { downloadMatchInfo } from '../utils/matchInfoText'
@@ -4576,6 +4576,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         homeFileInputRef.current.value = ''
       }
       setHomePdfFile(null)
+      // No player read: refused, the roster and bench stay as they are (the
+      // photo import refuses the same: ocr-empty)
+      if (!parsedData?.players?.length) throw Object.assign(new Error('no players'), { code: PDF_NO_PLAYERS_CODE })
       await applyImportedRoster('home', importedRosterOf(parsedData, 'pdf'))
     } catch (err) {
       console.error('Error parsing PDF:', err)
@@ -4603,6 +4606,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         awayFileInputRef.current.value = ''
       }
       setAwayPdfFile(null)
+      // No player read: refused, the roster and bench stay as they are (the
+      // photo import refuses the same: ocr-empty)
+      if (!parsedData?.players?.length) throw Object.assign(new Error('no players'), { code: PDF_NO_PLAYERS_CODE })
       await applyImportedRoster('away', importedRosterOf(parsedData, 'pdf'))
     } catch (err) {
       console.error('Error parsing PDF:', err)

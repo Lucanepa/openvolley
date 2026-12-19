@@ -100,7 +100,12 @@ export function buildPlayerPool({ current = [], imported = [], saved = [], earli
     }
     if (!entry.sources.includes(source)) entry.sources.push(source)
     if (lastMatch) entry.lastMatch = true
-    if (entry.number === null) entry.number = numberOf(p.number)
+    // a number from a later source only when no other player has it (an
+    // earlier match's number may be another player's in the saved team)
+    if (entry.number === null) {
+      const n = numberOf(p.number)
+      if (n !== null && ![...byKey.values()].some(x => x !== entry && x.number === n)) entry.number = n
+    }
     if (!entry.dob && dob) entry.dob = dob
     if (!entry.firstName && p.firstName) entry.firstName = String(p.firstName).trim()
     if (!entry.isLibero && isLibero(p)) {

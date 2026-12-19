@@ -808,7 +808,11 @@ function relinkSeqReferences(events, plan) {
       const now = { ...sanction, ...(updates.get(sanction.id) || {}) }
       const pointSet = updates.get(e.id)?.setIndex ?? setOf(e)
       const stillGives = setOf(now) === pointSet && awardsPoint(now.payload?.type) && now.payload?.team !== p.team
-      if (removed.has(sanction.id) || !stillGives) {
+      // moved to a score after its point (an edit to a later score), the
+      // point came before the sanction: the link goes, the next free point of
+      // the other team is its point (pointOfPenalty), as the preview said
+      const afterItsPoint = newSeqOf(now) > newSeqOf(e)
+      if (removed.has(sanction.id) || !stillGives || afterItsPoint) {
         // eslint-disable-next-line no-unused-vars
         const { penaltySeq, ...rest } = p
         extra.push({ id: e.id, changes: { payload: rest } })

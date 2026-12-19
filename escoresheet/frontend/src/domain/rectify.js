@@ -594,18 +594,22 @@ export function planLoseSet(events, sets, { setIndex, team, moment = null } = {}
     : s))
   const rowsBefore = finishedRows.map(s => (s.index === setIndex ? { ...s, finished: true, homePoints: now.home, awayPoints: now.away } : s))
   const wonBefore = countSetsWon(rowsBefore)
-  // the counted sets in order until a team has the sets it needs; the sets
-  // after that no longer count (owner 18.12.2026: dropped, shown "not counted")
+  // the sets in order until a team has the sets it needs; the sets after that
+  // no longer count (owner 18.12.2026: dropped, shown "not counted"). All the
+  // played sets, also those an earlier "set lost" set aside: this one may
+  // undo that decision, and they count again (below)
   const need = bestOf === 3 ? 2 : 3
   const wonAfter = { home: 0, away: 0 }
   let decidedAt = null
-  for (const r of rowsAfter.filter(x => !x.notCounted).sort((a, b) => a.index - b.index)) {
+  for (const r of [...rowsAfter].sort((a, b) => a.index - b.index)) {
     if (decidedAt != null) break
     if (r.homePoints > r.awayPoints) wonAfter.home++
     else if (r.awayPoints > r.homePoints) wonAfter.away++
     if (wonAfter.home >= need || wonAfter.away >= need) decidedAt = r.index
   }
   const dropped = decidedAt == null ? [] : rowsAfter.filter(x => !x.notCounted && x.index > decidedAt).map(x => x.index).sort((a, b) => a - b)
+  // set aside by an earlier "set lost", counted again before the decision
+  const countedAgain = rowsAfter.filter(x => x.notCounted && (decidedAt == null || x.index <= decidedAt)).map(x => x.index).sort((a, b) => a - b)
   const decided = decidedAt != null && isMatchFinished(wonAfter.home, wonAfter.away, bestOf)
   const over = isMatchOverStatus(ctx.match?.status)
   if (!over && decided) return fail('matchWouldEnd')
@@ -642,6 +646,25 @@ export function planLoseSet(events, sets, { setIndex, team, moment = null } = {}
     p.remarkAdd.push(remark)
     head.payload.notCountedSets = dropped
     head.payload.notCountedRemark = remark
+  }
+  if (countedAgain.length) {
+    for (const i of countedAgain) {
+      p.setUpdates.push({ setIndex: i, changes: { notCounted: false } })
+      const end = all.find(e => e.type === 'set_end' && setOf(e) === i)
+      if (!end) continue
+      const u = p.update.find(x => x.id === end.id)
+      const payload = { ...end.payload, ...(u?.changes?.payload || {}), notCounted: false }
+      if (u) u.changes = { ...u.changes, payload }
+      else p.update.push({ id: end.id, changes: { payload } })
+    }
+    head.payload.countedAgainSets = countedAgain
+    // an earlier set lost whose dropped sets all count again: its remark goes
+    const stale = all.filter(e => e.type === 'rectification' && e.payload?.kind === 'set_lost' && e.payload?.notCountedRemark &&
+      (e.payload.notCountedSets || []).length && e.payload.notCountedSets.every(i => countedAgain.includes(i)))
+    if (stale.length) {
+      p.remarkRemove = [...(p.remarkRemove || []), ...stale.map(e => e.payload.notCountedRemark)]
+      head.payload.removedNotCountedRemarks = stale.map(e => ({ id: e.id, remark: e.payload.notCountedRemark }))
+    }
   }
   p.preview.match = {
     before: sc(wonBefore),
@@ -756,6 +779,18 @@ export function planRectificationReversal(events, id, ctx = {}) {
       const end = (events || []).find(e => e.type === 'set_end' && setOf(e) === i)
       if (end) plan.update.push({ id: end.id, changes: { payload: { ...end.payload, notCounted: false } } })
     }
+    // the sets it counted again: set aside again while the earlier set lost
+    // that dropped them is still there (with its remark)
+    const others = (events || []).filter(e => e.type === 'rectification' && e.payload?.kind === 'set_lost' && e.id !== head.id)
+    for (const i of p.countedAgainSets || []) {
+      if (!others.some(e => (e.payload?.notCountedSets || []).includes(i))) continue
+      plan.setUpdates.push({ setIndex: i, changes: { notCounted: true } })
+      const end = (events || []).find(e => e.type === 'set_end' && setOf(e) === i)
+      if (end) plan.update.push({ id: end.id, changes: { payload: { ...end.payload, notCounted: true } } })
+    }
+    for (const r of p.removedNotCountedRemarks || []) {
+      if (others.some(e => e.id === r.id)) plan.remarkAdd.push(r.remark)
+    }
   }
   const byId = new Map((events || []).map(e => [e.id, e]))
   for (const pid of p.cancelledPointIds || []) {
@@ -812,8 +847,8 @@ export function planRectificationReversal(events, id, ctx = {}) {
 
 
 // The sets of the match as the set ends give them, set `setIndex` at `score`
-function finishedSetScores(events, setIndex, score, countAgain = []) {
-  const ends = [...new Set((events || []).filter(e => e.type === 'set_end' && (!e.payload?.notCounted || countAgain.includes(setOf(e)))).map(setOf))].sort((a, b) => a - b)
+function finishedSetScores(events, setIndex, score, countAgain = [], dropAgain = []) {
+  const ends = [...new Set((events || []).filter(e => e.type === 'set_end' && (!e.payload?.notCounted || countAgain.includes(setOf(e))) && !dropAgain.includes(setOf(e))).map(setOf))].sort((a, b) => a - b)
   return ends.map(i => {
     if (i === setIndex) return { index: i, home: score.home || 0, away: score.away || 0 }
     const s = scoreFromPointEvents(events, i)
@@ -833,16 +868,25 @@ export function setLostReversalCheck(events, head, ctx = {}) {
   const bestOf = Number(ctx.match?.bestOf) === 3 ? 3 : 5
   const need = bestOf === 3 ? 2 : 3
   const won = { home: 0, away: 0 }
-  for (const s of finishedSetScores(events, setIndex, p.scoreBefore || {}, p.notCountedSets || [])) {
+  const droppedAgain = droppedAgainOnRemoval(events, head)
+  for (const s of finishedSetScores(events, setIndex, p.scoreBefore || {}, p.notCountedSets || [], droppedAgain)) {
     if (s.home > s.away) won.home++
     else if (s.away > s.home) won.away++
     if (won.home >= need || won.away >= need) {
-      const later = [...new Set((events || []).map(setOf))].filter(i => i > s.index).sort((a, b) => a - b)[0]
+      // (the sets the removal sets aside again were played before it: no later set)
+      const later = [...new Set((events || []).map(setOf))].filter(i => i > s.index && !droppedAgain.includes(i)).sort((a, b) => a - b)[0]
       if (later != null) return fail('laterSetPlayed', { set: displaySetNumber(later, ctx.match) })
       return { decided: true }
     }
   }
   return { decided: false }
+}
+
+// The sets a set lost counted again that its removal sets aside again (an
+// earlier set lost still drops them)
+function droppedAgainOnRemoval(events, head) {
+  const others = (events || []).filter(e => e.type === 'rectification' && e.payload?.kind === 'set_lost' && e.id !== head?.id)
+  return (head?.payload?.countedAgainSets || []).filter(i => others.some(e => (e.payload?.notCountedSets || []).includes(i)))
 }
 
 /** The set lost that set `setIndex` does not count after, or null. */
@@ -876,6 +920,6 @@ export function setLostRemovalSummary(events, head, ctx = {}) {
     team: teamLetter(p.team, ctx.match),
     score: formatScore(p.scoreBefore || {}, null, ctx),
     before: count(finishedSetScores(events, setIndex, now)),
-    after: count(finishedSetScores(events, setIndex, p.scoreBefore || {}, p.notCountedSets || []))
+    after: count(finishedSetScores(events, setIndex, p.scoreBefore || {}, p.notCountedSets || [], droppedAgainOnRemoval(events, head)))
   })
 }

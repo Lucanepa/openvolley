@@ -61,6 +61,9 @@ export function planDecisionChangeReversal(decisionEvent, events) {
     const seq = Math.round((base + frac) * 1000) / 1000
     return seq === e.seq && e.setIndex === point.setIndex ? e : { ...e, seq, setIndex: point.setIndex }
   })
+    // the time-outs and substitutions the decision change took back (row 19)
+    // come back as they were
+    .concat((p.takenBackEvents || []).filter(e => e && e.id != null && !existingIds.has(e.id)))
   // a penalty link the point carries now follows the renumbering (recompute)
   const pointPayload = point.payload?.penaltySeq != null && p.pointPayloadBefore.penaltySeq != null
     ? { ...p.pointPayloadBefore, penaltySeq: point.payload.penaltySeq }

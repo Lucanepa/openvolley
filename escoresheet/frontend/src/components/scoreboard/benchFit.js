@@ -33,8 +33,6 @@ export const BENCH_FIT_BOX = { containerType: 'inline-size', width: `calc(100% *
 /** The row of squares inside BENCH_FIT_BOX, back at the column's full width. */
 export const BENCH_FIT_GRID = { width: `calc(100% / ${FIT})`, display: 'flex', flexWrap: 'wrap', gap: '1.9cqw' }
 
-const overflows = (col) => col.scrollHeight - col.clientHeight > 1
-
 // Each column's own factor from its last fit. Every measurement is a forced
 // layout of the column, and on the tablet with its large system font each
 // one restyles every square. Most fits come to the factor of the last one
@@ -67,7 +65,8 @@ function largestFit(lo, hi, fitsAt) {
  */
 export function fitBenchColumn(col, min = BENCH_FIT_MIN) {
   const set = (f) => col.style.setProperty(FIT_VAR, String(f))
-  const fitsAt = (f) => { set(f); return !overflows(col) }
+  let measured = 0 // the column's height at the last factor tried
+  const fitsAt = (f) => { set(f); measured = col.scrollHeight; return measured - col.clientHeight <= 1 }
   const top = col.scrollTop
   const start = Math.min(1, Math.max(min, lastFit.get(col) ?? 1))
   let fit
@@ -79,10 +78,24 @@ export function fitBenchColumn(col, min = BENCH_FIT_MIN) {
       else if (up >= 1 || fitsAt(1)) fit = 1
       else fit = largestFit(up, 1, fitsAt)
     }
-  } else if (start <= min || !fitsAt(min)) {
+  } else if (start <= min) {
     fit = min
   } else {
-    fit = largestFit(min, start, fitsAt)
+    // Overflows at start (a substitution made the bench wrap): the height is
+    // about proportional to the factor, so try the factor that would make it
+    // fit first (1 or 2 measurements where the halving took up to 9; each is
+    // a forced layout of the column). The search stays between a factor that
+    // fits and one that overflows, so the answer is the same
+    const est = Math.floor((100 * start * col.clientHeight) / Math.max(1, measured)) / 100
+    const guess = Math.min(Math.round(start * 100 - 1) / 100, Math.max(min, est))
+    if (guess > min && fitsAt(guess)) {
+      const up = Math.round(guess * 100 + 1) / 100
+      fit = up >= start || !fitsAt(up) ? guess : largestFit(up, start, fitsAt)
+    } else if (!fitsAt(min)) {
+      fit = min
+    } else {
+      fit = largestFit(min, guess > min ? guess : start, fitsAt)
+    }
   }
   set(fit)
   lastFit.set(col, fit)

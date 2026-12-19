@@ -2844,15 +2844,16 @@ button:disabled {
   position: absolute;
   top: -2cqh;
   left: -2cqh;
-  width: 5.5cqh;
-  height: 5.5cqh;
+  /* a floor: on a 1005x600 tablet 5.5cqh is 10 px and the text 6 px */
+  width: max(13px, 5.5cqh);
+  height: max(13px, 5.5cqh);
   background: var(--panel);
   border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 1cqh;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(3.2cqh * var(--cqf, 1));
+  font-size: max(9px, calc(3.2cqh * var(--cqf, 1)));
   font-weight: 700;
   color: var(--text) !important;
 }
@@ -2861,15 +2862,16 @@ button:disabled {
   position: absolute;
   bottom: -2cqh;
   left: -2cqh;
-  width: 5.5cqh;
-  height: 5.5cqh;
+  /* a floor: on a 1005x600 tablet 5.5cqh is 10 px and the text 6 px */
+  width: max(13px, 5.5cqh);
+  height: max(13px, 5.5cqh);
   background: var(--panel);
   border: 1px solid var(--accent);
   border-radius: 1cqh;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(3.2cqh * var(--cqf, 1));
+  font-size: max(9px, calc(3.2cqh * var(--cqf, 1)));
   font-weight: 700;
   color: var(--accent);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);

@@ -213,7 +213,9 @@ export function easyRosterChanges({ teamId, team, players = [], events = [], lin
       const was = pl.libero || ''
       if (wantedSlot === was) return
       // A libero typed by mistake and never used goes away; a roster player keeps the shirt
-      if (wantedSlot === '' && pl.easy && !playedAsPlayer(events, team, pl.number) && !liberoUsed(events, team, pl.number)) remove.push(pl.id)
+      // (named in this line-up's six: a player now, kept)
+      const inSix = (lineup || []).some(v => shirtNumber(v) === Number(pl.number))
+      if (wantedSlot === '' && pl.easy && !inSix && !playedAsPlayer(events, team, pl.number) && !liberoUsed(events, team, pl.number)) remove.push(pl.id)
       else update.push({ id: pl.id, changes: { libero: wantedSlot } })
     })
     finalSlot.forEach((slot, number) => {

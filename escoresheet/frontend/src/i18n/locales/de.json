@@ -860,6 +860,7 @@
       "actionsFor": "Aktionen für {{who}}",
       "teamHasWarning": "Team hat Verwarnung",
       "alreadySanctioned": "Bereits sanktioniert",
+      "noSubstitute": "Jetzt darf kein Spieler von der Bank hinein:",
       "afterFinishedRally": "Nach beendetem Spielzug"
     },
     "actions": {
@@ -2255,6 +2256,7 @@
     "dropPdfHere": "PDF hier ablegen oder klicken zum Auswählen",
     "parsing": "PDF wird analysiert...",
     "parsedPlayers": "Spieler",
+    "overRosterMax": "{{count}} Spieler: Höchstens {{max}} spielen ein Spiel. Lösch die, die nicht spielen, sonst wählt der Schreiber sie auf dem Tablet aus.",
     "parsedBench": "Bankoffizielle",
     "confirm": "Upload bestätigen",
     "cancel": "Abbrechen",
@@ -7506,6 +7508,7 @@
   },
   "rosterPdf": {
     "tooSlow": "Dieses Gerät konnte das PDF nicht lesen: Es dauerte zu lange. Versuch es nochmals oder gib die Spieler von Hand ein.",
+    "noPlayers": "In diesem PDF sind keine Spieler zu finden, es wurde nichts importiert. Eine gescannte Liste: Importiere sie als Foto.",
     "failed": "Das PDF konnte nicht gelesen werden: {{reason}}"
   },
   "phonePair": {

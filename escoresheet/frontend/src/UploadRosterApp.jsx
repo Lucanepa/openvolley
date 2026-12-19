@@ -10,6 +10,7 @@ import { parseRosterPdf, rosterPdfErrorText } from './utils/parseRosterPdf'
 import { shirtNumberDigits } from './domain/roster'
 import { liberoChoices, liberoValueOf, withLoneLiberoAsL1 } from './domain/liberoChoices'
 import { BENCH_ROLES, checkUploadedRoster, UPLOADED_NAME_MAX, UPLOADED_ROSTER_MAX_PLAYERS } from './domain/uploadedRoster'
+import { ROSTER_MAX } from './domain/playerPool'
 import Modal from './components/Modal'
 import SimpleHeader from './components/SimpleHeader'
 import UpdateBanner from './components/UpdateBanner'
@@ -1325,6 +1326,12 @@ export default function UploadRosterApp() {
           <div className="mx-auto w-full max-w-5xl space-y-6">
             <section>
               <SectionHeader as="h2" title={t('uploadRoster.parsedPlayers')} count={parsedData.players.length} />
+              {/* A warning, not a block: the scorer chooses the 14 on the tablet */}
+              {parsedData.players.length > ROSTER_MAX && (
+                <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  {t('uploadRoster.overRosterMax', { max: ROSTER_MAX, count: parsedData.players.length })}
+                </p>
+              )}
               <div className="overflow-x-auto">
                 <div className="min-w-[760px]">
                   {/* Column headers for players */}
