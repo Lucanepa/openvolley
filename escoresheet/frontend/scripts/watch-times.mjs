@@ -13,6 +13,9 @@
  * keeps the boxes' 0/1 digit masks so a rerun does not seek again. One seek
  * at a time, with a pause between seeks. --digit: how bright (0-255) a pixel
  * of a digit is; a replay with softer digits reads steadier with 200.
+ * --digits reads the numbers by their shape (scripts/watchDigits.mjs, mean
+ * shapes in scripts/watch-digits.json, made with --train-digits <cache> from
+ * a replay already timed): for replays whose camera moves and cuts.
  *
  * How: the sheet (public/watch/<game>.json) gives the exact score path of the
  * match, so the overlay does not need real digit recognition: each box's
@@ -24,6 +27,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { setRallies, scorePath } from '../src/domain/swissSheet.js'
+import { readNumber, trackByValue, trainMeans } from './watchDigits.mjs'
 
 /** The match's overlay states: every set from 0:0, scores as [top, bottom] (home on top). */
 export function overlayPath (sheet) {
@@ -423,8 +427,37 @@ export async function openOverlay (eventId, { height = 720, digit = 165 } = {}) 
   return { read, duration, start, boxes, close: () => browser.close() }
 }
 
+/**
+ * Masks with known numbers from a timed replay: the samples of its cache
+ * at least 3 s away from any change of the score (sheet.video).
+ */
+export function labelledMasks (sheet, cache) {
+  const states = overlayPath(sheet)
+  const times = sheet.video.points.flat()
+  const out = []
+  for (const t of Object.keys(cache).filter(k => k !== 'meta' && cache[k]).map(Number).sort((a, b) => a - b)) {
+    let j = -1
+    for (let i = 0; i < times.length; i++) if (times[i] != null && times[i] <= t) j = i
+    if (j < 0 || times[j + 1] === times[j]) continue
+    const next = times.slice(j + 1).find(v => v != null && v > times[j])
+    if (t - times[j] < 3 || (next != null && next - t < 3)) continue
+    out.push({ bits: Uint8Array.from(cache[t][0], Number), value: states[j].top })
+    out.push({ bits: Uint8Array.from(cache[t][1], Number), value: states[j].bottom })
+  }
+  return out
+}
+
 async function main () {
   const args = process.argv.slice(2)
+  if (args[0] === '--train-digits') {
+    // --train-digits <timed sheet.json> <its cache>: the mean digit shapes
+    const sheet = JSON.parse(readFileSync(args[1], 'utf8'))
+    const cache = JSON.parse(readFileSync(args[2], 'utf8'))
+    const means = trainMeans(labelledMasks(sheet, cache), cache.meta.width)
+    writeFileSync(new URL('./watch-digits.json', import.meta.url), JSON.stringify(means) + '\n')
+    console.log(`digits ${Object.keys(means).join('')} from ${args[1]}`)
+    return
+  }
   const [file, eventId] = args
   const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? Number(args[i + 1]) : d }
   const sheet = JSON.parse(readFileSync(file, 'utf8'))
@@ -455,8 +488,18 @@ async function main () {
   const opts = { from: Math.max(0, start - 60), to: Math.min(duration - 1, opt('--to', Infinity)), step: opt('--step', 10), width: opt('--width', 0) || cache.meta.width || (await open()).boxes[0].w }
   const topPath = boxPath(states, 'top')
   const bottomPath = boxPath(states, 'bottom')
-  const top = await trackTimes(topPath, read, opts)
-  const bottom = await trackTimes(bottomPath, read, opts)
+  let top
+  let bottom
+  if (args.includes('--digits')) {
+    // read the numbers by their shape (scripts/watchDigits.mjs)
+    const means = JSON.parse(readFileSync(new URL('./watch-digits.json', import.meta.url), 'utf8'))
+    const value = (box) => async (t) => { const r = await read(t); return r ? readNumber(r[box], opts.width, means) : null }
+    top = await trackByValue(topPath, 'top', value('top'), opts)
+    bottom = await trackByValue(bottomPath, 'bottom', value('bottom'), opts)
+  } else {
+    top = await trackTimes(topPath, read, opts)
+    bottom = await trackTimes(bottomPath, read, opts)
+  }
   const times = combineBoxTimes(states, [topPath, top.times], [bottomPath, bottom.times])
   const seeks = top.seeks + bottom.seeks
   // how sure each point's time is: seconds since the overlay last showed the score before it
