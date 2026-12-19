@@ -4,12 +4,15 @@
  * volleyballarena.tv replay, read from the score overlay of the stream.
  *
  *   NODE_PATH=<a node_modules with playwright> node scripts/watch-times.mjs \
- *     public/watch/<game>.json <eventId> [--step 10] [--write]
+ *     public/watch/<game>.json <eventId> [--step 10] [--cache <file>] [--digit 165] [--write]
  *
  * The replay plays in headless Chromium on their own embed page, cut to its
- * 720p rendition (the 360p one draws the digits too small to tell apart); the script seeks, reads the two points boxes of
- * the overlay from the current frame and keeps only times. No frame, no
- * video is stored. One seek at a time, with a pause between seeks.
+ * 720p rendition (the 360p one draws the digits too small to tell apart).
+ * The script seeks, reads the two points boxes of the overlay from the
+ * current frame and keeps only times. No frame, no video is stored; --cache
+ * keeps the boxes' 0/1 digit masks so a rerun does not seek again. One seek
+ * at a time, with a pause between seeks. --digit: how bright (0-255) a pixel
+ * of a digit is; a replay with softer digits reads steadier with 200.
  *
  * How: the sheet (public/watch/<game>.json) gives the exact score path of the
  * match, so the overlay does not need real digit recognition: each box's
@@ -110,6 +113,8 @@ function halves (a, b, width) {
 }
 
 const BOXES = ['top', 'bottom']
+// seconds: no two points of a set come closer in the replay
+const QUICKEST_RALLY = 8
 const SAME = 0.22
 const UNLIKE = 0.22
 
@@ -164,6 +169,7 @@ export async function trackTimes (states, read, { from = 0, to, step = 10, minGa
   let seeks = 0
   const sample = async (t) => { seeks++; return read(t) }
   const learn = (j, s) => {
+    const created = []
     for (const box of BOXES.filter(b => b in states[j])) {
       const v = `${box}${states[j][box]}`
       const list = templates.get(v) || []
@@ -172,19 +178,26 @@ export async function trackTimes (states, read, { from = 0, to, step = 10, minGa
       if (!list.length) {
         // a number's first look must not be another number's: else it was a misread
         const taken = [...templates].some(([key, l]) => key !== v && key.startsWith(box) && nearest(l, s[box], width) <= UNLIKE)
-        if (!taken) templates.set(v, [s[box]])
+        if (!taken) { templates.set(v, [s[box]]); created.push(v) }
       } else if (list.length < 6 && d > 0.05 && d <= SAME / 2) {
         // a new look of a number only when it is close (a far one may be a misread)
         list.push(s[box])
       }
     }
+    return created
   }
   // how far the path can move in dt seconds: a rally takes several seconds
   const reach = (dt) => Math.max(1, Math.min(6, Math.ceil(dt / 6)))
   const at = async (t, k, since = t - step) => {
     const s = await sample(t)
     if (!s) return { none: true }
-    const r = { ...placeSample(states, k, s, templates, reach(t - since), width), s }
+    let r = { ...placeSample(states, k, s, templates, reach(t - since), width), s }
+    // a "change" a few seconds after the last one is another look of the
+    // same number (the stream redraws it now and then): no rally is that short
+    if ((r.ambiguous || r.k > k) && times[k] != null && t > times[k] && t - times[k] < QUICKEST_RALLY) {
+      for (const box of BOXES.filter(b => b in states[k])) templates.get(`${box}${states[k][box]}`)?.push(s[box])
+      r = { k, s }
+    }
     if (debug) debug(t, k, r, templates)
     return r
   }
@@ -254,7 +267,17 @@ export async function trackTimes (states, read, { from = 0, to, step = 10, minGa
     }
     if (r.k == null) continue
     if (r.k > k) {
-      learn(r.k, r.s)
+      const created = learn(r.k, r.s)
+      if (created.length) {
+        // a number never seen before: it must still be there a moment later,
+        // else it was a passing picture (a cut, the overlay sliding in)
+        const c = await at(b + 3, r.k, b)
+        if (!c.none && !c.ambiguous && !(c.k >= r.k)) {
+          created.forEach(key => templates.delete(key))
+          last = b
+          continue
+        }
+      }
       await refine(last, k, b, r.k, r.s)
       k = r.k
     } else learn(k, r.s)
@@ -308,7 +331,7 @@ export function findBoxes (px, W, H) {
 }
 
 /** One box's picture: lit pixels as 0/1, or null when the box is not the overlay's. */
-export function boxPicture (px, W, box) {
+export function boxPicture (px, W, box, digit = 165) {
   const out = new Uint8Array(box.w * box.h)
   let bg = 0
   let other = 0
@@ -316,12 +339,13 @@ export function boxPicture (px, W, box) {
     for (let x = 0; x < box.w; x++) {
       const i = ((box.y + y) * W + box.x + x) * 4
       const c = [px[i], px[i + 1], px[i + 2]]
-      if (lit(...c)) out[y * box.w + x] = 1
+      if (c[0] > digit && c[1] > digit && c[2] > digit) out[y * box.w + x] = 1
       else if (steel(...c)) bg++
       else other++
     }
   }
-  if (bg <= other) return null
+  // the box itself on screen (not mid-slide or fading in): mostly its own blue
+  if (bg <= other || bg < out.length * 0.5) return null
   // moved to the top-left corner of its lit pixels: the two boxes sit a pixel apart
   let x0 = box.w
   let y0 = box.h
@@ -332,7 +356,7 @@ export function boxPicture (px, W, box) {
 }
 
 /** Their replay opened for reading: read(t) gives the two points boxes' pictures. */
-export async function openOverlay (eventId, { height = 720 } = {}) {
+export async function openOverlay (eventId, { height = 720, digit = 165 } = {}) {
   const S = height / 360
   const W = 320 * S
   const H = 100 * S
@@ -392,8 +416,8 @@ export async function openOverlay (eventId, { height = 720 } = {}) {
   const read = async (t) => {
     if (++n % 50 === 0) console.log(`  ${n} seeks, at ${Math.round(t)} s`)
     const px = await frame(t)
-    const top = boxPicture(px, W, boxes[0])
-    const bottom = boxPicture(px, W, boxes[1])
+    const top = boxPicture(px, W, boxes[0], digit)
+    const bottom = boxPicture(px, W, boxes[1], digit)
     return top && bottom ? { top, bottom } : null
   }
   return { read, duration, start, boxes, close: () => browser.close() }
@@ -411,7 +435,7 @@ async function main () {
   const cache = cacheFile && existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, 'utf8')) : {}
   let ov = null
   const open = async () => {
-    if (!ov) { ov = await openOverlay(eventId); cache.meta = { duration: ov.duration, start: ov.start, width: ov.boxes[0].w } }
+    if (!ov) { ov = await openOverlay(eventId, { digit: opt('--digit', 165) }); cache.meta = { duration: ov.duration, start: ov.start, width: ov.boxes[0].w } }
     return ov
   }
   if (!cache.meta) await open()
