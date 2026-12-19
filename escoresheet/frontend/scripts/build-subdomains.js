@@ -28,7 +28,7 @@ import { BUILD_TARGET } from '../build-target.js'
 import { themeBoot } from '../theme-boot.js'
 import { browserCheck } from '../browser-check.js'
 import { buildChannelPlugin, buildChannel, devHeadersFile } from '../build-channel.js'
-import { securityHeaderLines } from '../csp.js'
+import { securityHeaderLines, WATCH_VIDEO_ORIGIN } from '../csp.js'
 import { buildCommit } from '../build-commit.js'
 import { htmlToImageFontSize } from '../vite-plugin-html-to-image-font-size.js'
 import { ocrAssets, ORT_WASM_ALIAS } from '../vite-plugin-ocr-assets.js'
@@ -223,7 +223,14 @@ function nameOf(config) {
 export function headersFor(config, channel = buildChannel()) {
   const lines = securityHeaderLines(nameOf(config), channel, { noFrames: !!config.noindex })
   if (config.noindex) lines.unshift('  X-Robots-Tag: noindex, nofollow')
-  return ['/*', ...lines, '  Referrer-Policy: strict-origin-when-cross-origin', ''].join('\n')
+  const out = ['/*', ...lines, '  Referrer-Policy: strict-origin-when-cross-origin', '']
+  if (nameOf(config) === 'app') {
+    // /dictate embeds the real-match replays: its own policy, the one above
+    // taken off first (Pages joins two policies of one header, the stricter wins)
+    const csp = securityHeaderLines('app', channel, { frameExtra: [WATCH_VIDEO_ORIGIN] })[0]
+    out.push('/dictate/*', `  ! ${csp.trim().split(':')[0]}`, csp, '')
+  }
+  return out.join('\n')
 }
 
 export function extraFilesFor(config, channel = buildChannel()) {

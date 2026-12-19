@@ -1,6 +1,6 @@
 # Déclaration de protection des données
 
-**OpenVolley et OpenBeach** · Version 1.37 · État au 18 décembre 2026
+**OpenVolley et OpenBeach** · Version 1.38 · État au 19 décembre 2026
 
 Cette déclaration existe en allemand, anglais, français et italien. Seule la
 version anglaise fait foi.
@@ -1024,6 +1024,12 @@ support@openvolley.app.
   navigateur d'un ordinateur, ton navigateur obtient de GitHub
   (`api.github.com`, États-Unis) la liste des dernières versions afin de
   proposer le bon téléchargement. GitHub reçoit ton adresse IP.
+- **Vrai match sur la page de dictée (app.openvolley.app/dictate) :** le
+  lecteur de l'enregistrement vient de volleyballarena.tv (le site de
+  streaming de Swiss Volley) et ne se charge que lorsque tu touches le bouton
+  qui le dit. Ton navigateur se connecte alors à volleyballarena.tv, qui
+  reçoit ton adresse IP ; sa déclaration de protection des données
+  s'applique.
 - **Fichiers d'un match sans compte :** les infos du match, le NIP du match, le
   PDF de la feuille de match et les données du match sont enregistrés sous forme
   de fichiers sur ton appareil lorsque tu les télécharges. Rien de tout cela ne
