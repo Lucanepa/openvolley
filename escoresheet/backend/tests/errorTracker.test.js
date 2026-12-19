@@ -458,10 +458,12 @@ describe('error tracker end to end', { skip: SKIP }, () => {
     const push = await waitUntil(() => pushes.find((p) => p.url === '/openvolley-errors' && /#errors(\/|$)/.test(p.headers.click || '')), { what: 'the push' })
     assert.match(push.headers.title, /^OpenVolley: /)
     assert.equal(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(push.body), false, 'no address in the push')
-    const bell = await call(users.Root, 'GET', '/api/notifications?app=indoor')
-    assert.equal(bell.status, 200, bell.text)
-    const n = bell.json.data.notifications.find((x) => x.kind === 'error' && x.target === `errors/${groupId}`)
-    assert.ok(n, bell.text)
+    // the bell rings after the mail and the push are out, so wait for it instead of reading it once
+    const n = await waitUntil(async () => {
+      const bell = await call(users.Root, 'GET', '/api/notifications?app=indoor')
+      assert.equal(bell.status, 200, bell.text)
+      return bell.json.data.notifications.find((x) => x.kind === 'error' && x.target === `errors/${groupId}`)
+    }, { what: 'the bell notice' })
     assert.match(n.error.title, /Cannot read properties/)
     const other = await call(users.Admin, 'GET', '/api/notifications?app=indoor')
     assert.equal(other.json.data.notifications.some((x) => x.kind === 'error'), false, 'an admin who is not a super admin gets no error notice')
