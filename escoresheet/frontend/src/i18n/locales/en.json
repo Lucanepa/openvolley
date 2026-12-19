@@ -1721,6 +1721,8 @@
       "closed": "Closed",
       "notListed": "Not in the list?",
       "manual": "Enter the game yourself",
+      "asTest": "As test",
+      "asTestHint": "As test: a test match with this game's data. The real match is not touched.",
       "offlinePrepared": "No connection: the list prepared at {{time}}."
     }
   },

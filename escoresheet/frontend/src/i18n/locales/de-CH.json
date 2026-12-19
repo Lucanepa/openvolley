@@ -1720,6 +1720,8 @@
       "closed": "Abgschlosse",
       "notListed": "Nöd i de Lischte?",
       "manual": "Spiil sälber iigäh",
+      "asTest": "Als Tescht",
+      "asTestHint": "Als Tescht: es Testspiil mit de Date vo dem Spiil. S echte Spiil bliibt, wie s isch.",
       "offlinePrepared": "Kei Verbindig: d Lischte, vorbereitet um {{time}}."
     }
   },

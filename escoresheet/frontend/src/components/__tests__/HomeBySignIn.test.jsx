@@ -104,6 +104,21 @@ describe('TodayGamesModal', () => {
     }))
   })
 
+  it('"As test" hands the same match data to onPickTest, and shows only with it', async () => {
+    api.fetchTodayGames.mockResolvedValue(answer({ day: TODAY, clubs: ['VBC Musterdorf'], games: [GAME] }))
+    const onPick = vi.fn()
+    const onPickTest = vi.fn()
+    const first = render(<TodayGamesModal open userId="u1" onPick={onPick} onManual={noop} onClose={noop} />)
+    await screen.findAllByTestId('today-game')
+    expect(screen.queryByTestId('today-game-test')).toBeNull()
+    first.unmount()
+
+    render(<TodayGamesModal open userId="u1" onPick={onPick} onPickTest={onPickTest} onManual={noop} onClose={noop} />)
+    fireEvent.click(await screen.findByTestId('today-game-test'))
+    expect(onPickTest).toHaveBeenCalledWith(expect.objectContaining({ gameN: '930001', home: 'VBC Musterdorf H1', away: 'VBC Other H1' }))
+    expect(onPick).not.toHaveBeenCalled()
+  })
+
   it('"Not in the list?" goes to the blank setup', async () => {
     api.fetchTodayGames.mockResolvedValue(answer({ day: TODAY, clubs: ['VBC Musterdorf'], games: [] }))
     const onManual = vi.fn()
