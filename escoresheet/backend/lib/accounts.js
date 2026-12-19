@@ -96,6 +96,8 @@ export const AUDIT_ACTIONS = Object.freeze([
   'club.managers', 'club.contact', 'club.member_remove',
   // db/067: an account's regions as a regional competition admin (lib/regionAdmins.js)
   'account.regions',
+  // db/069: a region's "Sponsors on clothing" switched in the manager (lib/regionAdmins.js)
+  'region.sponsors',
   // db/021: the final scoresheet mail of a match, and its switch (lib/finalMail.js)
   'match.final_mail', 'settings.final_email',
   // an admin's "Send the final mail now" of one close (lib/finalMail.js sendNow; counts, never an address)

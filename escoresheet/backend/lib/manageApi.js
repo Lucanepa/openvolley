@@ -135,6 +135,11 @@
  *   POST   /api/notifications/read { ids } | { all }  the same: marks its own notices read
  *   GET/PUT /api/settings                            isAdmin or indoor canManageTeams: the app's
  *                                                    switches ({ send_final_email }, db/021)
+ *   GET    /api/admin/region-settings                isAdmin or a regional admin: { yes: [region],
+ *                                                    editable: [region] | null (every region) }
+ *   PUT    /api/admin/region-settings { region, sponsors_on_clothing }  isAdmin any region, a
+ *                                                    regional admin its own: "Sponsors on clothing"
+ *                                                    of the region's games (db/069, audited)
  *   DELETE /api/admin/activity?match=|account=&confirm=yes  isAdmin: delete on request (audited; the list's filters)
  *   GET    /api/scoresheets?app=indoor|beach&state=&q=  canManageTeams of that sport (admins and its
  *                                                    competition managers; no app = indoor)
@@ -162,7 +167,8 @@
  * never throw either).
  */
 
-import { fail, invalid, notFound } from './accounts.js'
+import { fail, invalid, notFound, ok, unavailable } from './accounts.js'
+import { regionCode } from './regionAdmins.js'
 import { clubInviteBody } from './clubs.js'
 import { teamInviteBody } from './teams.js'
 import { LICENCE_LISTS } from './licences.js'
@@ -201,7 +207,9 @@ const REGION_ADMIN_PATHS = [
   /^\/api\/admin\/accounts$/, new RegExp(`^/api/admin/accounts/${UUID_PART}/(roles|clubs)$`),
   /^\/api\/admin\/clubs$/, new RegExp(`^/api/admin/clubs/${UUID_PART}(/managers|/manager-candidates|/manager-invites)?$`),
   /^\/api\/admin\/sv-clubs$/, /^\/api\/admin\/official-games$/, /^\/api\/admin\/matches$/,
-  new RegExp(`^/api/admin/matches/${UUID_PART}/(release-game|reopen)$`)
+  new RegExp(`^/api/admin/matches/${UUID_PART}/(release-game|reopen)$`),
+  // db/069: its regions' "Sponsors on clothing"
+  /^\/api\/admin\/region-settings$/
 ]
 const NOT_YOUR_REGION = () => fail(403, 'OV_NOT_YOUR_REGION', 'This is not of your region')
 
@@ -414,6 +422,17 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     // The app's switches (db/021): OpenVolley's admins and competition managers
     ['GET', /^\/api\/settings$/, 'manageTeams', () => (finalMail ? finalMail.getSettings() : notFound())],
     ['PUT', /^\/api\/settings$/, 'manageTeams', (m, c) => (finalMail ? finalMail.setSettings({ actorId: c.user.id, body: c.body }) : notFound())],
+    // A region's "Sponsors on clothing" (db/069): admins every region, a regional admin its own
+    ['GET', /^\/api\/admin\/region-settings$/, adminOr(anyRegion), async (m, c) => {
+      if (!regionAdmins) return notFound()
+      try {
+        return ok({ yes: await regionAdmins.sponsorRegions(), editable: c.regions || null })
+      } catch {
+        return unavailable()
+      }
+    }],
+    ['PUT', /^\/api\/admin\/region-settings$/, adminOr((m, c, regions) => regions.includes(regionCode(c.body?.region))),
+      (m, c) => (regionAdmins ? regionAdmins.setSponsors({ actorId: c.user.id, body: c.body }) : notFound())],
     // The scorer app's Official game: today's home games of the account's clubs
     // (no referee's date of birth since db/048; their licence numbers, db/051,
     // for the accounts that fill the sheet's officials: admins, indoor scorers)

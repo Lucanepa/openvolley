@@ -58,7 +58,7 @@ import { ensureGuestRosterPins, takeGuestRoster, clearGuestRoster } from '../uti
 import { ClipboardIcon } from './icons'
 import { AlertTriangle, Download, Loader2, Send } from 'lucide-react'
 import { Button, Checkbox, DateField, Field, Input, Select, TimeField, SegmentedControl, SectionHeader, KeyValue, CountBadge, Switch, ScreenLoading, IconButton, InfoDot, cn, FOCUS_RING, confirmDialog, toast } from '../ui'
-import { showsSponsorBoxes, sponsorsOf, sponsorsToMatchInfo } from '../domain/sponsors'
+import { showsSponsorBoxes, sponsorsAskedFor, sponsorsAskedOf, sponsorsOf, sponsorsToMatchInfo } from '../domain/sponsors'
 import { sheetInputsToMatchInfo } from '../domain/sheetInputs'
 import LongIntervalSwitch from './LongIntervalSwitch'
 import { useSponsorsOption } from '../hooks/useSponsorsOption'
@@ -305,7 +305,7 @@ const INFO_DRAFT_KEYS = ['date', 'time', 'hall', 'city', 'type1', 'type1Other', 
   'ref1First', 'ref1Last', 'ref1Country', 'ref1Dob', 'ref1Email', 'ref2First', 'ref2Last', 'ref2Country', 'ref2Dob', 'ref2Email',
   'scorerFirst', 'scorerLast', 'scorerCountry', 'scorerDob', 'scorerLicence', 'asstFirst', 'asstLast', 'asstCountry', 'asstDob',
   'lineJudge1', 'lineJudge2', 'lineJudge3', 'lineJudge4', 'homeContactEmail', 'awayContactEmail',
-  'homeSponsors', 'awaySponsors', 'sponsorsMarked', 'longIntervalAfterSet2', 'region']
+  'homeSponsors', 'awaySponsors', 'sponsorsMarked', 'longIntervalAfterSet2', 'region', 'sponsorsAsked']
 
 /**
  * The side-bound fields of a stored match with home and away swapped (a
@@ -341,7 +341,7 @@ function hasMatchInfoChanged(original, current) {
   if (!original) return true // No original, consider it changed
   const keys = ['date', 'time', 'hall', 'city', 'type1', 'type1Other', 'championshipType', 'championshipTypeOther',
     'type2', 'type3', 'type3Other', 'bestOf', 'pointsRegular', 'pointsDeciding', 'gameN', 'league', 'home', 'away', 'homeColor', 'awayColor',
-    'homeSponsors', 'awaySponsors', 'sponsorsMarked', 'longIntervalAfterSet2', 'region']
+    'homeSponsors', 'awaySponsors', 'sponsorsMarked', 'longIntervalAfterSet2', 'region', 'sponsorsAsked']
   for (const key of keys) {
     if (!isEqual(original[key], current[key])) return true
   }
@@ -757,8 +757,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   const [longIntervalAfterSet2, setLongIntervalAfterSet2] = useState(false)
   // The schedule game's region (svrz_games.region), '' for a match typed by hand
   const [region, setRegion] = useState('')
+  // its region's "Sponsors on clothing" when the game was loaded (db/069), null: none
+  const [sponsorsAsked, setSponsorsAsked] = useState(null)
   const [sponsorsOption] = useSponsorsOption()
-  const showSponsors = showsSponsorBoxes(sponsorsOption, { sponsorsMarked, homeSponsors, awaySponsors, region })
+  const showSponsors = showsSponsorBoxes(sponsorsOption, { sponsorsMarked, homeSponsors, awaySponsors, region, sponsorsAsked })
   const tickSponsors = (team, ticked) => {
     if (team === 'home') setHomeSponsors(ticked)
     else setAwaySponsors(ticked)
@@ -1532,7 +1534,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       originalMatchInfoRef.current = {
         date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther,
         type2, type3, type3Other, bestOf, pointsRegular, pointsDeciding, gameN, league, home, away, homeColor, awayColor,
-        homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region
+        homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked
       }
       originalOfficialsRef.current = {
         ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, homeContactEmail, awayContactEmail,
@@ -1819,6 +1821,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     setHomeSponsors(!!o.homeSponsors); setAwaySponsors(!!o.awaySponsors); setSponsorsMarked(!!o.sponsorsMarked)
     setLongIntervalAfterSet2(o.longIntervalAfterSet2 === true)
     setRegion(o.region || '')
+    setSponsorsAsked(o.sponsorsAsked ?? null)
   }
 
   const restoreOfficials = () => {
@@ -1985,6 +1988,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         }
         setLongIntervalAfterSet2(match.longIntervalAfterSet2 === true)
         setRegion(match.region || '')
+        setSponsorsAsked(sponsorsAskedOf(match))
         if (match.game_n) setGameN(String(match.game_n))
         else if (match.gameNumber) setGameN(String(match.gameNumber))
 
@@ -2342,7 +2346,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         const matchUpdate = {
           hall,
           city,
-          homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region,
+          homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked,
           game_n: gameN ? Number(gameN) : null,
           gameNumber: gameN ? gameN : null,
           league,
@@ -2447,7 +2451,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         pointsRegular, pointsDeciding, gameN, league, home, away, homeColor, awayColor,
         ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, homeContactEmail, awayContactEmail, ref2First, ref2Last, ref2Country, ref2Dob, ref2Email,
         scorerFirst, scorerLast, scorerCountry, scorerDob, scorerLicence, asstFirst, asstLast, asstCountry, asstDob,
-        lineJudge1, lineJudge2, lineJudge3, lineJudge4, homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region
+        lineJudge1, lineJudge2, lineJudge3, lineJudge4, homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked
       }
       return { ...values, swapRosters: rosterSwapRef.current }
     }
@@ -2472,7 +2476,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
 
     return () => clearTimeout(timeoutId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther, type2, type3, type3Other, bestOf, gameN, league, home, away, homeColor, awayColor, homeRoster, awayRoster, benchHome, benchAway, ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, ref2First, ref2Last, ref2Country, ref2Dob, ref2Email, scorerFirst, scorerLast, scorerCountry, scorerDob, scorerLicence, asstFirst, asstLast, asstCountry, asstDob, lineJudge1, lineJudge2, lineJudge3, lineJudge4, homeContactEmail, awayContactEmail, homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, homeCoachSignature, homeCaptainSignature, awayCoachSignature, awayCaptainSignature, currentView, setupLocked, draftReadyFor])
+  }, [date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther, type2, type3, type3Other, bestOf, gameN, league, home, away, homeColor, awayColor, homeRoster, awayRoster, benchHome, benchAway, ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, ref2First, ref2Last, ref2Country, ref2Dob, ref2Email, scorerFirst, scorerLast, scorerCountry, scorerDob, scorerLicence, asstFirst, asstLast, asstCountry, asstDob, lineJudge1, lineJudge2, lineJudge3, lineJudge4, homeContactEmail, awayContactEmail, homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked, homeCoachSignature, homeCaptainSignature, awayCoachSignature, awayCaptainSignature, currentView, setupLocked, draftReadyFor])
 
   // Back on the main view (Save, Back, a roster confirmed): no draft left
   useEffect(() => {
@@ -2665,7 +2669,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     const currentMatchInfo = {
       date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther,
       type2, type3, type3Other, bestOf, pointsRegular, pointsDeciding, gameN, league, home, away, homeColor, awayColor,
-      homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region
+      homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked
     }
     const currentOfficials = {
       ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, homeContactEmail, awayContactEmail,
@@ -2819,7 +2823,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         awayTeamId,
         homeName: home.trim(),
         awayName: away.trim(),
-        homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region,
+        homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked,
         homeColor,
         awayColor,
         scheduledAt,
@@ -2884,7 +2888,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           match_type_3_other: type3Other || '',
           best_of: bestOf,
           region: region || '',
-          ...sponsorsToMatchInfo({ homeSponsors, awaySponsors, sponsorsMarked }),
+          ...sponsorsToMatchInfo({ homeSponsors, awaySponsors, sponsorsMarked, sponsorsAsked }),
           // every key: the server replaces match_info whole (domain/sheetInputs);
           // the interval switch as just saved (localMatch is the record before)
           ...sheetInputsToMatchInfo({ ...localMatch, longIntervalAfterSet2 })
@@ -3681,6 +3685,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     setLeague(matchData.league)
     // this game's region, or none (a game from the old ICAL list has none)
     setRegion(matchData.region || '')
+    // its region's answer in the manager, as this device last fetched it (domain/sponsors.js)
+    setSponsorsAsked(sponsorsAskedFor(matchData.region))
     setHome(matchData.home)
     setAway(matchData.away)
 
@@ -3791,6 +3797,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         homeSponsors: setHomeSponsors, awaySponsors: setAwaySponsors, sponsorsMarked: setSponsorsMarked,
         longIntervalAfterSet2: (v) => setLongIntervalAfterSet2(v === true),
         region: (v) => setRegion(v || ''),
+        sponsorsAsked: (v) => setSponsorsAsked(typeof v === 'boolean' ? v : null),
         ref2First: setRef2First, ref2Last: setRef2Last, ref2Country: setRef2Country, ref2Dob: setRef2Dob, ref2Email: setRef2Email,
         scorerFirst: setScorerFirst, scorerLast: setScorerLast, scorerCountry: setScorerCountry, scorerDob: setScorerDob, scorerLicence: setScorerLicence,
         asstFirst: setAsstFirst, asstLast: setAsstLast, asstCountry: setAsstCountry, asstDob: setAsstDob,
@@ -5067,19 +5074,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 {user && <Field tone="compact" className={cn(FIELD, 'mt-3')} label={t('matchSetup.teamContactEmail', 'Team contact email (optional)')} hint={t('matchSetup.teamContactEmailHint', 'Gets the final scoresheet by email. Only this match\'s scorers see it.')}>
                   <Input aria-label={`${t('common.homeTeam')} ${t('matchSetup.teamContactEmail', 'Team contact email (optional)')}`} type="email" inputMode="email" autoComplete="off" value={homeContactEmail} onChange={e => setHomeContactEmail(e.target.value)} maxLength={254} />
                 </Field>}
-                {/* Sponsors on clothing (domain/sponsors.js): while the option is on, or the match is marked */}
-                {showSponsors && (
-                  <div className="mt-3 flex items-center gap-3">
-                    <Switch
-                      data-testid="sponsors-home"
-                      aria-label={`${t('common.homeTeam')} ${t('options.sponsorsOnClothing')}`}
-                      checked={homeSponsors}
-                      onCheckedChange={on => tickSponsors('home', on)}
-                    />
-                    <span className="text-sm text-stone-700">{t('options.sponsorsOnClothing')}</span>
-                    <InfoDot title={t('options.sponsorsOnClothingInfo')} className="shrink-0" />
-                  </div>
-                )}
               </div>
 
               {/* VS Divider */}
@@ -5148,24 +5142,38 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   <Input aria-label={`${t('common.awayTeam')} ${t('matchSetup.teamContactEmail', 'Team contact email (optional)')}`} type="email" inputMode="email" autoComplete="off" value={awayContactEmail} onChange={e => setAwayContactEmail(e.target.value)} maxLength={254} />
                 </Field>}
                 {!user && <p className="mt-3 text-xs text-stone-500">{t('matchSetup.guestFinalSheetHint', 'At the end of the match you download the scoresheet (PDF) and the match data to this device.')}</p>}
-                {/* Sponsors on clothing (domain/sponsors.js): while the option is on, or the match is marked */}
-                {showSponsors && (
-                  <div className="mt-3 flex items-center gap-3">
-                    <Switch
-                      data-testid="sponsors-away"
-                      aria-label={`${t('common.awayTeam')} ${t('options.sponsorsOnClothing')}`}
-                      checked={awaySponsors}
-                      onCheckedChange={on => tickSponsors('away', on)}
-                    />
-                    <span className="text-sm text-stone-700">{t('options.sponsorsOnClothing')}</span>
-                    <InfoDot title={t('options.sponsorsOnClothingInfo')} className="shrink-0" />
-                  </div>
-                )}
 
               </div>
 
             </div>
             {coloursTooClose(homeColor, awayColor) && <CloseColourNote className="mt-3 justify-center" />}
+            {/* Sponsors on clothing (domain/sponsors.js): while the option is on, the
+                match is marked or its region asks; a card box per team, as at the
+                match end and in Edit match info (owner 19.12.2026: the switch was bad) */}
+            {showSponsors && (
+              <div className="ov-kit mt-4" data-testid="setup-sponsors">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="text-sm font-semibold text-stone-700">{t('options.sponsorsOnClothing')}</span>
+                  <InfoDot title={t('options.sponsorsOnClothingInfo')} className="shrink-0" />
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {['home', 'away'].map(team => {
+                    const name = String((team === 'home' ? home : away) || '').trim() || t(team === 'home' ? 'common.homeTeam' : 'common.awayTeam')
+                    return (
+                      <Checkbox
+                        key={team}
+                        variant="card"
+                        data-testid={`sponsors-${team}`}
+                        aria-label={`${name} ${t('options.sponsorsOnClothing')}`}
+                        label={name}
+                        checked={team === 'home' ? homeSponsors : awaySponsors}
+                        onChange={e => tickSponsors(team, e.target.checked)}
+                      />
+                    )
+                  })}
+                </div>
+              </div>
+            )}
 
           </div>
         </div>
@@ -7973,7 +7981,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                     match_type_2: type2,
                     match_type_3: type3,
                     match_type_3_other: type3 === 'other' ? type3Other : null,
-                    homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region,
+                    homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked,
                     game_n: gameN ? Number(gameN) : null,
                     gameNumber: gameN ? gameN : null,
                     league,

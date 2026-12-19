@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2, X } from 'lucide-react'
 import Modal from './Modal'
-import { fetchTodayGames } from '../lib/accountApi'
+import { fetchTodayGames, refreshSponsorRegions } from '../lib/accountApi'
 import { refreshGameRosters } from '../db/gameRosters'
 import { mapSupabaseToMatchFormat, matchDataFromSchedule } from './LoadOfficialMatchModal'
 import { Button, Chip, cn, FOCUS_RING, IconButton, Notice } from '../ui'
@@ -39,6 +39,8 @@ export default function TodayGamesModal({ open, userId, onPick, onPickTest, onMa
     // db/023: the rosters teams sent for these games, kept for Match Setup
     // (offline first: this only adds to the device's copy, nothing waits)
     refreshGameRosters({ userId, force: true }).catch(() => {})
+    // db/069: the regions asking "Sponsors on clothing", kept for the pick (offline too)
+    refreshSponsorRegions().catch(() => {})
     fetchTodayGames({ timeoutMs: 6000 }).then((res) => {
       if (gone) return
       if (res?.error || !res?.data) {

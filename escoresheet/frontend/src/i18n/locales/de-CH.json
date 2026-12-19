@@ -4895,6 +4895,7 @@
         "account_clubs": "Verein gänderet",
         "account_regions": "Regionale Admin gänderet",
         "club_rule_set": "Vereinsregle umgschaltet",
+        "region_sponsors": "Sponsore uf de Kleider gänderet",
         "club_managers": "Vereinsverantwortlichi gänderet",
         "club_contact": "Kontakt-E-Mail vom Verein gänderet",
         "club_member_remove": "Us em Verein entfernt",
@@ -5193,6 +5194,8 @@
     },
     "settings": {
       "finalEmail": "Fertigs Matchblatt per E-Mail schicke",
+      "sponsorsHint": "Ja: De Schriiber wird pro Team gfrögt, öbs Sponsore treit; s Matchblatt druckt (+) oder (-) hinder d Teamnäme.",
+      "sponsorsSaved": "Gspeicheret.",
       "finalEmailOffHint": "Us: Es wird kei Matchblatt verschickt. Iischalte, sobald OpenVolley ächti Spiil schriibt.",
       "finalEmailOnHint": "Ii: Sobald es offiziells Spiil abgschlosse isch, gaht sis Matchblatt a de Schriiber, d Schiris und de Kontakt vom Verein vo jedem Team.",
       "finalEmailOnTitle": "Fertigi Matchblätter per E-Mail schicke?",

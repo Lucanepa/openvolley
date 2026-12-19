@@ -114,7 +114,7 @@ const GET_ROUTES = [
   '/health/live', '/api/server/status', '/api/server/connections',
   '/api/official-matches', '/api/official-matches/leagues',
   '/api/match/list', '/api/match/:x', '/api/match/by-game-number', '/api/match/known',
-  '/api/public/clubs', '/api/public/beach/t/:x',
+  '/api/public/clubs', '/api/public/beach/t/:x', '/api/public/sponsor-regions',
   '/api/public/v1/matches', '/api/public/v1/matches/:x', '/api/public/v1/matches/:x/live', '/api/public/v1/matches/:x/stats',
   '/api/scoresheet-view/:x', '/api/storage/:x', '/api/storage/backup/:x/:x',
   '/api/games/today', '/api/games/calendar', '/api/me', '/api/settings', '/api/notifications', '/api/account/invite-preview',

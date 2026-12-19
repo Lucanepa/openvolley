@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import {
   getSponsorsOption, setSponsorsOption, SPONSORS_OPTION_EVENT, SPONSORS_OPTION_KEY,
   sponsorsOf, showsSponsorBoxes, withSponsorMark, teamNameWithSponsors, sponsorsPatch,
-  sponsorsToMatchInfo, sponsorsFromMatchInfo
+  sponsorsToMatchInfo, sponsorsFromMatchInfo, sponsorsAskedOf, sponsorsAskedFor, keepSponsorRegions, SPONSOR_REGIONS_KEY
 } from '../sponsors'
 
 // Sponsors on clothing (owner 2026-11-15)
@@ -69,5 +69,48 @@ describe('sponsors on clothing', () => {
       .toEqual({ homeSponsors: true, awaySponsors: false, sponsorsMarked: true })
     expect(sponsorsFromMatchInfo({ hall: 'H', sponsors_home: 'yes' })).toEqual({})
     expect(sponsorsFromMatchInfo(null)).toEqual({})
+  })
+
+  // db/069 (owner 2026-12-19: "Zurich games no, Innerschweiz yes")
+  describe('the region\'s answer, stored on the match', () => {
+    beforeEach(() => localStorage.removeItem(SPONSOR_REGIONS_KEY))
+
+    it('the match\'s answer decides, whatever the option or the region', () => {
+      expect(showsSponsorBoxes(false, { region: 'SVRZ', sponsorsAsked: true })).toBe(true)
+      expect(showsSponsorBoxes(true, { region: 'SVRI', sponsorsAsked: false })).toBe(false)
+      expect(showsSponsorBoxes(false, { match_info: { region: 'SVRZ', sponsors_asked: true } })).toBe(true)
+      // a marked match keeps its boxes: its marks print
+      expect(showsSponsorBoxes(false, { sponsorsAsked: false, homeSponsors: true, sponsorsMarked: true })).toBe(true)
+    })
+
+    it('older matches (no answer): exactly as before', () => {
+      expect(sponsorsAskedOf({ region: 'SVRI' })).toBeNull()
+      expect(sponsorsAskedOf({ match_info: { sponsors_asked: 'yes' } })).toBeNull()
+      expect(showsSponsorBoxes(false, { region: 'SVRI' })).toBe(true)
+      expect(showsSponsorBoxes(false, { region: 'SVRZ' })).toBe(false)
+      expect(showsSponsorBoxes(true, { region: 'SVRZ' })).toBe(true)
+      expect(showsSponsorBoxes(true, {})).toBe(true)
+      expect(showsSponsorBoxes(false, null)).toBe(false)
+      expect(sponsorsToMatchInfo({ region: 'SVRI' })).toEqual({ sponsors_home: false, sponsors_away: false, sponsors_marked: false })
+    })
+
+    it('travels in match_info both ways, a false too', () => {
+      expect(sponsorsToMatchInfo({ sponsorsAsked: false })).toMatchObject({ sponsors_asked: false })
+      expect(sponsorsToMatchInfo({ sponsorsAsked: true })).toMatchObject({ sponsors_asked: true })
+      expect(sponsorsFromMatchInfo({ sponsors_asked: false })).toEqual({ sponsorsAsked: false })
+      expect(sponsorsFromMatchInfo({ sponsors_asked: null })).toEqual({})
+    })
+
+    it('a schedule game\'s answer from the list kept on the device; none without a list or a region', () => {
+      expect(sponsorsAskedFor('SVRZ')).toBeNull()
+      keepSponsorRegions(['SVRI', 'SVRZ'])
+      expect(sponsorsAskedFor('SVRZ')).toBe(true)
+      expect(sponsorsAskedFor('SVRBESO')).toBe(false)
+      expect(sponsorsAskedFor('')).toBeNull()
+      keepSponsorRegions(undefined) // a bad answer keeps the list
+      expect(sponsorsAskedFor('SVRZ')).toBe(true)
+      localStorage.setItem(SPONSOR_REGIONS_KEY, '{not json')
+      expect(sponsorsAskedFor('SVRZ')).toBeNull()
+    })
   })
 })

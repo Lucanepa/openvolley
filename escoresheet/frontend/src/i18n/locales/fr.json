@@ -4791,6 +4791,7 @@
         "club_delete": "Club supprimé",
         "account_clubs": "Clubs modifiés",
         "account_regions": "Admin régional modifié",
+        "region_sponsors": "Sponsors sur les maillots modifiés",
         "club_rule_set": "Règle des clubs modifiée",
         "club_managers": "Responsables du club modifiés",
         "club_contact": "E-mail de contact du club modifié",
@@ -5098,7 +5099,9 @@
       "finalEmailIsOn": "Les feuilles de match finales sont maintenant envoyées par e-mail",
       "finalEmailIsOff": "Les feuilles de match finales ne sont plus envoyées",
       "changed": "Modifié le",
-      "noMail": "Ce serveur ne peut pas encore envoyer d’e-mails (aucun serveur de messagerie configuré) : rien ne part, même avec l’interrupteur activé."
+      "noMail": "Ce serveur ne peut pas encore envoyer d’e-mails (aucun serveur de messagerie configuré) : rien ne part, même avec l’interrupteur activé.",
+      "sponsorsHint": "Oui : le marqueur demande, pour chaque équipe, si elle porte des sponsors ; la feuille de match imprime (+) ou (-) après le nom des équipes.",
+      "sponsorsSaved": "Enregistré."
     },
     "myTeams": {
       "suggestions": {

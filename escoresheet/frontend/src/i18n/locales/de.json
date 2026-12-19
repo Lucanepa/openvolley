@@ -4776,6 +4776,7 @@
         "club_delete": "Verein gelöscht",
         "account_clubs": "Vereine geändert",
         "account_regions": "Regionaler Admin geändert",
+        "region_sponsors": "Sponsoren auf der Kleidung geändert",
         "club_rule_set": "Vereinsregel umgeschaltet",
         "club_managers": "Vereinsverantwortliche geändert",
         "club_contact": "Kontakt-E-Mail des Vereins geändert",
@@ -5083,7 +5084,9 @@
       "finalEmailIsOn": "Fertige Matchblätter werden jetzt per E-Mail gesendet",
       "finalEmailIsOff": "Fertige Matchblätter werden nicht mehr gesendet",
       "changed": "Geändert",
-      "noMail": "Dieser Server kann noch keine E-Mails senden (kein Mailserver eingerichtet): Es geht nichts raus, auch wenn der Schalter an ist."
+      "noMail": "Dieser Server kann noch keine E-Mails senden (kein Mailserver eingerichtet): Es geht nichts raus, auch wenn der Schalter an ist.",
+      "sponsorsHint": "Ja: Der Schreiber wird pro Team gefragt, ob es Sponsoren trägt; das Matchblatt druckt (+) oder (-) hinter die Teamnamen.",
+      "sponsorsSaved": "Gespeichert."
     },
     "myTeams": {
       "suggestions": {

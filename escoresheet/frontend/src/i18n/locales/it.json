@@ -4797,6 +4797,7 @@
         "club_delete": "Società eliminata",
         "account_clubs": "Società modificate",
         "account_regions": "Admin regionale modificato",
+        "region_sponsors": "Sponsor sulle divise modificati",
         "club_rule_set": "Regola delle società cambiata",
         "club_managers": "Responsabili della società modificati",
         "club_contact": "E-mail di contatto della società modificata",
@@ -5104,7 +5105,9 @@
       "finalEmailIsOn": "I referti finali ora vengono inviati per e-mail",
       "finalEmailIsOff": "I referti finali non vengono più inviati",
       "changed": "Modificato il",
-      "noMail": "Questo server non può ancora inviare e-mail (nessun server di posta configurato): non parte nulla, anche con l’interruttore acceso."
+      "noMail": "Questo server non può ancora inviare e-mail (nessun server di posta configurato): non parte nulla, anche con l’interruttore acceso.",
+      "sponsorsHint": "Sì: il segnapunti chiede, per ogni squadra, se porta sponsor; il referto stampa (+) o (-) dopo i nomi delle squadre.",
+      "sponsorsSaved": "Salvato."
     },
     "myTeams": {
       "suggestions": {
