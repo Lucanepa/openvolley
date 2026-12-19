@@ -32,6 +32,11 @@ const fill = (form) => {
   // required since 23.11.2026
   fireEvent.change(input('auth.licenceNumber'), { target: { value: '123456' } })
 }
+// the club field is a searchable combobox: type, then click the club in the list
+const pickClub = (box, testid, typed, name) => {
+  fireEvent.change(within(box).getByTestId(testid), { target: { value: typed } })
+  fireEvent.click(within(box).getByRole('option', { name }))
+}
 const submit = (form) => fireEvent.click(within(form).getByRole('button', { name: 'Create account' }))
 
 beforeEach(() => {
@@ -99,20 +104,19 @@ describe('SignUpForm: "What do you do?"', () => {
     render(<SignUpForm askRoles />)
     const box = screen.getByTestId('signup-requests')
     fireEvent.click(within(box).getByTestId('signup-request-scorer'))
-    const scorerClub = await within(box).findByTestId('signup-scorer-club')
-    await waitFor(() => expect(within(scorerClub).getAllByRole('option').map((o) => o.textContent)).toContain('VBC Musterdorf'))
-    fireEvent.change(scorerClub, { target: { value: 'c-must' } })
+    await within(box).findByTestId('signup-scorer-club')
+    pickClub(box, 'signup-scorer-club', 'dorf', 'VBC Musterdorf')
     // a second club; the first shows as a chip that can be taken off
-    fireEvent.change(within(box).getByTestId('signup-scorer-club'), { target: { value: 'c-msh' } })
+    pickClub(box, 'signup-scorer-club', 'hausen', 'VBC Mustershausen')
     expect(within(box).getByRole('button', { name: 'access.requests.removeClub|VBC Mustershausen' })).toBeInTheDocument()
     // every club is chosen: no picker left
     expect(within(box).queryByTestId('signup-scorer-club')).toBeNull()
     fireEvent.click(within(box).getByTestId('signup-request-referee'))
     fireEvent.click(within(box).getByTestId('signup-request-team_manager'))
-    fireEvent.change(within(box).getByTestId('signup-team-club'), { target: { value: 'c-must' } })
+    pickClub(box, 'signup-team-club', 'Muster', 'VBC Musterdorf')
     fireEvent.click(within(within(box).getByTestId('signup-teams')).getByLabelText('VBC Musterdorf H1'))
     fireEvent.click(within(box).getByTestId('signup-request-club_manager'))
-    fireEvent.change(within(box).getByTestId('signup-managed-club'), { target: { value: 'c-must' } })
+    pickClub(box, 'signup-managed-club', 'dorf', 'VBC Musterdorf')
     const form = screen.getByTestId('signup-form')
     fill(form)
     submit(form)
@@ -133,14 +137,14 @@ describe('SignUpForm: "What do you do?"', () => {
     const box = screen.getByTestId('signup-requests')
     await waitFor(() => expect(within(box).getByTestId('signup-request-scorer')).not.toBeDisabled())
     fireEvent.click(within(box).getByTestId('signup-request-team_manager'))
-    fireEvent.change(within(box).getByTestId('signup-team-club'), { target: { value: 'c-must' } })
+    pickClub(box, 'signup-team-club', 'Muster', 'VBC Musterdorf')
     const form = screen.getByTestId('signup-form')
     fill(form)
     submit(form)
     expect(await within(box).findByText('access.requests.needTeam')).toBeInTheDocument()
     expect(auth.signUp).not.toHaveBeenCalled()
     // a club without teams says so
-    fireEvent.change(within(box).getByTestId('signup-team-club'), { target: { value: 'c-msh' } })
+    pickClub(box, 'signup-team-club', 'hausen', 'VBC Mustershausen')
     expect(within(box).getByText('access.requests.noTeams')).toBeInTheDocument()
   })
 
@@ -164,13 +168,40 @@ describe('SignUpForm: "What do you do?"', () => {
     render(<SignUpForm askRoles />)
     const box = screen.getByTestId('signup-requests')
     fireEvent.click(within(box).getByTestId('signup-request-club_manager'))
-    await waitFor(() => expect(within(within(box).getByTestId('signup-managed-club')).getAllByRole('option').length).toBeGreaterThan(1))
-    fireEvent.change(within(box).getByTestId('signup-managed-club'), { target: { value: 'c-msh' } })
+    await waitFor(() => expect(api.fetchPublicClubs).toHaveBeenCalled())
+    pickClub(box, 'signup-managed-club', 'hausen', 'VBC Mustershausen')
     const form = screen.getByTestId('signup-form')
     fill(form)
     submit(form)
     expect(await screen.findByText('access.requests.signUpRefused')).toBeInTheDocument()
     expect(api.fetchPublicClubs).toHaveBeenCalledTimes(2)
     expect(within(box).getByTestId('signup-request-club_manager')).not.toBeChecked()
+  })
+
+  it('the region and the club search sit with the picker they filter, and typing narrows the list', async () => {
+    api.fetchPublicClubs.mockResolvedValue({ data: { clubs: [
+      { id: 'c-a', name: 'VBC Alpha', region: 'SVRZ', teams: [] },
+      { id: 'c-b', name: 'VBC Beta', region: 'SVRBESO', teams: [] },
+      { id: 'c-c', name: 'VBC Gamma', region: 'SVRBESO', teams: [] }
+    ] }, error: null, status: 200 })
+    render(<SignUpForm askRoles />)
+    const box = screen.getByTestId('signup-requests')
+    // nothing ticked: no filter at the top of the section
+    expect(within(box).queryByTestId('signup-scorer-club-region')).toBeNull()
+    fireEvent.click(within(box).getByTestId('signup-request-club_manager'))
+    const field = await within(box).findByTestId('signup-managed-club')
+    const region = within(box).getByTestId('signup-managed-club-region')
+    // region first, then the club field, in the same block
+    expect(region.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.change(region, { target: { value: 'SVRBESO' } })
+    fireEvent.change(field, { target: { value: 'a' } })
+    expect(within(within(box).getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toEqual(['VBC Beta', 'VBC Gamma'])
+    fireEvent.change(field, { target: { value: 'gam' } })
+    expect(within(within(box).getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toEqual(['VBC Gamma'])
+    // the club picked stays offered when the region moves away from it
+    fireEvent.click(within(box).getByRole('option', { name: 'VBC Gamma' }))
+    fireEvent.change(region, { target: { value: 'SVRZ' } })
+    fireEvent.click(within(box).getByRole('button', { name: 'access.requests.clubOpen' }))
+    expect(within(within(box).getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toEqual(['VBC Gamma', 'VBC Alpha'])
   })
 })

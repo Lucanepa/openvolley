@@ -137,9 +137,10 @@ export default defineConfig({
           }
           // The livescore's scoreboard page (/livescore/board): the livescore entry
           // switches to it by the path (livescore-main.jsx); the query stays
-          // the dictation page's two views (DictateApp picks one by the path)
-          if (/^\/dictate\/(dictation|real-match)\/?$/.test(url)) {
-            req.url = `/dictate/index.html${req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''}`
+          // The dictate page's two tabs have their own addresses (DictateApp.jsx)
+          if (url === '/dictate/dictation' || url === '/dictate/real-match') {
+            const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''
+            req.url = `/dictate/index.html${query}`
           }
           if (url === '/livescore/board' || url === '/livescore/board/') {
             const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''

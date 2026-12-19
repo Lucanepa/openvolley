@@ -131,4 +131,14 @@ describe('StartupConnectivityModal rows', () => {
     expect(row('db')).toHaveTextContent('Disconnected')
     expect(row('db').innerHTML).toMatch(/text-red-700/)
   })
+
+  it('all fine: the backdrop lets taps through but the card and its Dismiss take them', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+    const ok = Object.fromEntries(Object.keys(ALL_UNKNOWN).map((k) => [k, 'connected']))
+    render(<StartupConnectivityModal open connectionStatuses={ok} onDismiss={() => {}} onGoOffline={() => {}} />)
+    const backdrop = dialog().parentElement
+    expect(backdrop).toHaveAttribute('data-self-closing')
+    expect(backdrop.style.pointerEvents).toBe('none')
+    expect(dialog().style.pointerEvents).toBe('auto')
+  })
 })

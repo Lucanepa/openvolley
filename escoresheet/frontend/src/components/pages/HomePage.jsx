@@ -84,7 +84,7 @@ export default function HomePage({
   continueInfo = null,
   // "New here? Take the tour" (App, components/walkthrough/HomeTourCard)
   tourCard = null,
-  // "Prepare for offline" under SV match (App: signed in, Swiss tool, a scorer; components/PrepareOffline)
+  // "Prepare for offline" at the bottom of the card (App: signed in, Swiss tool, a scorer; components/PrepareOffline)
   prepareOffline = null
 }) {
   const { t, i18n } = useTranslation()
@@ -251,9 +251,6 @@ export default function HomePage({
                 {t('home.svMatch', 'SV match')}
               </Button>
             )}
-            {/* before a match day, while there is internet: what today's
-                matches need, kept on this device (owner 28.11.2026) */}
-            {!globalMode && prepareOffline}
             {/* Signed out (owner 2026-11-18): a real match in the Swiss format
                 without an account, like the Global tool's Match (domain/
                 matchKind isGuestMatch): public schedule and Einsatzliste yes,
@@ -326,6 +323,10 @@ export default function HomePage({
             {t('home.restoreMatch')}
           </Button>
 
+          {/* before a match day, while there is internet: what today's
+              matches need, kept on this device (owner 28.11.2026); last in
+              the card, right above Options (owner 19.12.2026) */}
+          {!globalMode && prepareOffline}
         </Card>
 
         {/* Two or more open official matches: the buttons above only reach the
@@ -349,9 +350,9 @@ export default function HomePage({
           href={DICTATION_PAGE}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={(e) => { e.preventDefault(); openAppWindow(DICTATION_PAGE) }}
+          onClick={(e) => { e.preventDefault(); e.currentTarget.blur(); openAppWindow(DICTATION_PAGE) }}
           data-testid="home-dictation"
-          className={cn('flex min-h-11 items-center justify-center rounded-lg px-2 text-center text-sm text-stone-600 underline decoration-stone-300 underline-offset-2 transition-colors hover:text-stone-900 hover:decoration-stone-500', FOCUS_RING)}
+          className={cn('mx-auto mt-2 flex min-h-11 w-fit max-w-full items-center justify-center rounded-lg px-3 text-center text-sm text-stone-600 underline decoration-stone-300 underline-offset-2 transition-colors hover:text-stone-900 hover:decoration-stone-500', FOCUS_RING)}
         >
           {t('home.dictation')}
         </a>

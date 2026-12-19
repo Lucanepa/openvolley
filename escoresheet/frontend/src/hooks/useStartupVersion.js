@@ -18,6 +18,11 @@ export default function useStartupVersion() {
   const desktop = useDesktopUpdate()
   if (updatesByReload()) return web.status === 'idle' ? { status: 'app', version: THIS_VERSION } : web
   const desktopUpToDate = desktop.status?.phase === 'upToDate'
+  // APT already put the new files in place (this page may be the new build
+  // already): only the restart is left, so say that, not the bare number
+  if (desktop.status?.phase === 'restartPending' && desktop.status?.available?.version) {
+    return { status: 'restart', version: desktop.status.available.version }
+  }
   const newer = android.newer ? android.latest?.versionName : !desktopUpToDate && desktop.status?.available?.version
   if (newer && newer !== THIS_VERSION) return { status: 'available', version: newer }
   if (desktopUpToDate) return { status: 'current', version: THIS_VERSION }

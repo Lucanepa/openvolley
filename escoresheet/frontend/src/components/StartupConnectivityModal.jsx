@@ -31,7 +31,7 @@ const isInternetFine = (status) => status === 'good' || status === 'not_checked'
 // The "Version" row (hooks/useStartupVersion, useServiceWorker
 // checkVersionAtStart): checking holds the heading as a service does;
 // updating holds the countdown, the reload into the new build comes next
-const NEW_VERSION = new Set(['updating', 'later', 'available'])
+const NEW_VERSION = new Set(['updating', 'later', 'available', 'restart'])
 
 const AUTO_DISMISS_SECONDS = 5
 
@@ -239,6 +239,7 @@ export default function StartupConnectivityModal({
     if (status === 'updating') return v ? t('connectionStatus.versionUpdating', { version: v, defaultValue: 'New version {{version}}: updating…' }) : t('update.reloading', 'Updating OpenVolley…')
     if (status === 'later') return v ? t('connectionStatus.versionLater', { version: v, defaultValue: 'New version {{version}}: after the match' }) : t('options.updateAvailable', 'Update available!')
     if (status === 'available') return v ? t('connectionStatus.versionAvailable', { version: v, defaultValue: 'New version {{version}} available' }) : t('options.updateAvailable', 'Update available!')
+    if (status === 'restart') return t('update.restartToFinish', { version: v, defaultValue: 'Restart to finish the update to {{version}}' })
     if (status === 'offline') return t('connectionStatus.versionOffline', 'Could not check (offline)')
     if (status === 'error') return t('connectionStatus.versionError', 'Could not check')
     return v || '' // the apps: their version
@@ -263,7 +264,9 @@ export default function StartupConnectivityModal({
     >
       {/* max-h + scroll: all the rows from the start, so a phone held
           sideways (390 px high) still reaches the buttons */}
-      <div role="dialog" aria-modal="true" aria-labelledby="startup-connectivity-title" className="max-h-[85vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+      {/* the card itself always takes taps: only the area around it lets them through,
+          else a tap on Dismiss landed on the button under it (Support & feedback) */}
+      <div role="dialog" aria-modal="true" aria-labelledby="startup-connectivity-title" className="max-h-[85vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" style={{ pointerEvents: 'auto' }}>
         <h3 id="startup-connectivity-title" className="mb-3 text-center text-lg font-bold text-stone-900">
           {/* From the rows: 'Connecting...' while one has not answered; then
               'All services connected!' only when every row is fine, 'Connected

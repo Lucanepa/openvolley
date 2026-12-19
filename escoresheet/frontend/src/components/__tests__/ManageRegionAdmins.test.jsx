@@ -69,6 +69,28 @@ describe('AccountsPanel: regional admins', () => {
   })
 })
 
+// owner 2026-12-19: the Regions button is on the list cards too, admin only
+describe('AccountsPanel list: Regions button', () => {
+  it('an admin gets it on a card; it opens the dialog and a save reloads the list', async () => {
+    api.admin.listAccounts.mockResolvedValue(list([SAM], { can_regions: true }))
+    api.admin.setRegions.mockResolvedValue({ data: { id: 'u-sc', regions: ['SVRBESO'] }, error: null, status: 200 })
+    render(<AccountsPanel selfId="u-self" app="indoor" route="" onRoute={vi.fn()} />)
+    fireEvent.click(await screen.findByTestId('edit-regions'))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByTestId('account-region-SVRBESO')).toBeChecked()
+    const calls = api.admin.listAccounts.mock.calls.length
+    fireEvent.click(within(dialog).getByTestId('save-account-regions'))
+    await waitFor(() => expect(api.admin.listAccounts.mock.calls.length).toBeGreaterThan(calls))
+  })
+
+  it('a regional admin gets none', async () => {
+    api.admin.listAccounts.mockResolvedValue(list([SAM], REGION_LIST))
+    render(<AccountsPanel selfId="u-self" app="indoor" route="" onRoute={vi.fn()} />)
+    await screen.findByText('manage.accounts.editRoles')
+    expect(screen.queryByTestId('edit-regions')).toBeNull()
+  })
+})
+
 // owner 2026-12-08: "a bit tidier? can't see what it is club manager for"
 describe('AccountsPanel: the row says what the account manages', () => {
   it('"Club manager · <club>" once, no bare role chip, the managed club not again among its clubs; its regions', async () => {
