@@ -189,6 +189,20 @@ describe('admin account actions with the production grants', { skip: SKIP }, () 
     assert.equal(ok.status, 200, ok.text)
   })
 
+  it('an account can be in any number of clubs (no cap, owner 19.12.2026)', async () => {
+    const ids = []
+    for (let i = 0; i < 25; i++) {
+      const c = await call(users.adminA, 'POST', '/api/admin/clubs', { name: `Many ${i} ${randomBytes(2).toString('hex')}` })
+      assert.equal(c.status, 201, c.text)
+      ids.push(c.json.data.club.id)
+    }
+    const res = await call(users.adminA, 'PUT', `/api/admin/accounts/${users.plain.id}/clubs`, { club_ids: ids })
+    assert.equal(res.status, 200, res.text)
+    assert.equal(res.json.data.clubs.length, 25)
+    const gone = await call(users.adminA, 'PUT', `/api/admin/accounts/${users.plain.id}/clubs`, { club_ids: [...ids, '00000000-0000-4000-8000-000000000000'] })
+    assert.equal(gone.status, 404, gone.text)
+  })
+
   it('the audit log and approvals cannot be rewritten or removed by ov_app', async () => {
     const app = new pg.Client({ connectionString: db.appUrl() })
     await app.connect()

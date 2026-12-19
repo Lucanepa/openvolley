@@ -65,7 +65,6 @@ export const GAME_NOT_IN_SCHEDULE = () => fail(403, 'OV_GAME_NOT_IN_SCHEDULE',
   'This game is not in the VolleyManager schedule, so its home team is unknown.')
 
 const MAX_TEAMS = 60
-const MAX_CLUBS_PER_ACCOUNT = 20
 const MAX_MANAGERS = 10
 // A club manager's invite codes (owner, 2026-10-29): scorer or referee, the
 // club fixed, at most 50 uses, never unlimited, gone after 90 days at most
@@ -723,7 +722,8 @@ export function createClubs ({ pool, audit, access = null, createInvite = null, 
   async function setAccountClubs ({ actorId, userId, body, regions = null } = {}) {
     if (!isUuid(userId)) return notFound()
     let ids = body && Array.isArray(body.club_ids) ? [...new Set(body.club_ids)] : undefined
-    if (!ids || ids.length > MAX_CLUBS_PER_ACCOUNT || !ids.every(isUuid)) return invalid(`club_ids: at most ${MAX_CLUBS_PER_ACCOUNT} club ids`)
+    // No cap (owner 19.12.2026): every id must be an existing club (404 below)
+    if (!ids || !ids.every(isUuid)) return invalid('club_ids: a list of club ids')
     let managed = body.manager_club_ids === undefined ? null
       : Array.isArray(body.manager_club_ids) && body.manager_club_ids.every((x) => ids.includes(x)) ? [...new Set(body.manager_club_ids)] : undefined
     if (managed === undefined) return invalid('manager_club_ids: club ids of club_ids')
