@@ -6,7 +6,7 @@
 // overlay (scripts/watch-times.mjs). The match file is OpenVolley's own
 // translation of that sheet (domain/swissSheetMatch.js).
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Download, ExternalLink, FileCheck, Play, Printer } from 'lucide-react'
+import { Download, ExternalLink, FileCheck, FileText, Play, Printer } from 'lucide-react'
 import { Card, CardHeading } from './ui/Card.jsx'
 import { SectionHeader } from './ui/SectionHeader.jsx'
 import { cn } from './ui/cn.js'
@@ -40,6 +40,8 @@ const TEXT = {
     rosters: 'Shirt numbers',
     captain: 'captain',
     libero: 'libero',
+    sheet: 'OpenVolley scoresheet (PDF)',
+    sheetNote: 'The final scoresheet OpenVolley makes from the official one: put it beside yours to compare. Print or save it as PDF from there.',
     download: 'Match file of the official scoresheet',
     downloadNote: 'Restore it in OpenVolley with Restore match to see the scoresheet this match gives in OpenVolley.',
     startTitle: 'How to start',
@@ -93,6 +95,8 @@ const TEXT = {
     rosters: 'Rückennummern',
     captain: 'Captain',
     libero: 'Libero',
+    sheet: 'OpenVolley-Matchblatt (PDF)',
+    sheetNote: 'Das fertige Matchblatt, das OpenVolley aus dem offiziellen macht: leg es neben deins zum Vergleichen. Dort kannst du es drucken oder als PDF speichern.',
     download: 'Spieldatei des offiziellen Matchblatts',
     downloadNote: 'Stell sie in OpenVolley wieder her mit «Spiel wiederherstellen», dann siehst du das Matchblatt, das dieses Spiel in OpenVolley ergibt.',
     startTitle: 'So startest du',
@@ -146,6 +150,8 @@ const TEXT = {
     rosters: 'Numéros de maillot',
     captain: 'capitaine',
     libero: 'libéro',
+    sheet: 'Feuille de match OpenVolley (PDF)',
+    sheetNote: 'La feuille finale qu’OpenVolley fait à partir de l’officielle : mets-la à côté de la tienne pour comparer. Tu peux l’imprimer ou l’enregistrer en PDF depuis là.',
     download: 'Fichier du match de la feuille officielle',
     downloadNote: 'Restaure-le dans OpenVolley avec « Restaurer le match » pour voir la feuille de match que ce match donne dans OpenVolley.',
     startTitle: 'Pour commencer',
@@ -199,6 +205,8 @@ const TEXT = {
     rosters: 'Numeri di maglia',
     captain: 'capitano',
     libero: 'libero',
+    sheet: 'Referto OpenVolley (PDF)',
+    sheetNote: 'Il referto finale che OpenVolley ricava da quello ufficiale: mettilo accanto al tuo per confrontare. Da lì puoi stamparlo o salvarlo in PDF.',
     download: 'File della partita del referto ufficiale',
     downloadNote: 'Ripristinalo in OpenVolley con «Ripristina partita» per vedere il referto che questa partita dà in OpenVolley.',
     startTitle: 'Come iniziare',
@@ -307,6 +315,15 @@ export default function WatchMatch({ lang }) {
     const data = sheetToMatchData(sheet)
     delete data.translationProblems
     save(data, `MatchData_${game}.json`)
+  }
+  // OpenVolley's own final scoresheet of it, in the scoresheet page: no match id,
+  // so the page shows this copy instead of looking in the device's database
+  const openSheet = () => {
+    const data = sheetToMatchData(sheet)
+    delete data.translationProblems
+    delete data.match.id
+    try { sessionStorage.setItem('scoresheetData', JSON.stringify(data)) } catch { /* the page then offers its import */ }
+    openAppWindow('/scoresheet/', { features: 'width=1200,height=900', title: T.sheet })
   }
   const downloadSetup = () => save(sheetToSetupMatch(sheet), `MatchData_${game}_coin_toss.json`)
 
@@ -446,6 +463,10 @@ export default function WatchMatch({ lang }) {
                   <Download size={16} aria-hidden="true" /> {T.download}
                 </button>
                 <p className="mt-2 text-xs text-stone-500">{T.downloadNote}</p>
+                <button type="button" onClick={openSheet} className={BTN_SECONDARY}>
+                  <FileText size={16} aria-hidden="true" /> {T.sheet}
+                </button>
+                <p className="mt-2 text-xs text-stone-500">{T.sheetNote}</p>
               </>
             )}
           </Card>
