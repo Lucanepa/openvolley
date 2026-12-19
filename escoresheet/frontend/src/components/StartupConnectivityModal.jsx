@@ -264,7 +264,9 @@ export default function StartupConnectivityModal({
     >
       {/* max-h + scroll: all the rows from the start, so a phone held
           sideways (390 px high) still reaches the buttons */}
-      <div role="dialog" aria-modal="true" aria-labelledby="startup-connectivity-title" className="max-h-[85vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+      {/* the card itself always takes taps: only the area around it lets them through,
+          else a tap on Dismiss landed on the button under it (Support & feedback) */}
+      <div role="dialog" aria-modal="true" aria-labelledby="startup-connectivity-title" className="max-h-[85vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" style={{ pointerEvents: 'auto' }}>
         <h3 id="startup-connectivity-title" className="mb-3 text-center text-lg font-bold text-stone-900">
           {/* From the rows: 'Connecting...' while one has not answered; then
               'All services connected!' only when every row is fine, 'Connected
