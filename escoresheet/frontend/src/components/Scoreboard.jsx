@@ -23392,7 +23392,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 const requestingTeamColor = requestingTeamData?.color || (substitutionConfirm.team === 'home' ? '#ef4444' : '#3b82f6')
                 const otherTeamColor = otherTeamData?.color || (substitutionConfirm.team === 'home' ? '#3b82f6' : '#ef4444')
                 const currentSubs = substitutionsUsed[substitutionConfirm.team] || 0
-                const subLabel = substitutionConfirm.isExceptional ? '' : currentSubs === 4 ? t('scoreboard.modals.fifthSubstitution') : currentSubs === 5 ? t('scoreboard.modals.sixthSubstitution') : ''
+                const subLabel = substitutionConfirm.isExceptional ? '' : currentSubs >= maxSubs - 2 && currentSubs < maxSubs ? t('scoreboard.modals.nthSubstitution', { n: currentSubs + 1 }) : ''
                 return (
                   <>
                     <div style={{ marginBottom: '19px', fontSize: '24px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
