@@ -19,6 +19,11 @@ ALTER TABLE auth.app_sessions ADD COLUMN IF NOT EXISTS parent_token_hash bytea
 -- and the token knows that session, so the exchange can link to it
 ALTER TABLE auth.app_tokens ADD COLUMN IF NOT EXISTS source_token_hash bytea
   REFERENCES auth.app_sessions (token_hash) ON DELETE CASCADE;
+-- the cascades (session deletes, the sweep) find the rows through these
+CREATE INDEX IF NOT EXISTS app_sessions_parent_token_idx ON auth.app_sessions (parent_token_hash)
+  WHERE parent_token_hash IS NOT NULL;
+CREATE INDEX IF NOT EXISTS app_tokens_source_token_idx ON auth.app_tokens (source_token_hash)
+  WHERE source_token_hash IS NOT NULL;
 
 ALTER TABLE auth.app_tokens DROP CONSTRAINT IF EXISTS app_tokens_purpose_check;
 ALTER TABLE auth.app_tokens

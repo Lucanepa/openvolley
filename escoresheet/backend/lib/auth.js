@@ -335,9 +335,9 @@ const DEFAULTS = Object.freeze({
     passkeyIp: { max: 60, windowMs: 5 * 60 * 1000 },
     passkeyUser: { max: 20, windowMs: 15 * 60 * 1000 },
     passkeyAddedUser: { max: 5, windowMs: 60 * 60 * 1000 },
-    // Manager handover (db/071): per client for issuing; per account for
-    // issuing (a new token retires the open ones); per token for peek and
-    // exchange (a hall behind one NAT must not starve its scorers)
+    // Manager handover (db/071): per client address for ISSUING only; per
+    // account for issuing (a new token retires the open ones); per token hash
+    // for peek and exchange, so a hall behind one NAT never starves its scorers
     handoverIp: { max: 120, windowMs: 15 * 60 * 1000 },
     handoverUser: { max: 10, windowMs: 15 * 60 * 1000 },
     handoverToken: { max: 5, windowMs: 60 * 1000 }
@@ -1407,7 +1407,9 @@ export function createAuth(options = {}) {
     const tokenHash = hashToken(token)
     const { rows } = await pool.query(
       `SELECT to_jsonb(u) AS u,
-              (s.expires_at > now() AND s.created_at + make_interval(secs => $2) > now()) AS valid,
+              (s.expires_at > now() AND s.created_at + make_interval(secs => $2) > now()
+               AND (s.parent_token_hash IS NULL OR EXISTS (
+                 SELECT 1 FROM ${T.sessions} p WHERE p.token_hash = s.parent_token_hash AND p.expires_at > now()))) AS valid,
               (s.expires_at < now() + make_interval(secs => $3)) AS needs_slide,
               (s.last_seen_at IS NULL OR s.last_seen_at < now() - make_interval(secs => $4)) AS needs_touch,
               floor(extract(epoch FROM s.expires_at))::bigint AS expires_at,
@@ -3243,8 +3245,6 @@ export function createAuth(options = {}) {
 
   /** POST manager-handover/peek { token } -> { user: { email } }. Uses nothing up. */
   async function managerHandoverPeek(body, ctx) {
-    const blocked = limit('handoverIp', ipKey(ctx.ip))
-    if (blocked) return blocked
     const token = typeof body.token === 'string' ? body.token : ''
     if (!isWellFormedToken(token)) return INVALID_HANDOVER()
     const hash = hashToken(token)
@@ -3259,8 +3259,6 @@ export function createAuth(options = {}) {
 
   /** POST manager-handover/exchange { token } -> a sign-in answer (the Manager's session). */
   async function managerHandoverExchange(body, ctx) {
-    const blocked = limit('handoverIp', ipKey(ctx.ip))
-    if (blocked) return blocked
     const token = typeof body.token === 'string' ? body.token : ''
     if (!isWellFormedToken(token)) return INVALID_HANDOVER()
     const hash = hashToken(token)

@@ -226,6 +226,33 @@ describe('the Manager handover (scorer app -> manager.openvolley.app)', { skip: 
     // another client holding nothing of this token is not affected by it
     const other = await peek(t)
     assert.equal(other.status, 429, 'the limit follows the token')
+    // peeks and exchanges do not count against the client address: a fresh
+    // token from the same address still works
+    const fresh = (await issue(who)).json.data.token
+    const sameAddress = await api(srv.base, '/api/auth/manager-handover/peek', { body: { token: fresh }, headers: { 'cf-connecting-ip': ip } })
+    assert.equal(sameAddress.status, 200, sameAddress.text)
+  })
+
+  it('a handover session ends with its parent: its expiry, a password change, a ban', async () => {
+    const expiring = await account('parentexpiry')
+    const e1 = await exchange((await issue(expiring)).json.data.token)
+    const e1Token = e1.json.data.session.access_token
+    await sql.query(`UPDATE auth.app_sessions SET expires_at = now() - interval '1 second' WHERE token_hash = $1`, [Buffer.from(sha256(expiring.token), 'hex')])
+    const gone1 = await api(srv.base, '/api/auth/get-user', { body: { access_token: e1Token } })
+    assert.equal(gone1.status, 401, 'the child is refused as soon as its parent has expired')
+
+    const changing = await account('parentpassword')
+    const e2Token = (await exchange((await issue(changing)).json.data.token)).json.data.session.access_token
+    const pw = await api(srv.base, '/api/auth/change-password', { body: { access_token: changing.token, password: 'correct-horse-battery', new_password: 'Another-passphrase-2027' } })
+    assert.equal(pw.status, 200, pw.text)
+    const gone2 = await api(srv.base, '/api/auth/get-user', { body: { access_token: e2Token } })
+    assert.equal(gone2.status, 401, 'a password change ends the handed-over session')
+
+    const banning = await account('parentban')
+    const e3Token = (await exchange((await issue(banning)).json.data.token)).json.data.session.access_token
+    await sql.query(`UPDATE auth.users SET banned_until = now() + interval '1 day' WHERE id = $1`, [banning.id])
+    const gone3 = await api(srv.base, '/api/auth/get-user', { body: { access_token: e3Token } })
+    assert.equal(gone3.status, 401, 'a ban ends the handed-over session')
   })
 
   it('every step is in the audit log', async () => {
