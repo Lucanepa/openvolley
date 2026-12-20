@@ -1,0 +1,8 @@
+OpenVolley 26.12.10
+- Le profil s'ouvre dans le Manager, déjà connecté
+- Suisse ou Global suit ta position à chaque démarrage (sauf si un match est sur l'appareil)
+- Regarder et noter : feuille OpenVolley (PDF) du vrai match
+- Accès uniquement sur demande et validation (plus de codes d'invitation)
+- Inscription Manager : choisir la région et chercher ton club
+- « Préparer hors ligne » est en bas de l'accueil
+- Corrections : Fermer au contrôle de démarrage, avis de mise à jour (ordinateur)

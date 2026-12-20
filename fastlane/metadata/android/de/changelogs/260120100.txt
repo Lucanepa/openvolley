@@ -1,0 +1,8 @@
+OpenVolley 26.12.10
+- Das Profil öffnet im Manager, schon angemeldet
+- Schweiz oder Global richtet sich bei jedem Start nach deinem Standort (ausser ein Spiel liegt auf dem Gerät)
+- Mitschreiben: OpenVolley-Matchblatt (PDF) des echten Spiels
+- Zugang nur per Anfrage und Freigabe (keine Einladungscodes mehr)
+- Manager-Anmeldung: Region wählen und Verein suchen
+- «Für offline vorbereiten» steht jetzt unten auf der Startseite
+- Korrekturen: Schliessen beim Startcheck, Update-Hinweis (Desktop)

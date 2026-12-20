@@ -1,0 +1,8 @@
+OpenVolley 26.12.10
+- Il profilo si apre nel Manager, già connesso
+- Svizzera o Global segue la tua posizione a ogni avvio (salvo una partita sul dispositivo)
+- Guarda e segna: referto OpenVolley (PDF) della partita reale
+- Accesso solo con richiesta e approvazione (niente più codici d'invito)
+- Iscrizione Manager: scegli la regione e cerca il tuo club
+- «Prepara per offline» è in fondo alla home
+- Correzioni: Chiudi nel controllo d'avvio, avviso di aggiornamento su desktop
