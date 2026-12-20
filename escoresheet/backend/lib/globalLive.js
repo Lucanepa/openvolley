@@ -54,6 +54,14 @@ export const legacyCourtToken = (key) => crypto.createHash('sha256').update(`cou
 
 const LIVE_SUMMARY_FIELDS = ['team_a_name', 'team_a_short', 'team_a_color', 'team_b_name', 'team_b_short', 'team_b_color', 'sets_won_a', 'sets_won_b', 'points_a', 'points_b', 'current_set', 'best_of', 'side_a', 'serving_team', 'match_status', 'timeout_active', 'set_interval_active']
 /** Only the live-state fields courtSummary reads (what a forward or a push carries). */
+/** An HTTP push's place in its sender's order: { session, seq } or null (an older app). */
+export function pushOrder(push) {
+  if (!push || typeof push !== 'object') return null
+  const session = typeof push.session === 'string' && /^[a-z0-9]{4,32}$/i.test(push.session) ? push.session : null
+  const seq = Number.isSafeInteger(push.seq) && push.seq > 0 ? push.seq : null
+  return session && seq ? { session, seq } : null
+}
+
 export function pickLiveSummaryFields(liveState) {
   const out = {}
   if (!liveState || typeof liveState !== 'object') return out
@@ -330,11 +338,14 @@ export function createGlobalLive({
    * device set, 1-99), listed (the device opted in to the public livescore
    * list), room (the key of a relay room the sender owns; none: an HTTP
    * push), official (that room's scorer proved the database row's game PIN),
-   * source (the sender's address bucket, for the hourly caps). The caller has
+   * source (the sender's address bucket, for the hourly caps), push (an HTTP
+   * push's { session, seq }: an older one of the same session is left out, a
+   * late request rolled the TV back and reopened an ended court; audit 20.12;
+   * apps that send none are taken as before). The caller has
    * checked the room and the rate limit.
    * @returns {{ ok: true, token: string, id: string } | { ok: false, reason: 'bad'|'full'|'courts-full'|'rate'|'bound' }}
    */
-  function put(code, token, liveState, entry, { screen = null, listed = false, room = null, official = false, source = null } = {}) {
+  function put(code, token, liveState, entry, { screen = null, listed = false, room = null, official = false, source = null, push = null } = {}) {
     if (!isLiveCode(code) || !liveState || typeof liveState !== 'object') return { ok: false, reason: 'bad' }
     const relay = room != null && String(room) !== ''
     if (token != null && (typeof token !== 'string' || token === '')) return { ok: false, reason: 'bad' }
@@ -366,6 +377,10 @@ export function createGlobalLive({
     if (prev?.locked && !(relay && (prev.room === room || ownKey))) {
       refused.bound++
       return { ok: false, reason: 'bound' }
+    }
+    const pushAt = pushOrder(push)
+    if (pushAt && prev?.push && prev.push.session === pushAt.session && pushAt.seq <= prev.push.seq) {
+      return { ok: true, token, id, stale: true }
     }
     if (!prev) {
       const newCode = !codeEntry
@@ -416,6 +431,7 @@ export function createGlobalLive({
       locked: (prev?.locked === true) || proves,
       // who added it (the per-code shares above); a proved court counts for nobody
       source: prev ? prev.source : (pinProved ? null : source),
+      push: pushAt || prev?.push || null,
       n: (prev?.n || 0) + 1
     })
     codeEntry.at = t

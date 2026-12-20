@@ -2,7 +2,7 @@ import { getCloudApiUrl } from './backendConfig'
 import { db } from '../db/db'
 import { usesKeyStore } from '../domain/matchKind'
 import { GUEST_MOVED } from './guestHandover'
-import { fetchRetryingBusy, isRetryableRefusal, keepGlobalPending, retryAfterOf } from './globalPending'
+import { dropGlobalPending, fetchRetryingBusy, isRetryableRefusal, keepGlobalPending, retryAfterOf } from './globalPending'
 
 /**
  * The Global tool's server side (backend lib/globalStore.js): a match's backup
@@ -45,7 +45,9 @@ async function post(action, payload) {
   const url = getCloudApiUrl(`/api/global/${action}`)
   if (!url || offline()) return { ok: false, reason: 'offline' }
   try {
-    const res = await fetchRetryingBusy(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    // a stalled upload gives up after 2 min (a final one stays kept for the retry pass)
+    const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(120000) : undefined
+    const res = await fetchRetryingBusy(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal })
     const json = await res.json().catch(() => null)
     if (!res.ok || json?.error) return { ok: false, reason: json?.error?.code || `HTTP ${res.status}`, status: res.status, retryAfter: retryAfterOf(res), permanent: res.status >= 400 && res.status < 500 && res.status !== 429 }
     return { ok: true, data: json?.data ?? null }
@@ -62,7 +64,10 @@ async function saveBody(key, kind, body, contentType) {
 /** Store a file ('backup' JSON string, 'scoresheet' / 'scoresheet-final' PDF blob). */
 export async function saveGlobal(key, kind, body, contentType) {
   if (!isGlobalKey(key)) return { ok: false, reason: 'key' }
-  return post('save', await saveBody(key, kind, body, contentType))
+  const r = await post('save', await saveBody(key, kind, body, contentType))
+  // a newer copy of the file is stored: one kept from earlier must not overwrite it later
+  if (r.ok) await dropGlobalPending({ id: `${key}|${kind}` })
+  return r
 }
 
 /** The stored file as text (backup) or a Blob (PDF), or null when there is none. */
@@ -174,11 +179,16 @@ export async function uploadGlobalBackup(backupData, matchId = null) {
  */
 function saveCloudCopy(backupData, matchId, pdfBlob = null, { final = false } = {}) {
   const m = backupData?.match
-  if (m?.global !== true || m.cloud !== true) return Promise.resolve(null)
+  if (m?.global !== true || m.cloud !== true) return final ? null : Promise.resolve(null)
   const data = matchId != null && m.id == null ? { ...backupData, match: { ...m, id: matchId } } : backupData
-  return import('./globalCloudDb')
-    .then(({ saveGlobalCloud }) => saveGlobalCloud(data, { pdfBlob, database: db, keepIfRefused: final }))
+  let queued = () => {}
+  const isQueued = new Promise((r) => { queued = r })
+  const done = import('./globalCloudDb')
+    .then(({ saveGlobalCloud }) => saveGlobalCloud(data, { pdfBlob, database: db, keepIfRefused: final, onQueued: queued }))
     .catch(() => null)
+    .finally(() => queued())
+  // final: { queued (the copy kept on the device), done }
+  return final ? { queued: isQueued, done } : done
 }
 
 /**
@@ -189,8 +199,8 @@ function saveCloudCopy(backupData, matchId, pdfBlob = null, { final = false } = 
  * again after the server's Retry-After (utils/globalPending; 2611 review,
  * SR-4): { ok, pending } (pending: the uploads kept for later).
  */
-export async function uploadGlobalFinal({ match, matchId = null, pdfBlob, backupData }, { retries = 3, waitMs = 4000 } = {}) {
-  if (!usesKeyStore(match) || !isGlobalKey(match.globalKey)) return { ok: false, reason: 'not-global' }
+export async function uploadGlobalFinal({ match, matchId = null, pdfBlob, backupData }, { retries = 3, waitMs = 4000, onQueued = null } = {}) {
+  if (!usesKeyStore(match) || !isGlobalKey(match.globalKey)) { onQueued?.(); return { ok: false, reason: 'not-global' } }
   const jobs = []
   let allOk = true
   let pending = 0
@@ -204,21 +214,38 @@ export async function uploadGlobalFinal({ match, matchId = null, pdfBlob, backup
     }
   }
   allOk = allOk && jobs.length > 0
-  // the cloud copy with the final PDF (not part of allOk: the store above is the scorer's safety net)
-  if (backupData) saveCloudCopy(backupData, matchId ?? match.id, pdfBlob, { final: true })
+  // Kept on the device BEFORE anything is sent, removed once stored: closed
+  // and quit while an upload stalled, the match left nothing to send again
+  // (Close deletes it; audit 20.12). The retry pass waits its first minute.
+  const bodies = []
   for (const [kind, body, type] of jobs) {
+    const id = `${match.globalKey}|${kind}`
+    const request = await saveBody(match.globalKey, kind, body, type)
+    bodies.push([kind, request, id])
+    await keepGlobalPending({ id, path: '/api/global/save', body: request })
+  }
+  // the cloud copy with the final PDF (not part of allOk: the store above is the scorer's safety net)
+  const cloud = backupData ? saveCloudCopy(backupData, matchId ?? match.id, pdfBlob, { final: true }) : null
+  if (cloud) await cloud.queued
+  onQueued?.()
+  for (const [kind, request, id] of bodies) {
     let r
     for (let i = 0; i <= retries; i++) {
-      r = await saveGlobal(match.globalKey, kind, body, type)
+      r = await post('save', request)
       if (r.ok || r.permanent || r.reason === 'offline') break
       if (i < retries) await new Promise((res) => setTimeout(res, waitMs * (i + 1)))
     }
-    if (!r.ok) {
-      allOk = false
-      if (!r.permanent && isRetryableRefusal(r.status)) {
-        const kept = await keepGlobalPending({ id: `${match.globalKey}|${kind}`, path: '/api/global/save', body: await saveBody(match.globalKey, kind, body, type), retryAfterSec: r.retryAfter })
-        if (kept) pending++
-      }
+    if (r.ok) {
+      await dropGlobalPending({ id })
+      continue
+    }
+    allOk = false
+    if (!r.permanent && (r.reason === 'offline' || isRetryableRefusal(r.status))) {
+      // kept: the server's wait from now on
+      if (await keepGlobalPending({ id, path: '/api/global/save', body: request, retryAfterSec: r.retryAfter })) pending++
+    } else {
+      console.warn(`[Global] Final ${kind} refused for good:`, r.reason)
+      await dropGlobalPending({ id })
     }
   }
   return { ok: allOk, pending }
