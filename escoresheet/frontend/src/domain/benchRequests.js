@@ -21,7 +21,8 @@
  */
 import { LINEUP_POSITIONS, lineupEntryErrors, lineupCaptainStatus, gameCaptainOptions, teamCaptainNumber } from './lineupEntry'
 import { timeoutRequestIssues, substitutionRequestIssues, substituteInIllegalReason, entryWithoutCompletedRally, isSentOff, playersReplacedByLiberoOnCourt } from './interruptionRequests'
-import { countRegularSubstitutions, MAX_SUBSTITUTIONS_PER_SET } from './substitutions'
+import { countRegularSubstitutions } from './substitutions'
+import { substitutionsPerSetOf } from './rules'
 
 export const COURT_ORDER = ['I', 'II', 'III', 'IV', 'V', 'VI']
 const str = (v) => (v === undefined || v === null ? '' : String(v).trim())
@@ -115,10 +116,10 @@ export function benchTimeoutAvailability({ events, setIndex, team, intervalRunni
  * as the scorer's own substitution): `intervalRunning` is kept for the
  * callers, it no longer blocks.
  */
-export function benchSubstitutionAvailability({ events, setIndex, team, intervalRunning = false, matchOver = false }) {
+export function benchSubstitutionAvailability({ match = null, events, setIndex, team, intervalRunning = false, matchOver = false }) {
   if (matchOver) return { allowed: false, reason: 'match_over' }
   if (!latestLineup(events, setIndex, team)) return { allowed: false, reason: 'no_lineup' }
-  const issue = substitutionRequestIssues(events, setIndex, team)[0]
+  const issue = substitutionRequestIssues(events, setIndex, team, {}, { maxPerSet: substitutionsPerSetOf(match) })[0]
   return issue ? { allowed: false, reason: issue.reason } : { allowed: true, reason: null }
 }
 
@@ -167,7 +168,7 @@ export { isSentOff }
  *   and substituteInIllegalReason's ('libero', 'sent_off', 'wrong_partner',
  *   'played_out', 'no_rally_since_out') | 'replaced_by_libero' | 'limit'
  */
-export function benchSubstitutionChoices({ events = [], setIndex, team, players = [], pairs = [] }) {
+export function benchSubstitutionChoices({ match = null, events = [], setIndex, team, players = [], pairs = [] }) {
   const lineup = latestLineup(events, setIndex, team) || {}
   const findPlayer = (n) => (players || []).find((p) => str(p.number) === str(n))
   const replacedByLibero = new Set()
@@ -185,7 +186,7 @@ export function benchSubstitutionChoices({ events = [], setIndex, team, players 
   // event's liberoSubstitution), not the relay's rich cells: the scorer's rule
   for (const n of playersReplacedByLiberoOnCourt(events, setIndex, team, { players })) replacedByLibero.add(str(n))
   const used = countRegularSubstitutions(events, team, setIndex)
-  const remaining = Math.max(0, MAX_SUBSTITUTIONS_PER_SET - used - pairs.length)
+  const remaining = Math.max(0, substitutionsPerSetOf(match) - used - pairs.length)
   const pairedOut = new Set(pairs.map((p) => str(p.out)))
   const pairedIn = new Set(pairs.map((p) => str(p.in)))
   const onCourtNumbers = new Set(onCourt.map((p) => str(p.number)))

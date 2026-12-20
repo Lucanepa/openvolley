@@ -19,14 +19,14 @@ import { displayOrder, readRosterSort, saveRosterSort } from '../utils/rosterOrd
  * onApply(selectedEntries) gets the pool entries; MatchSetup turns them into
  * the roster (poolToRoster).
  */
-export default function PlayerPoolModal({ open, onClose, onApply, pool, teamLabel }) {
+export default function PlayerPoolModal({ open, onClose, onApply, pool, teamLabel, twoLiberos = true }) {
   if (!open) return null
-  return <PoolBody {...{ onClose, onApply, pool: Array.isArray(pool) ? pool : [], teamLabel }} />
+  return <PoolBody {...{ onClose, onApply, pool: Array.isArray(pool) ? pool : [], teamLabel, twoLiberos }} />
 }
 
 const SOURCE_KEY = { current: 'playerPool.sourceCurrent', imported: 'playerPool.sourceImported', saved: 'playerPool.sourceSaved', earlier: 'playerPool.sourceEarlier', club: 'playerPool.sourceClub' }
 
-function PoolBody({ onClose, onApply, pool, teamLabel }) {
+function PoolBody({ onClose, onApply, pool, teamLabel, twoLiberos }) {
   const { t } = useTranslation()
   const [ticked, setTicked] = useState(() => preselectedKeys(pool))
   // # / A–Z, the same choice as Match setup's roster (utils/rosterOrder); the
@@ -34,7 +34,7 @@ function PoolBody({ onClose, onApply, pool, teamLabel }) {
   const [sortMode, setSortMode] = useState(readRosterSort)
   const shown = useMemo(() => displayOrder(pool, sortMode).map(i => pool[i]), [pool, sortMode])
   const selected = useMemo(() => pool.filter(e => ticked.has(e.key)), [pool, ticked])
-  const issues = selectionIssues(selected)
+  const issues = selectionIssues(selected, { twoLiberos })
 
   const toggle = (key) => setTicked(prev => {
     const next = new Set(prev)

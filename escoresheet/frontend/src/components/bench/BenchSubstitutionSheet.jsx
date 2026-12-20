@@ -17,12 +17,12 @@ const str = (v) => (v === undefined || v === null ? '' : String(v))
  * (domain/interruptionRequests substituteInIllegalReason). When the court
  * captain goes off, the coach names the new game captain (5.2).
  */
-export default function BenchSubstitutionSheet({ setIndex, bestOf = 5, team, players = [], events = [], onClose, onSend, reserveBottom = false }) {
+export default function BenchSubstitutionSheet({ match = null, setIndex, bestOf = 5, team, players = [], events = [], onClose, onSend, reserveBottom = false }) {
   const { t } = useTranslation()
   const [pairs, setPairs] = useState([])
   const [out, setOut] = useState(null)
   const [gameCaptain, setGameCaptain] = useState('')
-  const choices = useMemo(() => benchSubstitutionChoices({ events, setIndex, team, players, pairs }), [events, setIndex, team, players, pairs])
+  const choices = useMemo(() => benchSubstitutionChoices({ match, events, setIndex, team, players, pairs }), [match, events, setIndex, team, players, pairs])
   const candidates = out != null ? choices.candidatesFor(out) : []
   const full = choices.remaining <= 0
   const needCaptain = choices.captainGoesOff

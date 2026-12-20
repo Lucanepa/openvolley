@@ -29,6 +29,18 @@ export function setTargetsOf(match) {
     deciding: ok(t.deciding, 5, 50) ? t.deciding : DEFAULT_SET_TARGETS.deciding
   }
 }
+/**
+ * A Global match's own rule options (owner 20.12.2026, after the FIVB 2026
+ * rule trials): regular substitutions per set (6, or 8 as tested in the VNL)
+ * and whether 13 or 14 players need two liberos (FIVB 19.1.1 up to 2025).
+ * Stored on the match beside setTargets; Swiss matches keep 6 and the rule.
+ */
+export const DEFAULT_SUBSTITUTIONS_PER_SET = 6
+export function substitutionsPerSetOf(match) {
+  const n = match?.global === true ? match?.rules?.subsPerSet : undefined
+  return Number.isInteger(n) && n >= 1 && n <= 12 ? n : DEFAULT_SUBSTITUTIONS_PER_SET
+}
+export const twoLiberosRequiredOf = (match) => !(match?.global === true && match?.rules?.twoLiberos === false)
 /** The target of one set. */
 export const pointsToWinFor = (setIndex, targets = DEFAULT_SET_TARGETS) => (setIndex === 5 ? targets.deciding : targets.regular)
 /** Where the teams change courts in the deciding set: 8 of 15, half the target rounded up. */

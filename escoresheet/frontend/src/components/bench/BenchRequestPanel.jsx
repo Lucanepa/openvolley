@@ -183,6 +183,7 @@ export default function BenchRequestPanel({ matchId, team, data, players, discSt
       )}
       {sheet === 'substitution' && (
         <BenchSubstitutionSheet
+          match={data?.match}
           setIndex={setIndex}
           bestOf={bestOf}
           team={team}

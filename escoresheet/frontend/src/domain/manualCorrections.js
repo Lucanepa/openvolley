@@ -43,7 +43,7 @@ import {
   displaySetNumber, describeEvent, remarkText, tr, sanctionLabel, otherTeam,
   isTeamSanctionType, teamLabel
 } from './describe'
-import { getSetResult, scoreFromPointEvents, getFirstServeForSet, setTargetsOf, pointsToWinFor, courtSwitchPointOf } from './rules'
+import { getSetResult, scoreFromPointEvents, getFirstServeForSet, setTargetsOf, substitutionsPerSetOf, pointsToWinFor, courtSwitchPointOf } from './rules'
 import { rotateLineup, pointSubEventsForTeam } from './rotation'
 import { swapTeamDesignation as swapTeamDesignationPatch, regularSetIndexes } from './coinToss'
 import { actualStartLines, actualStartReason, remarkClock, isSheetRemark } from './remarks'
@@ -449,14 +449,16 @@ export function planAddSubstitution(events, { setIndex, team, playerOut, playerI
   // that no longer fits is listed for the scorer to fix.
   const plan = emptyPlan()
   if (!exceptional) {
-    // Six regular substitutions per set (FIVB 15.6); exceptional ones are made
-    // beyond the limit and never use one of the six (domain/substitutions).
+    // Six regular substitutions per set (FIVB 15.6; a Global match's own number,
+    // rules.substitutionsPerSetOf); exceptional ones are made beyond the limit
+    // and never use one of them (domain/substitutions).
     // Recorded if the scorer says so: a warning, not a refusal.
-    if (classifySubstitutionRequest(events, team, setIndex) === 'improper_request') {
+    const maxPerSet = substitutionsPerSetOf(ctx.match)
+    if (classifySubstitutionRequest(events, team, setIndex, {}, { maxPerSet }) === 'improper_request') {
       plan.notes.push(note('subLimit', { set }, ctx.t))
     } else {
       const regular = (events || []).filter(e => !(e.type === 'substitution' && e.payload?.isExceptional))
-      const v = validateManualSubstitution(regular, team, setIndex, playerOut, playerIn, { allEvents: events })
+      const v = validateManualSubstitution(regular, team, setIndex, playerOut, playerIn, { maxPerSet, allEvents: events })
       if (!v.legal) plan.notes.push(note(/limit/i.test(v.reason || '') ? 'subLimit' : 'subRule', { set, reason: v.reason }, ctx.t))
     }
   }
