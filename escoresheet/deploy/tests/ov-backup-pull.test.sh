@@ -27,7 +27,7 @@ PULLED=(db-$TS.dump.gpg db-$TS.counts base-$TS.tar.gpg scoresheets-$TS.tar.gpg g
 STAYS=(counts.last counts.reset quarantine-db-$TS.dump.gpg quarantine-db-$TS.counts .db-$TS.dump.gpg.partial wal/.000000010000000000000043.gpg.partial)
 for f in "${PULLED[@]}" "${STAYS[@]}"; do printf 'data of %s\n' "$f" >"$V/$f"; done
 echo fs >"$V/freescout/freescout-$TS.sql.gpg"
-touch -d '2026-11-20 03:05' "$V/db-$TS.dump.gpg"
+touch -d '-2 days' "$V/db-$TS.dump.gpg"  # relative: a fixed date ages past the 30-day window (failed from 20.12.2026)
 # past the NAS retention: a 40-day-old dump on the VPS, a 100-day-old tar already on the NAS
 echo old >"$V/db-20261001T0305Z.dump.gpg"; touch -d '-40 days' "$V/db-20261001T0305Z.dump.gpg"
 mkdir -p "$N"; echo stale >"$N/base-20260801T0305Z.tar.gpg"; touch -d '-100 days' "$N/base-20260801T0305Z.tar.gpg"
