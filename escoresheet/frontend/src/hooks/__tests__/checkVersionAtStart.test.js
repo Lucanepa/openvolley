@@ -150,6 +150,18 @@ describe('checkVersionAtStart', () => {
     expect(getStartVersion().status).toBe('error')
   })
 
+  it('first visit: update() refused while the first install runs, version.json answers: up to date, not could not check', async () => {
+    // prod 20.12.2026: Chrome rejects update() with InvalidStateError during the first install
+    const fetchSpy = vi.fn(async () => ({ ok: true, json: async () => ({ version: '26.12.9' }) }))
+    vi.stubGlobal('fetch', fetchSpy)
+    const { sw, reg } = fakeServiceWorker({ controller: null })
+    reg.update = vi.fn(async () => { throw new DOMException('invalid state', 'InvalidStateError') })
+    await checkVersionAtStart({ win: fakeWindow(), sw, apply: vi.fn(), label })
+    expect(fetchSpy).toHaveBeenCalled()
+    expect(getStartVersion()).toEqual({ status: 'current', version: '0.0.0-test' })
+    vi.unstubAllGlobals()
+  })
+
   it('no worker in control (a first visit): this page came from the network, up to date', async () => {
     const apply = vi.fn()
     await checkVersionAtStart({ win: fakeWindow(), sw: fakeServiceWorker({ newBuild: true, controller: null }).sw, apply, label })
