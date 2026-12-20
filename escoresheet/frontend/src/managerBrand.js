@@ -48,7 +48,7 @@ export const MANAGER_BRANDS = Object.freeze({
     scorerAppUrl: 'https://beach.openvolley.app',
     // No official games (VolleyManager) and no closed-match list here: those
     // stay in OpenVolley's console. Tournaments: phase T1.
-    tabs: Object.freeze(['accounts', 'scoresheets', 'audit', 'activity', 'teams', 'tournaments']),
+    tabs: Object.freeze(['accounts', 'scoresheets', 'audit', 'activity', 'teams', 'tournaments', 'profile']),
     scope: 'beach'
   })
 })

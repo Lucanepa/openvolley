@@ -104,3 +104,16 @@ export function scorerAppUrlFor(brand, hostname = currentHost(), origin = typeof
   if (brand?.app === 'beach') return `${BEACH_APP_URL}/`
   return mainAppUrl(hostname, origin)
 }
+
+/**
+ * The manager's profile with a one-time sign-in (utils/managerHandoff.js): the
+ * token goes in the fragment. Same site as managerSignUpUrl (a Pages preview
+ * links its manager preview). The apps have no preview of their own.
+ * @param {string} token
+ * @param {string} [hostname]
+ * @param {Window} [win]
+ */
+export function managerProfileUrl(token, hostname = currentHost(), win = typeof window !== 'undefined' ? window : undefined) {
+  const preview = detectAppPlatform(win) === 'web' ? pagesPeer(hostOf(hostname), 'app', 'manager') : null
+  return `${preview || MANAGER_SITE_URL}/#handoff=${token}`
+}

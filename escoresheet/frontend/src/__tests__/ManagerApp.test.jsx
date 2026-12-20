@@ -16,6 +16,7 @@ vi.mock('react-i18next', () => ({
 const auth = vi.hoisted(() => ({ value: null }))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth.value }))
 
+const handover = vi.hoisted(() => ({ peek: vi.fn(async () => ({ data: { user: { email: 'scorer@example.ch' } }, error: null })) }))
 const api = vi.hoisted(() => ({
   admin: {
     listAccounts: vi.fn(async () => ({ data: { accounts: [] }, error: null, status: 200 })),
@@ -29,6 +30,8 @@ const api = vi.hoisted(() => ({
 vi.mock('../lib/accountApi', async (orig) => ({ ...(await orig()), admin: api.admin, savedTeamsApi: api.savedTeamsApi, scoresheetsApi: api.scoresheetsApi }))
 vi.mock('../db/savedTeams', () => ({ storeSavedTeamsBundle: vi.fn(async () => []) }))
 vi.mock('../lib/apiClient', () => ({
+  apiAuth: new Proxy({ peekManagerHandover: (...a) => handover.peek(...a) }, { get: (t, k) => (k in t ? t[k] : vi.fn(async () => ({ data: null, error: null }))) }),
+  // the profile tab's own calls (sessions, passkeys, security) answer nothing here
   apiFrom: () => {
     const b = { select: () => b, in: () => b, limit: () => b, then: (r) => Promise.resolve({ data: [], error: null }).then(r) }
     return b
@@ -57,7 +60,8 @@ function setAuth({ user: given = { id: 'u-1', email: 'admin@club.ch' }, roles = 
     resetPassword: vi.fn(),
     fetchProfile: vi.fn(async () => null),
     resendConfirmation: vi.fn(async () => ({ data: { sent: true }, error: null })),
-    refreshUser: vi.fn(async () => null)
+    refreshUser: vi.fn(async () => null),
+    signInWithHandover: vi.fn(async () => ({ data: null, error: null }))
   }
 }
 
@@ -135,7 +139,7 @@ describe('ManagerApp (manager.openvolley.app)', () => {
     expect(screen.getByTestId('manage-console')).toBeInTheDocument()
     expect(railButtons().map(b => b.textContent)).toEqual([
       'manage.tabs.accounts', 'manage.accounts.filterPending', 'manage.accounts.filterAll', 'manage.tabs.clubs', 'manage.tabs.games',
-      'manage.tabs.matches', 'manage.tabs.scoresheets', 'manage.tabs.calendar', 'manage.tabs.audit', 'manage.tabs.activity', 'manage.tabs.teams', 'manage.tabs.settings'
+      'manage.tabs.matches', 'manage.tabs.scoresheets', 'manage.tabs.calendar', 'manage.tabs.audit', 'manage.tabs.activity', 'manage.tabs.teams', 'manage.tabs.settings', 'manage.tabs.profile'
     ])
     expect(screen.queryByRole('button', { name: 'manage.backToApp' })).toBeNull()
     expect(screen.getByRole('link', { name: 'managerSite.openAppLong' })).toHaveAttribute('href', APP_URL)
@@ -193,51 +197,9 @@ describe('ManagerApp (manager.openvolley.app)', () => {
     window.history.replaceState(null, '', '/#accounts')
     setAuth({ roles: ['competition_manager'] })
     render(<ManagerApp />)
-    expect(railButtons().map(b => b.textContent)).toEqual(['manage.tabs.scoresheets', 'manage.matches.filterAll', 'manage.matches.filterClosed', 'manage.matches.filterOpen', 'manage.tabs.calendar', 'manage.tabs.teams', 'manage.tabs.settings'])
+    expect(railButtons().map(b => b.textContent)).toEqual(['manage.tabs.scoresheets', 'manage.matches.filterAll', 'manage.matches.filterClosed', 'manage.matches.filterOpen', 'manage.tabs.calendar', 'manage.tabs.teams', 'manage.tabs.settings', 'manage.tabs.profile'])
     await waitFor(() => expect(api.scoresheetsApi.list).toHaveBeenCalledWith(expect.objectContaining({ app: 'indoor' })))
     expect(api.admin.listAccounts).not.toHaveBeenCalled()
-  })
-
-  it('pending account with a sign-up request (db/025): what it asked for, waiting for a yes', async () => {
-    setAuth({ roles: [] })
-    auth.value.access = { ...auth.value.access, requests: [
-      { id: 'r2', kind: 'referee', club_id: null, club_name: null, team_id: null, team_name: null },
-      { id: 'r1', kind: 'scorer', club_id: 'c1', club_name: 'VBC Musterdorf', team_id: null, team_name: null }
-    ] }
-    render(<ManagerApp />)
-    const page = screen.getByTestId('manager-waiting')
-    const note = within(page).getByTestId('manager-open-requests')
-    expect([...note.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['access.requests.kinds.scorer · VBC Musterdorf', 'access.requests.kinds.referee'])
-    expect(note).toHaveTextContent('access.requests.yourRequestBody')
-    // no code field: only the waiting text, and the requests stay open for an approver
-    expect(within(page).queryByLabelText('access.inviteCodeLabel')).toBeNull()
-    expect(within(page).queryByTestId('request-access-form')).toBeNull()
-  })
-
-  it('pending account: "waiting for approval" with the sign-out, and no code field', async () => {
-    setAuth({ roles: [] })
-    render(<ManagerApp />)
-    const page = screen.getByTestId('manager-waiting')
-    expect(within(page).getByRole('heading', { name: 'managerSite.waitingTitle' })).toBeInTheDocument()
-    expect(within(page).getByText('managerSite.waitingBody')).toBeInTheDocument()
-    expect(within(page).getByText('managerSite.signedInAs')).toBeInTheDocument()
-    // "account created" belongs to a sign-up made just now only
-    expect(within(page).queryByText('managerSite.accountCreated')).toBeNull()
-    expect(screen.queryByTestId('manager-no-access')).toBeNull()
-    expect(screen.queryByTestId('manage-console')).toBeNull()
-    fireEvent.click(within(page).getByRole('button', { name: 'managerSite.signOut' }))
-    await waitFor(() => expect(auth.value.signOut).toHaveBeenCalled())
-  })
-
-  it('pending account, address not confirmed: "confirm your email" with "Send a new link" above the code', async () => {
-    setAuth({ user: { id: 'u-2', email: 'lea@club.ch', email_confirmed_at: null }, roles: [] })
-    render(<ManagerApp />)
-    const step = screen.getByTestId('manager-waiting')
-    const banner = within(step).getByTestId('email-confirm-banner')
-    expect(banner).toHaveTextContent('authEmail.notConfirmed')
-    fireEvent.click(within(banner).getByRole('button', { name: 'authEmail.resend' }))
-    await waitFor(() => expect(auth.value.resendConfirmation).toHaveBeenCalledTimes(1))
-    expect(await within(step).findByText('authEmail.resent')).toBeInTheDocument()
   })
 
   it('pending account, confirmed elsewhere: "already confirmed" re-reads the user', async () => {
@@ -246,37 +208,6 @@ describe('ManagerApp (manager.openvolley.app)', () => {
     render(<ManagerApp />)
     fireEvent.click(screen.getByRole('button', { name: 'authEmail.resend' }))
     await waitFor(() => expect(auth.value.refreshUser).toHaveBeenCalledTimes(1))
-  })
-
-  it('pending account, address confirmed: no "confirm your email"', () => {
-    setAuth({ user: { id: 'u-2', email: 'lea@club.ch' }, roles: [] })
-    render(<ManagerApp />)
-    expect(screen.getByTestId('manager-waiting')).toBeInTheDocument()
-    expect(screen.queryByTestId('email-confirm-banner')).toBeNull()
-  })
-
-  it('approved scorer without a manage role: "you\'re all set", not "no access"', () => {
-    setAuth({ roles: ['scorer', 'referee'] })
-    render(<ManagerApp />)
-    const page = screen.getByTestId('manager-all-set')
-    expect(within(page).getByRole('heading', { name: 'managerSite.allSetTitle' })).toBeInTheDocument()
-    expect(within(page).getByRole('link', { name: 'managerSite.openAppLong' })).toHaveAttribute('href', APP_URL)
-    expect(within(page).getByText('managerSite.nativeAppsNote')).toBeInTheDocument()
-    expect(screen.queryByTestId('manager-no-access')).toBeNull()
-    expect(screen.queryByTestId('manage-console')).toBeNull()
-    // a role can still be asked for, behind a quiet button
-    expect(within(page).queryByTestId('request-access-form')).toBeNull()
-    fireEvent.click(within(page).getByRole('button', { name: 'managerSite.askForRoles' }))
-    expect(within(page).getByTestId('request-access-form')).toBeInTheDocument()
-  })
-
-  it('referee-only account: no access, with the text and the request for a role', () => {
-    setAuth({ roles: ['referee'] })
-    render(<ManagerApp />)
-    const page = screen.getByTestId('manager-no-access')
-    expect(within(page).getByText('managerSite.noAccessBody')).toBeInTheDocument()
-    expect(within(page).getByTestId('request-access-form')).toBeInTheDocument()
-    expect(screen.queryByTestId('manage-console')).toBeNull()
   })
 
   it('signed in on #signup: the hash is dropped and the console opens its first tab', async () => {
@@ -299,6 +230,20 @@ describe('ManagerApp (manager.openvolley.app)', () => {
     vi.useRealTimers()
     fireEvent.click(within(page).getByRole('button', { name: 'managerSite.retry' }))
     await waitFor(() => expect(auth.value.fetchProfile).toHaveBeenCalledWith('u-1'))
+  })
+  it('a scorer without a manage role: the profile is the only tab, no "no access" screen', async () => {
+    setAuth({ roles: ['scorer'] })
+    render(<ManagerApp />)
+    expect(await screen.findByTestId('profile-content')).toBeInTheDocument()
+    expect(railButtons().map(b => b.textContent)).toEqual(['manage.tabs.profile'])
+    expect(screen.queryByTestId('manager-no-access')).toBeNull()
+  })
+
+  it('a pending account lands on its profile (the pending banner is there), not on a waiting screen', async () => {
+    setAuth({ roles: [], known: true })
+    render(<ManagerApp />)
+    expect(await screen.findByTestId('profile-content')).toBeInTheDocument()
+    expect(screen.queryByTestId('manager-waiting')).toBeNull()
   })
 })
 
@@ -388,121 +333,6 @@ describe('ManagerApp #signup (accounts are made here)', () => {
     expect(auth.value.signUp).not.toHaveBeenCalled()
   })
 
-  it('a new account is signed in and lands on the waiting step, "account created" on top', async () => {
-    setAuth({ user: null })
-    // The backend confirms at sign-up: the form signs in, and the app follows the session
-    auth.value.signIn = vi.fn(async () => {
-      const prev = auth.value
-      setAuth({ user: { id: 'u-new', email: 'lea@club.ch' }, roles: [] })
-      auth.value.signUp = prev.signUp
-      return { error: null }
-    })
-    const { rerender } = render(<ManagerApp />)
-    const page = screen.getByTestId('manager-sign-up')
-    fill(page, { ...valid, 'auth.licenceNumber': '123456' })
-    fireEvent.click(within(page).getByRole('button', { name: 'Create account' }))
-    await waitFor(() => expect(screen.getByTestId('manager-waiting')).toBeInTheDocument())
-    rerender(<ManagerApp />)
-    const step = screen.getByTestId('manager-waiting')
-    expect(within(step).getByRole('status')).toHaveTextContent('managerSite.accountCreated')
-    expect(within(step).getByRole('heading', { name: 'managerSite.waitingTitle' })).toBeInTheDocument()
-    expect(within(step).queryByLabelText('access.inviteCodeLabel')).toBeNull()
-    expect(window.location.hash).toBe('')
-  })
-
-  it('a confirmation link was mailed: signed in at once, the waiting step says where the link went', async () => {
-    setAuth({ user: null })
-    // The server mails a link and lets the unconfirmed account sign in
-    auth.value.signUp = vi.fn(async () => ({
-      data: { user: { id: 'u-new', email_confirmed_at: null }, email_confirmation: 'sent' },
-      error: null
-    }))
-    auth.value.signIn = vi.fn(async () => {
-      const prev = auth.value
-      setAuth({ user: { id: 'u-new', email: 'lea@club.ch', email_confirmed_at: null }, roles: [] })
-      auth.value.signUp = prev.signUp
-      return { error: null }
-    })
-    const signIn = auth.value.signIn
-    const { rerender } = render(<ManagerApp />)
-    const page = screen.getByTestId('manager-sign-up')
-    fill(page, { ...valid, Email: ' lea@club.ch ' })
-    fireEvent.click(within(page).getByRole('button', { name: 'Create account' }))
-    await waitFor(() => expect(screen.getByTestId('manager-waiting')).toBeInTheDocument())
-    expect(signIn).toHaveBeenCalledWith('lea@club.ch', 'secret1234')
-    rerender(<ManagerApp />)
-    const step = screen.getByTestId('manager-waiting')
-    expect(within(step).getByText('managerSite.accountCreated')).toBeInTheDocument()
-    expect(within(step).getByTestId('signup-link-sent')).toHaveTextContent('authEmail.signUpLinkSent')
-    expect(within(step).getByTestId('email-confirm-banner')).toBeInTheDocument()
-
-    // Signed out and in again: the note belonged to that sign-up only
-    setAuth({ user: null })
-    rerender(<ManagerApp />)
-    setAuth({ user: { id: 'u-new', email: 'lea@club.ch' }, roles: [] })
-    rerender(<ManagerApp />)
-    expect(screen.queryByTestId('signup-link-sent')).toBeNull()
-  })
-
-  it('no link mailed (the server confirmed at sign-up): no "we sent a link" note', async () => {
-    setAuth({ user: null })
-    auth.value.signIn = vi.fn(async () => {
-      const prev = auth.value
-      setAuth({ user: { id: 'u-new', email: 'lea@club.ch' }, roles: [] })
-      auth.value.signUp = prev.signUp
-      return { error: null }
-    })
-    render(<ManagerApp />)
-    const page = screen.getByTestId('manager-sign-up')
-    fill(page, valid)
-    fireEvent.click(within(page).getByRole('button', { name: 'Create account' }))
-    await waitFor(() => expect(screen.getByTestId('manager-waiting')).toBeInTheDocument())
-    expect(screen.queryByTestId('signup-link-sent')).toBeNull()
-  })
-
-  it('sign up, then sign out: the sign-in card, and another pending account gets no "account created"', async () => {
-    setAuth({ user: null })
-    auth.value.signIn = vi.fn(async () => {
-      const prev = auth.value
-      setAuth({ user: { id: 'u-new', email: 'lea@club.ch' }, roles: [] })
-      auth.value.signUp = prev.signUp
-      return { error: null }
-    })
-    const { rerender } = render(<ManagerApp />)
-    const page = screen.getByTestId('manager-sign-up')
-    fill(page, valid)
-    fireEvent.click(within(page).getByRole('button', { name: 'Create account' }))
-    await waitFor(() => expect(screen.getByTestId('manager-waiting')).toBeInTheDocument())
-    expect(screen.getByText('managerSite.accountCreated')).toBeInTheDocument()
-    await waitFor(() => expect(window.location.hash).toBe(''))
-
-    // Sign out (the session goes): the sign-in card, not "Create your account"
-    setAuth({ user: null })
-    rerender(<ManagerApp />)
-    expect(screen.getByTestId('manager-sign-in')).toBeInTheDocument()
-    expect(screen.queryByTestId('manager-sign-up')).toBeNull()
-
-    // Another account, still pending, signs in in the same tab
-    setAuth({ user: { id: 'u-other', email: 'max@club.ch' }, roles: [] })
-    rerender(<ManagerApp />)
-    const step = screen.getByTestId('manager-waiting')
-    expect(within(step).queryByText('managerSite.accountCreated')).toBeNull()
-  })
-
-  it('signed in from the #signup page\'s own dialog, then out: the sign-in card', async () => {
-    setAuth({ user: null })
-    const { rerender } = render(<ManagerApp />)
-    expect(screen.getByTestId('manager-sign-up')).toBeInTheDocument()
-    setAuth({ user: { id: 'u-1', email: 'lea@club.ch' }, roles: [] })
-    rerender(<ManagerApp />)
-    expect(screen.getByTestId('manager-waiting')).toBeInTheDocument()
-    await waitFor(() => expect(window.location.hash).toBe(''))
-    setAuth({ user: null })
-    rerender(<ManagerApp />)
-    expect(screen.getByTestId('manager-sign-in')).toBeInTheDocument()
-    expect(screen.queryByTestId('manager-sign-up')).toBeNull()
-  })
-
   it('sends the trimmed fields and the licence number, never a date of birth', async () => {
     setAuth({ user: null })
     render(<ManagerApp />)
@@ -550,5 +380,39 @@ describe('managerSite strings', () => {
   })
   it('Swiss German writes ss', () => {
     expect(JSON.stringify(deCH.managerSite)).not.toContain('ß')
+  })
+})
+
+// The Manager's handover (utils/managerHandoff.js): an exchange follows a click, always
+describe('ManagerApp handover from a scorer app', () => {
+  const TOKEN = 'a'.repeat(43)
+  beforeEach(() => { handover.peek.mockClear() })
+
+  it('signed out: asks first, and exchanges only after the button', async () => {
+    setAuth({ user: null })
+    render(<ManagerApp handoff={TOKEN} />)
+    expect(await screen.findByTestId('handoff-switch')).toBeInTheDocument()
+    expect(handover.peek).toHaveBeenCalledWith(TOKEN)
+    expect(auth.value.signInWithHandover).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('handoff-switch-confirm'))
+    await waitFor(() => expect(auth.value.signInWithHandover).toHaveBeenCalledWith(TOKEN))
+  })
+
+  it('the same account already signed in (by address): no question, no exchange', async () => {
+    setAuth({ user: { id: 'u-9', email: 'Scorer@example.ch' }, roles: ['scorer'] })
+    render(<ManagerApp handoff={TOKEN} />)
+    await waitFor(() => expect(handover.peek).toHaveBeenCalled())
+    expect(screen.queryByTestId('handoff-switch')).toBeNull()
+    expect(auth.value.signInWithHandover).not.toHaveBeenCalled()
+  })
+
+  it('another account signed in: asked, and the old sign-in ends only on the button', async () => {
+    setAuth({ user: { id: 'u-1', email: 'other@club.ch' }, roles: ['scorer'] })
+    render(<ManagerApp handoff={TOKEN} />)
+    expect(await screen.findByTestId('handoff-switch')).toBeInTheDocument()
+    expect(auth.value.signOut).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('handoff-switch-confirm'))
+    await waitFor(() => expect(auth.value.signInWithHandover).toHaveBeenCalledWith(TOKEN))
+    expect(auth.value.signOut).toHaveBeenCalled()
   })
 })

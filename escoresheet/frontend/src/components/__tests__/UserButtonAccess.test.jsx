@@ -6,7 +6,6 @@ vi.mock('react-i18next', () => ({
 }))
 const auth = vi.hoisted(() => ({ value: null }))
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => auth.value }))
-vi.mock('../auth/ProfileModal', () => ({ default: () => null }))
 vi.mock('../auth/MatchHistory', () => ({ default: () => null }))
 vi.mock('../auth/RequestAccessForm', () => ({ RequestAccessModal: ({ open }) => (open ? <div data-testid="request-modal" /> : null) }))
 

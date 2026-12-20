@@ -19,11 +19,11 @@ vi.mock('../../contexts/AuthContext', () => ({
   })
 }))
 
-import ProfileModal from '../auth/ProfileModal'
+import ProfileContent from '../auth/ProfileContent'
 
 function openDialog() {
   const onClose = vi.fn()
-  render(<ProfileModal open onClose={onClose} />)
+  render(<ProfileContent onDeleted={onClose} />)
   fireEvent.click(screen.getByRole('button', { name: en.auth.deleteAccount }))
   return { onClose, dialog: screen.getByRole('alertdialog') }
 }
@@ -67,7 +67,7 @@ describe('Profile: delete account dialog', () => {
 
   it('shows the address read-only: no e-mail change the server would refuse', () => {
     auth.deleteAccount = vi.fn(async () => ({ error: null }))
-    render(<ProfileModal open onClose={() => {}} />)
+    render(<ProfileContent />)
     expect(screen.queryByRole('button', { name: en.auth.change })).toBeNull()
     expect(screen.queryByLabelText(en.auth.newEmail)).toBeNull()
     expect(screen.getByText(en.accountSecurity.emailChangeHint)).toBeTruthy()

@@ -3044,7 +3044,16 @@
     "deleting": "Wird glöscht...",
     "deleteAccountConfirm": "Mis Konto lösche",
     "createAtManager": "Erstell eis uf {{host}}",
-    "createNeedsInternet": "Bruucht e Internetverbindig. Spiil schriibe gaht au ohni Konto."
+    "createNeedsInternet": "Bruucht e Internetverbindig. Spiil schriibe gaht au ohni Konto.",
+    "profileNeedsInternet": "Dis Profil öffnet sich uf manager.openvolley.app. Dafür bruchsch du e Internetverbindig.",
+    "profileOpenFailed": "S Profil het sich nid chönne öffne. Probier's bitte nomal.",
+    "handoffExpired": "De Link isch abgloffe oder scho bruucht worde. Öffne dis Profil us dr App nomal.",
+    "handoffSwitchTitle": "Konto wächsle?",
+    "handoffSwitchBody": "Dr Browser isch als {{current}} agmeldet. Stattdessen als {{next}} aameldä? D Aameldig als {{current}} ändet hie.",
+    "handoffSignInTitle": "Bi dim Profil aameldä?",
+    "handoffSignInBody": "Hie als {{next}} aameldä, zum dis Profil öffne?",
+    "handoffSignInConfirm": "Aameldä",
+    "handoffSwitchConfirm": "Konto wächsle"
   },
   "matchHistory": {
     "title": "Mini Spiil",
@@ -4498,7 +4507,8 @@
       "myteams": "Mini Teams",
       "data": "Date",
       "sql": "SQL",
-      "errors": "Fähler"
+      "errors": "Fähler",
+      "profile": "Profil"
     },
     "status": {
       "setup": "Vorbereitig",
@@ -4791,6 +4801,7 @@
         "account_passkey_added": "Passkey hinzuegfüegt",
         "account_passkey_removed": "Passkey entfernt",
         "account_password_changed": "Passwort gänderet",
+        "account_manager_handover": "Profil im Manager ufgmacht",
         "account_signed_out_everywhere": "Überall abgmäldet",
         "account_join": "Dere App beigträte",
         "tournament_create": "Turnier erstellt",

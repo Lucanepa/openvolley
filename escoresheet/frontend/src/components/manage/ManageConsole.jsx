@@ -1,6 +1,6 @@
 import { Suspense, lazy, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Activity, ArrowLeft, Bug, CalendarDays, CircleHelp, ClipboardList, Database, FileText, SquareTerminal, House, Medal, ScrollText, Settings, ShieldCheck, Shirt, Trophy, Users } from 'lucide-react'
+import { Activity, ArrowLeft, Bug, CalendarDays, CircleHelp, ClipboardList, Database, FileText, SquareTerminal, House, Medal, ScrollText, Settings, ShieldCheck, Shirt, Trophy, User, Users } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { ConsoleShell, ConsolePanel, RowListCards, cn, consoleHeaderBtn } from '../../ui'
 import { PageLoadGate, PageSpinner } from './common'
@@ -21,6 +21,7 @@ import ErrorsPanel from './ErrorsPanel'
 const SqlPanel = lazy(() => import('./sql/SqlPanel'))
 import SavedTeamsPanel from './SavedTeamsPanel'
 import TournamentsPanel from './tournaments/TournamentsPanel'
+import ProfilePanel from './ProfilePanel'
 import NotificationsBell from './NotificationsBell'
 import { accessForApp } from '../../lib/access'
 import { useManagerBrand } from '../../managerBrand'
@@ -73,7 +74,9 @@ const TABS = [
   // every page's, app's and the server's own errors (db/050, lib/errorTracker.js):
   // super admins only (a report names the member); OpenVolley's console only,
   // with both products in it
-  { id: 'errors', icon: Bug, superAdmin: true }
+  { id: 'errors', icon: Bug, superAdmin: true },
+  // every signed-in account's own profile (last, so the admins' landing tab is unchanged)
+  { id: 'profile', icon: User, always: true }
 ]
 
 /**
@@ -127,7 +130,7 @@ export function manageTabsFor(access, brand = null) {
   return TABS
     .filter(tab => !brand?.tabs || brand.tabs.includes(tab.id))
     .filter(tab => !tab.apps || tab.apps.includes(brand?.app))
-    .filter(tab => (tab.superAdmin
+    .filter(tab => tab.always || (tab.superAdmin
       ? !!access.isSuperAdmin
       : tab.clubManager
       ? (access.managedClubs?.length > 0)
@@ -145,7 +148,7 @@ export function manageTabsFor(access, brand = null) {
  * `headerActions` go before it in the header; `phoneTop` above the panel
  * below sm (what the phone's header has no room for).
  */
-export default function ManageConsole({ tab, onTab, onClose, headerActions, phoneTop = null }) {
+export default function ManageConsole({ tab, onTab, onClose, headerActions, phoneTop = null, signUpNotes = null }) {
   const { t } = useTranslation()
   const { user, access } = useAuth()
   const brand = useManagerBrand()
@@ -307,6 +310,7 @@ export default function ManageConsole({ tab, onTab, onClose, headerActions, phon
         {visited.has('data') && <ConsolePanel id="data" current={current}><PanelGate><DataPanel {...pageProps('data')} /></PanelGate></ConsolePanel>}
         {visited.has('errors') && <ConsolePanel id="errors" current={current}><ErrorsPanel {...pageProps('errors')} /></ConsolePanel>}
         {visited.has('sql') && <ConsolePanel id="sql" current={current}><Suspense fallback={<PageSpinner />}><SqlPanel /></Suspense></ConsolePanel>}
+        {visited.has('profile') && <ConsolePanel id="profile" current={current}><ProfilePanel askForRole={allowed.length === 1 && brand.app !== 'beach'} signUpNotes={signUpNotes} /></ConsolePanel>}
         {visited.has('tournaments') && <ConsolePanel id="tournaments" current={current}><PanelGate><TournamentsPanel {...pageProps('tournaments')} /></PanelGate></ConsolePanel>}
         </RowListCards.Provider>
       </ConsoleShell>

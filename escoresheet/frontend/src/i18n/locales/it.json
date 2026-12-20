@@ -2971,7 +2971,16 @@
     "deleting": "Eliminazione...",
     "deleteAccountConfirm": "Elimina il mio account",
     "createAtManager": "Creane uno su {{host}}",
-    "createNeedsInternet": "Serve una connessione internet. Si può refertare anche senza account."
+    "createNeedsInternet": "Serve una connessione internet. Si può refertare anche senza account.",
+    "profileNeedsInternet": "Il tuo profilo si apre su manager.openvolley.app. Serve una connessione internet.",
+    "profileOpenFailed": "Non è stato possibile aprire il profilo. Riprova.",
+    "handoffExpired": "Questo link è scaduto o è già stato usato. Apri di nuovo il profilo dall'app.",
+    "handoffSwitchTitle": "Cambiare account?",
+    "handoffSwitchBody": "Questo browser è connesso come {{current}}. Accedere invece come {{next}}? L'accesso come {{current}} termina qui.",
+    "handoffSignInTitle": "Accedere al tuo profilo?",
+    "handoffSignInBody": "Accedere qui come {{next}} per aprire il tuo profilo?",
+    "handoffSignInConfirm": "Accedi",
+    "handoffSwitchConfirm": "Cambia account"
   },
   "matchHistory": {
     "title": "Le mie partite",
@@ -4401,7 +4410,8 @@
       "myteams": "Le mie squadre",
       "data": "Dati",
       "sql": "SQL",
-      "errors": "Errori"
+      "errors": "Errori",
+      "profile": "Profilo"
     },
     "status": {
       "setup": "Preparazione",
@@ -4694,6 +4704,7 @@
         "account_passkey_added": "Passkey aggiunta",
         "account_passkey_removed": "Passkey rimossa",
         "account_password_changed": "Password cambiata",
+        "account_manager_handover": "Profilo aperto nel Manager",
         "account_signed_out_everywhere": "Disconnesso ovunque",
         "account_join": "Si è unito a questa app",
         "tournament_create": "Torneo creato",

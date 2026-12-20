@@ -56,7 +56,7 @@ beforeEach(() => {
 describe('the My club tab', () => {
   it('is there for a club manager whatever its roles, next to an admin\'s tabs, never in OpenBeach\'s console', () => {
     const manager = { ...accessFromRoles([]), managedClubs: [VBCM] }
-    expect(manageTabsFor(manager)).toEqual(['myclub'])
+    expect(manageTabsFor(manager)).toEqual(['myclub', 'profile'])
     expect(manageTabsFor({ ...accessFromRoles(['admin']), managedClubs: [VBCM] })).toContain('myclub')
     expect(manageTabsFor(accessFromRoles(['admin']))).not.toContain('myclub')
     expect(manageTabsFor({ ...accessFromRoles(['beach:competition_manager']), managedClubs: [VBCM] }, MANAGER_BRANDS.beach)).not.toContain('myclub')

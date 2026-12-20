@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CircleCheck, Clock, ExternalLink, LogIn, LogOut, MailCheck, RotateCw, ScrollText, ShieldOff, UserPlus, Users } from 'lucide-react'
+import { ExternalLink, LogIn, LogOut, RotateCw, ScrollText, UserPlus, Users } from 'lucide-react'
 import { useAuth } from './contexts/AuthContext'
 import ManageConsole, { manageTabsFor } from './components/manage/ManageConsole'
 import LoginModal from './components/auth/LoginModal'
 import SignUpForm from './components/auth/SignUpForm'
 import { askLicence } from './components/auth/licenceAsk'
-import RequestAccessForm, { OpenRequestsNote } from './components/auth/RequestAccessForm'
-import EmailConfirmBanner from './components/auth/EmailConfirmBanner'
+import LayeredModal from './components/Modal'
+import { apiAuth } from './lib/apiClient'
+import { takeHandoffFromLocation } from './utils/managerHandoff'
 import { ConfirmEmailPage, ResetPasswordPage } from './components/auth/AuthLinkPages'
-import { AppSpinner, BUTTON_SIZES, BUTTON_VARIANTS, Button, cn, consoleHeaderBtn, FOCUS_RING, GateScreen, Modal } from './ui'
+import { AppSpinner, Button, cn, consoleHeaderBtn, FOCUS_RING, GateScreen, Modal } from './ui'
 import LanguageSelect from './components/LanguageSelect'
 import { scorerAppUrlFor, SIGN_UP_HASH } from './utils/managerSite'
 import { parseAuthLinkHash, takeAuthLinkFromLocation } from './utils/authLinks'
@@ -65,6 +66,8 @@ export function tabFromHash() {
     const hash = window.location.hash
     // An email link (#reset?token= / #confirm?token=) is no tab
     if (parseAuthLinkHash(hash)) return null
+    // A handover (utils/managerHandoff.js) is no tab either
+    if (/^#?handoff=/.test(hash)) return null
     return hash.replace(/^#/, '') || null
   } catch {
     return null
@@ -144,10 +147,6 @@ function Logo({ className }) {
 }
 
 // "Open the scorer app" as a full-width link button
-const linkButton = (variant, size) => cn('inline-flex w-full items-center justify-center font-medium ov-press', FOCUS_RING, size && BUTTON_SIZES[size], BUTTON_VARIANTS[variant])
-
-const quietLink = cn('rounded font-medium text-red-600 underline decoration-red-300 underline-offset-2 transition-colors hover:text-red-700 hover:decoration-red-500', FOCUS_RING)
-
 function accountName(user, profile) {
   const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim()
   return name || user?.email || ''
@@ -349,136 +348,6 @@ function AccountLoadingScreen() {
 }
 
 /** "Desktop / Android app? Just sign in there" + the link to the web app. */
-function ScorerAppLinks({ primary = false }) {
-  const text = useBrandText()
-  return (
-    <div data-testid="scorer-app-links">
-      <a href={text.appUrl} className={primary ? cn(linkButton('hero'), 'gap-2') : cn(linkButton('secondary', 'lg'))}>
-        <ExternalLink size={16} aria-hidden />
-        {text.openAppLong}
-      </a>
-      <p className="mt-2 text-center text-xs text-stone-500">{text.nativeAppsNote}</p>
-    </div>
-  )
-}
-
-/**
- * A new (pending) account waits for an approval: an admin, a regional admin,
- * a club manager or a team manager says yes. The page turns into the next
- * step once a role is granted (AuthContext re-reads the roles every minute).
- * The requests made at sign-up show here.
- */
-function WaitingScreen({ justSignedUp, linkSentTo = null, linkQueued = false }) {
-  const { t } = useTranslation()
-  const text = useBrandText()
-  const { access } = useAuth()
-  return (
-    <Gate>
-      <div data-testid="manager-waiting">
-        {justSignedUp && (
-          <p role="status" className="mb-4 flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-medium text-green-800">
-            <CircleCheck size={16} aria-hidden className="shrink-0 text-green-600" />
-            {t('managerSite.accountCreated')}
-          </p>
-        )}
-        {/* The server mailed a confirmation link: the account gets no role
-            until the address is confirmed */}
-        {justSignedUp && linkSentTo && (
-          <p role="status" data-testid="signup-link-sent" className="-mt-2 mb-4 flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800">
-            <MailCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-sky-600" />
-            {t(linkQueued ? 'authEmail.signUpLinkQueued' : 'authEmail.signUpLinkSent', { email: linkSentTo })}
-          </p>
-        )}
-        {/* Any unconfirmed account, not only a new one: no approval comes before
-            the confirmation */}
-        <EmailConfirmBanner className="mb-4" />
-        {/* OpenVolley's own requests (OpenBeach's sign-up asks nothing) */}
-        {!text.beach && <OpenRequestsNote requests={access?.requests} />}
-        <div className="text-center">
-          <Clock className="mx-auto h-8 w-8 text-amber-600" aria-hidden />
-          <h1 className="mt-3 text-base font-semibold text-stone-900">{t('managerSite.waitingTitle')}</h1>
-          <p className="mt-1.5 text-sm text-stone-600">{text.waitingBody}</p>
-        </div>
-        {/* a pending account can already score test matches in the app */}
-        <div className="mt-5 border-t border-stone-100 pt-4"><ScorerAppLinks /></div>
-        <div className="text-center"><SignedInAs /></div>
-        <div className="mt-4"><SignOutButton block /></div>
-      </div>
-    </Gate>
-  )
-}
-
-/**
- * Ask for a role from a signed-in account (OpenVolley only). `open` shows the
- * picker at once; otherwise a button opens it.
- */
-function RequestRolesSection({ className = '', open = false }) {
-  const { t } = useTranslation()
-  const { access } = useAuth()
-  const [show, setShow] = useState(open)
-  return (
-    <div className={className} data-testid="manager-request-roles">
-      <OpenRequestsNote requests={access?.requests} />
-      {show ? (
-        <>
-          <p className="mb-2 text-sm text-stone-600">{t('managerSite.askForRolesBody')}</p>
-          <RequestAccessForm />
-        </>
-      ) : (
-        <button type="button" onClick={() => setShow(true)} className={cn('min-h-11 w-full rounded text-xs text-stone-500 transition-colors hover:text-stone-800', FOCUS_RING)}>
-          {t('managerSite.askForRoles')}
-        </button>
-      )}
-    </div>
-  )
-}
-
-/** An approved scorer without a manage role: nothing to do here, score in the app. */
-function AllSetScreen() {
-  const { t } = useTranslation()
-  const text = useBrandText()
-  return (
-    <Gate>
-      <div data-testid="manager-all-set">
-        <div className="text-center">
-          <CircleCheck className="mx-auto h-8 w-8 text-emerald-600" aria-hidden />
-          <h1 className="mt-3 text-base font-semibold text-stone-900">{t('managerSite.allSetTitle')}</h1>
-          <p className="mt-1.5 text-sm text-stone-600">{text.allSetBody}</p>
-        </div>
-        <div className="mt-5"><ScorerAppLinks primary /></div>
-        {!text.beach && <div className="mt-5 border-t border-stone-100 pt-3"><RequestRolesSection /></div>}
-        <div className="text-center"><SignedInAs /></div>
-        <div className="mt-4"><SignOutButton block /></div>
-      </div>
-    </Gate>
-  )
-}
-
-/** Accounts with a role that gives nothing here (referee only). */
-function NoAccessScreen() {
-  const { t } = useTranslation()
-  const text = useBrandText()
-  return (
-    <Gate>
-      <div data-testid="manager-no-access">
-        <div className="text-center">
-          <ShieldOff className="mx-auto h-8 w-8 text-stone-400" aria-hidden />
-          <h1 className="mt-3 text-base font-semibold text-stone-900">{t('managerSite.noAccessTitle')}</h1>
-          <p className="mt-1.5 text-sm text-stone-600">
-            {t('managerSite.noAccessBody')}
-          </p>
-          <SignedInAs />
-        </div>
-        {!text.beach && <RequestRolesSection open className="mt-5 border-t border-stone-100 pt-4" />}
-        <div className="mt-5"><SignOutButton block /></div>
-        <p className="mt-3 text-center text-xs">
-          <a href={text.appUrl} className={quietLink}>{text.openAppLong}</a>
-        </p>
-      </div>
-    </Gate>
-  )
-}
-
 function ConsoleHeaderActions() {
   const text = useBrandText()
   const { user, profile } = useAuth()
@@ -567,7 +436,7 @@ function AuthLinkScreen({ link, onDone }) {
   )
 }
 
-export default function ManagerApp({ authLink = null }) {
+function ManagerPages({ authLink = null }) {
   const { t, i18n } = useTranslation()
   const { user, profile, access, meLoaded, loading, signOut, refreshUser } = useAuth()
   const brand = useManagerBrand()
@@ -582,8 +451,9 @@ export default function ManagerApp({ authLink = null }) {
     setSignInMode(null)
   }, [])
   const [route, goRoute, replaceRoute] = useHashRoute(takeLink)
+  // After sign-up, the profile shows "account created" and where the link went
+  // (this session only; kept from the waiting screen, owner 19.12.2026)
   const [justSignedUp, setJustSignedUp] = useState(false)
-  // The address a confirmation link was mailed to at sign-up (this session only)
   const [linkSentTo, setLinkSentTo] = useState(null)
   const [linkQueued, setLinkQueued] = useState(false)
 
@@ -633,6 +503,7 @@ export default function ManagerApp({ authLink = null }) {
     setSignInMode(null)
     goRoute(SIGN_UP_HASH)
   }, [goRoute])
+
   const onSignedUp = useCallback(({ signedIn, linkSentTo: sentTo = null, linkQueued: queued = false }) => {
     if (!signedIn) return
     setJustSignedUp(true)
@@ -694,15 +565,109 @@ export default function ManagerApp({ authLink = null }) {
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false
   if (profile && meLoaded) loadedFor.current = user.id
   if (!offline && loadedFor.current !== user.id) return <div className="ov-kit"><AccountLoadingScreen /></div>
-  if (manageTabsFor(access, brand).length === 0) {
+  // Every account has the profile tab (ManageConsole); OpenBeach's accounts
+  // without a role there first join it (JoinAppScreen)
+  if (manageTabsFor(access, brand).length <= 1) {
     if (membership.member === null) return <div className="ov-kit"><AccountLoadingScreen /></div>
     if (membership.member === false) return <div className="ov-kit"><JoinAppScreen app={brand.app} onJoined={membership.joined} /></div>
-    let screen = <NoAccessScreen />
-    if (own.isPending) screen = <WaitingScreen justSignedUp={justSignedUp} linkSentTo={linkSentTo} linkQueued={linkQueued} />
-    else if (own.canScore) screen = <AllSetScreen />
-    return <div className="ov-kit">{screen}</div>
   }
 
   // No onClose: there is no app to go back to; the header links to it instead.
-  return <ManageConsole tab={tab} onTab={selectTab} headerActions={<ConsoleHeaderActions />} />
+  return <ManageConsole tab={tab} onTab={selectTab} headerActions={<ConsoleHeaderActions />} signUpNotes={{ justSignedUp, linkSentTo, linkQueued }} />
+}
+
+/** The profile tab of the open console (ManageConsole reads the hash; the page is told). */
+function showProfileTab() {
+  try { window.history.replaceState(window.history.state, '', '#profile') } catch { /* no history */ }
+  window.dispatchEvent(new Event('hashchange'))
+}
+
+/**
+ * A handover from a scorer app (utils/managerHandoff.js): the profile opens
+ * signed in as the account that asked. The same account already here: nothing
+ * is exchanged, the profile just shows (the token runs out). Another account
+ * here: asked first, its sign-in here ends. Nobody here: signed in at once.
+ */
+function HandoffHost({ token, onDone }) {
+  const { t } = useTranslation()
+  const { user, loading, signOut, signInWithHandover } = useAuth()
+  const [ask, setAsk] = useState(null) // { email, proceed } while a switch waits for the answer
+  const started = useRef(false)
+
+  useEffect(() => {
+    if (loading || started.current) return
+    started.current = true
+    const exchange = async () => {
+      if (user) await signOut()
+      const r = await signInWithHandover(token)
+      if (r.error) toast.error(t('auth.handoffExpired'))
+      else showProfileTab()
+      onDone()
+    }
+    const run = async () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        toast.info(t('auth.profileNeedsInternet'))
+        onDone()
+        return
+      }
+      const peeked = await apiAuth.peekManagerHandover(token)
+      if (peeked.error) {
+        toast.error(t('auth.handoffExpired'))
+        onDone()
+        return
+      }
+      // whose token it is: the address only. The same account already here:
+      // nothing to exchange. Otherwise an exchange follows a click (never a
+      // silent sign-in, so a link cannot sign this browser in unasked)
+      const target = peeked.data.user
+      const same = !!user?.email && user.email.toLowerCase() === String(target.email).toLowerCase()
+      if (same) {
+        showProfileTab()
+        onDone()
+        return
+      }
+      setAsk({ email: target.email, switching: !!user, proceed: () => { setAsk(null); void exchange() } })
+    }
+    void run()
+  }, [loading, user, token, signOut, signInWithHandover, onDone, t])
+
+  if (!ask) return null
+  return (
+    // above the console (z 1100): the question comes while the console is up
+    <LayeredModal title={ask.switching ? t('auth.handoffSwitchTitle') : t('auth.handoffSignInTitle')} open onClose={onDone} width={420} zIndex={10050}>
+      <div className="ov-kit space-y-4" data-testid="handoff-switch">
+        <p className="text-sm text-stone-600">
+          {ask.switching
+            ? t('auth.handoffSwitchBody', { current: user?.email || '', next: ask.email })
+            : t('auth.handoffSignInBody', { next: ask.email })}
+        </p>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" size="lg" onClick={onDone}>{t('common.cancel', 'Cancel')}</Button>
+          <Button variant="primary" size="lg" onClick={ask.proceed} data-testid="handoff-switch-confirm">
+            {ask.switching ? t('auth.handoffSwitchConfirm') : t('auth.handoffSignInConfirm')}
+          </Button>
+        </div>
+      </div>
+    </LayeredModal>
+  )
+}
+
+// `handoff`: a token read before the first render (managerRoot.jsx); a later one
+// (the page is open already) comes by hash change.
+export default function ManagerApp({ authLink = null, handoff: initialHandoff = null }) {
+  const [handoff, setHandoff] = useState(initialHandoff)
+  useEffect(() => {
+    const onHash = () => {
+      const token = takeHandoffFromLocation()
+      if (token) setHandoff(token)
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  return (
+    <>
+      {handoff && <HandoffHost key={handoff} token={handoff} onDone={() => setHandoff(null)} />}
+      <ManagerPages authLink={authLink} />
+    </>
+  )
 }
