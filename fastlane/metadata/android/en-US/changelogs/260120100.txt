@@ -1,0 +1,8 @@
+OpenVolley 26.12.10
+- Profile opens in the Manager, already signed in
+- Swiss or Global follows your location at every start (unless a match is on the device)
+- Watch and score: OpenVolley scoresheet (PDF) of the real match
+- Access only by sign-up request and approval (no more invite codes)
+- Manager sign-up: pick a region and search your club
+- "Prepare for offline" moved to the bottom of Home
+- Fixes: Dismiss on the start-up check, desktop update notice
