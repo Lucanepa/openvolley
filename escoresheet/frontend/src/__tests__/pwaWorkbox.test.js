@@ -218,7 +218,7 @@ describe('pwa-workbox static assets', () => {
     const rules = readFileSync(resolve(frontendDir, 'public/_redirects'), 'utf8').split('\n')
       .map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/))
     for (const path of ['/dictate/dictation', '/dictate/real-match']) {
-      expect(rules.find(([from]) => from === path)?.[1]).toBe('/dictate/index.html')
+      expect(rules.find(([from]) => from === path)?.[1]).toBe('/dictate/')  // not /dictate/index.html: Pages answers that with a 308 to /dictate/
     }
   })
 })

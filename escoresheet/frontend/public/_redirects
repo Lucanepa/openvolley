@@ -15,8 +15,8 @@
 # Pages skips "/dictate/*  /dictate/index.html" as a loop (see below), so the
 # dictate pages' own addresses are named one by one: they fell to /index.html
 # and showed the app's Home.
-/dictate/dictation   /dictate/index.html  200
-/dictate/real-match  /dictate/index.html  200
+/dictate/dictation   /dictate/  200
+/dictate/real-match  /dictate/  200
 /dictate/*      /dictate/index.html      200
 /dictate        /dictate/index.html      200
 
