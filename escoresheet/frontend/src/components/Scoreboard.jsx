@@ -78,7 +78,7 @@ import { breakSecondsAfter, hasLongIntervalAfterSet2, isLongInterval, retimedBre
 import { isWalkthroughMatch } from './walkthrough/walkthroughStore'
 import { isMatchFinished as isMatchFinishedUtil, getNextSetIndex } from '../utils/matchFormat'
 import { getToolMode } from '../utils/toolMode'
-import { getSetResult, getFirstServeForSet, scoreFromPointEvents, getSideAForSet, getLeftTeamLabelForSet, setTargetsOf, pointsToWinFor, courtSwitchPointOf } from '../domain/rules'
+import { getSetResult, getFirstServeForSet, scoreFromPointEvents, getSideAForSet, getLeftTeamLabelForSet, setTargetsOf, pointsToWinFor, courtSwitchPointOf, substitutionsPerSetOf } from '../domain/rules'
 import { resolveSanction, deriveTeamSanctionFlags, deferredPenaltyPoints, penaltyOfPoint, teamSanctionCounts, validateMemberSanction, memberSanctionOptions, sanctionedPlayerNumber, memberSentOff } from '../domain/sanctions'
 import { playerOfficialLinks, officialChipState, benchNumberState, sanctionMember, sanctionPlays, renumberPlays } from '../domain/playerOfficials'
 import { REQUEST_ISSUES, isReplayPending, substitutionRequestIssues, timeoutRequestIssues, requestBlockReason, entryWithoutCompletedRally, substitutionRequestThisInterruption, substitutionIllegalReason, classifyLiveSubstitution, decisionChangeTakeBack, decisionTakeBackTextKey } from '../domain/interruptionRequests'
@@ -96,7 +96,7 @@ import { diag } from '../diagnostics/recorder'
 import { countdownAnchor, secondsLeft } from '../utils/countdownClock'
 import { rotateLineup as rotateLineupPure, pointSubEventsForTeam } from '../domain/rotation'
 import { playerReplacedByLibero, playersForLiberoRedesignation, liberoPlayState, liberoToReplaceByRedesignation, liberoUnableReason, LIBERO_RECOVERED } from '../domain/liberos'
-import { planSubstitutionDeletion, countRegularSubstitutions, countAllSubstitutions, MAX_SUBSTITUTIONS_PER_SET, substitutionBarsForMatch } from '../domain/substitutions'
+import { planSubstitutionDeletion, countRegularSubstitutions, countAllSubstitutions, substitutionBarsForMatch } from '../domain/substitutions'
 import { decisionChangeUndoRecord, planDecisionChangeReversal, planPointRemoval, syncJobsForEvents, scoreAfterUndo, restampedRunningScores } from '../domain/corrections'
 import { validateReopenedRoster, referencedPlayerNumbers, isShirtNumber } from '../domain/roster'
 import { liberosInRecord } from '../domain/liberoChoices'
@@ -889,7 +889,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   const setSubstitutionConfirm = useCallback((next, { acknowledged = [] } = {}) => {
     const guard = substitutionGuardRef.current
     if (next && guard) {
-      const roster = { players: guard.players?.[next.team] || [] }
+      const roster = { players: guard.players?.[next.team] || [], maxPerSet: guard.maxPerSet }
       const issues = substitutionRequestIssues(guard.events, guard.setIndex, next.team, next, roster)
         .filter(i => !acknowledged.includes(i.reason))
       if (issues.length > 0) {
@@ -1535,6 +1535,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   // ref, so a callback made before the match loaded still reads the current one.
   const setTargetsRef = useRef(setTargetsOf(null))
   setTargetsRef.current = setTargetsOf(data?.match)
+  // regular substitutions per set: 6, or a Global match's own number (domain/rules)
+  const maxSubs = substitutionsPerSetOf(data?.match)
   // LFP tracking of this match: its own setting (the scorer's at the coin toss),
   // else this device's (older matches). Switching it in Options changes the
   // match's too, so its sheet prints what the scorer tracked (domain/sheetInputs)
@@ -3586,13 +3588,14 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   substitutionGuardRef.current = {
     events: data?.events,
     setIndex: data?.set?.index,
+    maxPerSet: maxSubs,
     players: { home: data?.homePlayers || [], away: data?.awayPlayers || [] },
     onIssues: (request, issues, acknowledged) => {
       if (rallyStatus === 'idle') openRequestWarning('substitution', request, issues, acknowledged)
     },
     onImproperRequest: (teamKey) => {
       if (rallyStatus !== 'idle') return
-      const issues = substitutionRequestIssues(data?.events, data?.set?.index, teamKey).filter(i => i.reason === 'substitution_limit')
+      const issues = substitutionRequestIssues(data?.events, data?.set?.index, teamKey, {}, { maxPerSet: maxSubs }).filter(i => i.reason === 'substitution_limit')
       if (issues.length > 0) openRequestWarning('substitution', { team: teamKey }, issues, [])
     }
   }
@@ -9867,7 +9870,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     if (!data?.events || !data?.set) return true
 
     // Check substitution limit (6 regular per set; exceptional ones do not count)
-    if (countRegularSubstitutions(data.events, teamKey, data.set.index) >= MAX_SUBSTITUTIONS_PER_SET) return false
+    if (countRegularSubstitutions(data.events, teamKey, data.set.index) >= maxSubs) return false
 
     // Check if player can be substituted
     return canPlayerBeSubstituted(teamKey, playerOutNumber)
@@ -9878,7 +9881,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     if (!data) return []
     // No legal substitute once the 6 regular substitutions are used: injury and
     // expulsion / disqualification then go to the exceptional substitution.
-    if (!allowExceptional && data.set && countRegularSubstitutions(data.events, teamKey, data.set.index) >= MAX_SUBSTITUTIONS_PER_SET) return []
+    if (!allowExceptional && data.set && countRegularSubstitutions(data.events, teamKey, data.set.index) >= maxSubs) return []
     // Nor for a court player who may not be substituted now (the court menu's
     // canPlayerBeSubstituted): a starter whose out-and-back cycle is complete
     // (FIVB 15.6.2), a substitute with no rally since he came in. Injury and
@@ -11586,7 +11589,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
 
     // Check substitution limit (6 per set)
     const teamSubstitutions = substitutionsUsed?.[teamKey] || 0
-    const canSubstitute = !rallyInPlay && !isLibero && !replayPending && teamSubstitutions < MAX_SUBSTITUTIONS_PER_SET && canPlayerBeSubstituted(teamKey, playerNumber)
+    const canSubstitute = !rallyInPlay && !isLibero && !replayPending && teamSubstitutions < maxSubs && canPlayerBeSubstituted(teamKey, playerNumber)
     // Not a legal substitution now, but a tap on "Substitution" still opens
     // the request warning: the 7th substitution (15.11.1.4) or the player who
     // came in with no completed rally since (15.2.3). Closed while a replay is
@@ -11594,7 +11597,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     let substitutionNote = null
     if (!isLibero && !canSubstitute && !rallyInPlay) {
       if (replayPending) substitutionNote = 'replay_pending'
-      else if (teamSubstitutions >= MAX_SUBSTITUTIONS_PER_SET) substitutionNote = 'substitution_limit'
+      else if (teamSubstitutions >= maxSubs) substitutionNote = 'substitution_limit'
       else if (data?.set && entryWithoutCompletedRally(data.events, data.set.index, teamKey, playerNumber)) substitutionNote = 'no_rally_since_entry'
     }
 
@@ -12183,7 +12186,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     // as they are now: a regular request beyond it is an improper request
     // (15.11.1.4), an injury / expulsion / disqualification one is exceptional,
     // as is one the pairing forbids to make regularly (15.7, 15.8).
-    const verdict = classifyLiveSubstitution(data.events, data.set.index, team, substitutionConfirm, { players: team === 'home' ? data.homePlayers : data.awayPlayers })
+    const verdict = classifyLiveSubstitution(data.events, data.set.index, team, substitutionConfirm, { players: team === 'home' ? data.homePlayers : data.awayPlayers, maxPerSet: maxSubs })
     if (verdict === 'improper_request') {
       deferUi(() => {
         setSubstitutionConfirmState(null)
@@ -13307,12 +13310,12 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     if (!sanctionSubstitutionModal) return
 
     const { team, expelledPlayer, liberoOnCourt, reason, position } = sanctionSubstitutionModal
-    // Beyond the 6 regular substitutions, or when the pairing forbids it
+    // Beyond the regular substitutions (6, or the Global match's own), or when the pairing forbids it
     // regularly, this one is exceptional (FIVB 15.8)
     const isExceptional = classifyLiveSubstitution(data?.events, data?.set?.index, team, {
       isExceptional: sanctionSubstitutionModal.isExceptional, isExpelled: reason === 'expulsion', isDisqualified: reason === 'disqualification',
       playerOut: expelledPlayer, playerIn: substituteNumber
-    }, { players: team === 'home' ? data?.homePlayers : data?.awayPlayers }) === 'exceptional'
+    }, { players: team === 'home' ? data?.homePlayers : data?.awayPlayers, maxPerSet: maxSubs }) === 'exceptional'
     // Closed with the written substitution (deferUi, one render)
     deferUi(() => setSanctionSubstitutionModal(null))
 
@@ -15145,7 +15148,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       bench: benchList,
       legalIns,
       made: getSubstitutionsUsed(side),
-      max: MAX_SUBSTITUTIONS_PER_SET,
+      max: maxSubs,
       blockReason,
       recordedList: getSubstitutionDetails(side),
       captainNumbers: court.filter(c => c.isCaptain).map(c => c.number),
@@ -15326,7 +15329,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       recent: recentActions(withoutCoveredTeamEvents(data?.events, lineupCovered, data?.set?.index), data?.set?.index, getShortActionDescription, PHONE_RECENT_MAX_LINES),
       canUndo,
       scoreFont: getScoreFont(),
-      limits: { timeouts: 2, subs: MAX_SUBSTITUTIONS_PER_SET },
+      limits: { timeouts: 2, subs: maxSubs },
       actions: {
         undo: showUndoConfirm,
         menu: () => setMenuModal(true),
@@ -21947,7 +21950,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                         setPlayerActionMenu(null)
                         setCourtSubExpanded(false)
                         setCourtSanctionExpanded(false)
-                        const issues = data?.set ? substitutionRequestIssues(data.events, data.set.index, team, { playerOut: playerNumber }) : []
+                        const issues = data?.set ? substitutionRequestIssues(data.events, data.set.index, team, { playerOut: playerNumber }, { maxPerSet: maxSubs }) : []
                         const returning = issues.find(i => i.reason === 'no_rally_since_entry')?.playerIn
                         openRequestWarning('substitution', {
                           team,
@@ -23389,7 +23392,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 const requestingTeamColor = requestingTeamData?.color || (substitutionConfirm.team === 'home' ? '#ef4444' : '#3b82f6')
                 const otherTeamColor = otherTeamData?.color || (substitutionConfirm.team === 'home' ? '#3b82f6' : '#ef4444')
                 const currentSubs = substitutionsUsed[substitutionConfirm.team] || 0
-                const subLabel = substitutionConfirm.isExceptional ? '' : currentSubs === 4 ? t('scoreboard.modals.fifthSubstitution') : currentSubs === 5 ? t('scoreboard.modals.sixthSubstitution') : ''
+                const subLabel = substitutionConfirm.isExceptional ? '' : currentSubs >= maxSubs - 2 && currentSubs < maxSubs ? t('scoreboard.modals.nthSubstitution', { n: currentSubs + 1 }) : ''
                 return (
                   <>
                     <div style={{ marginBottom: '19px', fontSize: '24px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>

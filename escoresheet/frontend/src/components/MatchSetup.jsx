@@ -18,7 +18,7 @@ import Modal from './Modal'
 import RefereeSelector from './RefereeSelector'
 import LoadOfficialMatchModal, { knownMatchFormat } from './LoadOfficialMatchModal'
 import GlobalImportModal from './GlobalImportModal'
-import { setTargetsOf } from '../domain/rules'
+import { setTargetsOf, substitutionsPerSetOf, twoLiberosRequiredOf } from '../domain/rules'
 import { idModeOf, idPlaceholderOf, licenceOf, SWISS_ID_MODE, ID_LABEL_FALLBACK } from '../domain/idMode'
 import IdField from './IdField'
 import ballFallback from '../ball_fallback.png'
@@ -301,7 +301,7 @@ export function isSetupLocked(match) {
 
 // The info page's fields kept in its draft (db/setupDrafts) until Save
 const INFO_DRAFT_KEYS = ['date', 'time', 'hall', 'city', 'type1', 'type1Other', 'championshipType', 'championshipTypeOther',
-  'type2', 'type3', 'type3Other', 'bestOf', 'pointsRegular', 'pointsDeciding', 'gameN', 'league', 'home', 'away', 'homeColor', 'awayColor',
+  'type2', 'type3', 'type3Other', 'bestOf', 'pointsRegular', 'pointsDeciding', 'subsPerSet', 'twoLiberos', 'gameN', 'league', 'home', 'away', 'homeColor', 'awayColor',
   'ref1First', 'ref1Last', 'ref1Country', 'ref1Dob', 'ref1Email', 'ref2First', 'ref2Last', 'ref2Country', 'ref2Dob', 'ref2Email',
   'scorerFirst', 'scorerLast', 'scorerCountry', 'scorerDob', 'scorerLicence', 'asstFirst', 'asstLast', 'asstCountry', 'asstDob',
   'lineJudge1', 'lineJudge2', 'lineJudge3', 'lineJudge4', 'homeContactEmail', 'awayContactEmail',
@@ -340,7 +340,7 @@ const sameTeamName = (a, b) => String(a || '').trim().toLowerCase() === String(b
 function hasMatchInfoChanged(original, current) {
   if (!original) return true // No original, consider it changed
   const keys = ['date', 'time', 'hall', 'city', 'type1', 'type1Other', 'championshipType', 'championshipTypeOther',
-    'type2', 'type3', 'type3Other', 'bestOf', 'pointsRegular', 'pointsDeciding', 'gameN', 'league', 'home', 'away', 'homeColor', 'awayColor',
+    'type2', 'type3', 'type3Other', 'bestOf', 'pointsRegular', 'pointsDeciding', 'subsPerSet', 'twoLiberos', 'gameN', 'league', 'home', 'away', 'homeColor', 'awayColor',
     'homeSponsors', 'awaySponsors', 'sponsorsMarked', 'longIntervalAfterSet2', 'region', 'sponsorsAsked']
   for (const key of keys) {
     if (!isEqual(original[key], current[key])) return true
@@ -744,6 +744,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   const [idMode, setIdModeState] = useState(SWISS_ID_MODE)
   const [pointsRegular, setPointsRegular] = useState(25)
   const [pointsDeciding, setPointsDeciding] = useState(15)
+  // a Global match's rule options (domain/rules substitutionsPerSetOf, twoLiberosRequiredOf)
+  const [subsPerSet, setSubsPerSet] = useState(6)
+  const [twoLiberos, setTwoLiberos] = useState(true)
   const [gameN, setGameN] = useState('')
   const [league, setLeague] = useState('')
   const [homeColor, setHomeColor] = useState(DEFAULT_HOME_COLOUR)
@@ -1188,7 +1191,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     hasCaptain: homeRoster.some(p => p.isCaptain),
     hasCoach: benchHome.some(m => m.role?.toLowerCase() === 'coach' && (m.firstName || m.lastName)),
     // FIVB 19.1.1 / Swiss Art. 75a: with more than 12 players on the sheet, two
-    // liberos are mandatory. Rosters of 12 or fewer are unaffected.
+    // liberos are mandatory. Rosters of 12 or fewer are unaffected. A Global
+    // match may turn the rule off (its Rules, twoLiberos: twoLiberosOff).
     liberosOk: homeRoster.length <= 12 || homeLiberoCount >= 2
   }
   const awayCounts = {
@@ -1533,7 +1537,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     if (currentView === 'info') {
       originalMatchInfoRef.current = {
         date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther,
-        type2, type3, type3Other, bestOf, pointsRegular, pointsDeciding, gameN, league, home, away, homeColor, awayColor,
+        type2, type3, type3Other, bestOf, pointsRegular, pointsDeciding, subsPerSet, twoLiberos, gameN, league, home, away, homeColor, awayColor,
         homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked
       }
       originalOfficialsRef.current = {
@@ -1816,7 +1820,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     if (!o) return
     setDate(o.date); setTime(o.time); setHall(o.hall); setCity(o.city)
     setType1(o.type1); setType1Other(o.type1Other); setChampionshipType(o.championshipType); setChampionshipTypeOther(o.championshipTypeOther)
-    setType2(o.type2); setType3(o.type3); setType3Other(o.type3Other); setBestOf(o.bestOf ?? null); setPointsRegular(o.pointsRegular ?? 25); setPointsDeciding(o.pointsDeciding ?? 15); setGameN(o.gameN); setLeague(o.league)
+    setType2(o.type2); setType3(o.type3); setType3Other(o.type3Other); setBestOf(o.bestOf ?? null); setPointsRegular(o.pointsRegular ?? 25); setPointsDeciding(o.pointsDeciding ?? 15); setSubsPerSet(o.subsPerSet ?? 6); setTwoLiberos(o.twoLiberos !== false); setGameN(o.gameN); setLeague(o.league)
     setHome(o.home); setAway(o.away); setHomeColor(o.homeColor); setAwayColor(o.awayColor)
     setHomeSponsors(!!o.homeSponsors); setAwaySponsors(!!o.awaySponsors); setSponsorsMarked(!!o.sponsorsMarked)
     setLongIntervalAfterSet2(o.longIntervalAfterSet2 === true)
@@ -1982,6 +1986,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           setRef1Country(''); setRef2Country(''); setScorerCountry(''); setAsstCountry('')
         }
         if (match.setTargets) { setPointsRegular(setTargetsOf(match).regular); setPointsDeciding(setTargetsOf(match).deciding) }
+        if (match.rules) { setSubsPerSet(substitutionsPerSetOf(match)); setTwoLiberos(twoLiberosRequiredOf(match)) }
         {
           const s = sponsorsOf(match)
           setHomeSponsors(s.home); setAwaySponsors(s.away); setSponsorsMarked(s.marked)
@@ -2448,7 +2453,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     if (view === 'info') {
       const values = {
         date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther, type2, type3, type3Other, bestOf,
-        pointsRegular, pointsDeciding, gameN, league, home, away, homeColor, awayColor,
+        pointsRegular, pointsDeciding, subsPerSet, twoLiberos, gameN, league, home, away, homeColor, awayColor,
         ref1First, ref1Last, ref1Country, ref1Dob, ref1Email, homeContactEmail, awayContactEmail, ref2First, ref2Last, ref2Country, ref2Dob, ref2Email,
         scorerFirst, scorerLast, scorerCountry, scorerDob, scorerLicence, asstFirst, asstLast, asstCountry, asstDob,
         lineJudge1, lineJudge2, lineJudge3, lineJudge4, homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked
@@ -2668,7 +2673,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     // Check if any changes were made (skip sync if no changes)
     const currentMatchInfo = {
       date, time, hall, city, type1, type1Other, championshipType, championshipTypeOther,
-      type2, type3, type3Other, bestOf, pointsRegular, pointsDeciding, gameN, league, home, away, homeColor, awayColor,
+      type2, type3, type3Other, bestOf, pointsRegular, pointsDeciding, subsPerSet, twoLiberos, gameN, league, home, away, homeColor, awayColor,
       homeSponsors, awaySponsors, sponsorsMarked, longIntervalAfterSet2, region, sponsorsAsked
     }
     const currentOfficials = {
@@ -2839,7 +2844,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         match_type_3_other: type3Other || null,
         bestOf,
         // a Global match's own points per set (domain/rules setTargetsOf)
-        ...(match?.global === true ? { setTargets: { regular: pointsRegular, deciding: pointsDeciding } } : {}),
+        ...(match?.global === true ? { setTargets: { regular: pointsRegular, deciding: pointsDeciding }, rules: { subsPerSet, twoLiberos } } : {}),
         sport_type: 'indoor',
         game_n: gameN ? parseInt(gameN, 10) : null,
         seed_key: matchSeedKey, // Ensure seed_key is set
@@ -3790,7 +3795,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       const setters = {
         date: setDate, time: setTime, hall: setHall, city: setCity, type1: setType1, type1Other: setType1Other,
         championshipType: setChampionshipType, championshipTypeOther: setChampionshipTypeOther, type2: setType2, type3: setType3,
-        type3Other: setType3Other, bestOf: setBestOf, pointsRegular: setPointsRegular, pointsDeciding: setPointsDeciding, gameN: setGameN, league: setLeague, home: setHome, away: setAway,
+        type3Other: setType3Other, bestOf: setBestOf, pointsRegular: setPointsRegular, pointsDeciding: setPointsDeciding, subsPerSet: setSubsPerSet, twoLiberos: setTwoLiberos, gameN: setGameN, league: setLeague, home: setHome, away: setAway,
         homeColor: setHomeColor, awayColor: setAwayColor,
         ref1First: setRef1First, ref1Last: setRef1Last, ref1Country: setRef1Country, ref1Dob: setRef1Dob, ref1Email: setRef1Email,
         homeContactEmail: setHomeContactEmail, awayContactEmail: setAwayContactEmail,
@@ -4662,6 +4667,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       onApply={applyPlayerPool}
       pool={playerPool?.pool}
       teamLabel={playerPool?.teamLabel}
+      twoLiberos={match?.global !== true || twoLiberos}
     />
   )
 
@@ -4840,6 +4846,21 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   <Field tone="compact" className={FIELD} label={t('matchSetup.pointsDeciding', 'Deciding set')}>
                     <Select aria-label={t('matchSetup.pointsDeciding', 'Deciding set')} block value={pointsDeciding} onChange={e => setPointsDeciding(Number(e.target.value))}>
                       {[15, 11, 10].map(n => <option key={n} value={n}>{n}</option>)}
+                    </Select>
+                  </Field>
+                </div>
+              )}
+              {match?.global === true && (
+                <div className="flex flex-col gap-3" data-testid="global-rule-options">
+                  <Field tone="compact" className={FIELD} label={t('matchSetup.subsPerSet', 'Substitutions per set')}>
+                    <Select aria-label={t('matchSetup.subsPerSet', 'Substitutions per set')} block value={subsPerSet} data-testid="global-subs-per-set" onChange={e => setSubsPerSet(Number(e.target.value))}>
+                      {[6, 8].map(n => <option key={n} value={n}>{n}</option>)}
+                    </Select>
+                  </Field>
+                  <Field tone="compact" className={FIELD} label={t('matchSetup.twoLiberos', '13–14 players')}>
+                    <Select aria-label={t('matchSetup.twoLiberos', '13–14 players')} block value={twoLiberos ? 'yes' : 'no'} data-testid="global-two-liberos" onChange={e => setTwoLiberos(e.target.value === 'yes')}>
+                      <option value="yes">{t('matchSetup.twoLiberosRequired', '2 liberos required')}</option>
+                      <option value="no">{t('matchSetup.twoLiberosOptional', '2nd libero optional')}</option>
                     </Select>
                   </Field>
                 </div>
@@ -7200,6 +7221,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     !!(ref1Last && ref1First && scorerLast && scorerFirst && !scorerDobMissing)
   const matchInfoConfigured = !!(date || time || hall || city || league)
   // Basic roster configured (enough for saving)
+  // a Global match whose Rules make the second libero optional (after `match`)
+  const twoLiberosOff = match?.global === true && !twoLiberos
   const homeRosterExists = !!(home && homeRoster.length >= 6 && homeCounts.liberos >= 0)
   const awayRosterExists = !!(away && awayRoster.length >= 6 && awayCounts.liberos >= 0)
 
@@ -7207,8 +7230,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // at most 14 players: FIVB 4.1.1), and a shirt number for every player,
   // liberos too: a player is saved without one, the coin toss waits for it
   // (owner 23.11.2026: "players saved anyway, but no coin toss until numbers")
-  const homeConfigured = homeRosterExists && homeRoster.length <= ROSTER_MAX && homeCounts.hasCaptain && homeCounts.hasCoach && homeCounts.liberosOk && homeWithoutNumber === 0
-  const awayConfigured = awayRosterExists && awayRoster.length <= ROSTER_MAX && awayCounts.hasCaptain && awayCounts.hasCoach && awayCounts.liberosOk && awayWithoutNumber === 0
+  const homeConfigured = homeRosterExists && homeRoster.length <= ROSTER_MAX && homeCounts.hasCaptain && homeCounts.hasCoach && (homeCounts.liberosOk || twoLiberosOff) && homeWithoutNumber === 0
+  const awayConfigured = awayRosterExists && awayRoster.length <= ROSTER_MAX && awayCounts.hasCaptain && awayCounts.hasCoach && (awayCounts.liberosOk || twoLiberosOff) && awayWithoutNumber === 0
 
   // All 4 cards must be complete before proceeding to coin toss
   const canProceedToCoinToss = matchInfoConfirmed && officialsConfigured && homeConfigured && awayConfigured
@@ -7242,7 +7265,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         if (homeRoster.length > ROSTER_MAX) missing.push(t('warnings.homeRosterTooMany', { max: ROSTER_MAX, count: homeRoster.length }))
         if (!homeCounts.hasCaptain) missing.push(t('warnings.homeCaptainMissing'))
         if (!homeCounts.hasCoach) missing.push(t('warnings.homeCoachMissing'))
-        if (!homeCounts.liberosOk) missing.push(t('warnings.homeTwoLiberosRequired', 'Home: 2 liberos required for more than 12 players'))
+        if (!(homeCounts.liberosOk || twoLiberosOff)) missing.push(t('warnings.homeTwoLiberosRequired', 'Home: 2 liberos required for more than 12 players'))
       }
       if (homeWithoutNumber > 0) missing.push(t('warnings.playersWithoutNumber', { team: home || t('matchSetup.homeTeam'), count: homeWithoutNumber }))
     }
@@ -7252,7 +7275,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         if (awayRoster.length > ROSTER_MAX) missing.push(t('warnings.awayRosterTooMany', { max: ROSTER_MAX, count: awayRoster.length }))
         if (!awayCounts.hasCaptain) missing.push(t('warnings.awayCaptainMissing'))
         if (!awayCounts.hasCoach) missing.push(t('warnings.awayCoachMissing'))
-        if (!awayCounts.liberosOk) missing.push(t('warnings.awayTwoLiberosRequired', 'Away: 2 liberos required for more than 12 players'))
+        if (!(awayCounts.liberosOk || twoLiberosOff)) missing.push(t('warnings.awayTwoLiberosRequired', 'Away: 2 liberos required for more than 12 players'))
       }
       if (awayWithoutNumber > 0) missing.push(t('warnings.playersWithoutNumber', { team: away || t('matchSetup.awayTeam'), count: awayWithoutNumber }))
     }

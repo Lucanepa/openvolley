@@ -146,15 +146,16 @@ export function preselectedKeys(pool) {
 /**
  * Warnings for a selection (never a block: the setup's own checks decide at
  * the coin toss): more than 14, more than 12 with fewer than two liberos,
- * more than two liberos, fewer than six.
+ * more than two liberos, fewer than six. twoLiberos false: a Global match
+ * whose Rules make the second libero optional (domain/rules twoLiberosRequiredOf).
  * @returns {{key: string, params?: object}[]}
  */
-export function selectionIssues(selected) {
+export function selectionIssues(selected, { twoLiberos = true } = {}) {
   const list = Array.isArray(selected) ? selected : []
   const liberos = list.filter(e => e.isLibero).length
   const issues = []
   if (list.length > ROSTER_MAX) issues.push({ key: 'playerPool.tooMany', params: { max: ROSTER_MAX, count: list.length } })
-  if (list.length > TWO_LIBEROS_ABOVE && liberos < 2) issues.push({ key: 'playerPool.twoLiberos', params: { max: TWO_LIBEROS_ABOVE } })
+  if (twoLiberos && list.length > TWO_LIBEROS_ABOVE && liberos < 2) issues.push({ key: 'playerPool.twoLiberos', params: { max: TWO_LIBEROS_ABOVE } })
   if (liberos > 2) issues.push({ key: 'playerPool.tooManyLiberos' })
   if (list.length > 0 && list.length < ROSTER_MIN) issues.push({ key: 'playerPool.tooFew', params: { min: ROSTER_MIN, count: list.length } })
   return issues

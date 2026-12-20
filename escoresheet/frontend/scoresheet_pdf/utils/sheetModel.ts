@@ -23,7 +23,7 @@ import {
 } from './scoresheetModel';
 import { splitSet5Rounds, type ServiceRound } from './serviceRounds';
 import { isMatchOverStatus } from '../../src/domain/matchEnd.js';
-import { courtSwitchPointOf, setTargetsOf } from '../../src/domain/rules.js';
+import { courtSwitchPointOf, setTargetsOf, substitutionsPerSetOf } from '../../src/domain/rules.js';
 import { sponsorsOf, withSponsorMark } from '../../src/domain/sponsors.js';
 import { sheetAutoRemarks } from './sheetRemarks';
 import { isoOf, setDurationMinutes, setEndMs, setStartMs } from './matchTimes';
@@ -267,7 +267,7 @@ export function buildSheetModel(data: MatchData, { lfpShown, extraRemarks }: She
   // remarks those two are not printed (src/domain/technicalRemarks.js)
   const autoRemarks = sheetAutoRemarks({ sets, events, teamAKey, bestOf, match, extraRemarks });
   // Consistency checks (field-spec 12.2): listed above the sheet, never printed
-  const sheetWarnings = consistencyWarnings({ sets, events, teamAKey, homePlayers, awayPlayers, bestOf });
+  const sheetWarnings = consistencyWarnings({ sets, events, teamAKey, homePlayers, awayPlayers, bestOf, maxSubs: substitutionsPerSetOf(match) });
 
   // Calculate set results for Results section
   const calculateSetResults = () => {

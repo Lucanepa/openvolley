@@ -37,10 +37,9 @@
  * "Check these entries" list, each pointing at the entry to fix.
  */
 import { compareBySeq, formatScore, teamLabel, displaySetNumber, tr, sanctionLabel, isTeamSanctionType, otherTeam } from './describe'
-import { getFirstServeForSet, getSetResult, isDecidingSet, setTargetsOf, pointsToWinFor } from './rules'
+import { getFirstServeForSet, getSetResult, isDecidingSet, setTargetsOf, pointsToWinFor, substitutionsPerSetOf } from './rules'
 import { rotateLineup } from './rotation'
 import { resolveSanction, isDelaySanction, validateMemberSanction, awardsPoint, penaltyOfPoint, pointOfPenalty } from './sanctions'
-import { MAX_SUBSTITUTIONS_PER_SET } from './substitutions'
 import { isSentOff } from './interruptionRequests'
 import { setsToWin } from '../utils/matchFormat'
 
@@ -539,7 +538,7 @@ function applyOwner(owner, env) {
     if (!exceptional) {
       const prior = subs[team].filter(s => !s.payload?.isExceptional)
       const n = prior.length + 1
-      if (n > MAX_SUBSTITUTIONS_PER_SET) issue('subLimit', { team: label(team), set, score: sc, n }, e, setIndex)
+      if (n > substitutionsPerSetOf(env.ctx.match)) issue('subLimit', { team: label(team), set, score: sc, n }, e, setIndex)
       if (prior.some(s => same(s.payload?.playerIn, p.playerIn))) issue('subInTwice', { team: label(team), set, score: sc, n: p.playerIn }, e, setIndex)
       if (prior.some(s => same(s.payload?.playerOut, p.playerOut))) issue('subOutTwice', { team: label(team), set, score: sc, n: p.playerOut }, e, setIndex)
       const cameOnAs = prior.find(s => same(s.payload?.playerIn, p.playerOut))

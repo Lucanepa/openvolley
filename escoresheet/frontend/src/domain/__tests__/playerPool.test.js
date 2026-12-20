@@ -112,6 +112,7 @@ describe('selectionIssues', () => {
   it('warns above 14, above 12 without two liberos, for a third libero and under 6', () => {
     expect(selectionIssues(many(ROSTER_MAX + 1, 2)).map(i => i.key)).toEqual(['playerPool.tooMany'])
     expect(selectionIssues(many(13, 1)).map(i => i.key)).toEqual(['playerPool.twoLiberos'])
+    expect(selectionIssues(many(13, 1), { twoLiberos: false })).toEqual([]) // a Global match's Rules
     expect(selectionIssues(many(12, 3)).map(i => i.key)).toEqual(['playerPool.tooManyLiberos'])
     expect(selectionIssues(many(4)).map(i => i.key)).toEqual(['playerPool.tooFew'])
     expect(selectionIssues(many(12, 2))).toEqual([])

@@ -26,7 +26,7 @@ describe('Scoreboard substitution limit', () => {
     // the request rules first (domain/interruptionRequests.js): replay pending,
     // second request, 7th substitution, request after a delay warning, the
     // pair (with the team's roster: its liberos)
-    expect(guard).toMatch(/const roster = \{ players: guard\.players\?\.\[next\.team\] \|\| \[\] \}/)
+    expect(guard).toMatch(/const roster = \{ players: guard\.players\?\.\[next\.team\] \|\| \[\], maxPerSet: guard\.maxPerSet \}/)
     expect(guard).toMatch(/substitutionRequestIssues\(guard\.events, guard\.setIndex, next\.team, next, roster\)/)
     expect(guard).toMatch(/guard\.onIssues\(next, issues, acknowledged\)/)
     expect(guard).toMatch(/classifyLiveSubstitution\(guard\.events, guard\.setIndex, next\.team, next, roster\)/)
@@ -55,7 +55,7 @@ describe('Scoreboard substitution limit', () => {
   it('the limit (the SUB box colour) and the legal-substitute list count regular substitutions only', () => {
     expect(slice('const substitutionsUsed = useMemo(', 400)).toMatch(/countRegularSubstitutions\(data\.events, 'home', data\.set\.index\)/)
     expect(slice('const getAvailableSubstitutes = useCallback(', 500))
-      .toMatch(/if \(!allowExceptional && data\.set && countRegularSubstitutions\(data\.events, teamKey, data\.set\.index\) >= MAX_SUBSTITUTIONS_PER_SET\) return \[\]/)
+      .toMatch(/if \(!allowExceptional && data\.set && countRegularSubstitutions\(data\.events, teamKey, data\.set\.index\) >= maxSubs\) return \[\]/)
     expect(slice('const isSubstitutionLegal = useCallback(', 400)).toMatch(/countRegularSubstitutions\(/)
   })
 

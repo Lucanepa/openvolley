@@ -231,13 +231,14 @@ const englishWarning: WarningTranslate = (_key, fallback, params) =>
  * A set a forfeit ended or rewrote is not checked for its points: its score
  * is awarded, the rallies recorded before it do not add up to it (domain/matchEnd).
  */
-export function consistencyWarnings({ sets, events, teamAKey, homePlayers, awayPlayers, bestOf, translate = englishWarning }: {
+export function consistencyWarnings({ sets, events, teamAKey, homePlayers, awayPlayers, bestOf, maxSubs = 6, translate = englishWarning }: {
   sets: any[]
   events: any[]
   teamAKey: TeamKey
   homePlayers?: any[]
   awayPlayers?: any[]
   bestOf?: number
+  maxSubs?: number // regular substitutions per set (domain/rules substitutionsPerSetOf)
   translate?: WarningTranslate
 }): string[] {
   const out: string[] = []
@@ -271,7 +272,7 @@ export function consistencyWarnings({ sets, events, teamAKey, homePlayers, awayP
     }
     for (const team of ['home', 'away'] as TeamKey[]) {
       const subs = countRegularSubstitutions(setEvents, team)
-      if (subs > 6) out.push(tr('subsOver', 'Set {{n}}, {{team}}: {{subs}} regular substitutions (at most 6).', { n, team: teamText(team), subs }))
+      if (subs > maxSubs) out.push(tr('subsOver', 'Set {{n}}, {{team}}: {{subs}} regular substitutions (at most {{max}}).', { n, team: teamText(team), subs, max: maxSubs }))
       const tos = setEvents.filter(e => e.type === 'timeout' && e.payload?.team === team).length
       if (tos > 2) out.push(tr('timeoutsOver', 'Set {{n}}, {{team}}: {{tos}} time-outs (at most 2).', { n, team: teamText(team), tos }))
       if (roster[team].size > 0) {

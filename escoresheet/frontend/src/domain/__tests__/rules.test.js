@@ -148,3 +148,17 @@ describe('scoreFromPointEvents', () => {
     expect(scoreFromPointEvents([], 3)).toEqual({ homePoints: 0, awayPoints: 0 })
   })
 })
+
+describe('Global rule options (substitutionsPerSetOf, twoLiberosRequiredOf)', () => {
+  it('keeps 6 substitutions and two liberos unless a Global match says otherwise', async () => {
+    const { substitutionsPerSetOf, twoLiberosRequiredOf } = await import('../rules')
+    const rules = { subsPerSet: 8, twoLiberos: false }
+    expect(substitutionsPerSetOf(null)).toBe(6)
+    expect(substitutionsPerSetOf({ global: true, rules })).toBe(8)
+    expect(substitutionsPerSetOf({ rules })).toBe(6) // a Swiss match ignores them
+    expect(substitutionsPerSetOf({ global: true, rules: { subsPerSet: 99 } })).toBe(6)
+    expect(twoLiberosRequiredOf({ global: true })).toBe(true)
+    expect(twoLiberosRequiredOf({ global: true, rules })).toBe(false)
+    expect(twoLiberosRequiredOf({ rules })).toBe(true)
+  })
+})
