@@ -136,14 +136,31 @@ export function createRetention ({ pool, storage = null, audit = null, log = con
     return removed
   }
 
-  /** The day folders of the scoresheets bucket from before `day` (indoor and beach). */
-  async function expiredFolders (day) {
+  /**
+   * The day folders of the scoresheets bucket from before `day` (indoor and
+   * beach), except one holding the PDF of a match kept this run (its season
+   * after `season`): a game at 00:30 on 1 July is in the 30 June (UTC) folder,
+   * and lost its sheet one season before the match (audit 20.12).
+   */
+  async function expiredFolders (day, season) {
     if (!storage?.listFoldersTrusted) return []
     const out = []
     for (const prefix of ['', 'beach']) {
       const names = await storage.listFoldersTrusted({ bucket: BUCKET, path: prefix })
       for (const name of names) {
-        if (SCORESHEET_DAY_RE.test(name) && name < day) out.push(prefix ? `${prefix}/${name}` : name)
+        if (!SCORESHEET_DAY_RE.test(name) || name >= day) continue
+        const folder = prefix ? `${prefix}/${name}` : name
+        if (season != null) {
+          const { rows } = await pool.query(
+            `SELECT 1 FROM public.match_scoresheets s JOIN public.matches m ON m.id = s.match_id
+              WHERE s.path LIKE $1 AND NOT (${MATCH_SEASON_SQL} <= $2) LIMIT 1`,
+            [folder.replace(/[\\%_]/g, (c) => '\\' + c) + '/%', season])
+          if (rows.length) {
+            log.warn?.(`[Retention] ${folder}/ is past the cut-off but holds the scoresheet of a match kept: kept`)
+            continue
+          }
+        }
+        out.push(folder)
       }
     }
     return out.sort()
@@ -174,11 +191,11 @@ export function createRetention ({ pool, storage = null, audit = null, log = con
     return out.sort()
   }
 
-  async function sweepScoresheets (day, dryRun, now = new Date()) {
+  async function sweepScoresheets (day, dryRun, now = new Date(), season = null) {
     const result = { scoresheetFolders: 0, scoresheetFiles: 0, scoresheetRecords: 0, scoresheetFutureFolders: 0 }
     let folders = []
     try {
-      folders = await expiredFolders(day)
+      folders = await expiredFolders(day, season)
       const future = await futureFolders(now)
       result.scoresheetFutureFolders = future.length
       folders = [...folders, ...future]
@@ -230,7 +247,7 @@ export function createRetention ({ pool, storage = null, audit = null, log = con
     const season = expiredSeason(now, years)
     const day = cutoffDay(now, years)
     const matches = await sweepMatches(season, dryRun)
-    const files = await sweepScoresheets(day, dryRun, now)
+    const files = await sweepScoresheets(day, dryRun, now, season)
     const svrz = await sweepSvrz(day, dryRun)
     const result = { years, cutoffDay: day, expiredSeason: season, dryRun, matches, ...files, ...svrz }
     const removed = matches + files.scoresheetFiles + files.scoresheetRecords + svrz.svrzGames + svrz.svrzRemoved
