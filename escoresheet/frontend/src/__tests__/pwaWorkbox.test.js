@@ -213,4 +213,12 @@ describe('pwa-workbox static assets', () => {
     const assetsRule = rules.filter((r) => !loop(r)).find(([from]) => from === '/*' || from.startsWith('/assets'))
     expect(assetsRule).toBeUndefined()
   })
+
+  it('the dictate pages own addresses have their own rule (Pages skips /dictate/* as a loop)', () => {
+    const rules = readFileSync(resolve(frontendDir, 'public/_redirects'), 'utf8').split('\n')
+      .map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/))
+    for (const path of ['/dictate/dictation', '/dictate/real-match']) {
+      expect(rules.find(([from]) => from === path)?.[1]).toBe('/dictate/index.html')
+    }
+  })
 })
