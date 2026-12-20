@@ -46,6 +46,8 @@ describe('error tracker: the stored volume (SEC-02)', { skip: SKIP_PG }, () => {
   let tdb, pool, account
   const count = async (sql, values = []) => Number((await pool.query(sql, values)).rows[0].n)
   const groups = () => count('SELECT count(*) AS n FROM public.error_groups')
+  // the server's "new-group window" notice is written asynchronously after the first refusal: count it only once awaited
+  const clientGroups = () => count("SELECT count(*) AS n FROM public.error_groups WHERE source <> 'server'")
   const events = () => count('SELECT count(*) AS n FROM public.error_events')
   const reset = () => pool.query('DELETE FROM public.error_events; DELETE FROM public.error_groups')
 
@@ -77,7 +79,7 @@ describe('error tracker: the stored volume (SEC-02)', { skip: SKIP_PG }, () => {
     const r1 = await t.ingest({ body: { events: Array.from({ length: 10 }, () => report()) }, ipKey: '2001:db8:1::' })
     assert.equal(r1.status, 200)
     assert.equal(r1.body.data.accepted.length, 10)
-    assert.equal(await groups(), 5)
+    assert.equal(await clientGroups(), 5)
     assert.equal(await events(), 5)
     // other addresses: the total of 8 for everyone without a session. What
     // that shared window refuses is answered as dropped: the device keeps it
@@ -90,7 +92,7 @@ describe('error tracker: the stored volume (SEC-02)', { skip: SKIP_PG }, () => {
     const r3 = await t.ingest({ body: { events: Array.from({ length: 5 }, () => report()) }, ipKey: '2001:db8:3::' })
     assert.equal(r3.status, 202)
     assert.deepEqual([r3.body.data.accepted, r3.body.data.dropped], [[], 5])
-    assert.equal(await groups(), 8)
+    assert.equal(await clientGroups(), 8)
     assert.equal(t.stats().refusedGroups, 5 + 2 + 5)
     // the owner hears of it: one server error, however many were refused
     let flood
