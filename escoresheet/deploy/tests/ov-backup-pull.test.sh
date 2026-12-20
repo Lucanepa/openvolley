@@ -24,7 +24,7 @@ mkdir -p "$T/bin" "$V/wal" "$V/freescout" "$T/nas"
 TS=20261123T0305Z
 PULLED=(db-$TS.dump.gpg db-$TS.counts base-$TS.tar.gpg scoresheets-$TS.tar.gpg global-$TS.tar.gpg
         snapshots-$TS.tar.gpg secrets-$TS.env.gpg wal/000000010000000000000042.gpg)
-STAYS=(counts.last counts.reset quarantine-db-$TS.dump.gpg quarantine-db-$TS.counts .db-$TS.dump.gpg.partial wal/.000000010000000000000043.gpg.partial)
+STAYS=(counts.last counts.reset .snapshots-since quarantine-db-$TS.dump.gpg quarantine-db-$TS.counts .db-$TS.dump.gpg.partial wal/.000000010000000000000043.gpg.partial)
 for f in "${PULLED[@]}" "${STAYS[@]}"; do printf 'data of %s\n' "$f" >"$V/$f"; done
 echo fs >"$V/freescout/freescout-$TS.sql.gpg"
 touch -d '-2 days' "$V/db-$TS.dump.gpg"  # relative: a fixed date ages past the 30-day window (failed from 20.12.2026)
@@ -51,6 +51,8 @@ echo "ssh $host" >>"$CALLS"
 [[ "$host" != "${FAIL_HOST:-}" ]] || exit 255
 cmd=$*
 cmd=${cmd//sudo /}
+# TRUNC=<name>: the VPS's cat of that file breaks off after 10 bytes
+[[ -z "${TRUNC:-}" || "$cmd" != "cat "*"$TRUNC'" ]] || exec bash -c "$cmd | head -c 10; exit 1"
 exec bash -c "$cmd"
 EOF
 printf '#!/bin/sh\necho "curl $*" >>"$CURLS"\n' >"$T/bin/curl"
@@ -80,6 +82,16 @@ echo changed-and-longer >"$V/secrets-$TS.env.gpg"
 run || bad "pull of a changed file failed"
 cmp -s "$V/secrets-$TS.env.gpg" "$N/secrets-$TS.env.gpg" || bad "a file whose size changed was not sent again"
 ok "a file whose size changed is sent again"
+
+# a transfer cut short after its first bytes: nothing published under the name (audit 20.12)
+cut=db-20261124T0305Z.dump.gpg
+head -c 200 /dev/zero >"$V/$cut"
+TRUNC=$cut run && bad "a pull cut short did not fail the run"
+[[ ! -e "$N/$cut" ]] || bad "a dump cut short was published: $(stat -c %s "$N/$cut") bytes"
+[[ -z "$(find "$N" -name ".$cut.part")" ]] || bad "the partial file was left behind"
+run || bad "the pull after a cut-short transfer failed"
+cmp -s "$V/$cut" "$N/$cut" || bad "the dump was not pulled whole on the next run"
+ok "a transfer cut short publishes nothing and fails; the next run pulls the file whole"
 
 FAIL_HOST=ov-vps run && bad "a VPS it cannot reach did not fail the run"
 grep -q 'Title: OpenVolley backup pull to NAS FAILED' "$CURLS" || bad "no ntfy post on failure"

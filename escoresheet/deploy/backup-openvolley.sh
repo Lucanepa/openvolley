@@ -17,7 +17,7 @@
 #                              owner records storage/.owners (who may read or
 #                              replace each one)
 #   global-<UTC>.tar.gpg       every file under storage/global (the Global tool's only copy)
-#   snapshots-<UTC>.tar.gpg    storage/backup files changed in the last ~26 h
+#   snapshots-<UTC>.tar.gpg    storage/backup files changed since the last good snapshot run (all on the first)
 #                              (increments: restore-storage.sh unpacks them
 #                              in order)
 #   secrets-<UTC>.env.gpg      OV_PIN_SECRET and OV_MATCH_TOKEN_SECRET from
@@ -303,13 +303,26 @@ if (( WITH_FILES )); then
     log "no global/ yet, skipped"
   fi
   if [[ -d "${OV_STORAGE_MOUNT}/backup" ]]; then
-    room_for snapshots "$(cd "$OV_STORAGE_MOUNT" && find backup -type f -mmin "-${OV_SNAPSHOT_WINDOW_MIN}" -printf '%s\n' \
+    # every file changed since the last GOOD snapshot run began (an hour's
+    # overlap, never less than the window): with a fixed window a night that
+    # failed left the files of the day before it out for good (audit 20.12).
+    # No mark yet: everything.
+    snap_mark="$OUT/.snapshots-since"
+    snap_start=$(date +%s)
+    snap_find=()
+    if [[ -f "$snap_mark" ]]; then
+      snap_min=$(( (snap_start - $(stat -c %Y "$snap_mark")) / 60 + 60 ))
+      (( snap_min >= OV_SNAPSHOT_WINDOW_MIN )) || snap_min=$OV_SNAPSHOT_WINDOW_MIN
+      snap_find=(-mmin "-${snap_min}")
+    fi
+    room_for snapshots "$(cd "$OV_STORAGE_MOUNT" && find backup -type f "${snap_find[@]}" -printf '%s\n' \
                           | awk '{s += $1} END {print int(s / 1048576) + 1}')"
     begin_out "$OUT/snapshots-${TS}.tar.gpg"
-    (cd "$OV_STORAGE_MOUNT" && find backup -type f -mmin "-${OV_SNAPSHOT_WINDOW_MIN}" -print0 \
+    (cd "$OV_STORAGE_MOUNT" && find backup -type f "${snap_find[@]}" -print0 \
        | tar --null -T - -cf -) | "${GPG[@]}" -o "$PART" || fail "tar-snapshots"
     end_out "$OUT/snapshots-${TS}.tar.gpg"
-    log "snapshots ok"
+    touch -d "@${snap_start}" "$snap_mark"
+    log "snapshots ok (${snap_find[*]:-all files})"
   else
     log "no backup/ yet, skipped"
   fi
