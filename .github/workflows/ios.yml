@@ -29,6 +29,10 @@ on:
         description: 'Also upload the App Store build to TestFlight (main or a tag only)'
         type: boolean
         default: false
+      test_ipa:
+        description: 'Also keep an unsigned .ipa for device test services (Firebase Test Lab, BrowserStack; main or a tag only)'
+        type: boolean
+        default: false
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
@@ -141,7 +145,7 @@ jobs:
       # and the desktop app), build number = this workflow's run number
       # (always higher).
       - name: Archive the App Store build (unsigned)
-        if: github.event_name == 'workflow_dispatch' && inputs.testflight && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+        if: github.event_name == 'workflow_dispatch' && (inputs.testflight || inputs.test_ipa) && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         working-directory: escoresheet/frontend/ios/App
         env:
           BUILD_NUMBER: ${{ github.run_number }}
@@ -165,6 +169,29 @@ jobs:
           name: ios-unsigned-archive
           path: ${{ runner.temp }}/ios-unsigned/OpenVolley.xcarchive.tar.gz
           retention-days: 3
+          if-no-files-found: error
+
+      # The same unsigned Release app as an .ipa for device test services: they
+      # re-sign it with their own certificates. Never installed by users and
+      # never sent to App Store Connect.
+      - name: Package the unsigned test .ipa
+        if: github.event_name == 'workflow_dispatch' && inputs.test_ipa && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/OpenVolley.xcarchive/Products/Applications/App.app"
+          test -d "$app"
+          mkdir -p "$RUNNER_TEMP/ios-test/Payload"
+          cp -R "$app" "$RUNNER_TEMP/ios-test/Payload/"
+          (cd "$RUNNER_TEMP/ios-test" && zip -qry OpenVolley-test.ipa Payload)
+          ls -la "$RUNNER_TEMP/ios-test/OpenVolley-test.ipa"
+
+      - name: Upload the unsigned test .ipa
+        if: github.event_name == 'workflow_dispatch' && inputs.test_ipa && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-test-ipa
+          path: ${{ runner.temp }}/ios-test/OpenVolley-test.ipa
+          retention-days: 14
           if-no-files-found: error
 
   # Signs the build job's archive and uploads it to App Store Connect. Manual
