@@ -4,6 +4,8 @@ Open-source, offline-first volleyball match scoring for every court.
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
+This project is tested with BrowserStack.
+
 ## About
 
 Openvolley eScoresheet is a digital scoring application for volleyball matches. It replaces the paper scoresheet with a modern app that works on any device -- tablets, phones, laptops, or desktops.
