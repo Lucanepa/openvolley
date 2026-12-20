@@ -120,7 +120,12 @@ export async function createTestDatabase (label, { schemaSql = SCHEMA_SQL } = {}
   if (schemaSql) {
     const c = new pg.Client({ connectionString: url.toString() })
     await c.connect()
-    try { await c.query(schemaSql) } finally { await c.end() }
+    try { await c.query(schemaSql) } catch (err) {
+      // a failed schema must not leave the admin client open: it would keep the test process alive (CI hung at 15 min)
+      await c.end().catch(() => {})
+      await admin.end().catch(() => {})
+      throw err
+    } finally { await c.end().catch(() => {}) }
   }
   let appRole = null
   return {
