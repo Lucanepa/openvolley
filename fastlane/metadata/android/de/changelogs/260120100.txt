@@ -1,5 +1,5 @@
 OpenVolley 26.12.10
-- Das Profil öffnet sich im Manager, schon angemeldet
+- Das Profil öffnet im Manager, schon angemeldet
 - Schweiz oder Global richtet sich bei jedem Start nach deinem Standort (ausser ein Spiel liegt auf dem Gerät)
 - Mitschreiben: OpenVolley-Matchblatt (PDF) des echten Spiels
 - Zugang nur per Anfrage und Freigabe (keine Einladungscodes mehr)
