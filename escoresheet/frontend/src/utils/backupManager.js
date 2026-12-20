@@ -6,6 +6,7 @@
  */
 
 import { LOCAL_ONLY_EVENT_TYPES } from '../domain/eventRevisions'
+import Dexie from 'dexie'
 import { db } from '../db/db'
 import { wipeMatchEvents, withoutEventHistory } from '../db/eventHistory'
 import { apiFrom, apiStorage, apiMatchRestoreByPin } from '../lib/apiClient'
@@ -33,7 +34,7 @@ import { queueEventSync } from './eventSync'
 import { officialsToArray } from '../domain/officials'
 import { notCountedSetIndexes } from '../domain/matchEnd'
 import { unsentOfMatch } from './deviceSelfCheck'
-import { actionCount } from './restoreCompare'
+import { actionCount, differingActions, restoreLiveScore } from './restoreCompare'
 import { isLocalOnly, usesKeyStore } from '../domain/matchKind'
 import { keepFieldsFromEvents } from '../domain/gameCaptainKeep'
 
@@ -209,6 +210,15 @@ export { backupFileText }
  * Export a single match with all related data
  */
 export async function exportMatchData(matchId) {
+  // One read transaction: a point saved between the reads paired an older set
+  // score with a newer log (audit 20.12)
+  // (inside a caller's transaction the reads already share it; a nested one
+  // over other tables would throw)
+  if (Dexie.currentTransaction) return readMatchData(matchId)
+  return db.transaction('r', db.matches, db.teams, db.players, db.sets, db.events, () => readMatchData(matchId))
+}
+
+async function readMatchData(matchId) {
   const match = await db.matches.get(matchId)
   if (!match) throw new Error('Match not found')
 
@@ -573,17 +583,21 @@ export async function localLossOnReplace(externalId, incomingEvents) {
   const maxSeq = (rows) => rows.reduce((n, e) => Math.max(n, Number(e.seq) || 0), 0)
   let localEvents = 0
   let localMaxSeq = 0
+  let differing = 0
   for (const m of copies) {
     const rows = await db.events.where('matchId').equals(m.id).toArray()
     localEvents = Math.max(localEvents, rows.length)
     localMaxSeq = Math.max(localMaxSeq, maxSeq(rows))
+    // same length, other rallies: the incoming copy is another history, not a later one
+    differing = Math.max(differing, differingActions(rows, incoming))
   }
   const unsent = unsentOfMatch(await db.sync_queue.toArray(), externalId)
-  if (!unsent.changes && localEvents <= incoming.length && localMaxSeq <= maxSeq(incoming)) return null
+  if (!unsent.changes && !differing && localEvents <= incoming.length && localMaxSeq <= maxSeq(incoming)) return null
   return {
     localEvents,
     incomingEvents: incoming.length,
     missingEvents: Math.max(0, localEvents - incoming.length),
+    differingEvents: differing,
     unsentChanges: unsent.changes,
     unsentEvents: unsent.events
   }
@@ -602,6 +616,10 @@ async function refuseIfLosesLocal(externalId, events, replaceNewer) {
  * @param {(key: string, opts?: object) => string} t
  */
 export function restoreLossText(loss, t) {
+  // equal length, other rallies: the counts alone read as nothing lost
+  if (loss?.differingEvents && (loss.localEvents ?? 0) <= (loss.incomingEvents ?? 0) && !loss.unsentChanges) {
+    return t('settings.backup.restoreLoss.conflict', { differing: loss.differingEvents })
+  }
   return t('settings.backup.restoreLoss.body', {
     local: loss?.localEvents ?? 0,
     incoming: loss?.incomingEvents ?? 0,
@@ -985,20 +1003,9 @@ export async function restoreMatchFromJson(jsonData, { checkServer = serverClose
         seq: e.seq
       })).filter((e) => !LOCAL_ONLY_EVENT_TYPES.includes(e.type)) // rally starts / replays stay local (A2-F6)
 
-      // Build live state payload from latest set data
-      const latestSet = sets?.length > 0
-        ? [...sets].sort((a, b) => (b.index || 0) - (a.index || 0))[0]
-        : null
-      const finishedSets = (sets || []).filter(s => s.finished)
-      const homeSetsWon = finishedSets.filter(s => (s.homePoints ?? s.home_points ?? 0) > (s.awayPoints ?? s.away_points ?? 0)).length
-      const awaySetsWon = finishedSets.filter(s => (s.awayPoints ?? s.away_points ?? 0) > (s.homePoints ?? s.home_points ?? 0)).length
-
+      // Live state: by the coin toss's team A, counted sets only
       const liveStatePayload = {
-        current_set: latestSet?.index || 1,
-        points_a: latestSet?.homePoints ?? latestSet?.home_points ?? 0,
-        points_b: latestSet?.awayPoints ?? latestSet?.away_points ?? 0,
-        sets_won_a: homeSetsWon,
-        sets_won_b: awaySetsWon,
+        ...restoreLiveScore(match, sets),
         match_status: match.status || 'live',
         // On this device's live-state clock, as its next states: stamped by
         // the server's clock instead (the column default), the restored score
@@ -1061,6 +1068,12 @@ export async function continueWithLocalCopy(matchId, { checkServer = serverClose
   return data
 }
 
+// A team's players as this device stores them, or `fallback` without a team row
+async function savedRoster(teamId, fallback) {
+  if (teamId == null) return fallback
+  return db.players.where('teamId').equals(teamId).toArray()
+}
+
 // The sync_queue statuses of a job the server has not answered with success
 // (db/db.js): a restore in place replaces such set and event jobs
 const UNDELIVERED_JOB_STATUSES = ['queued', 'sending', 'error', 'failed']
@@ -1110,7 +1123,18 @@ export async function restoreMatchInPlace(matchId, jsonData, { checkServer = ser
     Number.isInteger(serverActions) ? serverActions : 0
   ) - actionCount(events)
 
-  await db.transaction('rw', db.matches, db.sets, db.events, db.sync_queue, async () => {
+  await db.transaction('rw', db.matches, db.teams, db.players, db.sets, db.events, db.sync_queue, async () => {
+    // The file's rosters replace the open match's (its own team rows, ids
+    // kept): the device kept the old roster while the upload sent the file's
+    // (audit 20.12). A file without a roster leaves the device's.
+    for (const [teamId, team, players] of [[currentMatch?.homeTeamId, homeTeam, homePlayers], [currentMatch?.awayTeamId, awayTeam, awayPlayers]]) {
+      if (teamId == null) continue
+      if (team) await db.teams.update(teamId, { name: team.name, color: team.color })
+      if (!Array.isArray(players)) continue
+      await db.players.where('teamId').equals(teamId).delete()
+      for (const player of players) await db.players.add({ ...player, id: undefined, teamId })
+    }
+
     // Update match data (keep same ID). The backup is merged over the current
     // row, so the current row's closed evidence is dropped as well.
     await db.matches.update(matchId, {
@@ -1209,8 +1233,9 @@ export async function restoreMatchInPlace(matchId, jsonData, { checkServer = ser
           name: awayTeam.name,
           color: awayTeam.color
         } : (match.away_team || null),
-        players_home: toCloudPlayers(homePlayers || match.players_home),
-        players_away: toCloudPlayers(awayPlayers || match.players_away),
+        // the rosters this device holds now (written above): device and upload agree
+        players_home: toCloudPlayers(await savedRoster(currentMatch?.homeTeamId, homePlayers || match.players_home)),
+        players_away: toCloudPlayers(await savedRoster(currentMatch?.awayTeamId, awayPlayers || match.players_away)),
         ...restoreRemarks(match),
         // Include match_info fields (stored as JSONB)
         match_info: {
@@ -1249,20 +1274,9 @@ export async function restoreMatchInPlace(matchId, jsonData, { checkServer = ser
         seq: e.seq
       })).filter((e) => !LOCAL_ONLY_EVENT_TYPES.includes(e.type)) // rally starts / replays stay local (A2-F6)
 
-      // Build live state payload from latest set data
-      const latestSet = sets?.length > 0
-        ? [...sets].sort((a, b) => (b.index || 0) - (a.index || 0))[0]
-        : null
-      const finishedSets = (sets || []).filter(s => s.finished)
-      const homeSetsWon = finishedSets.filter(s => (s.homePoints ?? s.home_points ?? 0) > (s.awayPoints ?? s.away_points ?? 0)).length
-      const awaySetsWon = finishedSets.filter(s => (s.awayPoints ?? s.away_points ?? 0) > (s.homePoints ?? s.home_points ?? 0)).length
-
+      // Live state: by the coin toss's team A, counted sets only
       const liveStatePayload = {
-        current_set: latestSet?.index || 1,
-        points_a: latestSet?.homePoints ?? latestSet?.home_points ?? 0,
-        points_b: latestSet?.awayPoints ?? latestSet?.away_points ?? 0,
-        sets_won_a: homeSetsWon,
-        sets_won_b: awaySetsWon,
+        ...restoreLiveScore(match, sets),
         match_status: match.status || 'live',
         // on the match's live-state clock, as the device's next states
         // (restoreMatchFromJson)

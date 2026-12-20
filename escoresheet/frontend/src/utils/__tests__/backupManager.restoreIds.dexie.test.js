@@ -111,7 +111,7 @@ describe('a backup restored on another device gives out ids above the file\'s', 
     // this device's own copy of the game, with its own low ids
     const open = await db.matches.add({ seed_key: seed, status: 'live', homeTeamId: null, awayTeamId: null })
     await db.sets.add({ matchId: open, index: 1, homePoints: 1, awayPoints: 0, finished: false })
-    for (let i = 0; i < 3; i++) await db.events.add({ matchId: open, setIndex: 1, type: 'point', seq: i + 1, payload: { team: 'home' } })
+    for (let i = 0; i < 3; i++) await db.events.add({ matchId: open, setIndex: 1, type: 'point', seq: i + 1, payload: { team: i % 2 ? 'home' : 'away' } })
 
     // device A's cloud backup of the game (its ids 200..239, sets 6-7)
     await restoreMatchInPlace(open, backupFile({ setIds: [6, 7], firstEvent: 200 }), { checkServer: async () => null })

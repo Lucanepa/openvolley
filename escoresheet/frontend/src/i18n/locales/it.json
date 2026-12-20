@@ -1475,7 +1475,8 @@
       "fromDatabase": "Dal database",
       "fromLocalFile": "Da file locale",
       "restoreLoss": {
-        "body": "Questo dispositivo contiene più di questa partita della copia scelta: {{local}} eventi qui, {{incoming}} nella copia, {{unsent}} modifica/e non ancora inviata/e. Il ripristino li sostituisce e ciò che ha solo questo dispositivo va perso. Ripristinare comunque?"
+        "body": "Questo dispositivo contiene più di questa partita della copia scelta: {{local}} eventi qui, {{incoming}} nella copia, {{unsent}} modifica/e non ancora inviata/e. Il ripristino li sostituisce e ciò che ha solo questo dispositivo va perso. Ripristinare comunque?",
+        "conflict": "Questo dispositivo e la copia scelta raccontano la partita in modo diverso: {{differing}} azione/i sono andate diversamente (per esempio un punto all’altra squadra). Se ripristini, la versione di questo dispositivo viene sostituita e i suoi scambi vanno persi. Ripristinare comunque?"
       },
       "restoreErrors": {
         "unreadable": "Impossibile leggere questo file: è danneggiato o incompleto. Scegli un altro file di backup.",

@@ -1468,7 +1468,8 @@
       "fromDatabase": "Aus Datenbank",
       "fromLocalFile": "Aus lokaler Datei",
       "restoreLoss": {
-        "body": "Dieses Gerät hat mehr von diesem Spiel als die gewählte Kopie: {{local}} Ereignisse hier, {{incoming}} in der Kopie, {{unsent}} noch nicht gesendete Änderung(en). Die Wiederherstellung ersetzt sie, und was nur dieses Gerät hat, geht verloren. Trotzdem wiederherstellen?"
+        "body": "Dieses Gerät hat mehr von diesem Spiel als die gewählte Kopie: {{local}} Ereignisse hier, {{incoming}} in der Kopie, {{unsent}} noch nicht gesendete Änderung(en). Die Wiederherstellung ersetzt sie, und was nur dieses Gerät hat, geht verloren. Trotzdem wiederherstellen?",
+        "conflict": "Dieses Gerät und die gewählte Kopie zeigen das Spiel unterschiedlich: {{differing}} Aktion(en) sind anders verlaufen (zum Beispiel ein Punkt für das andere Team). Wenn du wiederherstellst, wird die Version dieses Geräts ersetzt und ihre Ballwechsel gehen verloren. Trotzdem wiederherstellen?"
       },
       "restoreErrors": {
         "unreadable": "Diese Datei kann nicht gelesen werden: Sie ist beschädigt oder unvollständig. Wähle eine andere Backup-Datei.",

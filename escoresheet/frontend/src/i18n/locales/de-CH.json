@@ -1487,7 +1487,8 @@
       "fromDatabase": "Vo Datebank",
       "fromLocalFile": "Vo lokaler Datei",
       "restoreLoss": {
-        "body": "Das Grät hät meh vo däm Spiil als di gwählt Kopie: {{local}} Ereignis do, {{incoming}} i de Kopie, {{unsent}} na nöd gschickti Änderig(e). D Wiederherstellig ersetzt si, und was nume das Grät hät, gaht verlore. Trotzdem wiederherstelle?"
+        "body": "Das Grät hät meh vo däm Spiil als di gwählt Kopie: {{local}} Ereignis do, {{incoming}} i de Kopie, {{unsent}} na nöd gschickti Änderig(e). D Wiederherstellig ersetzt si, und was nume das Grät hät, gaht verlore. Trotzdem wiederherstelle?",
+        "conflict": "Dieses Gerät und die gewählte Kopie zeigen das Spiel unterschiedlich: {{differing}} Aktion(en) sind anders verlaufen (zum Beispiel ein Punkt für das andere Team). Wenn du wiederherstellst, wird die Version dieses Geräts ersetzt und ihre Ballwechsel gehen verloren. Trotzdem wiederherstellen?"
       },
       "restoreErrors": {
         "unreadable": "Die Datei cha nöd gläse werde: Si isch beschädigt oder unvollständig. Wähl en anderi Backup-Datei.",
