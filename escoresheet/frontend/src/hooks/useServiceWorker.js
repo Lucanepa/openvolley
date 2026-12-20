@@ -479,7 +479,8 @@ export async function checkVersionAtStart({
     if (!reg) return setStartVersion('current', THIS_VERSION)
     let timer
     const answered = await Promise.race([
-      Promise.resolve().then(() => reg.update()).then(() => true, () => false),
+      // update() is refused while a first install runs (InvalidStateError): ask the server instead
+      Promise.resolve().then(() => reg.update()).then(() => true, () => canReachAppServer(checkMs)),
       new Promise((resolve) => { timer = setTimeout(() => resolve(false), checkMs) })
     ])
     clearTimeout(timer)
