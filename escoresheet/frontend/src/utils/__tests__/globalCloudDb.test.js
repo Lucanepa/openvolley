@@ -52,6 +52,15 @@ describe('globalCloudDb', () => {
     expect(s.gameNumber).toBe('3')
   })
 
+  it('the share page leaves out a set not counted (audit 20.12)', () => {
+    const d = { match: { status: 'final' }, sets: [
+      { index: 1, homePoints: 17, awayPoints: 25, finished: true },
+      { index: 2, homePoints: 20, awayPoints: 25, finished: true },
+      { index: 3, homePoints: 15, awayPoints: 13, finished: true, notCounted: true }] }
+    expect(cloudSummary(d).setsWon).toEqual({ home: 0, away: 2 })
+    expect(cloudSummary(d).sets).toHaveLength(2)
+  })
+
   it('saves with key, PIN, bundle, summary and the tournament code; keeps the share token on the match', async () => {
     const fetchImpl = ok({ ok: true, updatedAt: 'x', shareToken: 'T'.repeat(22) })
     const update = vi.fn(async () => 1)

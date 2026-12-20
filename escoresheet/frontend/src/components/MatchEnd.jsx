@@ -44,7 +44,7 @@ const ballImage = ballFallback
 import { sanitizeForFilename } from '../utils/stringUtils'
 import { formatTimeLocal } from '../utils/timeUtils'
 import { openAppWindow, openFailedMessageKey } from '../utils/openAppWindow'
-import { prefersShare, shareFile } from '../utils/shareFile'
+import { downloadBlob, prefersShare, shareFile } from '../utils/shareFile'
 import { waitForScoresheetPdf, PDF_FAIL, PDF_REQUEST_PARAM } from '../utils/scoresheetPdfRequest'
 import { logScoresheetPdf, measuredTextZoom, pdfTimingText } from '../utils/scoresheetPdfLog'
 import { getMatchWinner, clearedPostMatchSignatures, planForfeitReversal, matchForfeitOf, restoredSetWrites, resultIssues } from '../domain/matchEnd'
@@ -1478,10 +1478,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
           pdf: pdfResult?.blob ? { blob: pdfResult.blob, filename: pdfResult.filename || zipFilename.replace(/\.zip$/, '.pdf') } : null
         })
       } else {
-        const zipLink = document.createElement('a')
-        zipLink.download = zipFilename
-        zipLink.href = URL.createObjectURL(zipBlob)
-        zipLink.click()
+        // its object URL revoked once the download started: each approval kept its ZIP in memory (audit 20.12)
+        downloadBlob(zipBlob, zipFilename)
       }
 
       // The approval and its sync job in one transaction: approved and

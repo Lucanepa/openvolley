@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { prefersShare, shareFile, NATIVE_SHARE_TYPES, nativeShareType } from '../shareFile.js'
+import { prefersShare, shareFile, downloadBlob, NATIVE_SHARE_TYPES, nativeShareType } from '../shareFile.js'
 
 // The native app writes the file with @capacitor/filesystem first
 const nativeFs = vi.hoisted(() => ({
@@ -109,5 +109,19 @@ describe('native share types', () => {
   it('the native app refuses an unknown type before writing anything', async () => {
     const win = { Capacitor: { isNativePlatform: () => true } }
     await expect(shareFile(new Blob(['x']), 'x.log', { win })).rejects.toThrow(/cannot share/)
+  })
+})
+
+describe('downloadBlob (audit 20.12: each approval ZIP stayed allocated)', () => {
+  it('clicks a hidden link and revokes its object URL afterwards', () => {
+    vi.useFakeTimers()
+    const a = { click: vi.fn() }
+    const win = { document: { createElement: () => a }, URL: { createObjectURL: () => 'blob:zip', revokeObjectURL: vi.fn() } }
+    downloadBlob(new Blob(['z']), 'game.zip', win)
+    expect(a.click).toHaveBeenCalled()
+    expect(a.download).toBe('game.zip')
+    vi.advanceTimersByTime(60000)
+    expect(win.URL.revokeObjectURL).toHaveBeenCalledWith('blob:zip')
+    vi.useRealTimers()
   })
 })

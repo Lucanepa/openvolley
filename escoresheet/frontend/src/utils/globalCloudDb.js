@@ -21,6 +21,7 @@ import { getCloudApiUrl } from './backendConfig'
 import { redactMatch } from './nativeBackup/redact'
 import { isGlobalKey } from './globalCloud'
 import { LIVE_CODE_ALPHABET } from './globalLive'
+import { notCountedSetIndexes } from '../domain/matchEnd'
 import { isRetryableRefusal, keepGlobalPending, retryAfterOf } from './globalPending'
 
 const ORG_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{10}$/
@@ -88,8 +89,10 @@ const colour = (v) => (typeof v === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(v.tri
 export function cloudSummary(data) {
   const m = data?.match || {}
   const team = (t) => ({ name: str(t?.name, 80), short: str(t?.shortName ?? t?.short_name, 12), color: colour(t?.color) })
+  // without the sets not counted (a set played after a corrected set decided the match)
+  const dropped = notCountedSetIndexes(data?.events)
   const finished = (Array.isArray(data?.sets) ? data.sets : [])
-    .filter((s) => s && s.finished === true)
+    .filter((s) => s && s.finished === true && !s.notCounted && !dropped.has(Number(s.index)))
     .sort((a, b) => (a.index || 0) - (b.index || 0))
     .slice(0, 5)
     .map((s) => ({ home: Number(s.homePoints) || 0, away: Number(s.awayPoints) || 0 }))

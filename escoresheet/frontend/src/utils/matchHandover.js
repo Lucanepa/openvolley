@@ -413,7 +413,7 @@ export async function serverScoreForTakeBack(database, matchId, { lookup, online
   if (!data?.match) return { ok: false, reason: 'notFound' }
   if (data.match.external_id && data.match.external_id !== match.seed_key) return { ok: false, reason: 'otherMatch' }
   const lost = Array.isArray(data.events) ? lostToServerOf(await database.events.where('matchId').equals(matchId).toArray(), data.events) : null
-  return { ok: true, score: setScore(data.sets || [], resolveBestOf(data.match)), closed: ['approved', 'final'].includes(data.match.status), lost }
+  return { ok: true, score: setScore(data.sets || [], resolveBestOf(data.match), data.events), closed: ['approved', 'final'].includes(data.match.status), lost }
 }
 
 /**

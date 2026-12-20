@@ -48,7 +48,8 @@ export function prefersShare(win = typeof window !== 'undefined' ? window : unde
 }
 
 
-function downloadBlob(blob, filename, win) {
+/** A hidden download of `blob`, its object URL revoked a minute later. */
+export function downloadBlob(blob, filename, win = window) {
   const doc = win.document
   const a = doc.createElement('a')
   a.download = filename

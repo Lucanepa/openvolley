@@ -23,6 +23,9 @@ import { getBackendOverride, getLocalServerStatusUrl, getRelayWebSocketUrl, isLa
 import { newerLiveState, isBundleNewerThanLiveState } from './serverDataSync'
 import { settleLiveChange } from './livescoreModel'
 
+// a list row's statuses of a game that is over (backend lib/publicColumns FINISHED_STATUSES)
+const FINISHED = new Set(['final', 'ended', 'completed', 'finished'])
+
 /** How often the match list is asked for again (new matches appear). */
 export const LIVESCORE_LIST_POLL_MS = 10 * 1000
 /** Matches followed at once (a hall has a few courts). */
@@ -412,9 +415,23 @@ export function createRelayLivescoreFeed({
     if (stopped) return { ok: false, error: 'stopped' }
     const ok = !!result?.success
     if (ok) {
-      let added = false
-      for (const m of result.matches || []) if (follow(m)) added = true
-      if (added) emit()
+      // The matches followed: the running and scheduled ones first, then the
+      // finished, newest first (the list's order), at most maxFollowed. In
+      // list order alone 32 finished games pushed the one live game out, and
+      // every refresh unsubscribed and subscribed again (audit 20.12).
+      const rows = (result.matches || []).filter(m => m?.id != null)
+      const done = (m) => FINISHED.has(String(m.status || '').toLowerCase())
+      const chosen = [...rows.filter(m => !done(m)), ...rows.filter(done)].slice(0, maxFollowed)
+      const keep = new Set(chosen.map(m => String(m.id)))
+      let changed = false
+      for (const id of [...followed.keys()]) {
+        if (keep.has(id)) continue
+        followed.delete(id)
+        send({ type: 'unsubscribe-match', matchId: id })
+        changed = true
+      }
+      for (const m of chosen) if (follow(m)) changed = true
+      if (changed) emit()
     }
     const outcome = ok ? { ok: true } : { ok: false, error: result?.error || 'The relay did not answer' }
     try { onList(outcome) } catch { /* ignore */ }

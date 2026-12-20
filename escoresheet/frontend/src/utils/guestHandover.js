@@ -98,7 +98,7 @@ export async function previewGuestCopy(match, { loadBackup = null } = {}) {
   // by time, or by count when the copy's events carry later times than this
   // device's (a take-over restores them with its own clock): the larger
   const count = Math.max(after.length, actionCount(local) - actionCount(data.events))
-  return { score: setScore(data.sets || [], resolveBestOf(data.match)), unsent: { count, last: newestActions(local, count) } }
+  return { score: setScore(data.sets || [], resolveBestOf(data.match), data.events), unsent: { count, last: newestActions(local, count) } }
 }
 
 // The newest `count` (at most 3) of these events' actions, for ScorerMovedModal

@@ -37,6 +37,12 @@ export function normalizeCode(value) {
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0)
 
+/** The set people see: a best-of-3 decider is stored as set 5 and reads set 3 (docs/scoreboard-feed.md). */
+export function shownSet(live) {
+  const n = num(live?.current_set) || 1
+  return num(live?.best_of) === 3 && n === 5 ? 3 : n
+}
+
 /**
  * One line for a public live state (match_live_state columns, docs/scoreboard-feed.md):
  * Team A and Team B as the scorer's live state names them.
@@ -52,7 +58,7 @@ export function scoreLine(live, { homeTeam = null, awayTeam = null } = {}) {
   const sets = Array.isArray(live.set_results) ? live.set_results.map((s) => `${num(s.a)}:${num(s.b)}`).join(' ') : ''
   const phase = live.match_status === 'final' || live.match_status === 'ended'
     ? 'final'
-    : live.timeout_active ? 'time-out' : live.set_interval_active ? 'set break' : `set ${num(live.current_set) || 1}`
+    : live.timeout_active ? 'time-out' : live.set_interval_active ? 'set break' : `set ${shownSet(live)}`
   return [
     `${a}${serving === 'A' ? ' •' : ''} ${num(live.sets_won_a)} | ${num(live.points_a)} : ${num(live.points_b)} | ${num(live.sets_won_b)} ${serving === 'B' ? '• ' : ''}${b}`,
     phase,
@@ -116,19 +122,38 @@ function follow(wsUrl, code, once) {
     const connect = () => {
       const ws = new WebSocket(wsUrl)
       let ping = null
+      let retry = null
+      let pongDue = null
+      const subscribe = () => { if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'subscribe-match', code, device: 'display' })) }
+      const stopTimers = () => { clearInterval(ping); clearTimeout(retry); clearTimeout(pongDue) }
       ws.onopen = () => {
         attempt = 0
-        ws.send(JSON.stringify({ type: 'subscribe-match', code, device: 'display' }))
-        ping = setInterval(() => ws.send(JSON.stringify({ type: 'ping' })), 25000)
+        subscribe()
+        ping = setInterval(() => {
+          ws.send(JSON.stringify({ type: 'ping' }))
+          // no pong within 10 s: a dead connection (venue Wi-Fi without uplink), reconnect
+          clearTimeout(pongDue)
+          pongDue = setTimeout(() => ws.close(), 10000)
+        }, 25000)
       }
       ws.onmessage = (event) => {
         let m
         try { m = JSON.parse(event.data) } catch { return }
+        if (m.type === 'pong') { clearTimeout(pongDue); return }
         if (m.type === 'display-code') {
           if (m.ok) { state.matchId = m.matchId; return }
-          if (m.reason === 'rate-limited') { console.error(`Too many tries, waiting ${m.retryAfter} s…`); return }
+          // ask again (docs/scoreboard-feed.md reconnect rules): the wait the relay names, or
+          // 30 s while the scorer reconnects (a relay that restarted learns the code back)
+          // (not-found before the code ever resolved: a wrong code, exit 3 below)
+          if (m.reason === 'rate-limited' || (m.reason === 'not-found' && state.matchId != null)) {
+            const wait = m.reason === 'rate-limited' ? (Number(m.retryAfter) || 60) : 30
+            console.error(m.reason === 'rate-limited' ? `Too many tries, waiting ${wait} s…` : `Code not known yet (the scorer may be reconnecting), again in ${wait} s…`)
+            clearTimeout(retry)
+            retry = setTimeout(subscribe, wait * 1000)
+            return
+          }
           console.error(m.reason === 'ended' ? 'This scoreboard code has ended.' : 'This scoreboard code is not valid.')
-          clearInterval(ping)
+          stopTimers()
           ws.onclose = null
           ws.close()
           resolve(3)
@@ -148,14 +173,14 @@ function follow(wsUrl, code, once) {
         if (line !== last) console.log(line)
         last = line
         if (once && state.live) {
-          clearInterval(ping)
+          stopTimers()
           ws.onclose = null
           ws.close()
           resolve(0)
         }
       }
       ws.onclose = () => {
-        clearInterval(ping)
+        stopTimers()
         const delay = Math.min(5000 * 2 ** attempt++, 30000)
         console.error(`Connection lost, again in ${delay / 1000} s…`)
         setTimeout(connect, delay)

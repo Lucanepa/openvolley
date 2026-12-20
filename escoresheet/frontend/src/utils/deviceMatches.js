@@ -11,6 +11,7 @@
 import { jobMatchKey } from './syncIds'
 import { isLocalOnly } from '../domain/matchKind'
 import { displaySetNumber } from './matchFormat'
+import { notCountedSetIndexes } from '../domain/matchEnd'
 
 /** An open official match: confirmed in setup ("Create match"), not final, not a test. */
 export const isOpenOfficialMatch = (m) => !!m && m.test !== true && m.status !== 'final' && !!m.matchInfoConfirmedAt
@@ -103,13 +104,18 @@ export function resumeStage(match) {
  * "Set 5" on the Continue card, 28.11.2026).
  * @param {object[]} sets { index, homePoints | home_points, awayPoints | away_points, finished }
  * @param {number|string} [bestOf] 3 or 5 (utils/matchFormat resolveBestOf)
+ * @param {object[]} [events] the copy's events: their set ends name the sets not counted
  * @returns {{ set: number|null, home: number, away: number, setsHome: number, setsAway: number }}
  */
-export function setScore(sets, bestOf = 5) {
+export function setScore(sets, bestOf = 5, events = null) {
   const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0)
+  // a set played after a corrected set decided the match counts for nothing:
+  // the local row says so, the server's copy only its set end (audit 20.12)
+  const dropped = notCountedSetIndexes(events)
   const rows = (sets || [])
+    .filter(s => !s?.notCounted)
     .map(s => ({ index: Number(s?.index ?? s?.set_index), home: num(s?.homePoints ?? s?.home_points), away: num(s?.awayPoints ?? s?.away_points), finished: !!s?.finished }))
-    .filter(r => Number.isFinite(r.index))
+    .filter(r => Number.isFinite(r.index) && !dropped.has(r.index))
     .sort((a, b) => a.index - b.index)
   const latest = rows.at(-1) || null
   return {
