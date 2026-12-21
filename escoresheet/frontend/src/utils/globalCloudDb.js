@@ -21,7 +21,7 @@ import { getCloudApiUrl } from './backendConfig'
 import { redactMatch } from './nativeBackup/redact'
 import { isGlobalKey } from './globalCloud'
 import { LIVE_CODE_ALPHABET } from './globalLive'
-import { isRetryableRefusal, keepGlobalPending, retryAfterOf } from './globalPending'
+import { dropGlobalPending, isRetryableRefusal, keepGlobalPending, retryAfterOf } from './globalPending'
 
 const ORG_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{10}$/
 export const isOrganizerCode = (c) => typeof c === 'string' && ORG_RE.test(c)
@@ -145,9 +145,9 @@ const auth = (match) => ({ key: match.globalKey, pin: String(match.refereePin) }
  * `keepIfRefused` (the closed match's copy): a refusal for now (429, 5xx, no
  * connection) is kept and sent again later (utils/globalPending, SR-4).
  */
-export async function saveGlobalCloud(data, { pdfBlob = null, fetchImpl, database = null, keepIfRefused = false } = {}) {
+export async function saveGlobalCloud(data, { pdfBlob = null, fetchImpl, database = null, keepIfRefused = false, onQueued = null } = {}) {
   const match = data?.match
-  if (!savesToGlobalCloud(match)) return { ok: false, reason: 'off' }
+  if (!savesToGlobalCloud(match)) { onQueued?.(); return { ok: false, reason: 'off' } }
   const body = {
     ...auth(match),
     bundle: cloudBundle(data),
@@ -155,15 +155,24 @@ export async function saveGlobalCloud(data, { pdfBlob = null, fetchImpl, databas
     organizer: isOrganizerCode(match.globalOrganizer) ? match.globalOrganizer : null
   }
   if (pdfBlob) body.pdf = await blobBase64(pdfBlob)
+  const id = `${match.globalKey}|cloud`
+  const db = database ? { database } : {}
+  // the closed match's copy: kept on the device before it is sent (audit 20.12)
+  if (keepIfRefused) await keepGlobalPending({ id, path: '/api/global/cloud/save', body, ...db })
+  onQueued?.()
   const r = await call('/api/global/cloud/save', { body, fetchImpl })
   if (r.ok && database && match.id != null && (r.data?.shareToken ?? null) !== (match.cloudShareToken ?? null)) {
     try { await database.matches.update(match.id, { cloudShareToken: r.data?.shareToken ?? null }) } catch { /* the next save tries again */ }
   }
   if (!r.ok && r.reason !== 'offline') console.warn('[Global cloud] Not saved:', r.reason)
   if (!r.ok && keepIfRefused && isRetryableRefusal(r.status)) {
-    const kept = await keepGlobalPending({ id: `${match.globalKey}|cloud`, path: '/api/global/cloud/save', body, retryAfterSec: r.retryAfter, ...(database ? { database } : {}) })
+    const kept = await keepGlobalPending({ id, path: '/api/global/cloud/save', body, retryAfterSec: r.retryAfter, ...db })
     return { ...r, pending: kept }
   }
+  // the closed match's copy stored, or refused for good: not sent again. (A
+  // plain save leaves a kept final copy alone: it lacks the final PDF; a
+  // reopen drops it, utils/globalPending dropGlobalPending.)
+  if (keepIfRefused) await dropGlobalPending({ id, ...db })
   return r.ok ? { ok: true, shareToken: r.data?.shareToken ?? null } : r
 }
 

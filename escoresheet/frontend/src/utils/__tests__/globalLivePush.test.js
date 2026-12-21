@@ -53,6 +53,26 @@ describe('globalLivePush', () => {
     expect(JSON.parse(fetchImpl.mock.calls[1][1].body).liveState.points_a).toBe(3)
   })
 
+  it('a slow request holds the next one back; each carries its session and a rising number (audit 20.12)', async () => {
+    vi.useFakeTimers()
+    let release
+    const slow = new Promise((r) => { release = r })
+    const fetchImpl = vi.fn(async () => { if (fetchImpl.mock.calls.length === 1) await slow; return { ok: true } })
+    pushGlobalLive({ code: 'ABCD2345', match, liveState: live(24), db, matchId: 7, fetchImpl })
+    await vi.advanceTimersByTimeAsync(10)
+    pushGlobalLive({ code: 'ABCD2345', match, liveState: live(25), db, matchId: 7, fetchImpl })
+    await vi.advanceTimersByTimeAsync(PUSH_MS + 10)
+    // the 24 is still on its way: the 25 waits for it
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    release()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    const [a, b] = fetchImpl.mock.calls.map(([, init]) => JSON.parse(init.body))
+    expect(a.session).toBe(b.session)
+    expect(b.seq).toBeGreaterThan(a.seq)
+    expect(b.liveState.points_a).toBe(25)
+  })
+
   it('never offline', async () => {
     const fetchImpl = vi.fn()
     pushGlobalLive({ code: 'ABCD2345', match, liveState: live(1), db, matchId: 7, fetchImpl, online: () => false })
