@@ -61,7 +61,14 @@ describe('isViewportTooSmall (scorer app size gate)', () => {
     expect(isViewportTooSmall(w, h)).toBe(false)
   })
 
-  it.each([[390, 844], [844, 390], [700, 700], [599, 1000], [1000, 599]])('blocks %ix%i', (w, h) => {
+  // Galaxy Tab S8 landscape Chrome: browser and system bars leave 585 px.
+  // The floor is 570 px: the scoring screen at 800 wide keeps its score and
+  // rally buttons at 570 but clips the score at 550.
+  it.each([[1204, 585], [1024, 570], [800, 570], [1000, 580]])('lets a %ix%i tablet with browser bars in', (w, h) => {
+    expect(isViewportTooSmall(w, h)).toBe(false)
+  })
+
+  it.each([[390, 844], [844, 390], [700, 700], [599, 1000], [1000, 569], [800, 569], [1204, 560], [1024, 550], [800, 550]])('blocks %ix%i', (w, h) => {
     expect(isViewportTooSmall(w, h)).toBe(true)
   })
 })

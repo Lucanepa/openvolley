@@ -7014,8 +7014,8 @@
     "notOnServer": "Dieses Spiel ist nicht auf dem Server (ein Testspiel nie, ein neues Spiel erst nach dem Synchronisieren), darum geht es übers Internet nicht. Auf diesem Gerät unterschreiben, das Hallennetz verwenden oder gleich nochmals versuchen."
   },
   "sizeGate": {
-    "title": "Diese Anwendung braucht ein Tablet oder einen grösseren Bildschirm (mindestens 800×600).",
-    "phoneTitle": "Die Tablet-Ansicht braucht einen grösseren Bildschirm (mindestens 800×600).",
+    "title": "Diese Anwendung braucht ein Tablet oder einen grösseren Bildschirm (mindestens 800×570).",
+    "phoneTitle": "Die Tablet-Ansicht braucht einen grösseren Bildschirm (mindestens 800×570).",
     "current": "Aktuell: {{width}} × {{height}} px",
     "hint": "Drehe dein Gerät oder wechsle in den Vollbildmodus.",
     "phoneHint": "Auf einem Handy hat der Spielbildschirm eine eigene Ansicht.",

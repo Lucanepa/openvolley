@@ -7132,8 +7132,8 @@
     "notOnServer": "Das Spiil isch nöd uf em Server (es Testspiil nie, es neus Spiil erscht nach em Synchronisiere), drum gaht s übers Internet nöd. Uf däm Grät underschriibe, s Hallenetz bruuche oder grad nomal probiere."
   },
   "sizeGate": {
-    "title": "Die Aawändig bruucht es Tablet oder en grössere Bildschirm (mindestens 800×600).",
-    "phoneTitle": "D Tablet-Aasicht bruucht en grössere Bildschirm (mindestens 800×600).",
+    "title": "Die Aawändig bruucht es Tablet oder en grössere Bildschirm (mindestens 800×570).",
+    "phoneTitle": "D Tablet-Aasicht bruucht en grössere Bildschirm (mindestens 800×570).",
     "current": "Aktuell: {{width}} × {{height}} px",
     "hint": "Probier, s Grät z dräie oder in Vollbildmodus z wächsle.",
     "phoneHint": "Uf em Handy hät de Erfassigsbildschirm en eigeni Aasicht.",

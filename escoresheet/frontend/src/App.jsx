@@ -5362,7 +5362,7 @@ export default function App() {
           dialogs fit a phone (2026-10-13); the scoring screen and its match
           end only with the phone layout (PhoneScoreboard, Screen mode Auto or
           Phone), and the manual adjustments not yet. Allowed when one side
-          reaches 800 px and both 600 px (a tablet in either orientation;
+          reaches 800 px, the width 600 px and the height 570 px (a tablet in either orientation;
           utils/formLayout isViewportTooSmall) and in fullscreen. A dialog
           (aria-modal): no scoring key acts under it. Its card scrolls when
           the window is lower than the card (150 % zoom). */}
@@ -5376,8 +5376,8 @@ export default function App() {
               </div>
               <p className="text-lg font-bold leading-snug text-stone-900">
                 {gateOffersPhoneLayout
-                  ? t('sizeGate.phoneTitle', 'The tablet layout needs a larger screen (minimum 800×600).')
-                  : t('sizeGate.title', 'To use this application, please use a tablet or larger screen (minimum 800×600).')}
+                  ? t('sizeGate.phoneTitle', 'The tablet layout needs a larger screen (minimum 800×570).')
+                  : t('sizeGate.title', 'To use this application, please use a tablet or larger screen (minimum 800×570).')}
               </p>
               <p className="mt-2 text-sm tabular-nums text-stone-500">
                 {t('sizeGate.current', { width: viewportSize.width, height: viewportSize.height, defaultValue: 'Current: {{width}} × {{height}} px' })}

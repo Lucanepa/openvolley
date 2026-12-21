@@ -7031,8 +7031,8 @@
     "notOnServer": "Questa partita non è sul server (una partita test mai, una nuova solo dopo la sincronizzazione), quindi via internet non si può avviare. Firma su questo dispositivo, usa la rete della palestra o riprova tra un attimo."
   },
   "sizeGate": {
-    "title": "Per usare questa applicazione serve un tablet o uno schermo più grande (almeno 800×600).",
-    "phoneTitle": "La visualizzazione tablet richiede uno schermo più grande (almeno 800×600).",
+    "title": "Per usare questa applicazione serve un tablet o uno schermo più grande (almeno 800×570).",
+    "phoneTitle": "La visualizzazione tablet richiede uno schermo più grande (almeno 800×570).",
     "current": "Attuale: {{width}} × {{height}} px",
     "hint": "Ruota il dispositivo o passa a schermo intero.",
     "phoneHint": "Sul telefono la schermata di punteggio ha una visualizzazione propria.",
