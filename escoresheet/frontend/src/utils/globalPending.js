@@ -82,6 +82,8 @@ export async function keepGlobalPending({ id, path, body, retryAfterSec = null, 
       path,
       body,
       attempts: 0,
+      // this body's own mark: a retry that read an older body leaves the newer one alone
+      rev: `${now}:${Math.random().toString(36).slice(2, 10)}`,
       createdAt: before?.createdAt ?? now,
       notBefore: now + retryWaitMs(retryAfterSec, 0)
     })
@@ -90,6 +92,61 @@ export async function keepGlobalPending({ id, path, body, retryAfterSec = null, 
     console.warn('[Global] A refused upload could not be kept:', err?.message)
     return false
   }
+}
+
+// The uploads of a match on their way, by match key: a reopen stops them
+// (an old approval landing after the reopen overwrote the correction; audit 20.12)
+const inFlight = new Map() // key -> Set<AbortController>
+
+/**
+ * An abort signal for one upload of match `key`, given up after `timeoutMs`
+ * or by a reopen (dropGlobalPending({ key })). Call done() when it answered.
+ */
+export function uploadSignal(key, timeoutMs = 120000) {
+  const c = typeof AbortController !== 'undefined' ? new AbortController() : null
+  if (!c) return { signal: undefined, done: () => {} }
+  const timer = setTimeout(() => c.abort('timeout'), timeoutMs)
+  const set = inFlight.get(key) || new Set()
+  set.add(c)
+  inFlight.set(key, set)
+  return {
+    signal: c.signal,
+    done: () => {
+      clearTimeout(timer)
+      set.delete(c)
+      if (!set.size && inFlight.get(key) === set) inFlight.delete(key)
+    }
+  }
+}
+
+/** Was this upload stopped by a reopen (not a timeout)? */
+export const stoppedByReopen = (signal) => signal?.aborted === true && signal.reason === 'reopen'
+
+/** Stop every upload of match `key` on its way. */
+export function abortUploadsOf(key) {
+  const set = inFlight.get(key)
+  if (!set) return
+  for (const c of set) c.abort('reopen')
+  inFlight.delete(key)
+}
+
+/**
+ * Drop kept uploads: `id` one entry, or every entry of a match key (`key|`).
+ * A newer upload of the same file was stored, or the match was reopened: the
+ * kept one is an older approval's, and sent later it overwrote the newer copy
+ * (audit 20.12). Best effort.
+ */
+export async function dropGlobalPending({ id = null, key = null, database = appDb } = {}) {
+  try {
+    if (id) return (await database.global_pending.where('id').equals(id).delete()) > 0
+    if (key) {
+      abortUploadsOf(key)
+      return (await database.global_pending.where('id').startsWith(`${key}|`).delete()) > 0
+    }
+  } catch (err) {
+    console.warn('[Global] A kept upload could not be dropped:', err?.message)
+  }
+  return false
 }
 
 let running = null
@@ -114,17 +171,27 @@ export function retryGlobalPending({ database = appDb, now = Date.now, fetchImpl
         }
         const url = getCloudApiUrl(e.path)
         if (!url) { out.kept++; continue }
+        // dropped or replaced since the list was read (a newer upload stored, a reopen)
+        const still = await database.global_pending.get(e.id)
+        if (!still || still.rev !== e.rev) continue
         let res = null
+        const up = uploadSignal(String(e.id).split('|')[0])
         try {
-          res = await fetchImpl(url, { method: 'POST', credentials: 'omit', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(e.body) })
-        } catch { res = null }
+          res = await fetchImpl(url, { method: 'POST', credentials: 'omit', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(e.body), signal: up.signal })
+        } catch { res = null } finally { up.done() }
+        // dropped while it was on its way (a reopen): nothing more to do
+        if (!(await database.global_pending.get(e.id))) continue
         const json = res ? await res.json().catch(() => null) : null
+        // (removed only while it is still this body: one kept during the send is newer)
+        const removeIfSame = () => database.transaction('rw', database.global_pending, async () => {
+          if ((await database.global_pending.get(e.id))?.rev === e.rev) await database.global_pending.delete(e.id)
+        })
         if (res?.ok && !json?.error) {
-          await database.global_pending.delete(e.id)
+          await removeIfSame()
           out.sent++
         } else if (res && !isRetryableRefusal(res.status)) {
           console.warn('[Global] A kept upload was refused for good:', json?.error?.code || `HTTP ${res.status}`)
-          await database.global_pending.delete(e.id)
+          await removeIfSame()
           out.dropped++
         } else {
           const attempts = (e.attempts || 0) + 1

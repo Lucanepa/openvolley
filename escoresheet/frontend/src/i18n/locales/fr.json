@@ -1474,7 +1474,8 @@
       "fromDatabase": "Depuis la base de données",
       "fromLocalFile": "Depuis un fichier local",
       "restoreLoss": {
-        "body": "Cet appareil contient plus de ce match que la copie choisie : {{local}} événements ici, {{incoming}} dans la copie, {{unsent}} modification(s) pas encore envoyée(s). La restauration les remplace, et ce que seul cet appareil possède est perdu. Restaurer quand même ?"
+        "body": "Cet appareil contient plus de ce match que la copie choisie : {{local}} événements ici, {{incoming}} dans la copie, {{unsent}} modification(s) pas encore envoyée(s). La restauration les remplace, et ce que seul cet appareil possède est perdu. Restaurer quand même ?",
+        "conflict": "Cet appareil et la copie choisie ne racontent pas ce match de la même façon : {{differing}} action(s) diffèrent (par exemple un point à l’autre équipe). Si tu restaures, la version de cet appareil est remplacée et ses échanges sont perdus. Restaurer quand même ?"
       },
       "restoreErrors": {
         "unreadable": "Ce fichier ne peut pas être lu : il est endommagé ou incomplet. Choisis un autre fichier de sauvegarde.",

@@ -1476,7 +1476,8 @@
       "fromDatabase": "From database",
       "fromLocalFile": "From local file",
       "restoreLoss": {
-        "body": "This device holds more of this match than the copy you chose: {{local}} events here, {{incoming}} in the copy, {{unsent}} change(s) not sent yet. Restoring replaces them, and what only this device has is lost. Restore anyway?"
+        "body": "This device holds more of this match than the copy you chose: {{local}} events here, {{incoming}} in the copy, {{unsent}} change(s) not sent yet. Restoring replaces them, and what only this device has is lost. Restore anyway?",
+        "conflict": "This device and the copy you chose tell this match differently: {{differing}} action(s) went another way (for example a point to the other team). Restoring replaces this device's version, and its rallies are lost. Restore anyway?"
       },
       "restoreErrors": {
         "unreadable": "This file cannot be read: it is damaged or incomplete. Choose another backup file.",

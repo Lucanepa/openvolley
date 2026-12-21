@@ -764,6 +764,23 @@ describe('matchRestore on Postgres', { skip: SKIP_PG }, () => {
       assert.equal((await raw.query('SELECT points_a FROM match_live_state WHERE match_id = $1', [id])).rows[0].points_a, 3)
     })
 
+    it('same number of rallies, one gone to the other team: refused unless the scorer confirmed it (audit 20.12)', async () => {
+      const ext = uniq('CONFLICT')
+      const stored = backup(ext, { sets: 2, events: 5 })
+      stored.events = stored.events.map((e) => ({ ...e, payload: { team: 'home' } }))
+      assert.equal((await restore.restoreMatch(stored, W)).status, 200)
+      const other = backup(ext, { sets: 2, events: 5 })
+      other.events = other.events.map((e, i) => ({ ...e, payload: { team: i === 4 ? 'away' : 'home' } }))
+      const refused = await restore.restoreMatch(other, W)
+      assert.equal(refused.body.error?.code, 'OV_RESTORE_OLDER')
+      assert.equal(refused.body.error.older.differing, 1)
+      assert.equal(refused.body.error.older.more, 1)
+      // the same history again: no question
+      assert.equal((await restore.restoreMatch(stored, W)).status, 200)
+      const confirmed = await restore.restoreMatch({ ...other, confirmOlder: { more: 1 } }, W)
+      assert.equal(confirmed.status, 200, JSON.stringify(confirmed.body))
+    })
+
     it('a restore in parts names the actions of all its parts: the first part is no older copy (R1 18.12)', async () => {
       const ext = uniq('PARTSW')
       await restore.restoreMatch(backup(ext, { sets: 2, events: 5 }), W)

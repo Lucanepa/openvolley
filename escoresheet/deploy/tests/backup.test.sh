@@ -125,4 +125,20 @@ run --with-files || { bad "second nightly run failed"; }
 if "$KIT_SRC/restore-storage.sh" --from "$T/out" --gpg-home "$T/key" "$T/restore" >"$T/log" 2>&1; then bad "overwrote without --force"; fi
 ok "restore-storage: scoresheets with owners, the Global store, snapshots in order, refuses to overwrite"
 
+# 6. a missed night: a snapshot written 47 h ago, the last good run began 50 h ago (audit 20.12)
+newest_snap() { ls -t "$T/out"/snapshots-*.tar.gpg | head -1; }
+snap_list() { gpg --homedir "$T/key" --batch --quiet --decrypt "$(newest_snap)" | tar -tf -; }
+echo late >"$T/storage/backup/a1/m2.json"; touch -d '-2855 minutes' "$T/storage/backup/a1/m2.json"
+touch -d '-3000 minutes' "$T/out/.snapshots-since"
+run --with-files || bad "nightly run after a missed night failed"
+snap_list | grep -q '^backup/a1/m2.json$' || bad "a missed night lost a snapshot: $(snap_list)"
+# the next good night starts from this run: the 47 h old file is not taken again
+sleep 1; run --with-files || bad "the following night failed"
+! snap_list | grep -q '^backup/a1/m2.json$' || bad "an unchanged snapshot archived again"
+# no mark (the first run): every snapshot
+rm -f "$T/out/.snapshots-since"; sleep 1
+run --with-files || bad "first run without a mark failed"
+snap_list | grep -q '^backup/a1/m2.json$' || bad "the first run did not archive every snapshot"
+ok "snapshots: since the last good run, so a missed night leaves no gap; all on the first run"
+
 echo "all ${PASS} passed"

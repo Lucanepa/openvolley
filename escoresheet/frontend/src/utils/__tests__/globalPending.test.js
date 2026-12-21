@@ -11,7 +11,7 @@ vi.mock('../backendConfig', async (orig) => ({ ...(await orig()), getCloudApiUrl
 import { db } from '../../db/db'
 import { uploadGlobalFinal } from '../globalCloud'
 import { saveGlobalCloud } from '../globalCloudDb'
-import { fetchRetryingBusy, BUSY_TRIES, retryGlobalPending, keepGlobalPending, retryWaitMs, isRetryableRefusal, PENDING_MAX_AGE_MS, RETRY_MIN_MS, RETRY_MAX_MS } from '../globalPending'
+import { dropGlobalPending, fetchRetryingBusy, BUSY_TRIES, retryGlobalPending, keepGlobalPending, retryWaitMs, isRetryableRefusal, PENDING_MAX_AGE_MS, RETRY_MIN_MS, RETRY_MAX_MS } from '../globalPending'
 
 const KEY = 'AbCdEfGhIjKlMnOpQrStUv'
 const HOUR = 3600 * 1000
@@ -143,5 +143,62 @@ describe('fetchRetryingBusy', () => {
       await fetchRetryingBusy('https://api.test/x', {}, { fetchImpl, sleep: async () => { throw new Error('slept') } })
       expect(fetchImpl).toHaveBeenCalledTimes(1)
     }
+  })
+})
+
+describe('audit 20.12: the final uploads are kept before they are sent, and an older one never overwrites a newer', () => {
+  it('kept on the device before the first byte goes up; removed once stored', async () => {
+    let release
+    const gate = new Promise((r) => { release = r })
+    answer = async () => { await gate; return stored() }
+    let queued = false
+    const pdfBlob = new Blob(['%PDF-1.4 final'], { type: 'application/pdf' })
+    const run = uploadGlobalFinal({ match: backup().match, matchId: 9, pdfBlob, backupData: backup() }, { retries: 0, onQueued: () => { queued = true } })
+    await vi.waitFor(() => expect(queued).toBe(true))
+    // the uploads stall: Close may delete the match now, the three stay on the device
+    expect((await db.global_pending.orderBy('id').toArray()).map((e) => e.id)).toEqual([`${KEY}|backup`, `${KEY}|cloud`, `${KEY}|scoresheet-final`])
+    release()
+    expect(await run).toEqual({ ok: true, pending: 0 })
+    await vi.waitFor(async () => expect(await db.global_pending.count()).toBe(0))
+  })
+
+  it('an approval kept on a 429, then a corrected approval stored: the old one is never sent', async () => {
+    await saveGlobalCloud(backup(), { keepIfRefused: true, database: db })
+    expect(await db.global_pending.get(`${KEY}|cloud`)).toBeTruthy()
+    answer = () => stored()
+    const corrected = backup({ status: 'final' })
+    corrected.sets[0] = { index: 1, homePoints: 25, awayPoints: 23, finished: true }
+    expect((await saveGlobalCloud(corrected, { keepIfRefused: true, database: db })).ok).toBe(true)
+    expect(await db.global_pending.get(`${KEY}|cloud`)).toBeUndefined()
+    calls.length = 0
+    await retryGlobalPending({ now: () => Date.now() + 7 * HOUR })
+    expect(calls).toHaveLength(0)
+  })
+
+  it('a reopen drops every kept upload of the match, others stay', async () => {
+    await keepGlobalPending({ id: `${KEY}|backup`, path: '/api/global/save', body: { key: KEY } })
+    await keepGlobalPending({ id: `${KEY}|cloud`, path: '/api/global/cloud/save', body: { key: KEY } })
+    await keepGlobalPending({ id: 'ZyXwVuTsRqPoNmLkJiHgFe|backup', path: '/api/global/save', body: { key: 'other' } })
+    expect(await dropGlobalPending({ key: KEY })).toBe(true)
+    expect((await db.global_pending.toArray()).map((e) => e.id)).toEqual(['ZyXwVuTsRqPoNmLkJiHgFe|backup'])
+  })
+
+  it('a reopen while the old approval is on its way stops it, and nothing is kept again', async () => {
+    const signals = []
+    answer = (url, init) => new Promise((resolve, reject) => {
+      signals.push(init.signal)
+      init.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+    })
+    const pdfBlob = new Blob(['%PDF-1.4 old'], { type: 'application/pdf' })
+    let queued = false
+    const run = uploadGlobalFinal({ match: backup().match, matchId: 9, pdfBlob, backupData: backup() }, { retries: 2, waitMs: 1, onQueued: () => { queued = true } })
+    await vi.waitFor(() => expect(queued).toBe(true))
+    await vi.waitFor(() => expect(signals.length).toBeGreaterThan(0))
+    // the scorer reopens the match (MatchEnd handleReopenMatch)
+    await dropGlobalPending({ key: KEY })
+    expect(signals.every((sg) => sg.aborted)).toBe(true)
+    expect((await run).reason).toBe('reopened')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(await db.global_pending.count()).toBe(0)
   })
 })

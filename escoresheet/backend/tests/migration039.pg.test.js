@@ -290,7 +290,7 @@ describe('db/039 (record integrity)', { skip: SKIP_PG }, () => {
         match: { external_id: m.ext, status: 'live' },
         sets: [{ external_id: `${m.ext}:s:1`, index: 1, home_points: 25, away_points: 20 }],
         events: [
-          { external_id: `${m.ext}:e:1`, type: 'point', seq: 1, payload: { team: 'away' }, voided_at: '2026-11-14T09:00:00Z', voided_by: users.stranger, void_reason: 'other', rev: 41 },
+          { external_id: `${m.ext}:e:1`, type: 'point', seq: 1, payload: { team: 'home' }, voided_at: '2026-11-14T09:00:00Z', voided_by: users.stranger, void_reason: 'other', rev: 41 },
           { external_id: `${m.ext}:e:2`, type: 'point', seq: 2 }
         ]
       }, { proto: 2, matchOwner: { userId: users.scorer }, actorId: users.scorer })

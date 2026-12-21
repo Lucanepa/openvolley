@@ -6924,7 +6924,7 @@ function handleHttpRequest(req, res) {
         return
       }
       const entry = { match: body.match && typeof body.match === 'object' ? body.match : {}, homeTeam: body.homeTeam, awayTeam: body.awayTeam, sets: Array.isArray(body.sets) ? body.sets.slice(0, 5) : [] }
-      const r = globalLive.put(code, body.court, body.liveState, entry, { screen: screenOf(body.screen, entry), listed: body.listed === true, source: ipBucketKey(getClientIp(req)) })
+      const r = globalLive.put(code, body.court, body.liveState, entry, { screen: screenOf(body.screen, entry), listed: body.listed === true, source: ipBucketKey(getClientIp(req)), push: { session: body.session, seq: body.seq } })
       if (r.ok) sendJson(res, 200, { data: { ok: true }, error: null }, { 'Cache-Control': 'no-store' })
       else if (r.reason === 'bound') sendJson(res, 409, { data: { ok: false }, error: { message: 'This court comes over the relay', code: 'OV_COURT_BOUND' } }, { 'Cache-Control': 'no-store' })
       else if (r.reason === 'rate') sendJson(res, 429, { data: { ok: false }, error: { message: 'Too many new live courts from this address', code: 'OV_RATE_LIMITED' } }, { 'Cache-Control': 'no-store', 'Retry-After': '600' })
@@ -7257,7 +7257,7 @@ function handleHttpRequest(req, res) {
               // written only by an account that may write it (lib/scoresheets.js, db/033)
               const sheetFile = body && body.bucket === 'scoresheets' &&
                 ((action === 'upload' && layer.isMatchScoresheetFile(body.path)) ||
-                  (action === 'remove' && Array.isArray(body.paths) && body.paths.some(layer.isScoresheetPdf)))
+                  (action === 'remove' && Array.isArray(body.paths) && body.paths.some(layer.isMatchScoresheetFile)))
               if (sheetFile) {
                 let matchOwner
                 try {

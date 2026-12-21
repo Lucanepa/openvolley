@@ -69,8 +69,10 @@ for set in "${SETS[@]}"; do
     grep -qxF "$NAME $SIZE" <<<"$DST_LIST" && continue
     # already past the NAS retention: copying it would only feed the prune below
     [ "$DAYS" -gt 0 ] && [ "${MTIME%.*}" -lt $(( $(date +%s) - DAYS * 86400 )) ] && continue
+    # published under its name only at its full size: a source that broke off
+    # mid-stream looks like a normal end of file to the NAS (audit 20.12)
     if ssh -n "${SSHO[@]}" "$VPS" "sudo cat '$SRC/$NAME'" \
-       | ssh "${SSHO[@]}" "$NAS" "cat > '$DST/.$NAME.part' && mv -f '$DST/.$NAME.part' '$DST/$NAME' && touch -d @${MTIME%.*} '$DST/$NAME'"; then
+       | ssh "${SSHO[@]}" "$NAS" "cat > '$DST/.$NAME.part' && [ \"\$(stat -c %s '$DST/.$NAME.part')\" = '$SIZE' ] && mv -f '$DST/.$NAME.part' '$DST/$NAME' && touch -d @${MTIME%.*} '$DST/$NAME' || { rm -f '$DST/.$NAME.part'; exit 1; }"; then
       GOT=$(ssh -n "${SSHO[@]}" "$NAS" "stat -c %s '$DST/$NAME'" 2>/dev/null)
       if [ "$GOT" = "$SIZE" ]; then COPIED=$((COPIED + 1)); else FAILED+=("$NAME size $GOT != $SIZE"); fi
     else

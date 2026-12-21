@@ -1262,6 +1262,15 @@ export function createScoresheets ({ pool, db = null, storage, accounts, readMat
    */
   async function removeFiles ({ userId, admin = false, body } = {}) {
     const pdfs = Array.isArray(body?.paths) ? body.paths.slice(0, 100).map(pdfPathParts).filter(Boolean) : []
+    // an OpenBeach JSON sheet of a closed match stays too: its scorer could
+    // remove it after the close, uploads being refused (audit 20.12)
+    const beachJson = Array.isArray(body?.paths) && !admin ? body.paths.slice(0, 100).map(beachJsonPathParts).filter(Boolean) : []
+    try {
+      for (const parts of beachJson) if ((await seededBeachMatch(pool, parts))?.closed_at) return MATCH_CLOSED()
+    } catch (err) {
+      log.error?.(`[scoresheets] remove check failed: ${err?.code || ''} ${String(err?.message || err).slice(0, 200)}`)
+      return unavailable()
+    }
     if (pdfs.length && !admin) {
       try {
         const { rows } = await pool.query(
@@ -1590,6 +1599,9 @@ export function createScoresheets ({ pool, db = null, storage, accounts, readMat
     }
     const out = await vector.render({ record, rebuildReason: why, rebuiltAt: new Date(now()).toISOString() })
     if (!out.ok) return fail(out.status === 422 ? 422 : 503, out.code, out.message)
+    // a picture (a signature) the print could not show: not stored, as the
+    // approval copy (queueVectorCopy); the manager draws the sheet itself
+    if (Number(out.missingPictures) > 0) return fail(422, 'OV_MISSING_PICTURES', `${out.missingPictures} picture(s) could not be printed`)
     return storeRebuiltPdf({ actorId, matchId, data: out.pdf, why, mode: 'vector', extra: { render_ms: out.ms } })
   }
 
@@ -1607,6 +1619,7 @@ export function createScoresheets ({ pool, db = null, storage, accounts, readMat
    *   OV_BEACH_SHEET         a beach match (the service prints the indoor sheet only)
    *   OV_RECORD_INCOMPLETE   the record does not end as its close says (setsMatchClose):
    *                          the device's PDF stays rather than a sheet with points missing
+   *   OV_MISSING_PICTURES    a picture (a signature) the print could not show
    *   OV_NO_OWNER            a file without an owner record (lib/storage.js keeps it)
    *   the render's code      the service could not make it
    * -> { ok: true, replaced, paths } | { ok: false, code, paths }
@@ -1626,6 +1639,8 @@ export function createScoresheets ({ pool, db = null, storage, accounts, readMat
     if (!setsMatchClose(record)) return { ok: false, code: 'OV_RECORD_INCOMPLETE', paths }
     const out = await vector.render({ record, rebuildReason: why, rebuiltAt: new Date(now()).toISOString() })
     if (!out.ok) return { ok: false, code: out.code || 'OV_RENDER_FAILED', paths }
+    // the recorded PDFs (signed) stay rather than a copy without a picture
+    if (Number(out.missingPictures) > 0) return { ok: false, code: 'OV_MISSING_PICTURES', paths }
     const sha256 = createHash('sha256').update(out.pdf).digest('hex')
     const fileBase64 = out.pdf.toString('base64')
     const done = []

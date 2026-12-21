@@ -82,6 +82,23 @@ describe('createGlobalLive', () => {
     assert.equal(store.get(CODE).courts[0].points.home, 2)
   })
 
+  it('a late push of the same session never rolls the court back; an older app\'s pushes as before (audit 20.12)', () => {
+    const store = createGlobalLive()
+    const push = (state, p) => store.put(CODE, 'room-1', live(state), entry(), { push: p })
+    assert.equal(push({ points_a: 25, points_b: 19, match_status: 'final' }, { session: 'abcd1234', seq: 8 }).ok, true)
+    // 24:19 sent earlier, arriving after the final
+    const late = push({ points_a: 24, points_b: 19 }, { session: 'abcd1234', seq: 7 })
+    assert.equal(late.ok, true)
+    assert.equal(late.stale, true)
+    assert.equal(store.get(CODE).courts[0].points.home, 25)
+    assert.equal(store.get(CODE).courts[0].ended, true)
+    // another session (the app started again) and a push without numbers: taken
+    push({ points_a: 1, points_b: 0 }, { session: 'efgh5678', seq: 1 })
+    assert.equal(store.get(CODE).courts[0].points.home, 1)
+    push({ points_a: 2, points_b: 0 }, null)
+    assert.equal(store.get(CODE).courts[0].points.home, 2)
+  })
+
   it('drops ended courts after endedKeepMs and idle ones after idleMs', () => {
     let t = 1_000_000
     const store = createGlobalLive({ idleMs: 10_000, endedKeepMs: 1_000, now: () => t })

@@ -24,6 +24,7 @@ import { Textarea } from '../ui/Textarea.jsx'
 import { scoresheetUploadPath, scoresheetUploadJob, scoresheetJsonBlob, uploadQueuedScoresheet, supersedeUnsentScoresheetUploads, supersedeUnsentScoresheetUploadsOf } from '../utils/scoresheetUploader'
 import { matchEndExportData, exportMatchData } from '../utils/backupManager'
 import { uploadGlobalFinal } from '../utils/globalCloud'
+import { dropGlobalPending } from '../utils/globalPending'
 import { publishMatchEndLiveState } from '../utils/matchEndLiveState'
 import { isoOf, matchTimes, setDurationMinutes } from '../../scoresheet_pdf/utils/matchTimes'
 import { displaySetNumber, getScoreBeforeEvent, isDefaultSet, consistencyWarnings } from '../../scoresheet_pdf/utils/scoresheetModel'
@@ -44,7 +45,7 @@ const ballImage = ballFallback
 import { sanitizeForFilename } from '../utils/stringUtils'
 import { formatTimeLocal } from '../utils/timeUtils'
 import { openAppWindow, openFailedMessageKey } from '../utils/openAppWindow'
-import { prefersShare, shareFile } from '../utils/shareFile'
+import { downloadBlob, prefersShare, shareFile } from '../utils/shareFile'
 import { waitForScoresheetPdf, PDF_FAIL, PDF_REQUEST_PARAM } from '../utils/scoresheetPdfRequest'
 import { logScoresheetPdf, measuredTextZoom, pdfTimingText } from '../utils/scoresheetPdfLog'
 import { getMatchWinner, clearedPostMatchSignatures, planForfeitReversal, matchForfeitOf, restoredSetWrites, resultIssues } from '../domain/matchEnd'
@@ -468,6 +469,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
   const [technicalText, setTechnicalText] = useState(null)
   const [technicalBusy, setTechnicalBusy] = useState(false)
   const remarksTextareaRef = useRef(null)
+  // the final Global uploads, kept on the device: Close waits for it
+  const globalQueuedRef = useRef(null)
   // The approval's PDF: Cancel during the wait, and the scorer's choice when
   // no PDF came (Retry / Approve without PDF / Cancel)
   const exportAbortRef = useRef(null)
@@ -1478,10 +1481,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
           pdf: pdfResult?.blob ? { blob: pdfResult.blob, filename: pdfResult.filename || zipFilename.replace(/\.zip$/, '.pdf') } : null
         })
       } else {
-        const zipLink = document.createElement('a')
-        zipLink.download = zipFilename
-        zipLink.href = URL.createObjectURL(zipBlob)
-        zipLink.click()
+        // its object URL revoked once the download started: each approval kept its ZIP in memory (audit 20.12)
+        downloadBlob(zipBlob, zipFilename)
       }
 
       // The approval and its sync job in one transaction: approved and
@@ -1552,9 +1553,15 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
         // Global or guest: the PDF and the final backup go to the Global store, by the
         // match's own key (utils/globalCloud); it stays on the device if that fails
         // (not awaited: its retries must not hold the approval)
+        // Close waits until the uploads are kept on the device (globalQueuedRef):
+        // it deletes the match, and a quit then lost what had not gone up (audit 20.12)
+        let queued
+        globalQueuedRef.current = new Promise((resolve) => { queued = resolve })
         exportMatchData(matchId).catch(() => null)
-          .then((backupData) => uploadGlobalFinal({ match, matchId, pdfBlob: pdfResult?.blob || null, backupData }))
+          .then((backupData) => uploadGlobalFinal({ match, matchId, pdfBlob: pdfResult?.blob || null, backupData }, { onQueued: queued }))
           .then((sent) => { if (!sent.ok) showAlert(t('matchEnd.globalNotStored', 'The scoresheet could not be saved online. It stays on this device: download the PDF now.'), 'warning') })
+          .catch(() => null)
+          .finally(() => queued())
       } else if (pdfResult) mailTestScoresheet(pdfResult)
 
       // Warn if PDF was not generated (approval still succeeded): an official
@@ -1576,6 +1583,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
     cLogger.logHandler('handleCloseMatch', { matchId })
     if (isClosing) return
     setIsClosing(true)
+    // a Global or guest match: its final uploads kept on the device first (local, quick)
+    if (globalQueuedRef.current) await globalQueuedRef.current
 
     // No official PDF of this approval on its way to the server: once the
     // match is closed here, this device cannot make it any more
@@ -1734,6 +1743,13 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
         ...(everClosed && !isLocalOnly(match) ? { everClosed: true } : {})
       })
       setServerClosed(false)
+
+      // A Global or guest match: its final uploads still kept are the old
+      // approval's, and sent later they overwrote the corrected copy (audit 20.12)
+      if (usesKeyStore(match) && match?.globalKey) {
+        globalQueuedRef.current = null
+        await dropGlobalPending({ key: match.globalKey })
+      }
 
       // The approval's scoresheet files still unsent are the old approval's:
       // the new approval queues new ones (utils/scoresheetUploader)
