@@ -108,7 +108,8 @@ describe('a password or PIN field in the interaction log', () => {
 })
 
 describe('the purge of entries an older version stored', () => {
-  const ts = Date.parse('2026-11-20T18:00:00Z')
+  // a day ago: rows older than 30 days are pruned at start (it failed from 21.12.2026)
+  const ts = Date.now() - 24 * 3600 * 1000
 
   it('runs at the first start of a version, not at the next ones', async () => {
     const { db } = await freshLogger()
