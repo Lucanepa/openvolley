@@ -129,14 +129,14 @@ describe('a full store', () => {
     assert.equal(store.get(real).courts[0].home.name, 'Real')
     // the public list: the spoofed events filled its places; once the real
     // event is listed, the relay's code takes a place first
-    assert.notEqual(store.list({ maxEvents: 50 }).events.some((e) => e.code === real), true)
+    assert.notEqual(store.list({ maxEvents: 50 }).events.some((e) => e.view === store.viewOf(real)), true)
     t += 1
     store.put(real, null, live({ team_a_name: 'Real' }), {}, { room: 'match_real_1', listed: true })
     t += 1
     for (let i = 0; i < 5; i++) store.put(newCode(), hex(), live({ team_a_name: 'SPOOF' }), {}, { source: '198.51.100.40', listed: true })
     const events = store.list({ maxEvents: 50 }).events
     assert.equal(events.length, 50)
-    assert.ok(events.some((e) => e.code === real), 'the real event is listed')
+    assert.ok(events.some((e) => e.view === store.viewOf(real)), 'the real event is listed')
   })
 
   it('a code whose courts all ended or went stale gives way to a new one, also from an HTTP push', () => {

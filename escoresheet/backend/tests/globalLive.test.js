@@ -199,7 +199,8 @@ describe('list (the public livescore, opt-in)', () => {
     store.update('QRST6789', 'room-3', live(), entry(), null, false)
     const l = store.list()
     assert.equal(l.events.length, 1)
-    assert.equal(l.events[0].code, CODE)
+    assert.equal(l.events[0].view, store.viewOf(CODE))
+    assert.equal('code' in l.events[0], false)
     assert.equal(l.events[0].courts.length, 1)
     assert.equal(l.events[0].courts[0].points.home, 12)
     // the code's own page has the listed court only (owner decision 8,
@@ -226,7 +227,7 @@ describe('list (the public livescore, opt-in)', () => {
     store.update('BBBB2345', 'r2', live(), entry(), null, true)
     t += 1000
     store.update('CCCC2345', 'r3', live({ match_status: 'final' }), entry(), null, true)
-    assert.deepEqual(store.list().events.map((e) => e.code), ['BBBB2345', 'CCCC2345', 'AAAA2345'])
+    assert.deepEqual(store.list().events.map((e) => e.view), ['BBBB2345', 'CCCC2345', 'AAAA2345'].map(store.viewOf))
     assert.equal(store.list({ maxEvents: 1 }).events.length, 1)
   })
 })

@@ -286,9 +286,20 @@ export const liveListedForMatch = (match) => (match?.global === true || (match?.
 /** The code a match's live push carries: any match on a device that opted in. */
 export const liveCodeForMatch = (match) => (match ? getLiveCode() : null)
 
-/** The tournament code a livescore URL asks for (?t=...), or null. */
+/** The public list's read-only id of an event (backend lib/globalLive.js isViewId). */
+export const isLiveViewId = (v) => typeof v === 'string' && /^v[0-9a-f]{20}$/.test(v)
+
+/**
+ * The event a livescore URL asks for: its code (?t=..., typed or from a QR)
+ * or the public list's read-only id (?v=...), else null. Both fetch
+ * GET /api/global/live/<it>.
+ */
 export function liveCodeFromUrl(search = typeof window !== 'undefined' ? window.location.search : '') {
   try {
-    return normalizeLiveCode(new URLSearchParams(search).get('t') || '')
+    const p = new URLSearchParams(search)
+    const code = normalizeLiveCode(p.get('t') || '')
+    if (code) return code
+    const view = p.get('v') || ''
+    return isLiveViewId(view) ? view : null
   } catch { return null }
 }

@@ -201,6 +201,9 @@ export function netOfBucket(bucket) {
  *   scorers share a hall's address). What is refused is counted (stats,
  *   /health).
  */
+/** The public list's read-only id of an event (createGlobalLive viewOf). */
+export const isViewId = (v) => typeof v === 'string' && /^v[0-9a-f]{20}$/.test(v)
+
 export function createGlobalLive({
   maxCodes = 1000,
   maxCourtsPerCode = 24,
@@ -241,6 +244,12 @@ export function createGlobalLive({
 
   const idKey = crypto.randomBytes(32)
   const roomKey = secret ? crypto.createHmac('sha256', String(secret)).update('ov-global-live-room:v1').digest() : null
+  // The public list's id of an event: read only. The code is also the key
+  // scorers push with, and the list printed it: anyone could add a court to
+  // any listed event (security review 21.12.2026). Stable across restarts
+  // with a secret, random per process without.
+  const viewKey = secret ? crypto.createHmac('sha256', String(secret)).update('ov-global-live-view:v1').digest() : crypto.randomBytes(32)
+  const viewOf = (code) => 'v' + crypto.createHmac('sha256', viewKey).update(code).digest('hex').slice(0, 20)
   const courtIdOf = (code, token) => crypto.createHmac('sha256', idKey).update(`${code}\0${token}`).digest('base64url').slice(0, 10)
   /** The token of a room that sends none (an older scorer app). */
   const roomTokenOf = (room) => (roomKey
@@ -490,7 +499,8 @@ export function createGlobalLive({
     }
     events.sort((a, b) => (b.live - a.live) || b.updatedAt.localeCompare(a.updatedAt))
     const kept = new Set([...events.filter((e) => e.proved), ...events.filter((e) => !e.proved)].slice(0, maxEvents))
-    const out = events.filter((e) => kept.has(e)).map(({ live, proved, ...e }) => e)
+    // the read-only id, never the code (getByView)
+    const out = events.filter((e) => kept.has(e)).map(({ live, proved, code, ...e }) => ({ view: viewOf(code), ...e }))
     return { updatedAt: out.reduce((m, e) => (e.updatedAt > m ? e.updatedAt : m), '') || null, events: out }
   }
 
@@ -517,7 +527,21 @@ export function createGlobalLive({
     return { codes: codes.size, courts, refused: { ...refused } }
   }
 
-  return { put, update, get, list, dropRoom, sweep, stats, size: () => codes.size }
+  /** An event's page by the list's read-only id: get() without the code, or null. */
+  function getByView(view, opts = {}) {
+    if (typeof view !== 'string' || !isViewId(view)) return null
+    sweep()
+    for (const code of codes.keys()) {
+      if (viewOf(code) !== view) continue
+      const page = get(code, opts)
+      if (!page) return null
+      const { code: _hidden, ...rest } = page
+      return { view, ...rest }
+    }
+    return null
+  }
+
+  return { put, update, get, getByView, viewOf, list, dropRoom, sweep, stats, size: () => codes.size }
 }
 
 /**

@@ -70,7 +70,11 @@ describe('Global live page through the relay', () => {
   const open = async () => { const c = await openSocket(srv.wsUrl); sockets.push(c); return c }
 
   it('a deleted match or a live screen turned off leaves the public list at once', async () => {
-    const listed = async () => (await (await fetch(`${srv.base}/api/global/live`)).json()).data.events.find((e) => e.code === 'GVNE2345')?.courts.length || 0
+    // the list names events by a read-only id (security review 21.12): GVNE2345's by its courts
+    const listed = async () => {
+      const own = JSON.stringify(((await (await fetch(`${srv.base}/api/global/live/GVNE2345`)).json()).data || {}).courts || [])
+      return (await (await fetch(`${srv.base}/api/global/live`)).json()).data.events.find((e) => JSON.stringify(e.courts) === own)?.courts.length || 0
+    }
     const scorer = await open()
     for (const [room, end] of [[`match_test_${hex()}`, 'delete'], [`match_test_${hex()}`, 'off']]) {
       scorer.send(sync(room, { guest: true, test: false }))
@@ -207,17 +211,29 @@ describe('Global live page through the relay', () => {
   it('the public livescore list has a court only when its scorer opted in (relay, HTTP push and venue forward)', async () => {
     const code = 'LSTX2345'
     const list = async () => (await (await fetch(`${srv.base}/api/global/live`, { signal: AbortSignal.timeout(5000) })).json()).data
+    const page = async (id) => (await (await fetch(`${srv.base}/api/global/live/${id}`, { signal: AbortSignal.timeout(5000) })).json()).data
+    // the list names events by a read-only id, never by their code (security review 21.12): found by their courts
+    const listedAs = async (code) => {
+      const courts = JSON.stringify((await page(code)).courts)
+      return (await list()).events.find((e) => JSON.stringify(e.courts) === courts && e.courts.length) || null
+    }
     const room = `match_${hex()}`
     const scorer = await open()
     scorer.send(sync(room, { global: true }))
     await settle(scorer)
     scorer.send({ type: 'live-state-update', matchId: room, liveState: liveState({ points_a: 5 }), globalLive: code, globalLiveCourt: 'c'.repeat(32) })
     await settle(scorer)
-    assert.equal((await list()).events.some((e) => e.code === code), false, 'not listed without the opt-in')
+    assert.equal(await listedAs(code), null, 'not listed without the opt-in')
     scorer.send({ type: 'live-state-update', matchId: room, liveState: liveState({ points_a: 6 }), globalLive: code, globalLiveCourt: 'c'.repeat(32), globalLiveListed: true })
     await settle(scorer)
-    const ev = (await list()).events.find((e) => e.code === code)
+    const ev = await listedAs(code)
     assert.ok(ev, 'listed')
+    assert.equal('code' in ev, false)
+    assert.equal(JSON.stringify(await list()).includes(code), false, 'no code on the public list')
+    // its page by the read-only id: the same courts, no code
+    const byView = await page(ev.view)
+    assert.deepEqual(byView.courts, ev.courts)
+    assert.equal(JSON.stringify(byView).includes(code), false)
     assert.equal(ev.courts[0].points.home, 6)
     assert.equal(JSON.stringify(ev).includes(room), false)
     // the venue forward carries the opt-in
@@ -227,7 +243,7 @@ describe('Global live page through the relay', () => {
     // the HTTP push (desktop app) carries it too
     const pushCode = 'LSTP2345'
     await fetch(`${srv.base}/api/global/live/${pushCode}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ court: 'd'.repeat(32), liveState: liveState(), listed: true }), signal: AbortSignal.timeout(5000) })
-    assert.ok((await list()).events.some((e) => e.code === pushCode))
+    assert.ok(await listedAs(pushCode))
   })
 
   it('/tv without a code asks for it; /tv/go sends a good code to its page and a bad one back', async () => {

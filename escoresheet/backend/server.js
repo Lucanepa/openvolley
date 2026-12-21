@@ -11,7 +11,7 @@
  * Or run locally for local network only
  */
 
-import { createGlobalLive, isLiveCode, isCourtToken, pickLiveSummaryFields, courtSummary, gameSummary, screenNumber, screenOf } from './lib/globalLive.js'
+import { createGlobalLive, isLiveCode, isViewId, isCourtToken, pickLiveSummaryFields, courtSummary, gameSummary, screenNumber, screenOf } from './lib/globalLive.js'
 import { pageKindOf } from './lib/globalQuota.js'
 import { tvPageHtml, tvEntryHtml, TV_JS } from './lib/tvPage.js'
 import { createServer } from 'http'
@@ -7008,6 +7008,12 @@ function handleHttpRequest(req, res) {
       return
     }
     const code = globalLiveRoute[1]
+    // the public list's read-only id of an event (lib/globalLive.js getByView): no code given out
+    if (isViewId(code)) {
+      const screen = screenNumber(url.searchParams.get('screen'))
+      sendJson(res, 200, { data: globalLive.getByView(code, { screen }) || { view: code, updatedAt: null, courts: [] }, error: null }, { 'Cache-Control': 'no-store' })
+      return
+    }
     if (!isLiveCode(code)) {
       sendJson(res, 404, { data: null, error: { message: 'Not found', code: 'OV_NOT_FOUND' } }, { 'Cache-Control': 'no-store' })
       return

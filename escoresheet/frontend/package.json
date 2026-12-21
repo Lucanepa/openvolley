@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Open Source Volleyball eScoresheet",
-  "author": "Luca Canepa <luca.canepa@gmail.com>",
+  "author": "OpenVolley <support@openvolley.app>",
   "homepage": "https://github.com/lucacanepa/openvolley",
   "repository": {
     "type": "git",

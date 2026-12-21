@@ -166,6 +166,12 @@ const quote = (name) => '"' + String(name).replace(/"/g, '""') + '"'
 //   guesses from two addresses used to refuse the right PIN of a match's
 //   referee, benches and scorer everywhere, and 100 every OpenBeach referee
 //   (audit 2026-11, SEC-05 / SEC-06; owner decision: lock the guessers only).
+// - a hard cap from every address together: PIN_ALL_FAILURE_MAX wrong PINs of
+//   one match and PIN type (a game number, a search) within the window lock
+//   that check for everyone for PIN_ALL_LOCK_MS, the right PIN too. Guesses
+//   spread over a thousand address ranges found a 6-digit PIN in hours
+//   (security review 21.12.2026; owner: fix). Ten times the alert, far past
+//   any hall's typos; match tokens already issued keep working.
 // The share of a range: PIN_RANGE_FAILURE_MAX for an address (IPv4, IPv6
 // /64), one and a half times that for an IPv6 /56, twice that for an IPv4
 // /24 and an IPv6 /48 (a wider range holds more callers). Far above what
@@ -175,6 +181,8 @@ export const PIN_MATCH_FAILURE_MAX = 30
 export const PIN_SEARCH_FAILURE_MAX = 100
 export const PIN_RANGE_FAILURE_MAX = 20
 export const PIN_LOCK_MS = 10 * 60 * 1000
+export const PIN_ALL_FAILURE_MAX = 300
+export const PIN_ALL_LOCK_MS = 60 * 60 * 1000
 // Keys the budget holds at once: per table of range counts (PIN_LOCK_KEYS)
 // and per table of the counts of every caller together (PIN_ALERT_KEYS, one
 // per match and PIN type, game number or lookup, each naming its widest
@@ -553,6 +561,7 @@ export function createPinFailureBudget ({
   max = 20, ipMax = 60, windowMs = 600000, maxKeys = 50000,
   matchMax = PIN_MATCH_FAILURE_MAX, searchMax = PIN_SEARCH_FAILURE_MAX, rangeMax = PIN_RANGE_FAILURE_MAX,
   lockMs = PIN_LOCK_MS, lockKeys = PIN_LOCK_KEYS, alertKeys = PIN_ALERT_KEYS, log = (line) => console.warn(line), alert = null, now = Date.now,
+  allMax = PIN_ALL_FAILURE_MAX, allLockMs = PIN_ALL_LOCK_MS,
   labelKey = randomBytes(32)
 } = {}) {
   const scoped = createAttemptLimiter({ max, windowMs, maxKeys })
@@ -668,6 +677,8 @@ export function createPinFailureBudget ({
     fam.ranges.tick(t)
     fam.all.tick(t)
     const levels = levelsOf(ipKey)
+    // a check locked for everyone (the hard cap across callers)
+    if (pairs.some(([group, kind]) => fam.all.get(group, kind, '*', t)?.until)) return false
     // every pair is asked (each lock that is due starts now)
     if (pairs.map(([group, kind]) => refusing(fam, group, kind, levels, t)).some(Boolean)) return false
     const widest = levels[levels.length - 1].range
@@ -681,6 +692,11 @@ export function createPinFailureBudget ({
       if (!a) continue
       fam.all.add(a, 1)
       noteRange(a, widest, 1)
+      if (!a.until && a.count >= allMax) {
+        fam.all.lock(a, t + allLockMs)
+        raise(fam, `[PIN] ${fam.name} ${label(group)}: ${a.count} wrong ${label(kind)} PINs from all callers within ${W} min; that check is refused to everyone for ${minutes(allLockMs)} min (match tokens already issued keep working)`,
+          { key: label(group), type: label(kind), types: [{ type: label(kind), count: a.count }], count: a.count, ranges: [], otherRanges: 0, locked: true })
+      }
     }
     alertsDue(fam, pairs, t)
     return true
@@ -696,7 +712,7 @@ export function createPinFailureBudget ({
         if (e && !e.until) fam.ranges.add(e, -1)
       }
       const a = fam.all.get(group, kind, '*', t)
-      if (!a) continue
+      if (!a || a.until) continue
       noteRange(a, widest, -1)
       fam.all.add(a, -1)
     }

@@ -67,6 +67,23 @@ describe('createPinFailureBudget', () => {
     assert.equal(b.isLimited('elsewhere', 'd'), false)
   })
 
+  it('a hard cap across every address: the match\'s check is refused to everyone for a while (security review 21.12)', () => {
+    let t = 1_000_000
+    const lines = []
+    const b = createPinFailureBudget({ max: 1000, ipMax: 1000, windowMs: 600000, matchMax: 5, allMax: 10, allLockMs: 3600000, now: () => t, log: (l) => lines.push(l) })
+    // 10 wrong guesses, one from each of 10 different /24 ranges: none past its own share
+    for (let i = 0; i < 10; i++) assert.equal(b.isLimited(`10.0.${i}.1`, 'm:referee:match-1'), false)
+    // the next caller, a new range, with the right PIN: refused like everyone else
+    assert.equal(b.isLimited('192.0.2.7', 'm:referee:match-1'), true)
+    assert.ok(lines.some((l) => /refused to everyone/.test(l)))
+    // other matches and other PIN types are not affected
+    assert.equal(b.isLimited('192.0.2.7', 'm:bench_home:match-1'), false)
+    assert.equal(b.isLimited('192.0.2.7', 'm:referee:match-2'), false)
+    // after the lock the check is open again
+    t += 3600000 + 1
+    assert.equal(b.isLimited('192.0.2.7', 'm:referee:match-1'), false)
+  })
+
   it('refund gives the attempt back to the scope and the ceiling', () => {
     const b = createPinFailureBudget({ max: 1, ipMax: 1, windowMs: 60000 })
     assert.equal(b.isLimited('hall', 'a'), false)
