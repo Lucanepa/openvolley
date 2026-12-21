@@ -7257,7 +7257,7 @@ function handleHttpRequest(req, res) {
               // written only by an account that may write it (lib/scoresheets.js, db/033)
               const sheetFile = body && body.bucket === 'scoresheets' &&
                 ((action === 'upload' && layer.isMatchScoresheetFile(body.path)) ||
-                  (action === 'remove' && Array.isArray(body.paths) && body.paths.some(layer.isScoresheetPdf)))
+                  (action === 'remove' && Array.isArray(body.paths) && body.paths.some(layer.isMatchScoresheetFile)))
               if (sheetFile) {
                 let matchOwner
                 try {

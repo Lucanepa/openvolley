@@ -1262,6 +1262,15 @@ export function createScoresheets ({ pool, db = null, storage, accounts, readMat
    */
   async function removeFiles ({ userId, admin = false, body } = {}) {
     const pdfs = Array.isArray(body?.paths) ? body.paths.slice(0, 100).map(pdfPathParts).filter(Boolean) : []
+    // an OpenBeach JSON sheet of a closed match stays too: its scorer could
+    // remove it after the close, uploads being refused (audit 20.12)
+    const beachJson = Array.isArray(body?.paths) && !admin ? body.paths.slice(0, 100).map(beachJsonPathParts).filter(Boolean) : []
+    try {
+      for (const parts of beachJson) if ((await seededBeachMatch(pool, parts))?.closed_at) return MATCH_CLOSED()
+    } catch (err) {
+      log.error?.(`[scoresheets] remove check failed: ${err?.code || ''} ${String(err?.message || err).slice(0, 200)}`)
+      return unavailable()
+    }
     if (pdfs.length && !admin) {
       try {
         const { rows } = await pool.query(

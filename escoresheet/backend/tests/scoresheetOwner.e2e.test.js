@@ -600,6 +600,18 @@ describe('scoresheet PDFs belong to their match', { skip: SKIP }, () => {
     assert.equal((await uploadJson(users.mallory, `${indoor.day}/game${indoor.n}_${key()}_final.json`, { own: true })).status, 200)
   })
 
+  it('beach: after the close the scorer cannot remove the match\'s JSON sheet; before it can (audit 20.12)', async () => {
+    const m = await newMatch(users.bea, { sport: 'beach' })
+    const finalJson = `beach/${m.day}/game${m.n}_${m.ext}_final.json`
+    const tossJson = `beach/${m.day}/game${m.n}_${m.ext}.json`
+    assert.equal((await uploadJson(users.bea, finalJson, { real: true })).status, 200)
+    assert.equal((await uploadJson(users.bea, tossJson, { toss: true })).status, 200)
+    assert.equal((await remove(users.bea, [tossJson])).status, 200)
+    await close(users.bea, m.id)
+    expectCode(await remove(users.bea, [finalJson]), 409, 'OV_MATCH_CLOSED')
+    assert.deepEqual(await download(users.bea, finalJson), { status: 200, code: null, text: '{"real":true}' })
+  })
+
   // Taken before this release (another beach scorer uploaded the match's
   // public paths first): the real scorer's upload replaces the file, and the
   // other account loses it
