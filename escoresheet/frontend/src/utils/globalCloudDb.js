@@ -22,7 +22,7 @@ import { redactMatch } from './nativeBackup/redact'
 import { isGlobalKey } from './globalCloud'
 import { LIVE_CODE_ALPHABET } from './globalLive'
 import { notCountedSetIndexes } from '../domain/matchEnd'
-import { dropGlobalPending, isRetryableRefusal, keepGlobalPending, retryAfterOf } from './globalPending'
+import { dropGlobalPending, isRetryableRefusal, keepGlobalPending, retryAfterOf, stoppedByReopen, uploadSignal } from './globalPending'
 
 const ORG_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{10}$/
 export const isOrganizerCode = (c) => typeof c === 'string' && ORG_RE.test(c)
@@ -115,7 +115,7 @@ const offline = () => {
   try { return localStorage.getItem('offlineMode') === 'true' || (typeof navigator !== 'undefined' && navigator.onLine === false) } catch { return false }
 }
 
-async function call(path, { method = 'POST', body, fetchImpl = (...a) => fetch(...a) } = {}) {
+async function call(path, { method = 'POST', body, fetchImpl = (...a) => fetch(...a), signal } = {}) {
   const url = getCloudApiUrl(path)
   if (!url || offline()) return { ok: false, reason: 'offline' }
   try {
@@ -123,6 +123,7 @@ async function call(path, { method = 'POST', body, fetchImpl = (...a) => fetch(.
       method,
       credentials: 'omit',
       cache: 'no-store',
+      ...(signal ? { signal } : {}),
       ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
     })
     const json = await res.json().catch(() => null)
@@ -163,7 +164,10 @@ export async function saveGlobalCloud(data, { pdfBlob = null, fetchImpl, databas
   // the closed match's copy: kept on the device before it is sent (audit 20.12)
   if (keepIfRefused) await keepGlobalPending({ id, path: '/api/global/cloud/save', body, ...db })
   onQueued?.()
-  const r = await call('/api/global/cloud/save', { body, fetchImpl })
+  // a reopen of the match stops it on its way (globalPending abortUploadsOf)
+  const up = uploadSignal(match.globalKey)
+  const r = await call('/api/global/cloud/save', { body, fetchImpl, signal: up.signal }).finally(() => up.done())
+  if (stoppedByReopen(up.signal)) return { ok: false, reason: 'stopped' }
   if (r.ok && database && match.id != null && (r.data?.shareToken ?? null) !== (match.cloudShareToken ?? null)) {
     try { await database.matches.update(match.id, { cloudShareToken: r.data?.shareToken ?? null }) } catch { /* the next save tries again */ }
   }

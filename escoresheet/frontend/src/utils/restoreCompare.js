@@ -78,7 +78,10 @@ export function byStateThenTime(timeOf) {
 
 // An action's identity in a log: its set, its type and the team it went to
 // (point, time-out, substitution...). Local rows say setIndex, the server's set_index.
-const fingerprintOf = (e) => `${e.setIndex ?? e.set_index ?? ''}|${e.type}|${e.payload?.team ?? ''}`
+const setOf = (e) => String(e.setIndex ?? e.set_index ?? '')
+// the team only where both name one (a payload left out is no other rally)
+const sameAction = (a, b) => setOf(a) === setOf(b) && a.type === b.type &&
+  (a.payload?.team == null || b.payload?.team == null || a.payload.team === b.payload.team)
 
 /**
  * The actions two logs of one match hold under the same seq but differently
@@ -87,13 +90,16 @@ const fingerprintOf = (e) => `${e.setIndex ?? e.set_index ?? ''}|${e.type}|${e.p
  * replace a different rally without a word (audit 20.12).
  */
 export function differingActions(localEvents, incomingEvents) {
-  const bySeq = (rows) => new Map((rows || []).filter(isAction).map(e => [Number(e.seq), fingerprintOf(e)]))
+  const bySeq = (rows) => new Map((rows || []).filter(isAction).map(e => [Number(e.seq), e]))
   const mine = bySeq(localEvents)
   const theirs = bySeq(incomingEvents)
   const upTo = Math.min(Math.max(0, ...mine.keys()), Math.max(0, ...theirs.keys()))
   let n = 0
   for (const seq of new Set([...mine.keys(), ...theirs.keys()])) {
-    if (seq <= upTo && mine.get(seq) !== theirs.get(seq)) n++
+    if (seq > upTo) continue
+    const a = mine.get(seq)
+    const b = theirs.get(seq)
+    if (!a || !b || !sameAction(a, b)) n++
   }
   return n
 }

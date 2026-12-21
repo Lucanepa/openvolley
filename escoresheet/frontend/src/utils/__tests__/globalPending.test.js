@@ -182,4 +182,23 @@ describe('audit 20.12: the final uploads are kept before they are sent, and an o
     expect(await dropGlobalPending({ key: KEY })).toBe(true)
     expect((await db.global_pending.toArray()).map((e) => e.id)).toEqual(['ZyXwVuTsRqPoNmLkJiHgFe|backup'])
   })
+
+  it('a reopen while the old approval is on its way stops it, and nothing is kept again', async () => {
+    const signals = []
+    answer = (url, init) => new Promise((resolve, reject) => {
+      signals.push(init.signal)
+      init.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+    })
+    const pdfBlob = new Blob(['%PDF-1.4 old'], { type: 'application/pdf' })
+    let queued = false
+    const run = uploadGlobalFinal({ match: backup().match, matchId: 9, pdfBlob, backupData: backup() }, { retries: 2, waitMs: 1, onQueued: () => { queued = true } })
+    await vi.waitFor(() => expect(queued).toBe(true))
+    await vi.waitFor(() => expect(signals.length).toBeGreaterThan(0))
+    // the scorer reopens the match (MatchEnd handleReopenMatch)
+    await dropGlobalPending({ key: KEY })
+    expect(signals.every((sg) => sg.aborted)).toBe(true)
+    expect((await run).reason).toBe('reopened')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(await db.global_pending.count()).toBe(0)
+  })
 })

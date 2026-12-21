@@ -213,6 +213,8 @@ const V6_KEY_RE = /^([0-9a-f]{1,4}):([0-9a-f]{1,4}):([0-9a-f]{1,4}):([0-9a-f]{1,
  * (twice). Any other key is one range of its own.
  * @returns {{ range: string, max: number }[]}
  */
+const safeJson = (t) => { try { return JSON.parse(t) } catch { return null } }
+
 export function pinRangesOf (ipKey, share = PIN_RANGE_FAILURE_MAX) {
   const key = String(ipKey ?? '').slice(0, 64) || 'unknown'
   const v4 = V4_KEY_RE.exec(key)
@@ -984,6 +986,26 @@ export function createMatchRestore (db, options = {}) {
    * have or has closed.
    * Actions: events not voided, no line-up rows, no local-only marks.
    */
+  /** How many actions the server and the restore hold under the same seq, differently (set, type, team). */
+  async function differingStored (client, table, fk, matchId, eventRows, columns) {
+    const team = columns.has('payload') ? `payload::jsonb ->> 'team'` : 'NULL'
+    const setCol = columns.has('set_index') ? 'set_index' : 'NULL'
+    const { rows } = await client.query(
+      `SELECT seq, ${setCol} AS set_index, type, ${team} AS team FROM ${table}
+        WHERE ${fk} = $1 AND voided_at IS NULL AND NOT (type = ANY($2::text[])) AND seq IS NOT NULL`, [matchId, NOT_ACTION_TYPES])
+    const stored = new Map(rows.map((r) => [Number(r.seq), r]))
+    let n = 0
+    for (const r of eventRows) {
+      if (r.voided_at != null || NOT_ACTION_TYPES.includes(r.type) || r.seq == null) continue
+      const s = stored.get(Number(r.seq))
+      if (!s) continue
+      const team = (typeof r.payload === 'string' ? safeJson(r.payload) : r.payload)?.team ?? null
+      // the team only where both name one (a payload left out is no other rally)
+      if (String(s.set_index ?? '') !== String(r.set_index ?? '') || s.type !== r.type || (team != null && s.team != null && String(team) !== s.team)) n++
+    }
+    return n
+  }
+
   async function olderThanStored (client, cat, externalId, eventRows, setRows, confirm, wholeActions = null) {
     const ev = cat.tables.get(cfg.eventsTable)
     if (!ev || !ev.columns.has('type') || !ev.columns.has('voided_at') || !ev.columns.has(cfg.childFk)) return null
@@ -1000,7 +1022,11 @@ export function createMatchRestore (db, options = {}) {
     // the first part of a restore in parts (the app's utils/refusedRestore) names the actions of all its parts
     const sent = eventRows.filter((r) => r.voided_at == null && !NOT_ACTION_TYPES.includes(r.type)).length
     const mine = Number.isInteger(wholeActions) && wholeActions > sent ? wholeActions : sent
-    const more = c.n - mine
+    // the rallies stored under a seq the restore carries too, gone another way
+    // (same count, rally 58 to the other team): replaced without a word before
+    // (audit 20.12). Only seqs both hold: a restore in parts sends some of them.
+    const differing = ev.columns.has('seq') ? await differingStored(client, q(cfg.eventsTable), fk, m.id, eventRows, ev.columns) : 0
+    const more = Math.max(c.n - mine, differing)
     if (more <= 0) return null
     // the scorer agreed to lose `confirm.more` actions: enough while the server holds no more
     // than those (a device with unsent actions counts more than the server has)
@@ -1016,7 +1042,7 @@ export function createMatchRestore (db, options = {}) {
     // counts only, nothing of the match (value-free)
     log.warn?.(`[matchRestore] older restore refused: ${mine} actions over the server's ${c.n}${confirm != null ? ' (a confirmation of another state)' : ''}`)
     const r = errorBody(409, 'OV_RESTORE_OLDER', 'The server has a newer state of this match. Update the app to restore an older copy.')
-    r.body.error.older = { server: { actions: c.n, ...latest(sets) }, restore: { actions: mine, ...latest(setRows) }, more }
+    r.body.error.older = { server: { actions: c.n, ...latest(sets) }, restore: { actions: mine, ...latest(setRows) }, more, ...(differing ? { differing } : {}) }
     return r
   }
 

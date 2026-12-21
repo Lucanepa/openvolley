@@ -2,7 +2,7 @@ import { getCloudApiUrl } from './backendConfig'
 import { db } from '../db/db'
 import { usesKeyStore } from '../domain/matchKind'
 import { GUEST_MOVED } from './guestHandover'
-import { dropGlobalPending, fetchRetryingBusy, isRetryableRefusal, keepGlobalPending, retryAfterOf } from './globalPending'
+import { dropGlobalPending, fetchRetryingBusy, isRetryableRefusal, keepGlobalPending, retryAfterOf, stoppedByReopen, uploadSignal } from './globalPending'
 
 /**
  * The Global tool's server side (backend lib/globalStore.js): a match's backup
@@ -44,15 +44,19 @@ const offline = () => {
 async function post(action, payload) {
   const url = getCloudApiUrl(`/api/global/${action}`)
   if (!url || offline()) return { ok: false, reason: 'offline' }
+  // a stalled upload gives up after 2 min (a final one stays kept for the retry
+  // pass); a reopen of the match stops it (globalPending abortUploadsOf)
+  const up = action === 'save' && isGlobalKey(payload?.key) ? uploadSignal(payload.key) : null
   try {
-    // a stalled upload gives up after 2 min (a final one stays kept for the retry pass)
-    const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(120000) : undefined
+    const signal = up ? up.signal : (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(120000) : undefined)
     const res = await fetchRetryingBusy(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal })
     const json = await res.json().catch(() => null)
     if (!res.ok || json?.error) return { ok: false, reason: json?.error?.code || `HTTP ${res.status}`, status: res.status, retryAfter: retryAfterOf(res), permanent: res.status >= 400 && res.status < 500 && res.status !== 429 }
     return { ok: true, data: json?.data ?? null }
   } catch (err) {
-    return { ok: false, reason: err?.message || 'network' }
+    return { ok: false, reason: stoppedByReopen(up?.signal) ? 'stopped' : (err?.message || 'network') }
+  } finally {
+    up?.done()
   }
 }
 
@@ -231,10 +235,13 @@ export async function uploadGlobalFinal({ match, matchId = null, pdfBlob, backup
   for (const [kind, request, id] of bodies) {
     let r
     for (let i = 0; i <= retries; i++) {
+      // reopened meanwhile (its kept upload dropped): the old approval goes no further
+      if (!(await db.global_pending.get(id).catch(() => true))) return { ok: false, pending, reason: 'reopened' }
       r = await post('save', request)
       if (r.ok || r.permanent || r.reason === 'offline') break
       if (i < retries) await new Promise((res) => setTimeout(res, waitMs * (i + 1)))
     }
+    if (r.reason === 'stopped') return { ok: false, pending, reason: 'reopened' }
     if (r.ok) {
       await dropGlobalPending({ id })
       continue

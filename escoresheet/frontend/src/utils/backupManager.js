@@ -603,6 +603,14 @@ export async function localLossOnReplace(externalId, incomingEvents) {
   }
 }
 
+/** confirmOlder covering the rallies this device's copy holds differently, once the scorer agreed (replaceNewer). */
+async function withReplacedRallies(confirmOlder, replaceNewer, externalId, events) {
+  if (!replaceNewer) return confirmOlder
+  const differing = (await localLossOnReplace(externalId, events))?.differingEvents || 0
+  if (!differing) return confirmOlder
+  return { ...(confirmOlder || {}), more: Math.max(Number(confirmOlder?.more) || 0, differing) }
+}
+
 async function refuseIfLosesLocal(externalId, events, replaceNewer) {
   if (replaceNewer) return
   const loss = await localLossOnReplace(externalId, events)
@@ -798,6 +806,9 @@ export async function restoreMatchFromJson(jsonData, { checkServer = serverClose
   // A file older than this device's copy, or this device's unsent writes:
   // only on a second confirmation (replaceNewer)
   await refuseIfLosesLocal(externalId, events, replaceNewer)
+  // the rallies the scorer agreed to replace (another history): the server
+  // refuses a restore that changes rallies it holds without that (matchRestore)
+  confirmOlder = await withReplacedRallies(confirmOlder, replaceNewer, externalId, events)
   const liveClockOffsetMs = liveClockOffsetAfter(await cloudLive)
 
   let restoredMatchId = null
@@ -1118,10 +1129,12 @@ export async function restoreMatchInPlace(matchId, jsonData, { checkServer = ser
   // server's score before keeping this device's (serverActions): the actions
   // held over the backup go with the restore, or the server keeps its newer
   // state and refuses the older copy (OV_RESTORE_OLDER, R1 18.12)
+  const localRows = replaceNewer ? await db.events.where('matchId').equals(matchId).toArray() : []
   const olderBy = Math.max(
-    replaceNewer ? actionCount(await db.events.where('matchId').equals(matchId).toArray()) : 0,
-    Number.isInteger(serverActions) ? serverActions : 0
-  ) - actionCount(events)
+    Math.max(replaceNewer ? actionCount(localRows) : 0, Number.isInteger(serverActions) ? serverActions : 0) - actionCount(events),
+    // rallies that went another way, agreed to on the second question
+    replaceNewer ? differingActions(localRows, events) : 0
+  )
 
   await db.transaction('rw', db.matches, db.teams, db.players, db.sets, db.events, db.sync_queue, async () => {
     // The file's rosters replace the open match's (its own team rows, ids
