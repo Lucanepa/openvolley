@@ -98,6 +98,7 @@ describe('the vector copy after the approval, gated (LOG-09)', { skip: SKIP }, (
     st = await startScoresheetsStack({ render: true, ipBase: '192.0.2', gameBase: 99100 })
     await st.account('ivan', ['scorer'])
     await st.account('cm', ['competition_manager'])
+    await st.account('admin', ['admin'])
   })
   after(async () => { await st?.stop() })
 
@@ -139,6 +140,24 @@ describe('the vector copy after the approval, gated (LOG-09)', { skip: SKIP }, (
     }
     assert.equal(await vectorRows(m.id), 0)
     assert.ok((await st.newestPdf(users.cm, m.id)).equals(pdfBytes('device sheet with signatures')))
+  })
+
+  it('the manager\'s rebuild of a print missing a picture: 422, the signed PDF stays (audit 20.12)', async () => {
+    const { users } = st
+    const m = await st.newMatch(users.ivan, { sets: [[25, 20], [25, 18], [25, 16]] })
+    assert.equal((await st.uploadPdf(users.ivan, `${m.day}/game${m.n}_${key()}.pdf`, 'signed by both captains', m.ext)).status, 200)
+    st.render.missingPictures = 1
+    try {
+      await st.close(users.ivan, m.id)
+      // the approval's own copy refused first: nothing printed later behind the test's back
+      await waitUntil(async () => (await opsErrors('missing_pictures')).some((e) => e.data.game_n === m.n), { timeoutMs: 20000, what: 'the approval copy refused' })
+      const before = await st.records(m.id)
+      st.expectCode(await st.call(users.admin, 'POST', `/api/scoresheets/${m.id}/rebuild-vector`, { reason: 'out of date' }), 422, 'OV_MISSING_PICTURES')
+      assert.deepEqual(await st.records(m.id), before)
+    } finally {
+      st.render.missingPictures = 0
+    }
+    assert.ok((await st.newestPdf(users.cm, m.id)).equals(pdfBytes('signed by both captains')))
   })
 
   it('a complete record still gets its copy, served as the newest', async () => {

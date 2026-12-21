@@ -159,4 +159,18 @@ describe('retention: the sweep', { skip: SKIP_PG }, () => {
     await owner.query('UPDATE public.app_settings SET retention_years = 2 WHERE id')
     assert.equal((await retention.sweep({ now: NOW })).matches, 1)
   })
+
+  it('a game just after midnight on 1 July keeps its sheet in the 30 June (UTC) folder until the match goes (audit 20.12)', async () => {
+    // 00:30 in Zurich on 1 July 2024: season 2024, kept until 1 July 2027; its folder is the UTC day before the cut-off
+    const id = await insertMatch('m-midnight', '2024-06-30T22:30:00Z', { gameN: 4103 })
+    await owner.query("INSERT INTO public.match_scoresheets (path, match_id, sha256, size) VALUES ('2024-06-30/game4103.pdf', $1, repeat('c', 64), 3)", [id])
+    await writeSheet('2024-06-30/game4103.pdf')
+    const dry = await retention.sweep({ now: NOW, dryRun: true })
+    assert.equal(dry.scoresheetFolders, 0)
+    const r = await retention.sweep({ now: NOW })
+    assert.equal(r.scoresheetFolders, 0)
+    assert.equal(await exists('2024-06-30/game4103.pdf'), true)
+    assert.equal(await count("SELECT count(*)::int AS n FROM public.match_scoresheets WHERE path = '2024-06-30/game4103.pdf'"), 1)
+    assert.equal(await count("SELECT count(*)::int AS n FROM public.matches WHERE external_id = 'm-midnight'"), 1)
+  })
 })

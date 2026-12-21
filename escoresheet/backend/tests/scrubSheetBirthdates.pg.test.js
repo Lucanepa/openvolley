@@ -199,4 +199,23 @@ describe('scrub-sheet-birthdates', { skip: SKIP_PG }, () => {
       await down.pool.end()
     }
   })
+
+  it('a print missing a picture (a signature): nothing is replaced, the files listed (audit 20.12)', async () => {
+    const id3 = (await sql.query(`INSERT INTO public.matches (external_id, game_n, status, scheduled_at, created_by, ${RESULT_COLUMNS})
+      VALUES ('scrub_indoor3', 480103, 'live', '${DAY}T21:00:00Z', $1, ${RESULT_VALUES}) RETURNING id`, [id.user])).rows[0].id
+    await sql.query("INSERT INTO public.sets (match_id, index, home_points, away_points, finished) VALUES ($1, 1, 25, 20, true)", [id3])
+    await sql.query(LAST_POINT_SQL, [id3])
+    await sql.query("UPDATE public.matches SET status = 'final' WHERE id = $1", [id3])
+    const p = `${DAY}/game480103_k${randomBytes(16).toString('hex')}.pdf`
+    await storeFile(p, '%PDF-1.4 signed sheet', id.user, { record: id3 })
+    const noPicture = async () => new Response(Buffer.from('%PDF-1.4 no signature'), { status: 200, headers: { 'content-type': 'application/pdf', 'x-ov-missing-pictures': '1' } })
+    const w3 = wire({ connectionString: tdb.url, env, logger: silent, storage, fetchImpl: noPicture })
+    try {
+      const r = await rebuildSheets({ q: w3.pool, storage, scoresheets: w3.scoresheets, vectorEnabled: true, apply: true })
+      assert.equal(codes(r.cannot)[p], 'OV_MISSING_PICTURES')
+      assert.equal(await file(p), '%PDF-1.4 signed sheet')
+    } finally {
+      await w3.pool.end()
+    }
+  })
 })
