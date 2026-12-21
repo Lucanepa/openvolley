@@ -1,6 +1,7 @@
 // The size gate over a running time-out (stress test 2026-10-25): a laptop
-// zoomed in once (Ctrl +, 1366 x 768 at 110 % = 1242 x 582) or a window
-// lower than 600 px got "please use a tablet or larger screen" IN PLACE of
+// zoomed in once (Ctrl +, 1366 x 768 at 110 % = 1242 x 582; the gate floor is
+// 570 px tall now, so the test uses 1242 x 520) or a window lower than the
+// floor got "please use a tablet or larger screen" IN PLACE of
 // the scoring screen, which unmounted it. Zoomed back, the scoring screen
 // came back without its time-out countdown: "Start rally" in the middle of
 // the time-out. The gate now goes over the scoring screen, which stays
@@ -75,13 +76,13 @@ describe('App: the size gate over the scoring screen', () => {
     const stop = button('Stop timeout')
 
     // Ctrl + : 110 %
-    resize(1242, 582)
+    resize(1242, 520)
     await waitFor(() => expect(gateShown()).toBe(true))
     // the scoring screen is still there, under the gate
     expect(stop.isConnected).toBe(true)
     // a dialog (no scoring key acts under it)
     expect(gate().getAttribute('aria-modal')).toBe('true')
-    expect(gate().textContent).toContain('Current: 1242 × 582 px')
+    expect(gate().textContent).toContain('Current: 1242 × 520 px')
 
     // back to 100 % (window not maximised)
     resize(1366, 640)

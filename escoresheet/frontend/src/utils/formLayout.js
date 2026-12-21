@@ -1,11 +1,11 @@
 // Portrait data entry: when the scorer app's forms switch to one field per row.
 //
 // The scorer app only runs on screens it lets through its size gate
-// (isViewportTooSmall below): a landscape screen at least 800x600, or a screen
+// (isViewportTooSmall below): a landscape screen at least 800x570, or a screen
 // that is at least 800 tall and 600 wide, which is every tablet held upright
 // (600x960, 768x1024, 800x1280, 834x1194 ...).
 //
-// Landscape screens that pass the gate (800x600 and up) keep the multi-column
+// Landscape screens that pass the gate (800x570 and up) keep the multi-column
 // forms they were designed for. A tablet held upright is where the five-column
 // match-info editor and the eight-column roster table get squeezed or cut off,
 // so the forms stack there: orientation: portrait. A landscape screen narrower
@@ -54,10 +54,12 @@ export function watchFormStack(el, matchMedia = typeof window !== 'undefined' ? 
 
 /**
  * The scorer app's minimum-size gate: blocks phones, lets tablets through in
- * either orientation. At least one side must reach 800 px and both 600 px.
+ * either orientation. At least one side must reach 800 px and the width 600 px,
+ * the height 570 px: a Galaxy Tab S8 in landscape Chrome shows 1204x585 with the
+ * browser bars, and is a real 11" tablet.
  * @param {number} width  CSS px
  * @param {number} height CSS px
  */
 export function isViewportTooSmall(width, height) {
-  return (width < 800 && height < 800) || width < 600 || height < 600
+  return (width < 800 && height < 800) || width < 600 || height < 570
 }

@@ -7033,8 +7033,8 @@
     "notOnServer": "This match is not on the server (a test match never is, a new match only once it has synced), so the internet way cannot start. Sign on this device, use the hall network, or try again in a moment."
   },
   "sizeGate": {
-    "title": "To use this application, please use a tablet or larger screen (minimum 800×600).",
-    "phoneTitle": "The tablet layout needs a larger screen (minimum 800×600).",
+    "title": "To use this application, please use a tablet or larger screen (minimum 800×570).",
+    "phoneTitle": "The tablet layout needs a larger screen (minimum 800×570).",
     "current": "Current: {{width}} × {{height}} px",
     "hint": "Try rotating your device or entering fullscreen mode.",
     "phoneHint": "On a phone, the scoring screen has a layout of its own.",

@@ -7026,8 +7026,8 @@
     "notOnServer": "Ce match n’est pas sur le serveur (un match test jamais, un nouveau match seulement une fois synchronisé) : la signature via Internet ne peut pas démarrer. Signer sur cet appareil, utiliser le réseau de la salle, ou réessayer dans un instant."
   },
   "sizeGate": {
-    "title": "Pour utiliser cette application, utilise une tablette ou un écran plus grand (au moins 800×600).",
-    "phoneTitle": "L'affichage tablette demande un écran plus grand (au moins 800×600).",
+    "title": "Pour utiliser cette application, utilise une tablette ou un écran plus grand (au moins 800×570).",
+    "phoneTitle": "L'affichage tablette demande un écran plus grand (au moins 800×570).",
     "current": "Actuel : {{width}} × {{height}} px",
     "hint": "Tourne ton appareil ou passe en plein écran.",
     "phoneHint": "Sur un téléphone, l'écran de marque a sa propre présentation.",
