@@ -59,6 +59,10 @@ body,
   width: 100%;
   max-width: 100%;
   overflow: hidden;
+  /* No pull-to-refresh or edge bounce of the page itself (the iOS app also
+     turns the web view's bounce off, MainViewController.swift); inner scrollers
+     keep their own overscroll-contain. */
+  overscroll-behavior: none;
 }
 
 /* A page that reads like a document (roster.openvolley.app): the page itself

@@ -15,5 +15,10 @@ import Capacitor
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(ScoresheetFilesPlugin())
+        // An app, not a document: the page must not rubber-band under a drag.
+        // Inner scrollers (CSS overflow) are unaffected by the web view's bounce.
+        webView?.scrollView.bounces = false
+        webView?.scrollView.alwaysBounceVertical = false
+        webView?.scrollView.alwaysBounceHorizontal = false
     }
 }
