@@ -1,0 +1,8 @@
+OpenVolley 26.12.11
+- iPad and iPhone: the page no longer bounces when you drag it
+- Restoring a backup asks first if a rally would change team
+- Guest matches keep the final PDF and backup on the device before sending
+- Global: 6 or 8 substitutions per set, 2nd libero optional (13–14 players)
+- Tablets in a browser: works from 800×570 (e.g. Galaxy Tab S8 in Chrome)
+- First start on the web shows the version check correctly
+- Security and stability fixes

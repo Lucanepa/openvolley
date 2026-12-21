@@ -1,0 +1,7 @@
+OpenVolley 26.12.11
+- iPad e iPhone: la pagina non rimbalza più quando la trascini
+- Il ripristino di un backup chiede prima se uno scambio cambierebbe squadra
+- Partite ospite: PDF finale e backup restano sul dispositivo prima dell'invio
+- Global: 6 o 8 sostituzioni per set, 2° libero facoltativo (13–14 giocatori)
+- Tablet nel browser: da 800×570 (es. Galaxy Tab S8 in Chrome)
+- Correzioni di sicurezza e stabilità
