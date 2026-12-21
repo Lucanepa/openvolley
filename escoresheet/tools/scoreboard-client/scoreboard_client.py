@@ -63,7 +63,9 @@ def score_line(live, home_team=None, away_team=None):
     elif live.get("set_interval_active"):
         phase = "set break"
     else:
-        phase = "set %d" % (num(live.get("current_set")) or 1)
+        # a best-of-3 decider is stored as set 5 and reads set 3 (docs/scoreboard-feed.md)
+        shown = num(live.get("current_set")) or 1
+        phase = "set %d" % (3 if num(live.get("best_of")) == 3 and shown == 5 else shown)
     parts = [
         "%s%s %d | %d : %d | %d %s%s" % (a, " •" if serving == "A" else "", num(live.get("sets_won_a")), num(live.get("points_a")),
                                         num(live.get("points_b")), num(live.get("sets_won_b")), "• " if serving == "B" else "", b),

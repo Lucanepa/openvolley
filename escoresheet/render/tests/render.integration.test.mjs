@@ -89,7 +89,13 @@ test('a set not counted (the app\'s "Set lost"): left out of the RESULT table wi
       writeFileSync(file, out.pdf)
       const pdf = execFileSync('pdftotext', ['-raw', file, '-']).toString().toLowerCase()
       assert.ok(!pdf.includes('not counted'), 'no "not counted" in the PDF')
-      assert.ok(pdf.includes('away volley club'), 'the winner')
+      // the WINNER box, spaces dropped (pdftotext may run the name's words together): the away
+      // team and 2:0 beside it, the home team not (audit 20.12: searched the whole page)
+      const flat = pdf.replace(/\s+/g, '')
+      const at = flat.indexOf('winner')
+      assert.ok(at >= 0, 'WINNER on the sheet')
+      const box = flat.slice(Math.max(0, at - 40), at + 20)
+      assert.ok(box.includes('awayvolleyclub') && box.includes('2:0') && !box.includes('homevolleyclub'), `the winner: ${box}`)
     }
   } finally {
     await renderer.close()

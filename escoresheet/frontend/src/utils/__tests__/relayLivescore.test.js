@@ -337,6 +337,31 @@ describe('createRelayLivescoreFeed', () => {
     feed.stop()
   })
 
+  it('a live game is followed ahead of 32 finished ones; an unchanged list sends nothing (audit 20.12)', async () => {
+    const list = { success: true, matches: [{ id: 'live-1', status: 'live' }, ...Array.from({ length: 32 }, (_, i) => ({ id: `old-${i}`, status: 'final' }))] }
+    make()
+    feed.start()
+    await flush()
+    const ws = sockets[0]
+    ws.open()
+    await flush()
+    const poll = async () => {
+      lists.push(list)
+      const t = timers.find((x) => x.ms === 10000)
+      timers.splice(timers.indexOf(t), 1)
+      t.fn()
+      await flush()
+    }
+    await poll()
+    const subs = ws.sent.filter((m) => m.type === 'subscribe-match').map((m) => m.matchId)
+    expect(subs).toContain('live-1')
+    expect(subs).not.toContain('old-31')
+    const sent = ws.sent.length
+    await poll()
+    expect(ws.sent.slice(sent).filter((m) => /subscribe/.test(m.type))).toEqual([])
+    feed.stop()
+  })
+
   it('polls the list, follows new matches and resubscribes after a reconnect', async () => {
     const onList = vi.fn()
     make({ onList })

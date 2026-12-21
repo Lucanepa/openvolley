@@ -89,3 +89,48 @@ describe('scoreboard feed reference clients', () => {
     assert.equal((await run('python3', ['-I', 'scoreboard_client.py', '--code', 'ZZZZZZZZ', '--server', srv.base])).code, 3)
   })
 })
+
+// audit 20.12: both clients printed "set 5" for a best-of-3 decider
+describe('scoreboard reference clients: the set people see', () => {
+  const decider = { current_set: 5, best_of: 3, match_status: 'live', points_a: 3, points_b: 1 }
+  it('Node: set 3 in best of 3, set 5 in best of 5', async () => {
+    const { scoreLine } = await import(new URL('../../tools/scoreboard-client/scoreboard-client.mjs', import.meta.url))
+    assert.match(scoreLine(decider), / · set 3 · /)
+    assert.match(scoreLine({ ...decider, best_of: 5 }), / · set 5 · /)
+  })
+  it('Python: the same', { skip: !hasPython && 'no python3' }, () => {
+    const py = 'import sys; sys.path.insert(0, "."); from scoreboard_client import score_line; ' +
+      'print(score_line({"current_set": 5, "best_of": 3, "match_status": "live"})); print(score_line({"current_set": 5, "best_of": 5, "match_status": "live"}))'
+    const r = spawnSync('python3', ['-I', '-c', py], { cwd: TOOLS, encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    const [three, five] = r.stdout.trim().split('\n')
+    assert.match(three, / · set 3 · /)
+    assert.match(five, / · set 5 · /)
+  })
+})
+
+describe('Node reference client: asks again after a refusal (audit 20.12)', () => {
+  it('rate-limited: the same subscribe after retryAfter, then the score', async () => {
+    const { WebSocketServer } = await import('ws')
+    const wss = new WebSocketServer({ port: 0, host: '127.0.0.1' })
+    await new Promise((r) => wss.once('listening', r))
+    let asked = 0
+    wss.on('connection', (ws) => ws.on('message', (raw) => {
+      const m = JSON.parse(String(raw))
+      if (m.type !== 'subscribe-match') return
+      asked++
+      if (asked === 1) return ws.send(JSON.stringify({ type: 'display-code', ok: false, reason: 'rate-limited', retryAfter: 1 }))
+      ws.send(JSON.stringify({ type: 'display-code', ok: true, matchId: 'r1' }))
+      ws.send(JSON.stringify({ type: 'live-state-update', matchId: 'r1', liveState: { current_set: 1, points_a: 2, points_b: 0, match_status: 'live' } }))
+    }))
+    try {
+      const url = `ws://127.0.0.1:${wss.address().port}`
+      const r = await run(process.execPath, ['scoreboard-client.mjs', '--code', 'QRST4567', '--server', 'http://127.0.0.1:9', '--ws', url, '--once'])
+      assert.equal(r.code, 0, r.err)
+      assert.equal(asked, 2)
+      assert.match(r.out, /2 : 0/)
+    } finally {
+      wss.close()
+    }
+  })
+})

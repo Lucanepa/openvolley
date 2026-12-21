@@ -99,6 +99,19 @@ describe('setScore: where a match stands (the home screen\'s Continue card, Take
     expect(setScore(server)).toEqual({ set: 2, home: 14, away: 12, setsHome: 1, setsAway: 0 })
   })
 
+  // audit 20.12: after a correction, BO3 0:2 and a 15:13 decider not counted
+  it('a set not counted is left out: the local row\'s flag, or the server copy\'s set end', () => {
+    const rows = [
+      { index: 1, homePoints: 17, awayPoints: 25, finished: true },
+      { index: 2, homePoints: 20, awayPoints: 25, finished: true },
+      { index: 5, homePoints: 15, awayPoints: 13, finished: true, notCounted: true }
+    ]
+    expect(setScore(rows, 3)).toEqual({ set: 2, home: 20, away: 25, setsHome: 0, setsAway: 2 })
+    const server = rows.map(({ notCounted, homePoints, awayPoints, ...r }) => ({ ...r, home_points: homePoints, away_points: awayPoints }))
+    const events = [{ type: 'set_end', set_index: 5, payload: { notCounted: true } }]
+    expect(setScore(server, 3, events)).toMatchObject({ setsHome: 0, setsAway: 2 })
+  })
+
   it('no set yet: not started', () => {
     expect(setScore([])).toEqual({ set: null, home: 0, away: 0, setsHome: 0, setsAway: 0 })
     expect(setScore(null).set).toBeNull()
