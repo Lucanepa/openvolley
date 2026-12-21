@@ -4,7 +4,7 @@
         "It runs the official installer silently (the same one winget and the download page use), so the app lands in Program Files with its Start menu entry and the firewall rule for the tablets.",
         "Regenerate for a new version: escoresheet/packaging/scoop/update-manifests.sh. README.md next to this file says more."
     ],
-    "version": "26.12.10",
+    "version": "26.12.11",
     "description": "Open Source Volleyball eScoresheet: an offline scoretable with a built-in LAN server for the referee, bench and livescore tablets.",
     "homepage": "https://openvolley.app",
     "license": {
@@ -17,8 +17,8 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Lucanepa/openvolley/releases/download/desktop-v26.12.10/Openvolley.eScoresheet_26.12.10_x64-setup.exe#/setup.exe",
-            "hash": "83b75d3591fc83b1f8aa8fae411e9fd7184b39bcc0650ed0e36a2a4a99f67f28"
+            "url": "https://github.com/Lucanepa/openvolley/releases/download/desktop-v26.12.11/Openvolley.eScoresheet_26.12.11_x64-setup.exe#/setup.exe",
+            "hash": "87986d1ba7cb56dbe07934cac3d51ec2a604161f42e71c02b48289e2061ca156"
         }
     },
     "installer": {

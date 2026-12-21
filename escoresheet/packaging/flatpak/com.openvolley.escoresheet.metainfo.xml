@@ -71,6 +71,20 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.11" date="2026-12-21">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.11</url>
+      <description>
+        <ul>
+          <li>iPad and iPhone: the page no longer bounces when you drag it</li>
+          <li>Restoring a backup asks first if a rally would change team</li>
+          <li>Guest matches keep the final PDF and backup on the device before sending</li>
+          <li>Global: 6 or 8 substitutions per set, 2nd libero optional (13–14 players)</li>
+          <li>Tablets in a browser: works from 800×570 (e.g. Galaxy Tab S8 in Chrome)</li>
+          <li>First start on the web shows the version check correctly</li>
+          <li>Security and stability fixes</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.10" date="2026-12-20">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.10</url>
       <description>
