@@ -83,6 +83,14 @@ describe('iOS app', () => {
     expect(src('utils/nativeSystemBars.js')).toContain("getPlatform?.() === 'ios' ? 'SystemBars' : 'OpenVolleyBars'")
   })
 
+  it('the page does not bounce under a drag: the web view and the root CSS both stop it', () => {
+    const main = read('App/MainViewController.swift')
+    expect(main).toMatch(/webView\?\.scrollView\.bounces = false/)
+    expect(main).toMatch(/alwaysBounceVertical = false/)
+    expect(main).toMatch(/alwaysBounceHorizontal = false/)
+    expect(src('styles.css')).toMatch(/html,\s*body,\s*#root \{[^}]*overscroll-behavior: none;/)
+  })
+
   it('every Swift file of the app is compiled (Sources build phase)', () => {
     for (const f of ['App.swift', 'CapacitorView.swift', 'AppDelegate.swift', 'SceneDelegate.swift', 'MainViewController.swift', 'ScoresheetFilesPlugin.swift']) {
       expect(pbxproj, f).toMatch(new RegExp(`/\\* ${f.replace('.', '\\.')} in Sources \\*/,`))
