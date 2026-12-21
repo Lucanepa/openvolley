@@ -1,0 +1,7 @@
+OpenVolley 26.12.11
+- iPad et iPhone : la page ne rebondit plus quand tu la fais glisser
+- La restauration d'une sauvegarde demande d'abord si un échange changerait d'équipe
+- Matchs invités : PDF final et sauvegarde gardés sur l'appareil avant l'envoi
+- Global : 6 ou 8 remplacements par set, 2e libéro facultatif (13–14 joueurs)
+- Tablettes dans le navigateur : dès 800×570
+- Corrections de sécurité et de stabilité

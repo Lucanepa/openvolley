@@ -1,0 +1,7 @@
+OpenVolley 26.12.11
+- iPad und iPhone: Die Seite federt beim Ziehen nicht mehr
+- Backup-Wiederherstellung fragt nach, wenn ein Ballwechsel das Team wechseln würde
+- Gastspiele behalten Matchblatt-PDF und Backup vor dem Senden auf dem Gerät
+- Global: 6 oder 8 Wechsel pro Satz, 2. Libero optional (13–14 Spieler)
+- Tablets im Browser: ab 800×570 (z. B. Galaxy Tab S8 in Chrome)
+- Sicherheits- und Stabilitätskorrekturen
