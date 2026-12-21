@@ -75,3 +75,46 @@ export function byStateThenTime(timeOf) {
     return (sb - sa) || (pb - pa) || (timeOf(b) - timeOf(a))
   }
 }
+
+// An action's identity in a log: its set, its type and the team it went to
+// (point, time-out, substitution...). Local rows say setIndex, the server's set_index.
+const fingerprintOf = (e) => `${e.setIndex ?? e.set_index ?? ''}|${e.type}|${e.payload?.team ?? ''}`
+
+/**
+ * The actions two logs of one match hold under the same seq but differently
+ * (another team scored rally 58, an action one side undid): 0 when one log
+ * only continues the other. Same length and same last seq let a restore
+ * replace a different rally without a word (audit 20.12).
+ */
+export function differingActions(localEvents, incomingEvents) {
+  const bySeq = (rows) => new Map((rows || []).filter(isAction).map(e => [Number(e.seq), fingerprintOf(e)]))
+  const mine = bySeq(localEvents)
+  const theirs = bySeq(incomingEvents)
+  const upTo = Math.min(Math.max(0, ...mine.keys()), Math.max(0, ...theirs.keys()))
+  let n = 0
+  for (const seq of new Set([...mine.keys(), ...theirs.keys()])) {
+    if (seq <= upTo && mine.get(seq) !== theirs.get(seq)) n++
+  }
+  return n
+}
+
+/**
+ * The live score a restore sends: points and sets by the coin toss's team A
+ * (as the scoreboard's pushes, utils/matchEndLiveState), without the sets
+ * marked not counted. Both restores gave A the home score whatever the toss.
+ */
+export function restoreLiveScore(match, sets) {
+  const teamA = (match?.coinTossTeamA ?? match?.coin_toss_team_a ?? match?.coinToss?.team_a ?? match?.coin_toss?.team_a) === 'away' ? 'away' : 'home'
+  const pts = (s, team) => (team === 'home' ? (s?.homePoints ?? s?.home_points) : (s?.awayPoints ?? s?.away_points)) ?? 0
+  const counted = (sets || []).filter(s => s && !s.notCounted && !s.not_counted)
+  const latest = [...counted].sort((a, b) => (b.index || 0) - (a.index || 0))[0] || null
+  const teamB = teamA === 'home' ? 'away' : 'home'
+  const won = (team) => counted.filter(s => s.finished && pts(s, team) > pts(s, team === 'home' ? 'away' : 'home')).length
+  return {
+    current_set: latest?.index || 1,
+    points_a: pts(latest, teamA),
+    points_b: pts(latest, teamB),
+    sets_won_a: won(teamA),
+    sets_won_b: won(teamB)
+  }
+}

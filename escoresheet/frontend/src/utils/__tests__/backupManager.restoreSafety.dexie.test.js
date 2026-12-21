@@ -225,3 +225,59 @@ describe('"Take back scoring here" keeping this device\'s score (fe-connect-devi
     expect(r).toMatchObject({ ok: true, matchId: 99 })
   })
 })
+
+describe('Audit 20.12: restore safety', () => {
+  it('same length, last rally to the other team: refused as a conflict', async () => {
+    await localMatch({ events: 5 })
+    const other = file({ events: 5 })
+    other.events[4] = { ...other.events[4], payload: { team: 'away' } }
+    const err = await restoreMatchFromJson(other, offline).catch(e => e)
+    expect(err?.code).toBe(RESTORE_LOSES_LOCAL)
+    expect(err.loss).toMatchObject({ localEvents: 5, incomingEvents: 5, differingEvents: 1 })
+    const { restoreLossText } = await import('../backupManager')
+    expect(restoreLossText(err.loss, (k) => k)).toBe('settings.backup.restoreLoss.conflict')
+  })
+
+  it('the export reads the match in one read transaction over its five tables', async () => {
+    const id = await localMatch({ events: 2 })
+    const { exportMatchData } = await import('../backupManager')
+    const spy = vi.spyOn(db, 'transaction')
+    await exportMatchData(id)
+    // a point saved between separate reads paired an older score with a newer log
+    const [mode, ...tables] = spy.mock.calls[0]
+    expect(mode).toBe('r')
+    expect(tables.slice(0, -1).map(t => t.name).sort()).toEqual(['events', 'matches', 'players', 'sets', 'teams'])
+    spy.mockRestore()
+  })
+
+  it('in place: the file\'s roster replaces the device\'s, and the upload sends the same', async () => {
+    const homeTeamId = await db.teams.add({ name: 'Synthetic Home' })
+    const id = await localMatch({ events: 3, homeTeamId })
+    await db.players.add({ teamId: homeTeamId, number: 7, lastName: 'Alpha' })
+    await restoreMatchInPlace(id, file({ events: 3, homePlayers: [{ id: 50, number: 8, lastName: 'Beta' }] }), { checkServer: async () => null })
+    const players = await db.players.where('teamId').equals(homeTeamId).toArray()
+    expect(players.map(p => p.number)).toEqual([8])
+    const job = (await db.sync_queue.toArray()).find(j => j.action === 'restore')
+    expect(job.payload.match.players_home.map(p => p.number)).toEqual([8])
+  })
+
+  it('both restores give team A the toss winner\'s score, counted sets only', async () => {
+    const id = await localMatch({ events: 0 })
+    const away = file({
+      events: 0,
+      match: { coinTossTeamA: 'away' },
+      sets: [
+        { id: 1, index: 1, homePoints: 25, awayPoints: 20, finished: true },
+        { id: 2, index: 2, homePoints: 8, awayPoints: 5, finished: false }
+      ]
+    })
+    await restoreMatchInPlace(id, away, { checkServer: async () => null })
+    const inPlace = (await db.sync_queue.toArray()).find(j => j.action === 'restore').payload.liveState
+    expect(inPlace).toMatchObject({ current_set: 2, points_a: 5, points_b: 8, sets_won_a: 0, sets_won_b: 1 })
+
+    await Promise.all(db.tables.map(t => t.clear()))
+    await restoreMatchFromJson(away, offline)
+    const fresh = (await db.sync_queue.toArray()).find(j => j.action === 'restore').payload.liveState
+    expect(fresh).toMatchObject({ current_set: 2, points_a: 5, points_b: 8, sets_won_a: 0, sets_won_b: 1 })
+  })
+})
