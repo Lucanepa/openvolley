@@ -98,3 +98,13 @@ describe('the public livescore list (opt-out per device)', () => {
     expect(liveListedForMatch({ global: true })).toBe(true)
   })
 })
+
+describe('liveCodeFromUrl: the public list opens events by a read-only id (security review 21.12)', () => {
+  it('takes ?t=<code> and ?v=<id>, nothing else', async () => {
+    const { liveCodeFromUrl } = await import('../globalLive')
+    expect(liveCodeFromUrl('?t=abcd-2345')).toBe('ABCD2345')
+    expect(liveCodeFromUrl('?v=v0123456789abcdef0123')).toBe('v0123456789abcdef0123')
+    expect(liveCodeFromUrl('?v=../admin')).toBeNull()
+    expect(liveCodeFromUrl('')).toBeNull()
+  })
+})

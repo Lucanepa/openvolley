@@ -25,7 +25,7 @@ describe('a code with a listed court (owner decision 8)', () => {
     store.put(CODE, null, live({ team_a_name: 'U13 Easy Muster' }), entry('Turnhalle X', { home: 'U13 Easy Muster', away: 'U13 Easy Beispiel' }), { room: 'match_easy_2', listed: false })
     store.put(CODE, hex(), live({ team_a_name: 'Muster/Beispiel' }), entry('Court 3', { home: 'Muster/Beispiel', away: 'Test/Probe' }), { listed: false })
 
-    const listed = store.list().events.find((e) => e.code === CODE)
+    const listed = store.list().events.find((e) => e.view === store.viewOf(CODE))
     assert.deepEqual(listed.courts.map((c) => c.home.name), ['Global A'])
     const page = store.get(CODE)
     assert.deepEqual(page.courts.map((c) => c.home.name), ['Global A'])
@@ -46,7 +46,7 @@ describe('a code with a listed court (owner decision 8)', () => {
     assert.equal(store.get(CODE).courts.length, 1)
     store.put(CODE, null, live(), entry('Halle A', { home: 'Global A' }), { room: 'match_global_1', listed: false })
     assert.equal(store.get(CODE).courts.length, 2)
-    assert.equal(store.list().events.some((e) => e.code === CODE), false)
+    assert.equal(store.list().events.some((e) => e.view === store.viewOf(CODE)), false)
   })
 })
 
@@ -69,7 +69,7 @@ describe('invented listed events (SEC-07 E)', () => {
     }
     const events = store.list().events
     assert.equal(events.length, 50)
-    for (const code of realCodes) assert.ok(events.some((e) => e.code === code), code)
+    for (const code of realCodes) assert.ok(events.some((e) => e.view === store.viewOf(code)), code)
   })
 })
 

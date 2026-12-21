@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCloudApiUrl } from '../utils/backendConfig'
-import { formatLiveCode, setNumberOf } from '../utils/globalLive'
+import { setNumberOf } from '../utils/globalLive'
 import { Card } from '../ui/Card.jsx'
 
 export const LIST_POLL_MS = 10000
@@ -50,9 +50,10 @@ export default function GlobalLiveList({ fetchImpl = defaultFetch, pollMs = LIST
       <h2 className="mb-2 px-1 text-sm font-semibold text-stone-700">{t('globalLive.list.title')}</h2>
       <div className="flex flex-col gap-3">
         {events.map((ev) => (
-          <Card key={ev.code} pad="list" data-testid="global-live-event">
-            <a href={`?t=${ev.code}`} className="flex items-center justify-between gap-2 px-4 pt-3 text-xs text-stone-500 hover:text-stone-800">
-              <span className="font-mono tracking-wider">{formatLiveCode(ev.code)}</span>
+          <Card key={ev.view} pad="list" data-testid="global-live-event">
+            {/* by the read-only id: the code is the scorers' key and is no longer listed (security review 21.12) */}
+            <a href={`?v=${ev.view}`} className="flex items-center justify-between gap-2 px-4 pt-3 text-xs text-stone-500 hover:text-stone-800">
+              <span>{ev.courts?.[0]?.hall || ''}</span>
               <span className="underline">{t('globalLive.list.open')}</span>
             </a>
             <ul className="divide-y divide-stone-100">

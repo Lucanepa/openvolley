@@ -21,24 +21,24 @@ const answer = (data) => vi.fn(async () => ({ ok: true, status: 200, json: async
 
 describe('GlobalLiveList (cloud livescore)', () => {
   it('lists the opted-in live screens with their courts, each linking to its page', async () => {
-    const fetchImpl = answer({ updatedAt: 'x', events: [{ code: 'ABCD2345', updatedAt: 'x', courts: [court(), court({ id: 'c2', hall: 'Hall 2' })] }] })
+    const fetchImpl = answer({ updatedAt: 'x', events: [{ view: 'v0123456789abcdef0123', updatedAt: 'x', courts: [court(), court({ id: 'c2', hall: 'Hall 2' })] }] })
     render(<GlobalLiveList fetchImpl={fetchImpl} pollMs={60000} />)
     await waitFor(() => expect(screen.getAllByTestId('global-live-court-row')).toHaveLength(2))
     expect(fetchImpl.mock.calls[0][0]).toBe('https://backend.test/api/global/live')
     expect(screen.getByText('Global matches')).toBeTruthy()
-    expect(screen.getByRole('link').getAttribute('href')).toBe('?t=ABCD2345')
+    expect(screen.getByRole('link').getAttribute('href')).toBe('?v=v0123456789abcdef0123')
     expect(screen.getAllByText('Bergtal IS')).toHaveLength(2)
   })
   // Retest R1 18.12.2026: the livescore header counts these courts too
   it('reports how many courts are still live', async () => {
     const onCourts = vi.fn()
-    const fetchImpl = answer({ updatedAt: 'x', events: [{ code: 'ABCD2345', updatedAt: 'x', courts: [court(), court({ id: 'c2', ended: true, status: 'ended' })] }, { code: 'EFGH6789', updatedAt: 'x', courts: [court({ id: 'c3' })] }] })
+    const fetchImpl = answer({ updatedAt: 'x', events: [{ view: 'v0123456789abcdef0123', updatedAt: 'x', courts: [court(), court({ id: 'c2', ended: true, status: 'ended' })] }, { view: 'vabcdefabcdefabcdef012', updatedAt: 'x', courts: [court({ id: 'c3' })] }] })
     render(<GlobalLiveList fetchImpl={fetchImpl} pollMs={60000} onCourts={onCourts} />)
     await waitFor(() => expect(onCourts).toHaveBeenCalledWith(2))
   })
 
   it('a best-of-3 decider (stored as set 5) is Set 3 (audit LOG-20)', async () => {
-    const fetchImpl = answer({ updatedAt: 'x', events: [{ code: 'ABCD2345', updatedAt: 'x', courts: [court({ currentSet: 5, bestOf: 3 }), court({ id: 'c2', currentSet: 5, bestOf: 5 })] }] })
+    const fetchImpl = answer({ updatedAt: 'x', events: [{ view: 'v0123456789abcdef0123', updatedAt: 'x', courts: [court({ currentSet: 5, bestOf: 3 }), court({ id: 'c2', currentSet: 5, bestOf: 5 })] }] })
     render(<GlobalLiveList fetchImpl={fetchImpl} pollMs={60000} />)
     await waitFor(() => expect(screen.getAllByTestId('global-live-court-row')).toHaveLength(2))
     expect(screen.getByText('Set 3')).toBeTruthy()
@@ -60,7 +60,7 @@ describe('GlobalLiveList (cloud livescore)', () => {
 describe('GlobalLiveList polling (18.12: 55 requests per second per visitor)', () => {
   it('without a fetchImpl it asks once per poll, not after every render', async () => {
     const real = globalThis.fetch
-    const spy = answer({ updatedAt: 'x', events: [{ code: 'ABCD2345', updatedAt: 'x', courts: [court()] }] })
+    const spy = answer({ updatedAt: 'x', events: [{ view: 'v0123456789abcdef0123', updatedAt: 'x', courts: [court()] }] })
     globalThis.fetch = spy
     try {
       render(<GlobalLiveList pollMs={60000} />)
