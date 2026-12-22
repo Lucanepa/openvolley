@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { BookOpenText, Moon, Sun } from 'lucide-react'
+import { Moon, Sun } from 'lucide-react'
 import { SegmentedControl } from '../../ui'
 import { setTheme, useTheme } from '../../utils/theme'
 
 /**
- * Options → Display mode: the colour theme (light, dark, e-ink). Applies at
+ * Options → Display mode: the colour theme (light or dark). Applies at
  * once and is kept on this device (utils/theme.js). The label row and the
  * strip match the screen mode row above it; `info` is the dialog's own
  * InfoDot. Goes inside the dialog's Row.
@@ -26,8 +26,7 @@ export default function ThemeOption({ info }) {
         className="max-w-md"
         options={[
           { value: 'light', label: t('options.themeLight'), icon: Sun },
-          { value: 'dark', label: t('options.themeDark'), icon: Moon },
-          { value: 'eink', label: t('options.themeEink'), icon: BookOpenText }
+          { value: 'dark', label: t('options.themeDark'), icon: Moon }
         ]}
         onChange={setTheme}
       />

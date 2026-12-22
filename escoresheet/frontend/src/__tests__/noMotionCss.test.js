@@ -110,7 +110,7 @@ describe('html[data-no-motion]: nothing moves', () => {
     let checked = 0
     for (const file of ['../styles.css', '../ui/tokens.css', '../tailwind.css']) {
       for (const { selector, body } of rulesOf(readFileSync(resolve(__dirname, file), 'utf8'))) {
-        if (selector.includes('data-no-motion') || selector.includes('eink')) continue
+        if (selector.includes('data-no-motion')) continue
         const animates = /(?:^|[;\s])animation(?:-name)?\s*:\s*(?!none|inherit)[a-z]/i.test(body)
         const transitions = /(?:^|[;\s])transition\s*:\s*(?!none)[a-z0-9]/i.test(body)
         if (!animates && !transitions) continue
