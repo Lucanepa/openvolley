@@ -36,6 +36,10 @@ import { EMAIL_CONFIRMATION_MARK, LICENSE_RE } from './auth.js'
 import { connectClient } from './pgClient.js'
 import { createPinHasher, isHashedPin } from './pinHash.js'
 import { isEmailAddress } from './emailAddress.js'
+import { EXCLUDED_LEAGUES } from './vmSync.js'
+// SQL for gameCalendar: no national league row. coalesce: a NULL league would drop the row.
+const NATIONAL_LEAGUE_FILTER = ` AND g.championship_type IS DISTINCT FROM 'national'
+  AND coalesce(g.league, '') !~* '(^|[^[:alnum:]])(${EXCLUDED_LEAGUES.join('|')})([^[:alnum:]]|$)'`
 
 export const AUDIT_ACTIONS = Object.freeze([
   'account.roles',
@@ -1120,10 +1124,12 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
     if ((Date.parse(to) - Date.parse(from)) / DAY_MS > 62) return invalid('to: at most 62 days after from')
     return guarded('game-calendar', async () => {
       const values = [from, addDays(to, 1)]
-      let where = ''
+      // Swiss Volley's national leagues (1L: championship_type 'national'; NLA/NLB: the words vmSync drops) are not
+      // the region's own competitions, so the Calendar tab never shows them (league filter included).
+      let where = NATIONAL_LEAGUE_FILTER
       if (regions) {
         values.push(regions)
-        where = ' AND g.region = ANY($3::text[])'
+        where += ' AND g.region = ANY($3::text[])'
       }
       const { rows } = await pool.query(
         `SELECT g.game_number, g.datetime, g.region, g.league, g.gender, g.match_type, g.championship_type,
