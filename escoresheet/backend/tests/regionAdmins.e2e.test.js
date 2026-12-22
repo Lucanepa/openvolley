@@ -225,6 +225,17 @@ describe('regional admins end to end', { skip: SKIP }, () => {
     expectCode(await call(users.member, 'GET', '/api/games/calendar?from=2026-12-01&to=2026-12-10&region=SVRZ'), 403)
     expectCode(await call(cm, 'GET', '/api/games/calendar?from=2026-12-01&to=2027-03-01&region=SVRZ'), 400)
   })
+  // the Calendar tab shows no Swiss Volley national league (1L, NLA, NLB), only the region's own competitions
+  it('GET /api/games/calendar: no national league (1L, NLA, NLB); a junior 1. Liga of the region stays', async () => {
+    await sql.query(`INSERT INTO public.svrz_games (game_number, team_home, team_away, league, datetime, region, championship_type) VALUES
+      ('970010', 'A', 'B', '1L D', '2026-12-20T10:00:00', 'SVRZ', 'national'),
+      ('970011', 'C', 'D', 'NLA Men', '2026-12-20T12:00:00', 'SVRZ', 'regional'),
+      ('970012', 'E', 'F', 'U23 1. Liga', '2026-12-20T14:00:00', 'SVRZ', 'regional')`)
+    const r = await call(users.admin, 'GET', '/api/games/calendar?from=2026-12-20&to=2026-12-20&region=SVRZ')
+    assert.equal(r.status, 200, r.text)
+    assert.deepEqual(r.json.data.games.map((g) => g.game_number), ['970012'])
+    await sql.query("DELETE FROM public.svrz_games WHERE game_number IN ('970010', '970011', '970012')")
+  })
 
   // the escape of audit S1-2: a regional admin links an outsider to its club, then uses the link
   it('a regional admin: no outsider, no admin and no super admin changed; its region\'s join request is handled', async () => {
