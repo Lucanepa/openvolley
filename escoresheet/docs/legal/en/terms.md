@@ -1,6 +1,6 @@
 # Terms of use
 
-**OpenVolley and OpenBeach** · Version 1.1 · As of 29 October 2026
+**OpenVolley and OpenBeach** · Version 1.2 · As of 22 December 2026
 
 These terms are available in German, English, French and Italian. The English
 version is binding.
