@@ -1,6 +1,6 @@
 # Conditions d'utilisation
 
-**OpenVolley et OpenBeach** · Version 1.1 · État au 29 octobre 2026
+**OpenVolley et OpenBeach** · Version 1.2 · État au 22 décembre 2026
 
 Ces conditions existent en allemand, anglais, français et italien. Seule la
 version anglaise fait foi.

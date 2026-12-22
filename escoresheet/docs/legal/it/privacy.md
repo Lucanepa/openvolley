@@ -1,6 +1,6 @@
 # Informativa sulla protezione dei dati
 
-**OpenVolley e OpenBeach** · Versione 1.38 · Aggiornata al 19 dicembre 2026
+**OpenVolley e OpenBeach** · Versione 1.39 · Aggiornata al 22 dicembre 2026
 
 Questa informativa esiste in tedesco, inglese, francese e italiano. Fa fede
 la versione inglese.
@@ -719,10 +719,14 @@ segnapunti o di arbitro, oppure che la partita sia stata avviata senza account; 
 
 **Invio delle info della partita per e-mail:** un segnapunti che ha
 effettuato l'accesso può farsi inviare le info di una partita che ha
-registrato o che modifica (numero della partita, squadre, data e luogo, nessun
-PIN) all'indirizzo e-mail confermato del proprio account; l'app lo fa quando
-crea una partita. Non si può inserire nessun altro indirizzo. L'invio
-avviene tramite Amazon SES (sezione 15).
+registrato o che modifica (numero della partita, squadre, data e luogo) e il
+suo PIN all'indirizzo e-mail confermato del proprio account. Le versioni
+dell'app fino alla 26.12.11 ricevono questa e-mail senza il PIN. Chi ha il PIN
+può aprire e modificare la partita: tieni quindi privata l'e-mail. L'invio
+avviene solo su richiesta, non si può inserire nessun altro indirizzo e il
+server invia il PIN solo se è quello salvato per quella partita. Il suo registro
+non contiene né il PIN né l'indirizzo. L'invio avviene tramite Amazon SES
+(sezione 15).
 
 **Invio del PIN della partita per e-mail:** subito dopo la creazione di una
 nuova partita ufficiale, l'app mostra una volta il suo PIN della partita. Un

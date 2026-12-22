@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-**OpenVolley und OpenBeach** · Version 1.38 · Stand: 19. Dezember 2026
+**OpenVolley und OpenBeach** · Version 1.39 · Stand: 22. Dezember 2026
 
 Diese Erklärung gibt es auf Deutsch, Englisch, Französisch und Italienisch.
 Massgebend ist die englische Fassung.
@@ -757,10 +757,14 @@ mit der Spiel-PIN, wie bei den Tablets (Abschnitt 9).
 
 **Spielinfo per E-Mail:** Eine angemeldete Schreiberin oder ein angemeldeter
 Schreiber kann die Spielinfo eines Spiels, das sie oder er erfasst hat oder
-bearbeitet (Spielnummer, Teams, Datum und Ort, kein PIN), an die bestätigte
-E-Mail-Adresse des eigenen Kontos senden lassen; die App tut das beim Anlegen
-eines Spiels. Eine andere Adresse lässt sich nicht eingeben. Der Versand
-läuft über Amazon SES (Abschnitt 15).
+bearbeitet (Spielnummer, Teams, Datum und Ort), und den Spiel-PIN an die
+bestätigte E-Mail-Adresse des eigenen Kontos senden lassen. App-Versionen bis
+26.12.11 erhalten diese E-Mail ohne den PIN. Wer den PIN hat, kann das Spiel
+öffnen und ändern; behandle die E-Mail deshalb vertraulich. Gesendet wird nur
+auf Wunsch, eine andere Adresse lässt sich nicht eingeben, und der Server
+sendet den PIN nur, wenn es der für dieses Spiel gespeicherte ist. Sein
+Protokoll enthält weder den PIN noch die Adresse. Der Versand läuft über Amazon
+SES (Abschnitt 15).
 
 **Spiel-PIN per E-Mail:** Direkt nach dem Anlegen eines neuen offiziellen
 Spiels zeigt die App dessen Spiel-PIN einmal an. Eine angemeldete Schreiberin

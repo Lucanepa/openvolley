@@ -1,6 +1,6 @@
 # Déclaration de protection des données
 
-**OpenVolley et OpenBeach** · Version 1.38 · État au 19 décembre 2026
+**OpenVolley et OpenBeach** · Version 1.39 · État au 22 décembre 2026
 
 Cette déclaration existe en allemand, anglais, français et italien. Seule la
 version anglaise fait foi.
@@ -769,10 +769,13 @@ avec un rôle de marqueur ou d'arbitre, ou que le match ait été lancé sans co
 
 **Envoi des infos du match par e-mail :** un marqueur connecté peut se faire
 envoyer les infos d'un match qu'il a saisi ou qu'il modifie (numéro du match,
-équipes, date et lieu, sans NIP) à l'adresse e-mail confirmée de son propre
-compte ; l'application le fait à la création d'un match. Aucune autre adresse
-ne peut être saisie. L'envoi passe par Amazon SES
-(section 15).
+équipes, date et lieu) et son NIP du match à l'adresse e-mail confirmée de son
+propre compte. Les versions de l'application jusqu'à 26.12.11 reçoivent cet
+e-mail sans le NIP. Qui a le NIP peut ouvrir et modifier le match : garde donc
+cet e-mail privé. L'envoi se fait uniquement sur demande, aucune autre adresse
+ne peut être saisie, et le serveur n'envoie le NIP que si c'est celui enregistré
+pour ce match. Son journal ne contient ni le NIP ni l'adresse. L'envoi passe
+par Amazon SES (section 15).
 
 **Envoi du NIP du match par e-mail :** juste après la création d'un nouveau
 match officiel, l'application affiche une fois son NIP du match. Un marqueur

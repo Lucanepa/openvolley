@@ -1,6 +1,6 @@
 # Privacy policy
 
-**OpenVolley and OpenBeach** · Version 1.38 · As of 19 December 2026
+**OpenVolley and OpenBeach** · Version 1.39 · As of 22 December 2026
 
 This policy is available in German, English, French and Italian. The English
 version is binding.
@@ -689,10 +689,13 @@ to be one started without an account; then the link runs through the server's
 memory with the game PIN, as for the tablets (section 9).
 
 **Sending match info by email:** a signed-in scorer can have the information
-of a match they recorded or edit (game number, teams, date and venue, no PIN)
-sent to the confirmed email address of their own account; the app does so when
-a match is created. No other address can be entered. The email is sent
-through Amazon SES (section 15).
+of a match they recorded or edit (game number, teams, date and venue) and its
+game PIN sent to the confirmed email address of their own account. App versions
+up to 26.12.11 get this email without the PIN. Whoever has the PIN can open and
+change the match, so keep the email private. It is sent only when you ask for
+it, no other address can be entered, and the server sends the PIN only if it is
+the one stored for that match. Its log contains neither the PIN nor the
+address. The email is sent through Amazon SES (section 15).
 
 **Sending the game PIN by email:** right after a new official match is
 created, the app shows its game PIN once. A signed-in scorer can then have
