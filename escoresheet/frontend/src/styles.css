@@ -2123,8 +2123,7 @@ button:disabled {
    are layers of their own that cross-fade (::before the narrow one, ::after
    the wide one). They take the button's own animation (inline, none while
    the line-up dialog is open over it, with data-still), so the three run in
-   step and stop together; stopped, the button has no glow (as in eink
-   before). Reduced motion changes nothing here: the buttons flash and glow,
+   step and stop together; stopped, the button has no glow. Reduced motion changes nothing here: the buttons flash and glow,
    as on main. */
 .lineup-button::before,
 .lineup-button::after {

@@ -1,17 +1,17 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * Colour theme of every OpenVolley page: light (the default), dark, or eink
- * (greyscale, paper white and ink black: for a screen in full sun).
+ * Colour theme of every OpenVolley page: light (the default) or dark. A value
+ * stored by the retired e-ink theme is not a theme any more, so it reads as light.
  *
  * The choice lives in localStorage under THEME_KEY and shows as
- * <html data-theme="dark|eink"> (no attribute for light). The boot script
+ * <html data-theme="dark"> (no attribute for light). The boot script
  * (theme-boot.js, in each page's <head>) sets the attribute before the first
  * paint and follows changes made in another tab (scorer and referee view on
  * one laptop); this module changes it at run time. The looks themselves are
  * at the end of tailwind.css.
  */
-export const THEMES = ['light', 'dark', 'eink']
+export const THEMES = ['light', 'dark']
 export const THEME_KEY = 'theme'
 
 const listeners = new Set()
@@ -27,7 +27,7 @@ export function getTheme() {
 
 export function applyTheme(theme) {
   const root = document.documentElement
-  if (theme === 'dark' || theme === 'eink') root.setAttribute('data-theme', theme)
+  if (theme === 'dark') root.setAttribute('data-theme', theme)
   else root.removeAttribute('data-theme')
 }
 

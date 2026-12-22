@@ -3,11 +3,11 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import { createHash } from 'crypto'
 import { render, screen, act } from '@testing-library/react'
-import { THEME_KEY, applyTheme, getTheme, initTheme, setTheme, useTheme } from '../theme'
+import { THEMES, THEME_KEY, applyTheme, getTheme, initTheme, setTheme, useTheme } from '../theme'
 import { TEAM_COLOUR_MARK, teamBoxStyle } from '../teamColours'
 import { THEME_BOOT_SCRIPT, themeBoot, themedPage } from '../../../theme-boot.js'
 
-// Light / dark / e-ink: one value in localStorage, shown as <html data-theme>.
+// Light / dark: one value in localStorage, shown as <html data-theme>.
 // The boot script (theme-boot.js) reads the same key before the first paint.
 
 const root = document.documentElement
@@ -23,9 +23,9 @@ describe('colour theme', () => {
   })
 
   it('initTheme applies the stored theme without the boot script', () => {
-    localStorage.setItem(THEME_KEY, 'eink')
+    localStorage.setItem(THEME_KEY, 'dark')
     initTheme()
-    expect(root.getAttribute('data-theme')).toBe('eink')
+    expect(root.getAttribute('data-theme')).toBe('dark')
     localStorage.setItem(THEME_KEY, 'dark')
     window.dispatchEvent(new StorageEvent('storage', { key: THEME_KEY }))
     expect(root.getAttribute('data-theme')).toBe('dark')
@@ -44,11 +44,17 @@ describe('colour theme', () => {
     expect(getTheme()).toBe('light')
   })
 
+  it('no longer has an e-ink theme: a device that stored it reads light, with no attribute', () => {
+    expect(THEMES).toEqual(['light', 'dark'])
+    localStorage.setItem(THEME_KEY, 'eink')
+    expect(getTheme()).toBe('light')
+    initTheme()
+    expect(root.hasAttribute('data-theme')).toBe(false)
+  })
+
   it('stores the choice and sets data-theme (none for light)', () => {
-    setTheme('eink')
-    expect(localStorage.getItem(THEME_KEY)).toBe('eink')
-    expect(root.getAttribute('data-theme')).toBe('eink')
     setTheme('dark')
+    expect(localStorage.getItem(THEME_KEY)).toBe('dark')
     expect(root.getAttribute('data-theme')).toBe('dark')
     setTheme('light')
     expect(localStorage.getItem(THEME_KEY)).toBe('light')
@@ -59,6 +65,8 @@ describe('colour theme', () => {
     setTheme('neon')
     expect(localStorage.getItem(THEME_KEY)).toBe('light')
     applyTheme('neon')
+    expect(root.hasAttribute('data-theme')).toBe(false)
+    applyTheme('eink')
     expect(root.hasAttribute('data-theme')).toBe(false)
   })
 
@@ -71,7 +79,7 @@ describe('colour theme', () => {
       localStorage.setItem(THEME_KEY, 'eink')
       window.dispatchEvent(new StorageEvent('storage', { key: THEME_KEY }))
     })
-    expect(screen.getByTestId('theme').textContent).toBe('eink')
+    expect(screen.getByTestId('theme').textContent).toBe('light')
   })
 })
 
@@ -87,7 +95,7 @@ describe('theme boot script (theme-boot.js)', () => {
     expect(root.getAttribute('data-theme')).toBe('dark')
     localStorage.setItem(THEME_KEY, 'eink')
     window.dispatchEvent(new StorageEvent('storage', { key: THEME_KEY }))
-    expect(root.getAttribute('data-theme')).toBe('eink')
+    expect(root.hasAttribute('data-theme')).toBe(false)
     localStorage.setItem(THEME_KEY, 'light')
     window.dispatchEvent(new StorageEvent('storage', { key: THEME_KEY }))
     expect(root.hasAttribute('data-theme')).toBe(false)

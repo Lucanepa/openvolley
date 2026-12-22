@@ -22,7 +22,7 @@
  */
 
 /** frontend/theme-boot.js and frontend/browser-check.js, by their sha256 (csp.js THEME_BOOT_HASH, BROWSER_CHECK_HASH). */
-export const THEME_BOOT_HASH = "'sha256-hAC66PTngtOWJY571phiLXHzeuEYS3pprPNjnV1uBik='"
+export const THEME_BOOT_HASH = "'sha256-G5VNs00HBVkqidZHdzeiED1Xj0XDNx5jw9lkVTjrsjA='"
 export const BROWSER_CHECK_HASH = "'sha256-mEG3trr/2+bNH35eWodBg+Kvbb2CTl/9fvqyZgpWiCY='"
 
 /** The website (help videos, posters, subtitles) and OpenVolley's media bucket (csp.js). */

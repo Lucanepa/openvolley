@@ -354,10 +354,9 @@ export const PAGE_SURFACE = '#f5f5f4'
 /**
  * Spread into the inline style of anything filled with a team or libero
  * colour (name boxes, A/B chips, court and bench discs; teamBoxStyle adds it
- * itself). The colour themes at the end of tailwind.css find it by this
- * property: dark inverts it back, so a white shirt stays white rather than
- * turning black, and e-ink puts it on a gentle grey curve, where the steep
- * e-ink one would sink the text written on a mid-tone shirt.
+ * itself). The dark theme at the end of tailwind.css finds it by this
+ * property and inverts it back, so a white shirt stays white rather than
+ * turning black.
  */
 export const TEAM_COLOUR_MARK = { '--ov-team': '1' }
 
