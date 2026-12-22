@@ -78,7 +78,6 @@
   },
   "pinNotice": {
     "saveFailed": "The file could not be saved. Write the PIN down instead.",
-    "downloadHint": "A text file on this device with the game PIN, game number, teams and date. Keep it like the PIN itself: whoever has it can open and change the match.",
     "downloadInfo": "Download PIN and match info",
     "saveHeading": "Save it",
     "title": "Write down the game PIN",
@@ -470,7 +469,6 @@
     "gamePin": "Game PIN",
     "gamePinDescription": "Keep this PIN: you need it to restore, continue on another device or delete the match.",
     "sendMatchInfoToAccount": "Send match info to {{email}}",
-    "sendMatchInfoHint": "The email has the game number, teams and date. It does not contain the PIN.",
     "savePin": "Save PIN",
     "emailFailed": "Failed to send email. Check server connection.",
     "invalidEmail": "Please enter a valid email address",

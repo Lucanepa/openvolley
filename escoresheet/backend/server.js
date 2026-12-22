@@ -4684,10 +4684,11 @@ function handleHttpRequest(req, res) {
     return
   }
 
-  // POST /api/match/send-info { externalId }: the match's information (no
-  // PIN) to the signed-in scorer's own confirmed address, built from the
-  // stored match the account created or edits. It used to mail any typed
-  // address a text from the request, the game PIN included.
+  // POST /api/match/send-info { externalId, gamePin }: the match's information
+  // and the game PIN to the signed-in scorer's own confirmed address, built
+  // from the stored match the account created or edits. The PIN is checked
+  // against the stored (hashed) one, as send-pin: an unchecked PIN is never
+  // mailed. It used to mail any typed address a text from the request.
   if (url.pathname === '/api/match/send-info' && req.method === 'POST') {
     ;(async () => {
       try {
@@ -4695,8 +4696,9 @@ function handleHttpRequest(req, res) {
         if (!ok) return
         const { layer, user, body } = ok
         const ext = typeof body?.externalId === 'string' ? body.externalId.trim() : ''
-        if (!ext || ext.length > 200) {
-          sendJson(res, 400, { success: false, error: 'Invalid request: externalId is required' })
+        const pin = pinFromBody(body?.gamePin)
+        if (!ext || ext.length > 200 || !pin) {
+          sendJson(res, 400, { success: false, error: 'Invalid request: externalId and gamePin are required' })
           return
         }
         if (!(await canScoreSomeSport(layer, user.id))) {
@@ -4704,7 +4706,7 @@ function handleHttpRequest(req, res) {
           return
         }
         const { rows: [m] } = await layer.db.pool.query(
-          `SELECT m.game_n, m.home_team, m.away_team, m.scheduled_at,
+          `SELECT m.game_n, m.home_team, m.away_team, m.scheduled_at, m.game_pin,
                   m.match_info->>'hall' AS hall, m.match_info->>'city' AS city, m.match_info->>'league' AS league
              FROM public.matches m
             WHERE m.external_id = $1
@@ -4714,13 +4716,17 @@ function handleHttpRequest(req, res) {
           sendJson(res, 404, { success: false, error: 'Match not found' })
           return
         }
+        if (m.game_pin == null || String(m.game_pin).trim() === '' || !layer.pins.matches('game', pin, m.game_pin)) {
+          sendJson(res, 409, { success: false, code: 'OV_PIN_MISMATCH', error: 'This is not the game PIN of the match' })
+          return
+        }
         const to = await ownConfirmedAddress(layer, user.id)
         if (!to) {
           sendJson(res, 409, { success: false, code: 'OV_EMAIL_UNCONFIRMED', error: 'Confirm your email address first' })
           return
         }
         // text + HTML (lib/matchInfoMail.js), in the app's language: `lang`, else Accept-Language
-        const { subject, text, html } = matchInfoMail(m, matchMailDateTime(m.scheduled_at), body?.lang, req.headers['accept-language'])
+        const { subject, text, html } = matchInfoMail(m, matchMailDateTime(m.scheduled_at), body?.lang, req.headers['accept-language'], pin)
         await sendOwnMail(res, layer.auth.mailer, { to, subject, text, html, message: 'Match info sent to your account email' })
       } catch (err) {
         // value-free, as send-pin: an SMTP rejection quotes the address

@@ -78,7 +78,6 @@
   },
   "pinNotice": {
     "saveFailed": "Le fichier n'a pas pu être enregistré. Note plutôt le PIN.",
-    "downloadHint": "Un fichier texte sur cet appareil avec le PIN du match, le numéro de match, les équipes et la date. Garde-le comme le PIN lui-même : qui l'a peut ouvrir et modifier le match.",
     "downloadInfo": "Télécharger le PIN et les infos du match",
     "saveHeading": "Enregistrer",
     "title": "Note le PIN du match",
@@ -469,7 +468,6 @@
     "gamePin": "PIN du match",
     "gamePinDescription": "Garde ce PIN : tu en as besoin pour restaurer le match, le continuer sur un autre appareil ou le supprimer.",
     "sendMatchInfoToAccount": "Envoyer les infos du match à {{email}}",
-    "sendMatchInfoHint": "L'email contient le numéro du match, les équipes et la date, mais pas le PIN.",
     "savePin": "Enregistrer le PIN",
     "emailFailed": "Échec de l'envoi. Vérifie la connexion au serveur.",
     "invalidEmail": "Merci d'entrer une adresse email valide",

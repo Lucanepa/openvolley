@@ -3,7 +3,7 @@
  * "Game details" card of Match info, with "Download PIN and match info" for a
  * guest and a signed-in scorer, and for a signed-in scorer with a confirmed
  * address one "Send match info to <account address>" button instead of the
- * free e-mail field (the server mails only that address, never the PIN).
+ * free e-mail field (the server mails only that address, with the PIN it checks).
  * Harness: MatchSetupPinNotice.test.jsx. Made-up data.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -107,7 +107,7 @@ vi.mock('../../lib/apiClient', () => {
     authorizationHeader: () => (auth.user ? { Authorization: 'Bearer tok' } : {})
   }
 })
-// the cloud backend of the app (send-pin; send-info is not sent here: no match is created)
+// the cloud backend of the app (send-pin; send-info is sent here, see the signed-in test)
 vi.mock('../../utils/backendConfig', async (orig) => ({
   ...(await orig()),
   getCloudApiUrl: (path) => `https://backend.example${path}`
@@ -213,13 +213,11 @@ describe('game PIN inside Match info', () => {
     fireEvent.click(screen.getByTestId('game-pin-download'))
     await waitFor(() => expect(saved.download).toHaveBeenCalledTimes(1))
     expect(saved.download.mock.calls[0][0]).toMatchObject({ pin: '654321', gameN: '991501', home: 'Alpha VC', away: 'Beta VC' })
-    // the line under it says the file holds the PIN
-    expect(block).toHaveTextContent('pinNotice.downloadHint')
     expect(screen.queryByTestId('game-pin-send-info')).toBeNull()
     expect(block.querySelector('input')).toBeNull()
   })
 
-  it('signed in: same download button; one account button with the address, posts send-info without a PIN; no e-mail field', async () => {
+  it('signed in: same download button; one account button with the address, posts send-info with the PIN; no e-mail field', async () => {
     auth.user = ACCOUNT
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => ({ status: 200, json: async () => ({ success: true }) }))
     storeMatch()
@@ -231,11 +229,10 @@ describe('game PIN inside Match info', () => {
     const send = screen.getByTestId('game-pin-send-info')
     expect(send).toHaveTextContent('Send match info to sina@example.ch')
     expect(block.querySelector('input')).toBeNull()
-    expect(block).toHaveTextContent('matchSetup.sendMatchInfoHint')
     fireEvent.click(send)
     await waitFor(() => expect(sendInfoCalls(fetchMock)).toHaveLength(1))
     const [, init] = sendInfoCalls(fetchMock)[0]
-    expect(JSON.parse(init.body)).toEqual({ externalId: 'match_1_setup', lang: 'en' })
+    expect(JSON.parse(init.body)).toEqual({ externalId: 'match_1_setup', gamePin: '654321', lang: 'en' })
     expect(init.headers.Authorization).toBe('Bearer tok')
     await waitFor(() => expect(alerts.show).toHaveBeenCalledWith('Sent to sina@example.ch.', 'success'))
   })

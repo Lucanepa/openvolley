@@ -78,7 +78,6 @@
   },
   "pinNotice": {
     "saveFailed": "Il file non è stato salvato. Annota invece il PIN.",
-    "downloadHint": "Un file di testo su questo dispositivo con il PIN della partita, numero di partita, squadre e data. Conservalo come il PIN stesso: chi lo ha può aprire e modificare la partita.",
     "downloadInfo": "Scarica PIN e info partita",
     "saveHeading": "Salva",
     "title": "Annota il PIN partita",
@@ -470,7 +469,6 @@
     "gamePin": "PIN partita",
     "gamePinDescription": "Conserva questo PIN: ti serve per ripristinare la partita, continuarla su un altro dispositivo o eliminarla.",
     "sendMatchInfoToAccount": "Invia le info della partita a {{email}}",
-    "sendMatchInfoHint": "L'email contiene numero della partita, squadre e data, ma non il PIN.",
     "savePin": "Salva PIN",
     "emailFailed": "Invio fallito. Controlla la connessione al server.",
     "invalidEmail": "Inserisci un indirizzo email valido",

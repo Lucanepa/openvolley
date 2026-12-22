@@ -62,8 +62,9 @@ describe('POST /api/match/send-pin', { skip: SKIP }, () => {
   const resendMails = () => existsSync(resendLog) ? readFileSync(resendLog, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
   const sendPin = (user, body, ip = nextIp(), base = srv.base) =>
     api(base, '/api/match/send-pin', { token: user?.token, proto: null, body, headers: { 'cf-connecting-ip': ip } })
+  // send-info takes the PIN too (checked like send-pin); the tests send the right one unless they say otherwise
   const sendInfo = (user, body, ip = nextIp(), base = srv.base) =>
-    api(base, '/api/match/send-info', { token: user?.token, proto: null, body, headers: { 'cf-connecting-ip': ip } })
+    api(base, '/api/match/send-info', { token: user?.token, proto: null, body: { gamePin: GAME_PIN, ...body }, headers: { 'cf-connecting-ip': ip } })
 
   // A confirmed account (the link is mailed at sign-up; confirmed here directly)
   async function account(name, { roles = ['scorer'], email = `${name}-${run}@example.ch` } = {}) {
@@ -193,7 +194,7 @@ describe('POST /api/match/send-pin', { skip: SKIP }, () => {
     assert.equal(resendMails().length, 0, 'Resend is not asked')
   })
 
-  it('send-info: the match information over SMTP to the own address, without the PIN', async () => {
+  it('send-info: the match information and the game PIN over SMTP to the own address', async () => {
     const before = mails().length
     const r = await sendInfo(users.alice, { externalId: ext, email: 'someone@example.ch' })
     assert.equal(r.status, 200, r.text)
@@ -207,13 +208,36 @@ describe('POST /api/match/send-pin', { skip: SKIP }, () => {
     assert.ok(mail.text.includes('Venue: Halle A'))
     assert.ok(mail.text.includes('City: Musterdorf'))
     assert.ok(mail.html.includes('Halle A') && mail.html.includes('Alpha VC'), 'an HTML part as well')
-    assert.equal(mail.html.includes(GAME_PIN), false)
-    assert.equal(mail.text.includes(GAME_PIN), false, 'no PIN in the match information')
+    assert.ok(mail.text.includes(`Game PIN: ${GAME_PIN}`), 'the PIN, checked against the stored one')
+    assert.ok(mail.html.includes(GAME_PIN), 'the PIN in the HTML part too')
     assert.equal(resendMails().length, 0)
     // the language of the app: `lang`, else Accept-Language
     await sendInfo(users.alice, { externalId: ext, lang: 'de' })
     assert.equal(mails().at(-1).subject, 'Spiel 991501 eScoresheet')
+    assert.ok(mails().at(-1).text.includes(`Spiel-PIN: ${GAME_PIN}`))
     assert.ok(mails().at(-1).text.includes('Halle: Halle A'))
+  })
+
+  it('send-info never mails an unchecked PIN: missing, malformed, wrong, or none stored', async () => {
+    const before = mails().length
+    // two editors: the per-account counter (3 a minute) counts every request, and sign-ups are limited too
+    const first = await editorOf(ext)
+    for (const gamePin of [undefined, '', '12']) {
+      const r = await sendInfo(first, { externalId: ext, gamePin })
+      assert.equal(r.status, 400, `${JSON.stringify(gamePin)}: ${r.text}`)
+    }
+    const second = await editorOf(ext)
+    for (const gamePin of ['abcdef', { pin: GAME_PIN }]) {
+      const r = await sendInfo(second, { externalId: ext, gamePin })
+      assert.equal(r.status, 400, `${JSON.stringify(gamePin)}: ${r.text}`)
+    }
+    const wrong = await sendInfo(second, { externalId: ext, gamePin: '111111' })
+    assert.equal(wrong.status, 409, wrong.text)
+    assert.equal(wrong.json.code, 'OV_PIN_MISMATCH')
+    const noPin = await sendInfo(await editorOf(extNoPin), { externalId: extNoPin })
+    assert.equal(noPin.status, 409, noPin.text)
+    assert.equal(noPin.json.code, 'OV_PIN_MISMATCH')
+    assert.equal(mails().length, before, 'nothing sent')
   })
 
   it('never mails an unchecked PIN: a wrong one, a malformed one, none stored', async () => {

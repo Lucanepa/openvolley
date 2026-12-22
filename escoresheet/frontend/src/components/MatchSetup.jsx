@@ -4895,8 +4895,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               >
                 {t('pinNotice.downloadInfo', 'Download PIN and match info')}
               </Button>
-              <p className="mt-2 text-xs text-stone-500">{t('pinNotice.downloadHint')}</p>
-              {/* the server mails the account's own confirmed address, never the PIN */}
+              {/* the server mails the account's own confirmed address, the PIN too (checked against the stored one) */}
               {pinNoticeAccountEmail && browserOnline && getCloudApiUrl('/api/match/send-info') && (
                 <div className="mt-3">
                   <Button
@@ -4913,7 +4912,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                         const res = await fetch(getCloudApiUrl('/api/match/send-info'), {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json', ...authorizationHeader() },
-                          body: JSON.stringify({ externalId: match?.seed_key || null, lang: i18n.language })
+                          body: JSON.stringify({ externalId: match?.seed_key || null, gamePin: match.gamePin, lang: i18n.language })
                         })
                         const data = await res.json()
                         if (data.success) {
@@ -4932,7 +4931,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                   >
                     {t('matchSetup.sendMatchInfoToAccount', 'Send match info to {{email}}', { email: pinNoticeAccountEmail })}
                   </Button>
-                  <p className="mt-2 text-xs text-stone-500">{t('matchSetup.sendMatchInfoHint')}</p>
                 </div>
               )}
                 </div>

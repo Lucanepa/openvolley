@@ -2,7 +2,8 @@
  * The mails the server sends to the signed-in scorer's OWN confirmed account
  * address (never to an address typed in the app):
  *
- * - POST /api/match/send-info: the match information, no PIN.
+ * - POST /api/match/send-info: the match information and the game PIN (the
+ *   server checks the PIN against the stored one, as send-pin).
  * - POST /api/match/send-pin: the game PIN (the PIN notice right after
  *   Create match). The server keeps the game PIN hashed, so the app sends
  *   the PIN it shows and the server mails it only when it matches the
@@ -36,8 +37,8 @@ async function postWithRetry({ url, headers, body, delaysMs, fetchImpl, sleep })
 const realSleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /** Resolves to the server's JSON ({ success, error }). `lang`: the app's language, for the mail's labels. */
-export async function sendMatchInfoMail({ url, headers, externalId, lang = null, delaysMs = [5000, 15000, 45000], fetchImpl = fetch, sleep = realSleep }) {
-  return (await postWithRetry({ url, headers, body: { externalId, ...(lang ? { lang } : {}) }, delaysMs, fetchImpl, sleep })).data
+export async function sendMatchInfoMail({ url, headers, externalId, gamePin, lang = null, delaysMs = [5000, 15000, 45000], fetchImpl = fetch, sleep = realSleep }) {
+  return (await postWithRetry({ url, headers, body: { externalId, gamePin: String(gamePin ?? ''), ...(lang ? { lang } : {}) }, delaysMs, fetchImpl, sleep })).data
 }
 
 /**

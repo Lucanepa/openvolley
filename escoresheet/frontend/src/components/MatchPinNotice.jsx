@@ -142,7 +142,6 @@ export default function MatchPinNotice ({ open, match, homeName = '', awayName =
                   {t('pinNotice.downloadInfo', 'Download PIN and match info')}
                 </Button>
                 {saveFailed && <Notice tone="error" className="mt-2">{t('pinNotice.saveFailed', 'The file could not be saved. Write the PIN down instead.')}</Notice>}
-                <p className="mt-2 text-xs text-stone-500">{t('pinNotice.downloadHint', 'A text file on this device with the PIN, game number, teams and date.')}</p>
               </div>
             )}
             {canSendToAccount && (
