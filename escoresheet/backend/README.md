@@ -1401,7 +1401,9 @@ Errors: 401 no session, 403 `OV_FORBIDDEN` (role), 400 `OV_INVALID_REQUEST`
 
 ### `POST /api/match/send-info`
 
-A signed-in scorer's `{ externalId }`: the game number, teams, date and venue of a match the account created or edits (built from the stored match, no PIN) to the account's own confirmed address. Sent over the account-email mailbox (`lib/mailer.js` `sendUser`: plain text from `MAIL_FROM`, the hourly `user` budget, 5 an hour per inbox), else over Resend (`RESEND_API_KEY`); 503 with neither. 429 `OV_MAIL_LIMIT` when a mailer limit holds the mail back (nothing is sent; the address is the caller's own, so the answer says so instead of a "sent" for a mail that never comes); 409 `OV_EMAIL_UNCONFIRMED` for an unconfirmed address, 404 for a match the account does not edit. A failed send logs the request id and a value-free reason only (`mailErrorReason`: `timeout`, `EAUTH`, `EENVELOPE/550`, ...).
+A signed-in scorer's `{ externalId, gamePin }`: the game number, teams, date and venue of a match the account created or edits (built from the stored match) and its game PIN, to the account's own confirmed address. The PIN is checked against the stored (hashed) one as in send-pin: 409 `OV_PIN_MISMATCH` when it is not the match's PIN (also when the match has none), 400 for a missing or malformed PIN (4 to 12 digits). The PIN is never logged. Sent over the account-email mailbox (`lib/mailer.js` `sendUser`: plain text from `MAIL_FROM`, the hourly `user` budget, 5 an hour per inbox), else over Resend (`RESEND_API_KEY`); 503 with neither. 429 `OV_MAIL_LIMIT` when a mailer limit holds the mail back (nothing is sent; the address is the caller's own, so the answer says so instead of a "sent" for a mail that never comes); 409 `OV_EMAIL_UNCONFIRMED` for an unconfirmed address, 404 for a match the account does not edit. A failed send logs the request id and a value-free reason only (`mailErrorReason`: `timeout`, `EAUTH`, `EENVELOPE/550`, ...).
+
+Without a `gamePin` (apps up to 26.12.11 send none) the mail goes out without the PIN; a malformed one is 400, a wrong one 409, nothing sent.
 
 ### `POST /api/match/send-pin`
 

@@ -78,7 +78,6 @@
   },
   "pinNotice": {
     "saveFailed": "D Datei het nid chönne gspeicheret werde. Schrib de PIN stattdesse uf.",
-    "downloadHint": "Es Textfile uf däm Grät mit de Spiil-PIN, Spielnummer, Teams und Datum. Bhalt s wie d PIN sälber: Wer s hät, cha s Spiil öffne und ändere.",
     "downloadInfo": "PIN und Match-Info ufelade",
     "saveHeading": "Spichere",
     "title": "Spiil-PIN ufschriibe",
@@ -470,7 +469,6 @@
     "gamePin": "Spiil-PIN",
     "gamePinDescription": "Heb die PIN uf: Du bruchsch si, zum s Spiil widerherstelle, uf emene andere Grät wiiterfüehre oder lösche.",
     "sendMatchInfoToAccount": "Match-Info a {{email}} schicke",
-    "sendMatchInfoHint": "D E-Mail het d Spielnummere, d Teams und s Datum, aber nid d PIN.",
     "savePin": "PIN speichere",
     "emailFailed": "D E-Mail hät nöd chönne gschickt werde. Prüef d Serververbindig.",
     "invalidEmail": "Bitte gib e gültigi E-Mail-Adresse ii",

@@ -342,7 +342,7 @@ describe('Phase 7: ownership, PIN-gated data, backups, PINs at rest', { skip: SK
         onConflict: 'external_id', returning: 'id', single: true
       })
       assert.equal(made.status, 200, made.text)
-      const r = await api(mail.base, '/api/match/send-info', { token: users.bob.token, proto: null, body: { externalId: ext3 } })
+      const r = await api(mail.base, '/api/match/send-info', { token: users.bob.token, proto: null, body: { externalId: ext3, gamePin: '123456' } })
       assert.equal(r.status, 404, r.text)
     } finally {
       await mail.stop()

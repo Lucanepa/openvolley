@@ -113,10 +113,10 @@ describe('one plain address everywhere (SEC-35)', { skip: SKIP }, () => {
     const ext = `match_${Date.now()}_${run}`
     const ins = await api(srv.base, '/api/db', {
       token: users.target.token,
-      body: { table: 'matches', action: 'insert', params: { data: { external_id: ext, test: true, status: 'setup', game_n: 1, home_team: { name: 'Alpha' }, away_team: { name: 'Beta' } } } }
+      body: { table: 'matches', action: 'insert', params: { data: { external_id: ext, test: true, status: 'setup', game_n: 1, home_team: { name: 'Alpha' }, away_team: { name: 'Beta' }, game_pin: '654321' } } }
     })
     assert.equal(ins.status, 200, ins.text)
-    const send = () => api(srv.base, '/api/match/send-info', { token: users.target.token, proto: null, body: { externalId: ext }, headers: { 'cf-connecting-ip': nextIp() } })
+    const send = () => api(srv.base, '/api/match/send-info', { token: users.target.token, proto: null, body: { externalId: ext, gamePin: '654321' }, headers: { 'cf-connecting-ip': nextIp() } })
     const good = await send()
     assert.equal(good.status, 200, good.text)
     assert.deepEqual(mails().at(-1).to, [users.target.email])
