@@ -4696,9 +4696,11 @@ function handleHttpRequest(req, res) {
         if (!ok) return
         const { layer, user, body } = ok
         const ext = typeof body?.externalId === 'string' ? body.externalId.trim() : ''
-        const pin = pinFromBody(body?.gamePin)
-        if (!ext || ext.length > 200 || !pin) {
-          sendJson(res, 400, { success: false, error: 'Invalid request: externalId and gamePin are required' })
+        // apps up to 26.12.11 send no gamePin: they get the mail without the PIN
+        const withPin = body?.gamePin !== undefined
+        const pin = withPin ? pinFromBody(body.gamePin) : null
+        if (!ext || ext.length > 200 || (withPin && !pin)) {
+          sendJson(res, 400, { success: false, error: 'Invalid request: externalId is required, and gamePin must be a PIN when sent' })
           return
         }
         if (!(await canScoreSomeSport(layer, user.id))) {
@@ -4716,7 +4718,7 @@ function handleHttpRequest(req, res) {
           sendJson(res, 404, { success: false, error: 'Match not found' })
           return
         }
-        if (m.game_pin == null || String(m.game_pin).trim() === '' || !layer.pins.matches('game', pin, m.game_pin)) {
+        if (withPin && (m.game_pin == null || String(m.game_pin).trim() === '' || !layer.pins.matches('game', pin, m.game_pin))) {
           sendJson(res, 409, { success: false, code: 'OV_PIN_MISMATCH', error: 'This is not the game PIN of the match' })
           return
         }

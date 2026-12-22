@@ -218,11 +218,11 @@ describe('POST /api/match/send-pin', { skip: SKIP }, () => {
     assert.ok(mails().at(-1).text.includes('Halle: Halle A'))
   })
 
-  it('send-info never mails an unchecked PIN: missing, malformed, wrong, or none stored', async () => {
+  it('send-info never mails an unchecked PIN: malformed, wrong, or none stored', async () => {
     const before = mails().length
     // two editors: the per-account counter (3 a minute) counts every request, and sign-ups are limited too
     const first = await editorOf(ext)
-    for (const gamePin of [undefined, '', '12']) {
+    for (const gamePin of ['', '12', null]) {
       const r = await sendInfo(first, { externalId: ext, gamePin })
       assert.equal(r.status, 400, `${JSON.stringify(gamePin)}: ${r.text}`)
     }
@@ -238,6 +238,15 @@ describe('POST /api/match/send-pin', { skip: SKIP }, () => {
     assert.equal(noPin.status, 409, noPin.text)
     assert.equal(noPin.json.code, 'OV_PIN_MISMATCH')
     assert.equal(mails().length, before, 'nothing sent')
+  })
+
+  it('send-info without a gamePin (apps up to 26.12.11): the mail as before, no PIN in it', async () => {
+    const before = mails().length
+    const r = await sendInfo(await editorOf(ext), { externalId: ext, gamePin: undefined })
+    assert.equal(r.status, 200, r.text)
+    assert.equal(mails().length, before + 1)
+    assert.ok(!mails().at(-1).text.includes(GAME_PIN))
+    assert.ok(!/Game PIN/.test(mails().at(-1).text))
   })
 
   it('never mails an unchecked PIN: a wrong one, a malformed one, none stored', async () => {

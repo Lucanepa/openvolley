@@ -81,8 +81,14 @@ describe('matchInfoMail', () => {
     assert.match(info(match, when, 'it').text, /Conserva il PIN/)
   })
 
-  it('refuses to build the mail without a checked PIN', () => {
-    for (const bad of [undefined, null, '', '12', 'abc', '12345678901234567']) {
+  it('without a PIN (apps up to 26.12.11): the mail as before, no PIN line', () => {
+    const m = matchInfoMail(match, when, 'en', undefined)
+    assert.ok(!/PIN/.test(m.text) && !/PIN/.test(m.html))
+    assert.match(m.text, /^Game number: /m)
+  })
+
+  it('refuses a malformed PIN', () => {
+    for (const bad of ['', '12', 'abc', '12345678901234567']) {
       assert.throws(() => matchInfoMail(match, when, 'en', undefined, bad), /checked game PIN/, String(bad))
     }
   })

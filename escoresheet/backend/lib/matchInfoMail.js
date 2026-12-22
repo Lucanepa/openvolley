@@ -31,11 +31,11 @@ const one = (v, max = 120) => (typeof v === 'string' && v.trim() ? v.trim().repl
  * @param {{ date: string, time: string }} when  lib/contact.js matchMailDateTime ('TBD' when unknown)
  * @param {string} [lang]            the request's `lang`
  * @param {string} [acceptLanguage]  its Accept-Language header
- * @param {string} pin               the CHECKED game PIN (4 to 12 digits)
+ * @param {string|null} [pin]        the CHECKED game PIN (4 to 12 digits); null: a mail without it (apps up to 26.12.11)
  * @returns {{ subject: string, text: string, html: string }}
  */
-export function matchInfoMail (m, when, lang, acceptLanguage, pin) {
-  if (!/^\d{4,12}$/.test(String(pin))) throw new Error('matchInfoMail: a checked game PIN is required')
+export function matchInfoMail (m, when, lang, acceptLanguage, pin = null) {
+  if (pin !== null && !/^\d{4,12}$/.test(String(pin))) throw new Error('matchInfoMail: a checked game PIN is required')
   const l = pickLang(lang, acceptLanguage)
   const w = WORDS[l]
   const gameRaw = m?.game_n
@@ -49,7 +49,7 @@ export function matchInfoMail (m, when, lang, acceptLanguage, pin) {
   const gameLine = `${w.gameNumber}: ${gameN ?? w.na}`
   const bar = (s, c) => c.repeat([...s].length)
   const block = (head, rows) => `${head}\n${bar(head, '-')}\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}`
-  const text = [w.title + '\n' + bar(w.title, '='), gameLine, `${w.pin}: ${pin}\n${w.pinNote}`, block(w.teams, teams), block(w.details, details), '---\n' + w.generated].join('\n\n')
+  const text = [w.title + '\n' + bar(w.title, '='), gameLine, ...(pin === null ? [] : [`${w.pin}: ${pin}\n${w.pinNote}`]), block(w.teams, teams), block(w.details, details), '---\n' + w.generated].join('\n\n')
 
   const font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
   const wrap = 'word-wrap:break-word;overflow-wrap:break-word;word-break:break-word'
@@ -67,7 +67,7 @@ export function matchInfoMail (m, when, lang, acceptLanguage, pin) {
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">` +
     `<tr><td bgcolor="#ffffff" style="padding:20px 0 0;background:#ffffff;font-size:13px;line-height:18px;color:#78716c">${esc(w.title)}</td></tr>` +
     `<tr><td bgcolor="#ffffff" style="padding:2px 0 0;background:#ffffff;font-size:26px;line-height:32px;font-weight:700;color:#1c1917;border-bottom:3px solid #e2001a;padding-bottom:12px">${esc(w.game)} ${esc(gameN ?? w.na)}</td></tr>` +
-    `<tr><td bgcolor="#ffffff" style="padding:20px 0 0;background:#ffffff">${label(w.pin)}<div style="font-family:Menlo,Consolas,monospace;font-size:24px;line-height:30px;font-weight:700;letter-spacing:.2em;color:#1c1917">${esc(pin)}</div><div style="padding-top:4px;font-size:13px;line-height:18px;color:#57534e">${esc(w.pinNote)}</div></td></tr>` +
+    (pin === null ? '' : `<tr><td bgcolor="#ffffff" style="padding:20px 0 0;background:#ffffff">${label(w.pin)}<div style="font-family:Menlo,Consolas,monospace;font-size:24px;line-height:30px;font-weight:700;letter-spacing:.2em;color:#1c1917">${esc(pin)}</div><div style="padding-top:4px;font-size:13px;line-height:18px;color:#57534e">${esc(w.pinNote)}</div></td></tr>`) +
     head(w.teams) + teamRows + head(w.details) +
     `<tr><td bgcolor="#ffffff" style="padding:4px 0 0;background:#ffffff"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${detailRows}</table></td></tr>` +
     `<tr><td bgcolor="#ffffff" style="padding:24px 0 0;background:#ffffff;font-size:12px;line-height:16px;color:#78716c">${esc(w.generated)}</td></tr>` +
