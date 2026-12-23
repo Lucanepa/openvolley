@@ -37,6 +37,11 @@ import { connectClient } from './pgClient.js'
 import { createPinHasher, isHashedPin } from './pinHash.js'
 import { isEmailAddress } from './emailAddress.js'
 import { EXCLUDED_LEAGUES } from './vmSync.js'
+
+/** A schedule game's referees, 1st then 2nd: names only. */
+export const refereeNames = (g) => [[g.referee_1, g.referee_1_first_name, g.referee_1_last_name], [g.referee_2, g.referee_2_first_name, g.referee_2_last_name]]
+  .map(([name, first, last]) => String(name ?? '').trim() || [first, last].map((x) => String(x ?? '').trim()).filter(Boolean).join(' '))
+  .filter(Boolean)
 // SQL for gameCalendar: no national league row. coalesce: a NULL league would drop the row.
 const NATIONAL_LEAGUE_FILTER = ` AND g.championship_type IS DISTINCT FROM 'national'
   AND coalesce(g.league, '') !~* '(^|[^[:alnum:]])(${EXCLUDED_LEAGUES.join('|')})([^[:alnum:]]|$)'`
@@ -1049,7 +1054,9 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
         search += ` AND g.region = ANY($${values.length}::text[])`
       }
       const { rows: games } = await pool.query(
-        `SELECT g.game_number, g.datetime, g.date, g.time, g.league, g.gender, g.team_home, g.team_away, g.hall, g.city, g.match_format
+        `SELECT g.game_number, g.datetime, g.date, g.time, g.league, g.gender, g.team_home, g.team_away, g.hall, g.city, g.match_format,
+                g.region, g.match_type, g.championship_type, g.referee_1, g.referee_1_first_name, g.referee_1_last_name,
+                g.referee_2, g.referee_2_first_name, g.referee_2_last_name
            FROM public.svrz_games g
           WHERE g.datetime >= $1 AND g.datetime < $2${search}
           ORDER BY g.datetime, g.game_number
@@ -1092,6 +1099,11 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
             city: g.city ?? null,
             // 3 or 5; null when VolleyManager gave none (Match setup then asks)
             match_format: g.match_format ?? null,
+            // SVRZ's paper sheet (frontend domain/svrzMatchblatt.js)
+            region: g.region ?? null,
+            match_type: g.match_type ?? null,
+            championship_type: g.championship_type ?? null,
+            referees: refereeNames(g),
             claim: m
               ? {
                   match_id: m.id,

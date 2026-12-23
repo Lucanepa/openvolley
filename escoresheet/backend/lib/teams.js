@@ -47,7 +47,7 @@
  * /api/me makes, never a 503.
  */
 
-import { fail, invalid, isUuid, notFound, ok, unavailable } from './accounts.js'
+import { fail, invalid, isUuid, notFound, ok, refereeNames, unavailable } from './accounts.js'
 import { seasonOf } from './officialGame.js'
 import { STAFF_ROLES, validateRoster } from './savedTeams.js'
 import { zurichDay } from './clubs.js'
@@ -438,9 +438,7 @@ export function createTeams ({ pool, audit, savedTeams, clubs, licences = null, 
           // assignments show them
           hall_address: g.hall_address ?? null,
           hall_postal_code: g.hall_postal_code ?? null,
-          referees: [[g.referee_1, g.referee_1_first_name, g.referee_1_last_name], [g.referee_2, g.referee_2_first_name, g.referee_2_last_name]]
-            .map(([name, first, last]) => String(name ?? '').trim() || [first, last].map((x) => String(x ?? '').trim()).filter(Boolean).join(' '))
-            .filter(Boolean),
+          referees: refereeNames(g),
           team_home: g.team_home ?? null,
           team_away: g.team_away ?? null,
           // SVRZ's paper sheet (frontend domain/svrzMatchblatt.js): local date + time, type, region

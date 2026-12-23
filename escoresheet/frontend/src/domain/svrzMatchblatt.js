@@ -69,6 +69,20 @@ export function matchblattValues(g) {
 
 export { name as personName }
 
+/**
+ * The sheet's values from a game of the Manager's lists (My Teams, Official
+ * Games: the svrz_games columns), or null when the game has no SVRZ sheet.
+ */
+export function scheduleMatchblatt(g, { captainHome = '', captainAway = '' } = {}) {
+  if (!hasSvrzMatchblatt({ region: g?.region, championshipType: g?.championship_type, type1: g?.match_type, league: g?.league })) return null
+  return matchblattValues({
+    league: g.league, date: g.date, time: g.time, gameN: g.game_number,
+    type1: g.match_type, championshipType: g.championship_type, type2: g.gender,
+    home: g.team_home, away: g.team_away, hall: g.hall, city: g.city,
+    captainHome, captainAway, ref1: g.referees?.[0] || '', ref2: g.referees?.[1] || ''
+  })
+}
+
 /** The names the dialog lets you change, in the form's order. */
 export const MATCHBLATT_NAME_FIELDS = ['schreiber', 'captainHeim', 'captainGast', 'sr1', 'sr2']
 

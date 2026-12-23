@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileDown } from 'lucide-react'
-import { Button, Field, Input, Modal, toast } from '../ui'
+import { Button, Field, Input, Modal, RowTool, toast } from '../ui'
 import { MATCHBLATT_NAME_FIELDS, fillSvrzMatchblatt, matchblattFilename } from '../domain/svrzMatchblatt'
 import { shareFile } from '../utils/shareFile'
 
@@ -17,8 +17,9 @@ const LABEL_KEYS = {
  * SVRZ's paper «Matchblatt E-Scoring» (domain/svrzMatchblatt.js): the button
  * opens the names (known ones filled in, all changeable), then saves / shares
  * the filled PDF. Works offline. Only for games hasSvrzMatchblatt() accepts.
+ * `row`: drawn as a list row's tool (<Row tools>).
  */
-export default function SvrzMatchblattButton({ values, size = 'md', className }) {
+export default function SvrzMatchblattButton({ values, size = 'md', className, row = false }) {
   const { t } = useTranslation()
   const [names, setNames] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -41,9 +42,15 @@ export default function SvrzMatchblattButton({ values, size = 'md', className })
 
   return (
     <>
-      <Button variant="secondary" size={size} icon={FileDown} className={className} onClick={openDialog} data-testid="svrz-matchblatt-button">
-        {t('svrzMatchblatt.button')}
-      </Button>
+      {row ? (
+        <RowTool className={className} onClick={openDialog} data-testid="svrz-matchblatt-button">
+          <FileDown size={14} aria-hidden />{t('svrzMatchblatt.button')}
+        </RowTool>
+      ) : (
+        <Button variant="secondary" size={size} icon={FileDown} className={className} onClick={openDialog} data-testid="svrz-matchblatt-button">
+          {t('svrzMatchblatt.button')}
+        </Button>
+      )}
       <Modal
         open={!!names}
         onClose={() => !busy && setNames(null)}

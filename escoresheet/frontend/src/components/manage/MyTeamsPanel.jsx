@@ -12,7 +12,7 @@ import RosterSuggestionsPanel from './RosterSuggestionsPanel'
 import ClubPlayerPickerModal from '../ClubPlayerPickerModal'
 import ClubShield from './ClubShield'
 import SvrzMatchblattButton from '../SvrzMatchblattButton'
-import { hasSvrzMatchblatt, matchblattValues, personName } from '../../domain/svrzMatchblatt'
+import { personName, scheduleMatchblatt } from '../../domain/svrzMatchblatt'
 import SignaturePad from '../SignaturePad'
 import { usePanelData, usePanelRoute, useOnline, OfflineBanner, PageLoadGate, PageMissing, PageSpinner, PanelHead, InlineError, useErrorText } from './common'
 import { Button, Checkbox, Chip, EmptyInset, Field, Input, KeyValue, Notice, Row, RowList, RowTool, Select, SectionHeader, SkeletonRows, confirmDialog, dayLabel, timeLabel, toast, cn, FOCUS_RING } from '../../ui'
@@ -271,6 +271,7 @@ function TeamGames({ games: list, onOpen }) {
   const earlier = games.filter(gameStarted)
   const gameRow = (g, started) => {
     const opponent = g.side === 'home' ? g.team_away : g.team_home
+    const svrzSheet = started ? null : scheduleMatchblatt(g)
     return (
       <Row
         key={g.game_number}
@@ -300,11 +301,12 @@ function TeamGames({ games: list, onOpen }) {
                 {t('manage.myTeams.view')}
               </RowTool>
             ) : null)
-          : (
+          : <>
               <RowTool disabled={!online} onClick={() => onOpen(g.game_number)} data-testid="my-team-game-roster">
                 {g.roster && !g.roster.used_at ? t('manage.myTeams.edit') : t('manage.myTeams.prepare')}
               </RowTool>
-            )}
+              {svrzSheet && <SvrzMatchblattButton row values={svrzSheet} />}
+            </>}
       />
     )
   }
@@ -537,15 +539,7 @@ function GameRosterPage({ team, game, squad, squadLoading = false, clubPlayers, 
   const opponent = game.side === 'home' ? game.team_away : game.team_home
   // SVRZ's paper sheet: this team's captain from the roster being prepared, the other one typed in the dialog
   const captainName = captain ? personName(captain.first_name, captain.last_name) : ''
-  const svrzSheet = hasSvrzMatchblatt({ region: game.region, championshipType: game.championship_type, type1: game.match_type, league: game.league })
-    ? matchblattValues({
-      league: game.league, date: game.date, time: game.time, gameN: game.game_number,
-      type1: game.match_type, championshipType: game.championship_type, type2: game.gender,
-      home: game.team_home, away: game.team_away, hall: game.hall, city: game.city,
-      captainHome: game.side === 'home' ? captainName : '', captainAway: game.side === 'away' ? captainName : '',
-      ref1: game.referees?.[0] || '', ref2: game.referees?.[1] || ''
-    })
-    : null
+  const svrzSheet = scheduleMatchblatt(game, { captainHome: game.side === 'home' ? captainName : '', captainAway: game.side === 'away' ? captainName : '' })
   const sigRow = (role, person, missingKey) => {
     const image = validSig(role)
     return (

@@ -190,6 +190,17 @@ describe('started games: under "Earlier games", read-only', () => {
   }
   const NEXT = { ...GAME, game_number: '950002', datetime: '2026-11-15T15:15:00', team_away: 'VBC Next H1', started: false }
 
+  it('SVRZ paper sheet: on an upcoming Zurich regional game, opened from the list without leaving it', async () => {
+    const svrz = { region: 'SVRZ', match_type: 'championship', championship_type: 'regional', referees: ['Rita One'] }
+    api.team.games.mockResolvedValue(okRes({ games: [{ ...STARTED, ...svrz }, { ...NEXT, ...svrz }, { ...NEXT, game_number: '950003' }] }))
+    render(<Routed />)
+    const list = await screen.findByTestId('my-team-games')
+    expect(within(list).getAllByTestId('my-team-game-roster')).toHaveLength(2)
+    fireEvent.click(within(list).getByTestId('svrz-matchblatt-button'))
+    expect(screen.getByTestId('svrz-matchblatt-sr1')).toHaveValue('Rita One')
+    expect(screen.getByTestId('my-team-games')).toBeInTheDocument()
+  })
+
   it('lists the next game first; the started ones in a closed section with a count, without Prepare or Edit', async () => {
     api.team.games.mockResolvedValue(okRes({ games: [STARTED_SENT, STARTED, NEXT] }))
     render(<Routed />)
