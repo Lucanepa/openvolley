@@ -71,6 +71,18 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.12" date="2026-12-23">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.12</url>
+      <description>
+        <ul>
+          <li>"Send match info" now also emails you the game PIN</li>
+          <li>Match setup: shorter, without the grey notes</li>
+          <li>The e-ink theme is gone; light and dark stay</li>
+          <li>Dictation: the page scrolls with a mouse or trackpad everywhere</li>
+          <li>Manager calendar: only your region's games, no national leagues</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.11" date="2026-12-21">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.11</url>
       <description>
