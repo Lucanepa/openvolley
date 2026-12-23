@@ -1,32 +1,28 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
 import { ART } from './art'
-
 // Home's holiday looks (holidays.js picks the day): a drawing on the ball of
 // the lockup, an effect over the screen and, on the day itself, a greeting.
 // The same looks as kscw.ch (kscw-website public/js/festive.js). Nothing here
 // takes a tap, and the effects stay off for reduced motion.
-
 /**
  * The drawing over a logo, in the logo's own box (viewBox), with the ball at
  * cx/cy, radius r. Place it in a `relative` wrapper around the logo's <img>.
+ * A failed image draws nothing: the plain ball shows. Class festive-art keeps
+ * its colours in the dark theme (tailwind.css inverts the page, pictures turn back).
  */
 export function FestiveLogo({ theme, viewBox, cx, cy, r }) {
-  const prefix = 'fx' + useId().replace(/[^a-zA-Z0-9]/g, '')
-  if (!ART[theme]) return null
+  const art = ART[theme]
+  if (!art) return null
   return (
-    <svg
-      aria-hidden="true"
-      viewBox={viewBox}
-      className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-      dangerouslySetInnerHTML={{
-        __html: `<g transform="translate(${cx} ${cy}) scale(${r / 240}) translate(-256 -256)">${ART[theme].replace(/P-/g, prefix + '-')}</g>`
-      }}
-    />
+    <svg aria-hidden="true" viewBox={viewBox} className="festive-art pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      <g transform={`translate(${cx} ${cy}) scale(${r / 240}) translate(-256 -256)`}>
+        <image href={`${import.meta.env.BASE_URL}festive/${art.file}`} x={art.x} y={art.y} width={art.w} height={art.h} />
+      </g>
+    </svg>
   )
 }
-
 const BAR_BG = {
   xmas: 'linear-gradient(120deg,#8e0b22,#c8102e)', nye: 'linear-gradient(120deg,#1b2350,#3D4A99)',
   newYear: 'linear-gradient(120deg,#3D4A99,#5865c2)', easter: 'linear-gradient(120deg,#2f7d5b,#57a57c)',

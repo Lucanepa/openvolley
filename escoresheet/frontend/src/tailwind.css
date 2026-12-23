@@ -1034,7 +1034,7 @@
   html[data-theme='dark'] {
     filter: invert(1) hue-rotate(180deg) contrast(0.92);
   }
-  html[data-theme='dark'] :is(img:not(.ov-ink), video, canvas, .flag, .shirt, [style*='--ov-team']):not(:is(.shirt, [style*='--ov-team']) *) {
+  html[data-theme='dark'] :is(img:not(.ov-ink), video, canvas, .flag, .shirt, .festive-art, [style*='--ov-team']):not(:is(.shirt, [style*='--ov-team']) *) {
     filter: invert(1) hue-rotate(180deg);
   }
   html[data-theme='dark'] *,
@@ -1106,7 +1106,6 @@ html[data-no-motion] .turn-upright-icon,
 html[data-no-motion] .animate-pulse,
 html[data-no-motion] .animate-ping,
 html[data-no-motion] .animate-bounce,
-html[data-no-motion] .festive-twinkle,
 html[data-no-motion] .ov-toast-in,
 html[data-no-motion] [style*='animation']:not([style*='spin']) {
   animation: none !important;
@@ -1160,11 +1159,6 @@ html[data-no-motion] .missing-signature-button {
 html[data-no-motion] .missing-signature-button::before {
   display: none;
 }
-
-/* Holiday looks on Home (components/festive): the star by the Christmas hat */
-@keyframes festive-twinkle { 50% { transform: scale(.86) rotate(10deg); opacity: .8 } }
-.festive-twinkle { transform-box: fill-box; transform-origin: center; animation: festive-twinkle 2.4s ease-in-out infinite }
-@media (prefers-reduced-motion: reduce) { .festive-twinkle { animation: none } }
 
 /* Press feedback on the kit buttons (110 ms, scale .97, interruptible) and the
    toast enter (200 ms fade + 8 px rise). Both honour reduced motion and the

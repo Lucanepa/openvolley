@@ -34,7 +34,9 @@ export const PRECACHE_MAX_FILE_BYTES = 8 * 1024 * 1024
 // ocr/: the photo import's text recognition (vite-plugin-ocr-assets.js),
 // about 12 MB: loaded at the first Match setup, when the page is idle
 // (src/utils/rosterPhoto/ocrWarmup.js), and kept by OCR_FILES_ROUTE
-export const PRECACHE_GLOB_IGNORES = ['**/node_modules/**/*', 'sw.js', 'workbox-*.js', 'sign/**', 'pair/**', 'assets/404.html', 'ocr/**']
+// festive/: the holiday drawings (~80 KB for all four). Not precached: the one
+// of the day is kept by STATIC_ASSETS_ROUTE on its first show.
+export const PRECACHE_GLOB_IGNORES = ['**/node_modules/**/*', 'sw.js', 'workbox-*.js', 'sign/**', 'pair/**', 'assets/404.html', 'ocr/**', 'festive/**']
 export const NAVIGATE_FALLBACK_DENYLIST = [/^\/api\//, /^\/sign(\/|$)/, /^\/pair(\/|$)/]
 
 // Logo files the pages' heads link to (rendered from brand/ by
