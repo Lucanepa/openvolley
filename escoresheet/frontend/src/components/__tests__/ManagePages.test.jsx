@@ -170,6 +170,20 @@ const GAME = {
 }
 const FREE = { game_number: '4712', datetime: '2026-11-13T19:30:00Z', team_home: 'Free H', team_away: 'Free A', league: '3. Liga', hall: null, city: null, claim: null }
 
+describe('SVRZ paper sheet on the official games', () => {
+  it('is on the row and the page of a Zurich regional game only, with the referees', async () => {
+    const svrz = { ...FREE, region: 'SVRZ', match_type: 'championship', championship_type: 'regional', referees: ['Rita One', 'Ralf Two'] }
+    api.admin.listOfficialGames.mockResolvedValue(ok({ games: [svrz, { ...GAME, region: 'SVRNO', match_type: 'championship', championship_type: 'regional' }] }))
+    render(<OfficialGamesPanel />)
+    const row = await screen.findByTestId('game-4712')
+    expect(within(screen.getByTestId('game-4711')).queryByTestId('svrz-matchblatt-button')).toBeNull()
+    fireEvent.click(within(row).getByTestId('svrz-matchblatt-button'))
+    expect(screen.getByTestId('svrz-matchblatt-sr1').value).toBe('Rita One')
+    expect(screen.getByTestId('svrz-matchblatt-sr2').value).toBe('Ralf Two')
+    expect(screen.queryByTestId('official-game-page')).toBeNull()
+  })
+})
+
 describe('an official game is a page (#games/<game number>)', () => {
   beforeEach(() => {
     api.admin.listOfficialGames.mockImplementation(async ({ q }) => ok({ games: q === '9999' ? [{ ...FREE, game_number: '9999', team_home: 'Far H', team_away: 'Far A' }] : q ? [] : [GAME, FREE] }))

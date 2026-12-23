@@ -235,8 +235,8 @@ describe('accounts on Postgres', { skip: SKIP_PG }, () => {
     })
 
     it('official games list the claim matched by number and season', async () => {
-      await pool.query(`INSERT INTO public.svrz_games (game_number, datetime, league, team_home, team_away, match_format) VALUES
-        ('${gameSeq}', '2026-10-10T16:00:00', '2L', 'A', 'B', 3), ('${gameSeq + 1}', '2026-10-11T16:00:00', '3L', 'C', 'D', NULL)`)
+      await pool.query(`INSERT INTO public.svrz_games (game_number, datetime, league, team_home, team_away, match_format, region, match_type, championship_type, referee_1, referee_2_first_name, referee_2_last_name) VALUES
+        ('${gameSeq}', '2026-10-10T16:00:00', '2L', 'A', 'B', 3, 'SVRZ', 'championship', 'regional', 'Rita One', 'Ralf', 'Two'), ('${gameSeq + 1}', '2026-10-11T16:00:00', '3L', 'C', 'D', NULL, NULL, NULL, NULL, NULL, NULL, NULL)`)
       await db.runQuery({ table: 'matches', action: 'insert', params: { data: { external_id: `og_${gameSeq}`, game_n: gameSeq, scheduled_at: '2026-10-10T14:00:00Z' } } },
         { proto: 2, matchOwner: { userId: ids.scorer }, actorId: ids.scorer })
       // the same number last season is not this game's claim
@@ -252,6 +252,9 @@ describe('accounts on Postgres', { skip: SKIP_PG }, () => {
       // the format as the schedule has it; unknown stays null (the panel marks it)
       assert.equal(g1.match_format, 3)
       assert.equal(g2.match_format, null)
+      // what SVRZ's paper sheet needs
+      assert.deepEqual([g1.region, g1.match_type, g1.championship_type, g1.referees], ['SVRZ', 'championship', 'regional', ['Rita One', 'Ralf Two']])
+      assert.deepEqual([g2.region, g2.referees], [null, []])
       assert.equal((await accounts.listOfficialGames({ from: '2026-10-09', to: '2026-10-12', q: '3l' })).body.data.games.length, 1)
       assert.equal((await accounts.listOfficialGames({ from: '2026-01-01', to: '2026-12-31' })).status, 400, 'span')
       assert.equal((await accounts.listOfficialGames({ from: '2026-13-01' })).status, 400)

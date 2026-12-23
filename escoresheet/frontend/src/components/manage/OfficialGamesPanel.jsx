@@ -5,6 +5,8 @@ import { admin } from '../../lib/accountApi'
 import { usePanelData, usePanelRoute, useOnline, OfflineBanner, PageMissing, PanelHead, MatchStatusPill, ReasonModal, InputModal, useErrorText, useKitLang } from './common'
 import { usePageItem } from './usePageItem'
 import { Button, DateField, Field, Input, KeyValue, SearchInput, RowList, Row, RowTool, DateRail, StatusPill, EmptyInset, SkeletonRows, Notice, weekdayLabel, dayLabel, timeLabel, dayTimeLabel, shiftDayKey, todayKey, toast } from '../../ui'
+import SvrzMatchblattButton from '../SvrzMatchblattButton'
+import { scheduleMatchblatt } from '../../domain/svrzMatchblatt'
 import { PageFooter, RegionSelect, usePaged, useStoredRegion } from '../ListFilterBar'
 
 // The server reads at most 120 days of games at a time
@@ -155,6 +157,7 @@ export default function OfficialGamesPanel({ route = '', onRoute = null, navigat
             const claim = g.claim
             const when = g.datetime || g.date
             const title = `${g.team_home || '–'} vs ${g.team_away || '–'}`
+            const svrzSheet = scheduleMatchblatt(g)
             return (
               <Row
                 key={g.game_number}
@@ -175,9 +178,12 @@ export default function OfficialGamesPanel({ route = '', onRoute = null, navigat
                   <span className="text-xs text-stone-600">{t('manage.games.scoredBy', { name: claim.scorer_name || claim.scorer_email || claim.sheet_scorer_name || t('manage.games.unknownScorer') })}</span>
                   {claim.editors > 0 && <span className="text-xs text-stone-500">{t('manage.games.editors', { count: claim.editors })}</span>}
                 </> : null}
-                tools={claim ? <>
+                tools={claim || svrzSheet ? <>
+                  {svrzSheet && <SvrzMatchblattButton row values={svrzSheet} />}
+                  {claim && <>
                   {!limited && <RowTool disabled={!online} onClick={() => setEditorFor({ game: g.game_number, matchId: claim.match_id })}>{t('manage.games.addEditor')}</RowTool>}
                   <RowTool disabled={!online} onClick={() => setReleaseFor({ game: g.game_number, matchId: claim.match_id })}>{t('manage.games.releaseGame')}</RowTool>
+                  </>}
                 </> : null}
               />
             )
@@ -212,6 +218,7 @@ function OfficialGamePage({ game: g, online, onBack, onAddEditor, onRelease, onO
   const claim = g.claim
   const when = g.datetime || g.date
   const hall = [g.hall, g.city].filter(Boolean).join(', ')
+  const svrzSheet = scheduleMatchblatt(g)
   const scorer = claim ? (claim.scorer_name || claim.scorer_email || claim.sheet_scorer_name || t('manage.games.unknownScorer')) : null
   const items = [
     { label: t('manage.matches.facts.when'), value: when ? <span className="tabular-nums">{g.datetime ? dayTimeLabel(g.datetime) : dayLabel(when, { year: true })}</span> : '–' },
@@ -230,6 +237,7 @@ function OfficialGamePage({ game: g, online, onBack, onAddEditor, onRelease, onO
       <PanelHead title={`${g.team_home || '–'} vs ${g.team_away || '–'}`}>
         {claim ? <MatchStatusPill status={claim.status} /> : <StatusPill tone="neutral">{t('manage.games.notClaimed')}</StatusPill>}
       </PanelHead>
+      {svrzSheet && <div className="mb-4 flex justify-end"><SvrzMatchblattButton values={svrzSheet} /></div>}
       <OfflineBanner online={online} />
       <div className="rounded-2xl border border-stone-200/70 bg-white p-4 shadow-card sm:p-5" data-testid="official-game-facts">
         <KeyValue items={items} variant="stats" className="gap-y-3 text-sm" />
