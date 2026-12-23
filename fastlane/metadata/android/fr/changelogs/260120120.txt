@@ -1,0 +1,6 @@
+OpenVolley 26.12.12
+- « Envoyer les infos du match » t'envoie aussi le PIN du match par e-mail
+- Préparation du match : plus courte, sans les notes grises
+- Le thème e-ink disparaît ; clair et sombre restent
+- Dictée : la page défile partout avec la souris ou le trackpad
+- Calendrier Manager : seulement les matchs de ta région, sans ligues nationales

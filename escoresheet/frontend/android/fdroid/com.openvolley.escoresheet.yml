@@ -32,8 +32,6 @@ Builds:
       - CAPACITOR=true VITE_BACKEND_URL=https://backend.openvolley.app npx vite build
         --outDir dist-capacitor --emptyOutDir
       - npx cap sync android
-    scanignore:
-      - escoresheet/frontend/node_modules/pdfjs-dist/iccs
     scandelete:
       - escoresheet/frontend/node_modules
 

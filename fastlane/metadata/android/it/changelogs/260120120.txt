@@ -1,0 +1,6 @@
+OpenVolley 26.12.12
+- «Invia le info della partita» ti manda per e-mail anche il PIN della partita
+- Impostazione partita: più corta, senza le note grigie
+- Il tema e-ink non c'è più; restano chiaro e scuro
+- Dettatura: la pagina scorre ovunque con mouse o trackpad
+- Calendario Manager: solo partite della tua regione, senza leghe nazionali

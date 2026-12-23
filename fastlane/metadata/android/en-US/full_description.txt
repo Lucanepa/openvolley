@@ -22,6 +22,9 @@ At venues without internet, the tablets connect to a local OpenVolley server on 
 Cloud sync
 With internet, matches are synchronised with the OpenVolley backend (backend.openvolley.app), so the referee, bench and livescore views on other devices follow the match. The backend is free software from the same repository and can be self-hosted. Test matches are never uploaded.
 
+What is sent and stored
+When it starts with internet, the app contacts this backend to check the connection and to see which country you are in (Swiss or Global rules). An official match scored while signed in is stored there, with the players' names, licence numbers and signatures. For a match without an account, an encrypted backup and the approved scoresheet PDF are stored for 180 days. To send nothing, switch the app to offline; to use your own server, enter it under Options, Server. Privacy policy: https://openvolley.app/en/privacy
+
 Languages: English, German, Swiss German, French, Italian.
 
 Built for tablets in landscape orientation.

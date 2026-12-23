@@ -1,0 +1,6 @@
+OpenVolley 26.12.12
+- «Match-Info senden» schickt dir jetzt auch die Spiel-PIN per E-Mail
+- Spielaufbau: kürzer, ohne die grauen Hinweise
+- Das E-Ink-Design ist weg; hell und dunkel bleiben
+- Diktat: Die Seite scrollt mit Maus oder Trackpad überall
+- Manager-Kalender: nur Spiele deiner Region, keine nationalen Ligen

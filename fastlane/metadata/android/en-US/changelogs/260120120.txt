@@ -1,0 +1,6 @@
+OpenVolley 26.12.12
+- "Send match info" now also emails you the game PIN
+- Match setup: shorter, without the grey notes
+- The e-ink theme is gone; light and dark stay
+- Dictation: the page scrolls with a mouse or trackpad everywhere
+- Manager calendar: only your region's games, no national leagues
