@@ -22,6 +22,9 @@ Dans les salles sans internet, les tablettes se connectent à un serveur OpenVol
 Synchronisation cloud
 Avec internet, les matchs sont synchronisés avec le backend OpenVolley (backend.openvolley.app), pour que les vues sur d'autres appareils suivent le match. Le backend est un logiciel libre du même dépôt et peut être auto-hébergé. Les matchs de test ne sont jamais envoyés.
 
+Ce qui est envoyé et enregistré
+Au démarrage avec internet, l'application contacte ce backend pour vérifier la connexion et savoir dans quel pays tu es (règles suisses ou Global). Un match officiel marqué avec ton compte y est enregistré, avec les noms, les numéros de licence et les signatures des joueurs. Pour un match sans compte, une sauvegarde chiffrée et la feuille de match approuvée en PDF sont conservées 180 jours. Pour ne rien envoyer, mets l'application hors ligne ; pour utiliser ton propre serveur, saisis-le sous Options, Serveur. Confidentialité : https://openvolley.app/fr/confidentialite
+
 Langues : anglais, allemand, suisse allemand, français, italien.
 
 Conçue pour les tablettes en mode paysage.
