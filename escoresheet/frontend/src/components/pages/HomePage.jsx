@@ -283,12 +283,6 @@ export default function HomePage({
               )}
             </div>
           </div>
-          {testOnly && !globalMode && (
-            <Button variant="secondary" block icon={LogIn} onClick={() => setLoginOpen(true)} className="h-12 rounded-xl text-base" data-testid="home-sign-in">
-              {t('auth.login', 'Login')}
-            </Button>
-          )}
-
           {/* The server refused this match for good (pending account, game
               already scored by someone else, closed): say why */}
           {currentOfficialMatch?.cloudBlock && <CloudBlockNotice match={currentOfficialMatch} />}
@@ -306,9 +300,15 @@ export default function HomePage({
           </Button>
 
           {/* before a match day, while there is internet: what today's
-              matches need, kept on this device (owner 28.11.2026); last in
-              the card, right above Options (owner 19.12.2026) */}
+              matches need, kept on this device (owner 28.11.2026) */}
           {!globalMode && prepareOffline}
+
+          {/* last in the card (owner 24.12.2026) */}
+          {testOnly && !globalMode && (
+            <Button variant="secondary" block icon={LogIn} onClick={() => setLoginOpen(true)} className="h-12 rounded-xl text-base" data-testid="home-sign-in">
+              {t('auth.login', 'Login')}
+            </Button>
+          )}
         </Card>
 
         {/* Two or more open official matches: the buttons above only reach the
