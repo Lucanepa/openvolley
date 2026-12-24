@@ -23,7 +23,7 @@ Sincronizzazione cloud
 Con internet le partite vengono sincronizzate con il backend OpenVolley (backend.openvolley.app), così le viste su altri dispositivi seguono la partita. Il backend è software libero dello stesso repository e può essere ospitato in proprio. Le partite di prova non vengono mai caricate.
 
 Cosa viene inviato e salvato
-All'avvio con internet l'app contatta questo backend per verificare la connessione e sapere in quale paese ti trovi (regole svizzere o Global). Una partita ufficiale segnata con il tuo account viene salvata lì, con nomi, numeri di licenza e firme dei giocatori. Di una partita senza account vengono conservati per 180 giorni un backup cifrato e il referto approvato in PDF. Per non inviare nulla metti l'app offline; per usare un tuo server inseriscilo in Opzioni, Server. Privacy: https://openvolley.app/it/privacy
+All'avvio con internet l'app contatta questo backend per verificare la connessione e sapere in quale paese ti trovi (regole svizzere o Global). Una partita ufficiale segnata con il tuo account viene salvata lì, con nomi, numeri di licenza e firme dei giocatori. Di una partita senza account vengono conservati per 180 giorni un backup cifrato e il referto approvato in PDF. Per non inviargli nulla metti l'app offline; per usare un tuo server inseriscilo in Opzioni, Server. Sul Wi-Fi di un tabellone l'app Android invia anche a quel tabellone il punteggio, i risultati dei set e i nomi delle squadre, anche offline; niente nomi di giocatori né PIN. Privacy: https://openvolley.app/it/privacy
 
 Lingue: inglese, tedesco, svizzero tedesco, francese, italiano.
 

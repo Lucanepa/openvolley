@@ -1,0 +1,5 @@
+OpenVolley 26.12.13
+- On a scoreboard's own Wi-Fi, the Android app sends the score straight to the board, even without internet
+- Easy matches show on the scoreboard this way too
+- Manager: the SVRZ paper sheet on each game
+- New holiday drawings on the ball

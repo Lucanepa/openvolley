@@ -1,0 +1,5 @@
+OpenVolley 26.12.13
+- Sur le Wi-Fi d'un tableau d'affichage, l'app Android envoie le score directement au tableau, même sans internet
+- Les matchs Easy s'affichent aussi ainsi sur le tableau
+- Manager : la feuille papier SVRZ pour chaque match
+- Nouveaux dessins de fête sur le ballon
