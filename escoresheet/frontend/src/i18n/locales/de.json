@@ -50,7 +50,6 @@
     "screenTooShortMessage": "Das Spielfeld passt nicht auf diesen Bildschirm. Tablet quer halten, die geteilte Ansicht beenden oder einen grösseren Bildschirm verwenden. Tut sich beim Drehen nichts? In den Schnelleinstellungen die Drehsperre ausschalten.",
     "screenTooSmallUpright": "Das Spielfeld passt aufrecht nicht auf diesen Bildschirm. Bitte beende die geteilte Ansicht oder verwende einen grösseren Bildschirm.",
     "tryFullscreen": "Versuche den Vollbildmodus",
-    "fullscreenHint": "Der Vollbildmodus kann mehr Platz bieten, indem er die Benutzeroberfläche des Browsers ausblendet.",
     "setIndex": "Satz {{index}}",
     "servingTeam": "Aufschlagteam",
     "signature": "Unterschrift",
@@ -88,7 +87,6 @@
     "otherAddress": "Andere Adresse",
     "emailLabel": "E-Mail-Adresse",
     "openMailApp": "In der Mail-App öffnen",
-    "mailAppHint": "Öffnet deine Mail-App mit dem PIN. Nichts geht über den Server.",
     "mailAppOpened": "Deine Mail-App hat sich mit dem PIN geöffnet. Sende ihn von dort.",
     "mailAppFailed": "Die Mail-App konnte nicht geöffnet werden. Schreib den PIN stattdessen auf.",
     "errOffline": "Keine Verbindung zum Server. Nutze unten deine Mail-App.",
@@ -320,7 +318,6 @@
     "numberInUseBody": "Ein anderes Gerät hat ein Spiel mit der Nummer {{game}}. Dieses Spiel auf diesem Gerät weiterführen? Dafür brauchst du seine Spiel-PIN.",
     "numberInUseContinue": "Hier weiterführen (Spiel-PIN)",
     "numberInUseNew": "Neues Spiel mit dieser Nummer",
-    "guestFinalSheetHint": "Am Ende des Spiels lädst du das Spielblatt (PDF) und die Matchdaten auf dieses Gerät herunter.",
     "downloadFailed": "Die Datei konnte nicht gespeichert werden: {{error}}",
     "playsAs": "Spielt als",
     "playsAsNone": "Spielt nicht",
@@ -335,7 +332,7 @@
     "twoLiberosOptional": "2. Libero freiwillig",
     "loadingScheduleGame": "Spiel wird geladen…",
     "scorerDobForCoinToss": "Schreiber: Lizenz (oder Geburtsdatum) nötig, um das Spiel zu erstellen",
-    "guestNote": "Spiel ohne Konto: Es bleibt auf diesem Gerät, mit einer Sicherung unter seinem Sicherungscode. Gespeicherte Teams bleiben auch auf diesem Gerät. Vereinslisten und das Schiedsrichter-Verzeichnis brauchen eine Anmeldung.",
+    "guestNote": "Ohne Konto: Das Spiel bleibt auf diesem Gerät, mit einem Online-Backup unter seinem Sicherungscode.",
     "dobRequiredForCoinToss": "Nötig, um das Spiel zu erstellen: Gib die Lizenz (oder das Geburtsdatum) des Schreibers ein",
     "licenceNumber": "Lizenznummer",
     "title": "Spieleinrichtung",
@@ -444,7 +441,7 @@
     "longIntervalAfterSet2Hint": "Die Pause nach Satz 2 dauert 10 statt 3 Minuten, wenn der zuständige Verband sie verlängert. Der nächste Satz wird 10 Minuten nach dem Ende von Satz 2 vorgeschlagen.",
     "chooseMatchFormat": "Auswählen…",
     "matchFormatRequired": "Zuerst das Spielformat wählen (Best of 3 oder Best of 5).",
-    "lockedAfterCoinToss": "Die Auslosung ist erfolgt: Die Spieleinrichtung ist schreibgeschützt, ausser den Trikotfarben (tippe auf ein Trikot). Einen Kader im Spielmenü ändern (Heim-Aufstellung bearbeiten, Gast-Aufstellung bearbeiten), Halle, Spielnummer, Schiedsrichter, Kurznamen und andere Spielangaben mit Spielinfo bearbeiten.",
+    "lockedAfterCoinToss": "Die Auslosung ist gemacht: Hier lassen sich nur noch die Trikotfarben ändern. Alles andere ist im Spielmenü.",
     "scheduleSwapTitle": "Heim und Gast vertauscht",
     "scheduleSwapBody": "Im Spielplan spielt {{home}} zu Hause und {{away}} auswärts, umgekehrt als in diesem Spiel. Die Teams mit ihren Kadern, Bankoffiziellen und Unterschriften tauschen?",
     "scheduleSwapConfirm": "Teams tauschen",
@@ -570,7 +567,6 @@
       "successfullyImported": "Erfolgreich importiert",
       "benchOfficialsCount": "+ {{count}} Bankoffizieller",
       "benchOfficialsCountPlural": "+ {{count}} Bankoffizielle",
-      "reviewImportedData": "Bitte überprüfe die importierten Daten:",
       "reviewAddBenchOfficials": "Fehlende Bankoffizielle hinzufügen (Arzt, Physio, etc.)",
       "reviewVerifyDob": "Überprüfe, ob die Geburtsdaten korrekt sind",
       "reviewSetCaptainLibero": "Kapitän- und Libero-Bezeichnungen festlegen"
@@ -642,7 +638,7 @@
     "teamContactEmail": "E-Mail Teamkontakt (freiwillig)",
     "teamContactEmailHint": "Erhält das fertige Matchblatt per E-Mail. Nur die Schreiber dieses Spiels sehen sie.",
     "sortPlayers": "Sortieren",
-    "rosterImport": {"title": "Kader-Import", "pdf": "PDF", "photo": "Foto", "pdfHint": "Das Kader-PDF des Teams oder die Einsatzliste, von diesem Gerät."},
+    "rosterImport": {"title": "Kader-Import", "pdf": "PDF", "photo": "Foto"},
     "rosterWays": "Weitere Wege, den Kader zu füllen",
     "rosterSplit_one": "({{players}} + {{count}} Libero)",
     "rosterSplit_other": "({{players}} + {{count}} Liberos)"
@@ -763,7 +759,6 @@
       "stopTimeout": "Auszeit beenden",
       "endSetInterval": "Satzpause beenden",
       "enterFullscreen": "Vollbild",
-      "fullscreenHint": "Vollbild entfernt Browser-Kopfzeilen für maximalen Platz.",
       "pointTeam": "Punkt {{team}}",
       "toLeft": "TO links",
       "toRight": "TO rechts",
@@ -1043,7 +1038,6 @@
       "last": "Letzter Spielkapitän",
       "lastShort": "Zuletzt",
       "keep": "Als Spielkapitän behalten",
-      "keepHint": "Keine Nachfrage, solange diese Person auf dem Feld ist",
       "acting": "#{{n}} ist Spielkapitän",
       "captainOnCourt": "Kapitän #{{n}} ist auf dem Feld",
       "kept": "Behalten: #{{n}}",
@@ -1398,7 +1392,6 @@
       "replayTheRally": "Spielzug wiederholen",
       "replayShort": "Wiederholen",
       "recordReplay": "Spielzug wiederholt",
-      "chooseDecision": "Wähle, was der Schiedsrichter entschieden hat.",
       "current": "Jetzt:",
       "new": "Neu:",
       "serve": "Aufschlag:",
@@ -1571,7 +1564,7 @@
     "scorer": "Schreiber"
   },
   "restoreGlobal": {"byNumberNotFound": "Mit dieser Nummer und PIN nichts gefunden. Beides prüfen oder unten mit dem Backup-Code wiederherstellen.", "byNumberLocked": "Zu viele falsche PINs aus diesem Netzwerk. Wieder möglich in {{time}}.", "title": "Aus der Online-Sicherung wiederherstellen", "desc": "Gib den Sicherungscode des Spiels ein (Spiel einrichten, Sicherungen). Danach fragt die App nach seiner Schiedsrichter-PIN.", "titleCode": "Mit dem Sicherungscode wiederherstellen", "descGuest": "Ein Spiel ohne Konto (Neues Spiel ohne Anmeldung): Gib seinen Sicherungscode ein (Spiel einrichten, Sicherungen). Danach fragt die App nach seiner Schiedsrichter-PIN.", "code": "Sicherungscode", "notFound": "Zu diesem Code wurde keine Sicherung gefunden.", "notGlobal": "Unter diesem Code liegt weder ein Global-Spiel noch ein Spiel ohne Konto.", "button": "Sicherung suchen"},
-  "toolChooser": {"title": "Wie nutzt du OpenVolley?", "swissBody": "Schweizer Ligaspiele: offizieller Spielplan, Einsatzliste und Kader, ohne Konto. Angemeldet bekommst du dazu die Spiele deines Clubs, die Club-Kader und die Cloud.", "globalBody": "Jedes Turnier oder Freundschaftsspiel: ohne Anmeldung, Kader und Spiele aus Excel. Mannschaften und Spieler bleiben auf diesem Gerät.", "later": "Du kannst das später in den Optionen ändern, solange kein Spiel auf diesem Gerät ist."},
+  "toolChooser": {"title": "Wie nutzt du OpenVolley?", "swissBody": "Schweizer Ligaspiele aus dem offiziellen Spielplan.", "globalBody": "Jedes Turnier oder Freundschaftsspiel: ohne Anmeldung, Kader und Spiele aus Excel. Mannschaften und Spieler bleiben auf diesem Gerät."},
   "idMode": {"title": "Neben jedem Namen", "dob": "Geburtsdaten verwenden", "number": "ID-Nummer verwenden", "text": "Text verwenden", "label": {"dob": "Geburtsdatum", "number": "ID-Nummer", "text": "Info", "licence": "Lizenz"}, "hint": {"licence": "oder Geburtsdatum (tt.mm.jjjj)"}, "placeholder": {"licence": "Lizenz/Geb."}, "info": {"label": "Was gehört in die Spalte Lizenz", "licence": "Die Lizenznummer von Swiss Volley bezeichnet die Person auf dem Matchblatt. Geburtsdaten werden nicht mehr verwendet (Datenschutz). Hat jemand keine Lizenz, gib das Geburtsdatum mit Punkten ein (tt.mm.jjjj)."}},
   "globalImport": {"templateGames": "Spiele-Vorlage (Excel)", "templateRosters": "Kader-Vorlage (Excel)", "gamesTitle": "Spiele importieren", "rostersTitle": "Kader importieren", "gamesHint": "Eine Excel- oder CSV-Datei mit einer Zeile pro Spiel: Spiel, Datum, Zeit, Halle, Ort, Liga, Heim, Gast, Best of, Schiedsrichter. Nichts wird gespeichert: Die Datei wird auf diesem Gerät gelesen.", "rostersHint": "Eine Excel- oder CSV-Datei mit einer Zeile pro Person: Mannschaft, Nummer, Vorname, Nachname, Rolle (Spieler, Libero, Kapitän, Trainer ...), Geburtsdatum. Nichts wird gespeichert: Die Datei wird auf diesem Gerät gelesen.", "choose": "Datei wählen", "template": "Vorlage", "errFile": "Die Datei konnte nicht gelesen werden.", "errEmpty": "Die Datei enthält keine Zeilen.", "errColumns": "Die Spalten wurden nicht gefunden. Nimm die Vorlage.", "noTeamName": "(ohne Mannschaftsname)", "counts": "{{players}} Spieler, {{staff}} Betreuer", "warnings": "{{count}} Zeilen waren nicht sauber: {{list}}", "applied": "{{count}} Spieler hinzugefügt", "gamesButton": "Spiele importieren (Excel)", "rostersButton": "Kader importieren (Excel)"},
   "home": {
@@ -1595,8 +1588,7 @@
         "pdfSharpOn": "ein scharfes PDF"
       },
       "apply": "Übernehmen",
-      "keep": "So lassen",
-      "changeLater": "Du kannst das jederzeit in den Optionen ändern."
+      "keep": "So lassen"
     },
     "storageWarning": "Dieser Browser darf die Daten der App löschen, und ein Spiel auf diesem Gerät hat noch nicht gesendete Änderungen. Melde dich an, damit sie synchronisiert werden, installiere die App oder füge sie dem Startbildschirm hinzu, oder schalte in den Optionen Backup-Downloads ein.",
     "tool": {"label": "Werkzeug", "swiss": "Schweiz", "global": "Global", "globalNote": "Jedes Turnier: ohne Anmeldung, ohne Spielliste. Teams und Spieler bleiben auf diesem Gerät."},
@@ -1604,7 +1596,8 @@
     "openingMatch": "Spiel wird geöffnet…",
     "title": "eScoresheet",
     "newMatch": "Neues Spiel",
-    "svMatch": "SV-Spiel",
+    "emptyMatch": "Leeres Spiel",
+    "scheduledMatch": "Spiel aus dem Spielplan",
     "officialMatch": "Offizielles Spiel",
     "testMatch": "Testspiel",
     "preparing": "Vorbereitung...",
@@ -1698,7 +1691,6 @@
       "unchecked": "Nicht geprüft",
       "unsent": "Nicht gesendete Änderungen"
     },
-    "guestOfficialHint": "Melde dich an, um die Spiele und Kader deines Vereins zu sehen. Ohne Konto geht alles auch so.",
     "todayGames": {
       "title": "Spiele von heute",
       "loading": "Spiele von heute werden geladen…",
@@ -1712,7 +1704,6 @@
       "notListed": "Nicht in der Liste?",
       "manual": "Spiel selbst eingeben",
       "asTest": "Als Test",
-      "asTestHint": "Als Test: ein Testspiel mit den Daten dieses Spiels. Das echte Spiel bleibt, wie es ist.",
       "offlinePrepared": "Keine Verbindung: die Liste, vorbereitet um {{time}}."
     }
   },
@@ -1721,7 +1712,6 @@
     "refereePin": "Schiedsrichter-PIN", "cloudGlobalHint": "Nur diese zwei Dateien liegen online, unter diesem Sicherungscode; die Sicherung ist mit der Schiedsrichter-PIN des Spiels verschlüsselt. Mannschaften und Spieler stehen in keiner Liste. Bewahre den Code und die Schiedsrichter-PIN auf: Zusammen stellen sie das Spiel wieder her.",
     "copyCode": "Kopieren",
     "title": "Sicherungen",
-    "summary": "Cloud · Dieses Gerät · Wechseldatenträger",
     "cloud": "Cloud",
     "cloudOn": "An: wird während des Spiels in der Cloud gesichert.",
     "cloudOffline": "Offline: wartet und holt nach, sobald die Verbindung wieder da ist.",
@@ -2219,7 +2209,6 @@
     "sentToDatabase": "An Datenbank gesendet",
     "rosterSentMessage": "Der Kader wurde an das eScoresheet gesendet. Der Schreiber wird den Kader überprüfen und akzeptieren oder ablehnen.",
     "signatures": "Unterschriften",
-    "signaturesDescription": "Optional: Trainer und Kapitän können den Kader vor dem Einreichen unterschreiben.",
     "coachSignature": "Trainer-Unterschrift",
     "captainSignature": "Kapitän-Unterschrift",
     "tapToSign": "Tippen zum Unterschreiben",
@@ -2232,7 +2221,6 @@
   },
   "uploadRoster": {
     "matchNumber": "Spielnummer",
-    "matchNumberHint": "Die Nummer aus der Spielvorbereitung des Schreibers. Dann dein Team wählen und seine Upload-PIN eingeben.",
     "matchNumberInvalid": "Spielnummer eingeben (Ziffern oder Buchstaben, ohne Leerzeichen).",
     "matchCode": "Match-Code (Match ohne Konto)",
     "matchCodeInvalid": "Das ist kein Match-Code. Übernimm ihn vom Schreiber (Kader bearbeiten › Remote).",
@@ -2285,7 +2273,6 @@
   },
   "benchDashboard": {
     "step1Number": "Spielnummer",
-    "step1NumberHint": "Die Nummer des Spiels auf dem Bildschirm des Schreibers oder auf dem Matchblatt.",
     "continue": "Weiter",
     "enterNumber": "Zuerst die Spielnummer eingeben.",
     "lockedFor": "Zu viele falsche PINs aus diesem Netzwerk. Wieder möglich in {{time}}. Den Schreiber nach der PIN deines Teams fragen.",
@@ -2326,7 +2313,6 @@
   },
   "refereeDashboard": {
     "step1Number": "1. Spielnummer",
-    "step1NumberHint": "Die Nummer des Spiels auf dem Bildschirm des Schreibers oder auf dem Matchblatt.",
     "step2Pin": "2. Schiedsrichter-PIN",
     "noActiveGameHint": "Dein Spiel ist in keiner Liste? Spielnummer eingeben, dann die Schiedsrichter-PIN. Der Schreiber findet beides unter Menü › Tablets verbinden › Schiedsrichter, schaltet dort dein Tablet ein und kann einen Code zum Scannen zeigen.",
     "scorerAway": "Das Gerät des Schreibers ist nicht verbunden: Der Spielstand ist vielleicht nicht aktuell. Prüfe, ob es an und online ist.",
@@ -2505,7 +2491,6 @@
     "linkServerOpenTab": "Zum Verbinden diese Seite in einem eigenen Tab öffnen",
     "linkServerConnect": "Mit diesem Server verbinden",
     "linkServerDecline": "Server selbst wählen",
-    "scanWithPhone": "Mit der Kamera eines Smartphones oder Tablets scannen, um direkt zu verbinden",
     "role": {
       "referee": "Schiedsrichter-Dashboard",
       "bench_home": "Heimbank",
@@ -2688,7 +2673,6 @@
   "matchHistory": {
     "title": "Meine Spiele",
     "noMatches": "Noch keine Spiele",
-    "noMatchesHint": "Spiele, die du schreibst, erscheinen hier",
     "unknown": "Unbekannt",
     "vs": "vs",
     "openScoresheet": "Matchblatt öffnen",
@@ -2824,7 +2808,6 @@
     "cloudBlocked": "Cloud-Sync ist in diesem App-Fenster aus (es läuft nicht auf Port 5173). Wähle «WLAN der Halle» oder «WLAN von diesem Computer».",
     "copied": "Kopiert",
     "createWifiFirst": "Zuerst das WLAN erstellen (Schritt 1)",
-    "description": "Schiedsrichter und Bänke verfolgen dieses Spiel auf dem eigenen Tablet. Drei Schritte: Verbindung wählen, Tablet wählen, scannen und PIN eingeben.",
     "err": {
       "bluetoothFailed": "Das Bluetooth-Netz konnte nicht gestartet werden.",
       "bluetoothOff": "Bluetooth ist aus und liess sich nicht einschalten.",
@@ -2966,7 +2949,6 @@
       "instruction": "Mit der Kamera des Tablets scannen, dann diese PIN eingeben:",
       "many": "{{count}} Tablets haben diese PIN eingegeben",
       "noPin": "Dieses Tablet hat noch keine PIN. Lege eine fest unter Spiel einrichten › Verbindungen.",
-      "noPinInLink": "Links und Codes enthalten nie die PIN.",
       "off": "{{role}} ist aus. Ein Tablet, das jetzt scannt, bekommt «PIN falsch».",
       "public": "Mit jedem Handy oder Bildschirm scannen. Keine PIN nötig.",
       "remote": "Nachfragen, ob sie drin sind",
@@ -3089,8 +3071,8 @@
     },
     "home": {
       "q_createMatch": "Wie erstelle ich ein neues Spiel?",
-      "a_createMatch": "Mit «SV-Spiel» lädst du ein Spiel aus dem offiziellen Spielplan. Angemeldet wählst du das heutige Heimspiel deines Vereins aus der Liste oder gibst das Spiel selbst ein. Abgemeldet wählst du irgendein Spiel aus dem Spielplan. «Neues Spiel» (abgemeldet) startet ein leeres Spiel. Beides geht ohne Konto: Das Spiel bleibt auf diesem Gerät, mit einem Online-Backup unter seinem Sicherungscode und seiner Spiel-PIN. Gespeicherte Teams bleiben auch auf diesem Gerät; Vereinslisten und das Schiedsrichter-Verzeichnis brauchen eine Anmeldung. Ohne Konto ist auf einem Gerät immer nur ein solches Spiel offen. Darunter sind «Testspiel» und «Einfaches Spiel». Ein offizielles Spiel hat Kader, Offizielle und Unterschriften. Ein Testspiel ist zum Üben. Ein einfaches Spiel ist inoffiziell: keine Kader und keine Unterschriften. «Anzeigetafel» ist gar kein Spiel: nur die Punkte und Sätze zweier Teams auf dem ganzen Bildschirm, für ein Freundschafts- oder Trainingsspiel. Sie bleibt auf diesem Gerät. Im Werkzeug Global startet «Spiel» ein vollständiges Spiel ohne Anmeldung.",
-      "tip_createMatch": "Hier startest du ein neues Spiel: SV-Spiel (offizieller Spielplan), Neues Spiel (leer, abgemeldet), Test oder Einfach.",
+      "a_createMatch": "Tippe auf «Neues Spiel» und wähle dann aus. «Spiel aus dem Spielplan» lädt ein Spiel aus dem offiziellen Spielplan: angemeldet die heutigen Heimspiele deines Vereins, abgemeldet jedes Spiel. «Leeres Spiel» startet ein leeres Spiel; auch dort kannst du in der Spieleinrichtung noch ein Spiel aus dem Spielplan laden. Beides geht ohne Konto: Das Spiel bleibt dann auf diesem Gerät, mit einem Online-Backup unter seinem Sicherungscode und seiner Spiel-PIN. Gespeicherte Teams bleiben auch auf diesem Gerät; Vereinslisten und das Schiedsrichter-Verzeichnis brauchen eine Anmeldung. Ohne Konto ist auf einem Gerät immer nur ein solches Spiel offen. Darunter sind «Testspiel» und «Einfaches Spiel». Ein offizielles Spiel hat Kader, Offizielle und Unterschriften. Ein Testspiel ist zum Üben. Ein einfaches Spiel ist inoffiziell: keine Kader und keine Unterschriften. «Anzeigetafel» ist gar kein Spiel: nur die Punkte und Sätze zweier Teams auf dem ganzen Bildschirm, für ein Freundschafts- oder Trainingsspiel. Sie bleibt auf diesem Gerät. Im Werkzeug Global startet «Spiel» ein vollständiges Spiel ohne Anmeldung.",
+      "tip_createMatch": "Hier startest du ein neues Spiel: Neues Spiel (aus dem Spielplan oder leer), Test oder Einfach.",
       "q_officialVsTest": "Was ist der Unterschied zwischen offiziellen und Testspielen?",
       "a_officialVsTest": "Ein offizielles Spiel braucht beide Kader (je mindestens 6 Spieler), die Offiziellen und vor dem ersten Aufschlag die Unterschriften. Bist du angemeldet, wird es auf dem Server gespeichert: für den Schiedsrichter, den Livescore und die Backups. Ohne Konto liegt sein Backup online unter seinem Sicherungscode. Ein Testspiel hat erfundene Teams zum Üben. Es wird nie auf dem Server gespeichert; Schiedsrichter- und Bank-Tablets können ihm trotzdem folgen («Zu Testspielen wechseln» auf dem Tablet).",
       "q_continueMatch": "Wie führe ich ein Spiel weiter?",
@@ -3115,7 +3097,7 @@
       "q_gamePin": "Was ist die Spiel-PIN auf der Startseite?",
       "a_gamePin": "Bei einem offiziellen Spiel oder einem Spiel ohne Konto zeigt die Startseite unter «Spiel wiederherstellen» seine «Spiel-PIN». Bewahre sie auf: Du brauchst sie, um das Spiel zu löschen, es wiederherzustellen und es auf einem anderen Gerät weiterzuführen.",
       "q_login": "Was bringt mir die Anmeldung?",
-      "a_login": "Alles geht auch ohne Konto: SV-Spiel, Neues Spiel, Test- und einfache Spiele, Tablets, Unterschriften und Backups. Mit der Anmeldung («Anmeldung» auf der Startseite) wird es bequemer: Die App lädt dann die heutigen Heimspiele deines Vereins, deine gespeicherten Teams, die Lizenzlisten deines Vereins («Aus dem Verein hinzufügen») und das Schiedsrichterverzeichnis, und deine offiziellen Spiele werden beim Schreiben auf dem Server gesichert.",
+      "a_login": "Alles geht auch ohne Konto: neue Spiele, Test- und einfache Spiele, Tablets, Unterschriften und Backups. Mit der Anmeldung («Anmeldung» auf der Startseite) wird es bequemer: Die App lädt dann die heutigen Heimspiele deines Vereins, deine gespeicherten Teams, die Lizenzlisten deines Vereins («Aus dem Verein hinzufügen») und das Schiedsrichterverzeichnis, und deine offiziellen Spiele werden beim Schreiben auf dem Server gesichert.",
       "q_support": "Wo finde ich Hilfe oder melde ein Problem?",
       "a_support": "Der «?»-Knopf öffnet die Hilfe des Bildschirms, auf dem du bist, mit einem kurzen Video und «Zeig mir». «Support & Feedback» auf Home hat die Hilfeseiten und ein Formular für eine Frage oder ein Problem: Lass «Diagnosedaten mitsenden» an, es schickt mit, was in den letzten zwei Stunden in der App passiert ist und ihre Fehler (nie Passwörter, PINs oder Eingaben), damit wir sehen, was los war.",
       "q_dictation": "Was ist das Diktat zum Testspiel auf der Startseite?",
@@ -3555,7 +3537,7 @@
       "q_onlineSwitch": "Warum ist der Online-Schalter grau?",
       "a_onlineSwitch": "«Online» ist an, aber nichts antwortet: kein Netz, oder der Server ist nicht erreichbar. Die Änderungen warten auf diesem Gerät (daneben steht «Offline (n ausstehend)») und werden gesendet, sobald die Verbindung wieder da ist; der Schalter wird von selbst wieder grün. Ausgeschaltet ist es der Offline-Modus: Die App versucht es dann gar nicht.",
       "q_prepare": "Wie bereite ich mich auf eine Halle ohne Internet vor?",
-      "a_prepare": "Tippe auf der Startseite auf «Für offline vorbereiten», solange du Internet hast (auch unter «SV-Spiel»). Es speichert auf diesem Gerät, was ein neues Spiel braucht: im Web die App, den PDF-Import, die Texterkennung für Fotos (beim ersten Mal etwa 40 MB) und das Matchblatt als PDF am Spielende; die Apps für Android, iOS und Computer haben das schon dabei. «Bereit für offline» heisst: Ein neues Spiel beginnt und läuft ohne Internet. Dafür braucht es keinen Kader: Ein Foto der Liste, ein PDF oder Eintippen gehen auch offline. Der gleiche Tipp aktualisiert auch die Spiele von heute, die Kader, die Teams dafür geschickt haben, und die gespeicherten Teams und Lizenzlisten deines Vereins («Auch vorbereitet»). Diese Kopien bleiben nur für dein Konto und gehen beim Abmelden weg. Es speichert auch die Anleitungen (PDF) in der Sprache der App und, wenn du «Auch die Hilfevideos speichern» einschaltest (etwa 35 MB), die Hilfevideos: Sie öffnen sich dann in der Hilfe ohne Internet («Anleitungen» und das Video jedes Abschnitts). Anleitungen und Videos sind für alle gleich und bleiben auf dem Gerät; Ausschalten löscht die Videos. Ohne Konto speichert der gleiche Tipp nur die App und ihre Werkzeuge; die Spiele von heute, Kader, gespeicherte Teams und Lizenzlisten brauchen ein Konto.",
+      "a_prepare": "Tippe auf der Startseite auf «Für offline vorbereiten», solange du Internet hast (auch unter «Neues Spiel» › «Spiel aus dem Spielplan»). Es speichert auf diesem Gerät, was ein neues Spiel braucht: im Web die App, den PDF-Import, die Texterkennung für Fotos (beim ersten Mal etwa 40 MB) und das Matchblatt als PDF am Spielende; die Apps für Android, iOS und Computer haben das schon dabei. «Bereit für offline» heisst: Ein neues Spiel beginnt und läuft ohne Internet. Dafür braucht es keinen Kader: Ein Foto der Liste, ein PDF oder Eintippen gehen auch offline. Der gleiche Tipp aktualisiert auch die Spiele von heute, die Kader, die Teams dafür geschickt haben, und die gespeicherten Teams und Lizenzlisten deines Vereins («Auch vorbereitet»). Diese Kopien bleiben nur für dein Konto und gehen beim Abmelden weg. Es speichert auch die Anleitungen (PDF) in der Sprache der App und, wenn du «Auch die Hilfevideos speichern» einschaltest (etwa 35 MB), die Hilfevideos: Sie öffnen sich dann in der Hilfe ohne Internet («Anleitungen» und das Video jedes Abschnitts). Anleitungen und Videos sind für alle gleich und bleiben auf dem Gerät; Ausschalten löscht die Videos. Ohne Konto speichert der gleiche Tipp nur die App und ihre Werkzeuge; die Spiele von heute, Kader, gespeicherte Teams und Lizenzlisten brauchen ein Konto.",
       "tip_prepare": "Speichert die App und ihre Werkzeuge auf diesem Gerät, solange du Internet hast."
     },
     "installUpdates": {
@@ -3712,7 +3694,6 @@
     "teamBAway": "Team B (Gast)",
     "name": "Name",
     "shirtColour": "Trikotfarbe",
-    "teamLabelsHint": "Die Teamnamen bleiben wie auf dem Matchblatt. Hier änderst du die Trikotfarbe, dann tippst du auf «Änderungen speichern».",
     "color": "Farbe",
     "selected": "Ausgewählt",
     "swapTeams": "Teams tauschen",
@@ -3788,7 +3769,6 @@
     "downloadScoresheetPdf": "Spielblatt herunterladen (PDF)",
     "technicalRemarks": {
       "title": "Technische Bemerkungen",
-      "hint": "Nicht auf dem Matchblatt gedruckt",
       "add": "Technische Bemerkung hinzufügen",
       "empty": "Keine technischen Bemerkungen.",
       "intro": "Wird mit dem Spiel gespeichert und mit dem fertigen Matchblatt verschickt, aber nicht darauf gedruckt. Die Unterschriften bleiben.",
@@ -4114,17 +4094,13 @@
     "officialMatchLocalOnly": "Dieses Spiel bleibt auf diesem Gerät, bis dein Konto als Schreiber freigegeben ist.",
     "requests": {
       "whatDoYouDo": "Was machst du?",
-      "whatHint": "Optional. Hake an, was du machst und für welchen Club: ein Admin oder dein Club gibt es frei, und dein Konto bekommt genau das. Du kannst es auch leer lassen und später eine Rolle anfragen.",
       "kinds": {
         "scorer": "Schreiber",
         "referee": "Schiedsrichter",
         "team_manager": "Teamverantwortliche/r / Trainer",
         "club_manager": "Vereinsverantwortliche/r"
       },
-      "scorerHint": "Schreibt die Heimspiele eines Vereins",
       "refereeHint": "Ohne Verein",
-      "teamManagerHint": "Pflegt die Spieler eines Teams und den Kader jedes Spiels",
-      "clubManagerHint": "Betreut die Scorer und Teams eines Clubs",
       "scorerClub": "Verein, für den du schreibst",
       "addClub": "Weiterer Verein",
       "clubSearch": "Verein, tippe zum Suchen",
@@ -4146,8 +4122,7 @@
       "yourRequest": "Deine Anfrage",
       "yourRequestBody": "Ein Admin oder dein Verein gibt sie frei. Diese Seite aktualisiert sich von selbst, sobald etwas freigegeben ist.",
       "send": "Anfrage senden",
-      "sent": "Anfrage gesendet. Ein Admin oder ein Manager gibt sie frei.",
-      "askBody": "Wähle, was du machst. Ein Admin, ein regionaler Admin, ein Club-Manager oder ein Team-Manager gibt die Anfrage frei. Bis dahin ändert sich nichts."
+      "sent": "Anfrage gesendet. Ein Admin oder ein Manager gibt sie frei."
     }
   },
   "managerSite": {
@@ -4173,14 +4148,12 @@
     "signUpHeading": "Konto erstellen",
     "backToSignIn": "Zurück zur Anmeldung",
     "accountCreated": "Dein Konto wurde erstellt.",
-    "nativeAppsNote": "Du nutzt die Desktop-, Android- oder iPhone/iPad-App? Melde dich dort mit dieser E-Mail und diesem Passwort an.",
     "allSetTitle": "Alles bereit",
     "allSetBody": "Dein Konto ist für das Schreiben freigegeben. Melde dich in der Schreiber-App mit dieser E-Mail und diesem Passwort an.",
     "switchTo": "Zu {{name}} wechseln",
     "waitingTitle": "Warten auf Freigabe",
     "waitingBody": "Ein Admin oder ein Manager gibt deinen Zugang frei. Diese Seite ändert sich von selbst, sobald du eine Rolle hast.",
-    "askForRoles": "Rolle anfragen",
-    "askForRolesBody": "Wähle, was du machst. Ein Admin oder ein Manager gibt es frei."
+    "askForRoles": "Rolle anfragen"
   },
   "managerBeach": {
     "signInHeading": "OpenBeach verwalten",
@@ -4188,7 +4161,6 @@
     "noAccountYet": "Noch kein Konto? Erstelle es hier. Ein Konto gilt für OpenBeach und OpenVolley.",
     "signUpBody": "Ein Konto für OpenBeach und OpenVolley. Jede App gibt dich separat frei.",
     "existingAccount": "Für diese E-Mail gibt es schon ein Konto (OpenVolley oder OpenBeach). Melde dich mit deinem bisherigen Passwort an, um OpenBeach beizutreten.",
-    "nativeAppsNote": "Du nutzt die OpenBeach-App auf Android? Melde dich dort mit dieser E-Mail und diesem Passwort an.",
     "allSetBody": "Dein Konto ist für das Schreiben im Beach freigegeben. Melde dich in OpenBeach mit dieser E-Mail und diesem Passwort an.",
     "openApp": "OpenBeach",
     "openAppLong": "OpenBeach öffnen",
@@ -4226,7 +4198,6 @@
     "menuAdmin": "Admin",
     "menuSavedTeams": "Gespeicherte Teams",
     "data": {
-      "intro": "Jede Tabelle der Datenbank, Zeile für Zeile. PINs, Token-Hashes und Anmeldedaten werden nie angezeigt. Protokolle und die Aufzeichnungen abgeschlossener Spiele sind schreibgeschützt, und jede Änderung landet im Protokoll.",
       "findTable": "Tabelle suchen",
       "noTables": "Keine Tabellen gefunden.",
       "allTables": "Alle Tabellen",
@@ -4407,7 +4378,6 @@
       "matchClosed": "Das Spiel ist abgeschlossen."
     },
     "accounts": {
-      "managesHint": "Vereins- und Teamverantwortliche werden pro Verein und Team festgelegt: auf der Seite des Vereins (Vereine) und in Mein Verein.",
       "page": {
         "email": "E-Mail",
         "created": "Erstellt",
@@ -4458,7 +4428,6 @@
       "confirmEmailFirst": "Dieses Konto hat seine E-Mail-Adresse noch nicht bestätigt. Rollen gibt es erst danach.",
       "editClubs": "Vereine",
       "clubsTitle": "Vereine von {{name}}",
-      "clubsHint": "Das Konto führt die Heimspiele dieser Vereine.",
       "clubManager": "Vereinsverantwortliche/r",
       "managersNeedServer": "Die Vereine sind gespeichert, die Verantwortlichen noch nicht: Der Server ist noch nicht aktualisiert. Versuche es nach dem Update nochmals.",
       "searchClubs": "Verein zum Hinzufügen suchen: Name, Nummer oder Team",
@@ -4597,7 +4566,6 @@
       },
       "closures": {
         "title": "Frühere Abschlüsse",
-        "description": "Jedes Wiederöffnen durch einen Admin hat den abgeschlossenen Stand behalten; der nächste Abschluss fügt den neuen Stand hinzu.",
         "empty": "Dieses Spiel wurde nie wieder geöffnet.",
         "reopened": "Wieder geöffnet {{date}}",
         "by": "von {{name}}",
@@ -4749,7 +4717,6 @@
     },
     "supportLogs": {
       "title": "Support-Protokolle",
-      "intro": "Protokolle, die mit «An den Support senden» geschickt wurden, auf dem Gerät maskiert. 90 Tage aufbewahrt. Jeder Download wird im Audit-Protokoll vermerkt.",
       "empty": "Keine Support-Protokolle.",
       "lines_one": "{{count}} Zeile",
       "lines_other": "{{count}} Zeilen",
@@ -4793,7 +4760,6 @@
       "ofDevice": "des Geräts {{id}}",
       "whatAll": "Alles, mit Antippen und Bildschirmen",
       "whatClicks": "Antippen und Bildschirme",
-      "clicksHint": "Antippen, Tasten, Dialoge, Spielaktionen und Seitenaufrufe angemeldeter Geräte (das technische Protokoll, 90 Tage aufbewahrt). Sie haben kein Spiel, keine Art und keine Stufe: Suche nach Konto oder Gerät.",
       "levels": {
         "info": "Info",
         "warn": "Warnung",
@@ -4814,7 +4780,6 @@
     },
     "revisions": {
       "title": "Korrekturen · Spiel {{game}}",
-      "description": "Rückgängig gemachte, gelöschte und geänderte Ereignisse, wie das Erfassungsgerät sie gesendet hat.",
       "empty": "Keine Korrekturen in diesem Spiel.",
       "notOnServer": "(rückgängig gemacht, bevor es hochgeladen war)",
       "before": "Vorher",
@@ -4837,7 +4802,6 @@
       }
     },
     "scoresheets": {
-      "intro": "Alle Spiele dieser App mit ihrem gespeicherten Matchblatt (PDF). Jedes Ansehen und Herunterladen wird im Protokoll festgehalten.",
       "view": "Ansehen",
       "download": "PDF herunterladen",
       "noPdfYet": "Noch kein Matchblatt gespeichert",
@@ -4869,7 +4833,6 @@
       "deleted": "Verein gelöscht",
       "name": "Vereinsname",
       "teams": "Teams im Spielplan",
-      "teamsHint": "Die Teams, deren Heimspiele die Schreiber des Vereins führen, so wie der offizielle Spielplan sie schreibt.",
       "searchTeams": "Teams suchen, z. B. Musterdorf",
       "picked": "Gewählte Teams: {{count}}",
       "noVmTeams": "Kein Team im Spielplan passt.",
@@ -4881,7 +4844,6 @@
       "teamTaken": "Ein Team gehört nur zu einem Verein: {{teams}}",
       "nameTaken": "Ein Verein mit diesem Namen existiert schon.",
       "svClub": "Swiss-Volley-Verein",
-      "svClubHint": "Seine Teams kommen beim Speichern zu diesem Verein, neue nach jedem Abgleich des Spielplans.",
       "svSearch": "Swiss-Volley-Vereine suchen, Name oder Nummer",
       "svNone": "Kein Swiss-Volley-Verein im Spielplan passt.",
       "svTeamCount_one": "{{count}} Team",
@@ -4895,7 +4857,6 @@
       "svLeague": "Liga",
       "svTeamId": "Team-ID",
       "svRegion": "Region",
-      "svAutoHint": "Name, Region und Teams kommen von Swiss Volley.",
       "searchClubs": "Vereine suchen: Name, Nummer, Region oder Team",
       "clubsShown": "{{shown}} von {{count}} Vereinen: Suche, um die anderen zu finden.",
       "deleteTitle": "{{name}} löschen?",
@@ -4919,7 +4880,6 @@
       "managersCount_one": "{{count}} Verantwortliche/r",
       "managersCount_other": "{{count}} Verantwortliche",
       "managerUnknown": "Kein Konto hat diese Adresse: {{emails}}",
-      "managersPickHint": "Wähle sie aus den Konten des Clubs. Manager verwalten die Mitglieder des Clubs.",
       "via": {
         "member": "Vereinsmitglied",
         "scorer": "Schreiber",
@@ -4974,7 +4934,6 @@
           "licences:write": "Die Lizenzlisten lesen und ersetzen"
         },
         "team": "Team",
-        "teamHint": "Das Token auf ein Team beschränken, oder leer lassen für den ganzen Club",
         "wholeClub": "Ganzer Club",
         "days": "Gültig für (Tage)",
         "daysHint": "1 bis 730, oder leer für unbegrenzt",
@@ -5054,9 +5013,7 @@
       "pickClub": "Verein",
       "pickGender": "Geschlecht",
       "gender": { "f": "Frauen", "m": "Männer", "other": "Mixed / andere" },
-      "intro": "Halte die Spielerinnen und Spieler deines Teams aktuell und schicke den Kader jedes Spiels vor dem Spiel. Das Tablet des Schreibers lädt ihn, solange es Internet hat, so ist er in der Halle auch ohne WLAN bereit.",
       "squad": "Kader {{season}}",
-      "squadHint": "Alle, die diese Saison spielen dürfen, mit Nummern und Lizenznummern. Schreiber können dieses Team auch in der Spieleinrichtung laden.",
       "games": "Spiele",
       "noGames": "Ab heute keine Spiele dieses Teams im Spielplan.",
       "gameNotFound": "Spiel #{{number}} ist ab heute nicht im Spielplan dieses Teams.",
@@ -5090,7 +5047,6 @@
       "deleteTitle": "Kader dieses Spiels löschen?",
       "deleteBody": "Das Tablet des Schreibers entfernt ihn, sobald es wieder online ist.",
       "deleted": "Kader gelöscht",
-      "signHint": "Freiwillig: Trainer und Kapitän können hier unterschreiben, wenn sie wollen. Sonst unterschreiben sie in der Halle, bei der Auslosung.",
       "noRole": "Keine Rolle",
       "problems": {
         "tooMany": "Höchstens {{max}} Spieler pro Spiel.",
@@ -5126,7 +5082,6 @@
     "clubTeams": {
       "open": "Öffnen",
       "title": "Teams",
-      "hint": "Gib dem Trainer oder der Teamverantwortlichen jedes Teams einen Link. Damit halten sie den Kader aktuell und schicken den Kader jedes Spiels im Voraus.",
       "none": "Dieser Verein hat noch keine Teams. Ein Admin erfasst sie im Tab Vereine.",
       "noManager": "Keine Teamverantwortlichen",
       "openLinks_one": "{{count}} offener Link",
@@ -5147,7 +5102,7 @@
       "rowRemoved": "{{name}} aus der Liste {{list}} entfernt.",
       "personTeams": "Teams",
       "title": "Lizenzen",
-      "hint": "Lade die Listen aus der Vereinsadministration von Swiss Volley hoch (den Excel-Export). Die Datei wird auf diesem Gerät gelesen: Nur Lizenznummer, Name, Vorname und Geschlecht werden geschickt und gespeichert. Jeder Upload ersetzt diese Liste.",
+      "hint": "Der Excel-Export aus der Vereinsadministration von Swiss Volley. Jeder Upload ersetzt die Liste.",
       "list": "Liste",
       "manual": "Von Hand eingetragen",
       "manualCount_one": "{{count}} von Hand eingetragen",
@@ -5206,8 +5161,6 @@
     },
     "requests": {
       "title": "Anfragen",
-      "clubHint": "Personen, die sich registriert und angegeben haben, dass sie für diesen Verein schreiben, eines seiner Teams betreuen oder den Verein betreuen. Freigeben gibt ihnen genau das; ihre anderen Anfragen bleiben für die anderen.",
-      "teamHint": "Personen, die sich als Verantwortliche oder Trainer dieses Teams registriert haben. Freigeben macht sie zu Teamverantwortlichen.",
       "teamHintPropose": "Personen, die sich als Verantwortliche oder Trainer dieses Teams registriert haben. Vorschlagen gibt sie an die Vereinsverantwortlichen weiter: Teamverantwortliche werden sie erst mit deren Freigabe.",
       "empty": "Keine offenen Anfragen.",
       "approve": "Freigeben",
@@ -5246,7 +5199,6 @@
       }
     },
     "errorsTab": {
-      "intro": "Alle Fehler der Apps, der Webseiten und des Servers, eine Zeile pro Art. Neue, nach «Erledigt» wieder aufgetretene und einen Tag später noch auftretende werden an admin@openvolley.app gemailt und aufs Handy gepusht (nur Rollen und Vereine, nie Namen).",
       "refresh": "Aktualisieren",
       "statusLabel": "Status",
       "status": {
@@ -5400,7 +5352,6 @@
   "playerPool": {
     "open": "Spieler wählen",
     "title": "Spieler wählen · {{team}}",
-    "description": "{{count}} Spieler bekannt: Wähle, wer dieses Spiel spielt.",
     "ticked": "{{count}} von {{total}} gewählt",
     "selectAll": "Alle",
     "selectNone": "Keine",
@@ -5510,7 +5461,6 @@
     "addCoach": "Trainer hinzufügen",
     "removeCoach": "Trainer entfernen",
     "clearPlayer": "Spieler/in {{number}} leeren",
-    "beachTeamHint": "Ein Beach-Team ist ein Paar: Spieler/in 1 und 2, optional mit Trainer.",
     "noClub": "Kein Verein",
     "clubNotListed": "{{name}} (kein Verein in OpenVolley)",
     "svrzPlaceholder": "Teams im Spielplan suchen",
@@ -5713,7 +5663,6 @@
     "startWith": "Teams erfassen",
     "startManual": "Von Hand",
     "startFile": "Aus Excel oder CSV",
-    "startFileHint": "Nach dem Erstellen öffnet sich der Import: Lade die Vorlage herunter oder wähl deine Datei.",
     "create": "Erstellen",
     "created": "Turnier erstellt.",
     "empty": "Noch keine Turniere.",
@@ -5756,7 +5705,6 @@
     "managerAdded": "Mitverantwortliche hinzugefügt.",
     "managerInvited": "Einladung gesendet. Eine wettbewerbsverantwortliche Person mit dieser E-Mail wird Mitverantwortliche, sobald sie die Einladung im Tab Turniere annimmt.",
     "invitedChip": "Eingeladen",
-    "invitedHint": "Eine eingeladene wettbewerbsverantwortliche Person wird Mitverantwortliche, sobald sie annimmt. Eine Einladung bleibt 30 Tage offen.",
     "removeInvite": "Einladung zurückziehen",
     "removeInviteTitle": "Einladung an {{email}} zurückziehen?",
     "invitations": "Einladungen als Mitverantwortliche",
@@ -5779,7 +5727,6 @@
     "courtName": "Name",
     "courtActive": "In Betrieb",
     "flex": "Flex",
-    "flexHint": "Ein Flex-Feld darf das nächste bereite Spiel eines anderen Feldes übernehmen.",
     "addCourt": "Feld hinzufügen",
     "removeCourt": "Feld {{n}} entfernen",
     "saveCourts": "Felder speichern",
@@ -5899,7 +5846,6 @@
     "withdrawResultTitle": "Resultat von Spiel {{n}} zurückziehen?",
     "withdrawResultBody": "Das Spiel ist wieder offen, und die nächsten Spiele verlieren seinen Sieger und Verlierer.",
     "scheduleTitle": "Spielplan erstellen",
-    "scheduleHint": "Setzt jedes Spiel, das noch nicht begonnen hat, auf die Felder in Betrieb, in der Reihenfolge des Tableaus, mit den Minuten pro Spiel und der Pause jedes Tableaus, innerhalb der Spielzeiten jedes Turniertags.",
     "planSchedule": "Spielplan erstellen",
     "scheduleBody": "{{placed}} Spiele erhalten ein Feld und eine Startzeit, während des Turniers frühestens ab jetzt. Begonnene Spiele behalten ihre; ein von Hand verschobenes Spiel, das noch nicht begonnen hat, wird neu geplant.",
     "applySchedule": "Übernehmen",
@@ -5965,7 +5911,6 @@
     "import": {
       "open": "Excel/CSV importieren",
       "title": "Aus Excel oder CSV importieren",
-      "intro": "Füll die Vorlage aus (das Blatt Anmeldungen, für einen eigenen Spielplan auch Spiele) und wähl die Datei, oder je Blatt eine CSV-Datei. Du siehst zuerst eine Vorschau; geändert wird erst, wenn du sie übernimmst.",
       "template": {
         "download": "Vorlage herunterladen",
         "title": "OpenBeach-Import",
@@ -6835,7 +6780,6 @@
     "renumber": "Nummer von #{{n}} ändern",
     "liberoEntries": "Libero-Austausche",
     "changeScore": "Spielstand ändern",
-    "timeoutHint": "Verschiebe die Auszeit auf den Spielstand, bei dem sie genommen wurde, oder entferne sie.",
     "emptyList": "In diesem Satz ist nichts erfasst.",
     "noChanges": "Noch keine Änderungen. Gespeichert wird erst, wenn du auf Speichern tippst.",
     "changes_one": "{{count}} Änderung, noch nicht gespeichert",
@@ -6849,7 +6793,6 @@
     "saveN_other": "Speichern ({{count}})",
     "saveTitle_one": "{{count}} Änderung speichern?",
     "saveTitle_other": "{{count}} Änderungen speichern?",
-    "saveHint": "Jede Änderung steht im Korrekturprotokoll für die Schiedsrichter.",
     "saved_one": "{{count}} Änderung gespeichert",
     "saved_other": "{{count}} Änderungen gespeichert",
     "backToBoard": "Zurück zum Board",
@@ -7018,8 +6961,7 @@
     "hint": "Drehe dein Gerät oder wechsle in den Vollbildmodus.",
     "phoneHint": "Auf einem Handy hat der Spielbildschirm eine eigene Ansicht.",
     "usePhone": "Handy-Ansicht verwenden",
-    "fullscreen": "Vollbild",
-    "fullscreenNote": "Vollbild entfernt Browser-Kopfzeilen für maximalen Platz."
+    "fullscreen": "Vollbild"
   },
   "simpleBoard": {
     "back": "Zurück",
@@ -7038,7 +6980,6 @@
     "resetTitle": "Neues Spiel beginnen?",
     "resetMessage": "Punkte und Sätze gehen auf 0 zurück. Die Teamnamen und Farben bleiben.",
     "resetConfirm": "Neues Spiel",
-    "hint": "Tippe auf ein Team, um ihm einen Punkt zu geben.",
     "nextSet": "Nächster Satz",
     "nextSetTied": "Ein Team muss führen, um den Satz zu beenden.",
     "pointFor": "Punkt für {{team}} ({{points}})",
@@ -7054,7 +6995,7 @@
     "chooseColour": "Trikotfarbe von {{team}}",
     "teamName": "Name",
     "nameRequired": "Erforderlich",
-    "intro": "Inoffiziell: ohne Kader, Offizielle oder Unterschriften. Die Aufstellungen sind freiwillig: ohne spielt ein Team ohne Rotation und Auswechslungen. Alles andere ist das normale Scoreboard.",
+    "intro": "Inoffiziell: keine Kader, Offiziellen oder Unterschriften. Aufstellungen sind freiwillig.",
     "format": "Format",
     "bestOf": "Best of {{count}}",
     "start": "Zur Auslosung"
@@ -7161,7 +7102,6 @@
     "notNow": "Nicht jetzt",
     "setUpDone": "Passkey eingerichtet. Beim nächsten Mal genügt dein Fingerabdruck oder dein Gesicht.",
     "sectionTitle": "Passkeys",
-    "sectionHint": "Anmelden mit Fingerabdruck, Gesicht oder Geräte-PIN statt mit dem Passwort.",
     "none": "Noch kein Passkey.",
     "add": "Passkey auf diesem Gerät hinzufügen",
     "passwordPrompt": "Dein Passwort, um einen Passkey hinzuzufügen",
@@ -7188,7 +7128,6 @@
     "preview": "Anzeigen",
     "hidePreview": "Ausblenden",
     "notNow": "Nicht jetzt",
-    "hint": "Prüfe ihn mit dem Trainer. Trainer und Kapitän unterschreiben wie immer bei der Auslosung.",
     "used": "Kader des Teams übernommen: {{count}} Spieler",
     "players_one": "{{count}} Spieler",
     "players_other": "{{count}} Spieler",
@@ -7427,14 +7366,12 @@
   "phonePair": {
     "menu": "Handy koppeln (Tastatur)",
     "title": "Handy koppeln",
-    "intro": "Schreib auf deinem Handy: Was du dort tippst, erscheint sofort im Textfeld, das auf diesem Gerät gewählt ist.",
     "scanHint": "Scanne den QR-Code mit der Handykamera.",
     "orCode": "Oder öffne {{url}} auf dem Handy und gib diesen Code ein:",
     "code": "Code",
     "validFor": "Code gültig für {{time}}",
     "waiting": "Warte auf das Handy…",
     "paired": "Handy verbunden",
-    "pairedHint": "Tippe auf diesem Gerät in ein Textfeld und schreib dann auf dem Handy. Nächstes Feld und Enter gehen auch vom Handy aus.",
     "phoneAway": "Handy nicht erreichbar",
     "hideKeyboard": "Tastatur dieses Geräts ausblenden, solange das Handy verbunden ist",
     "unpair": "Entkoppeln",
@@ -7475,7 +7412,6 @@
     "copyOrganizerLink": "Veranstalter-Link kopieren",
     "badOrganizer": "Das ist kein Turniercode (10 Buchstaben und Ziffern).",
     "organizerHint": "Gib auf jedem Schreibergerät des Turniers denselben Code ein: Der Veranstalter-Link listet alle seine Spiele mit Resultaten und PDFs.",
-    "otherDevice": "Auf einem anderen Gerät weiterführen: Dort auf der Startseite Spiel wiederherstellen wählen und Backup-Code und Schiedsrichter-PIN eingeben (Backups oben).",
     "delete": "Aus der Cloud löschen",
     "page": {
       "sharedTitle": "Spiel",
@@ -7562,7 +7498,7 @@
     "fullscreen": "Vollbild",
     "exitFullscreen": "Vollbild verlassen"
   },
-  "walkthrough": {"chapters": {"home": "Startseite", "setup": "Spieleinrichtung", "rosters": "Kader: alle Wege", "coinToss": "Auslosung", "set1": "Satz 1", "setEnd": "Satzende · Beginn von Satz 2", "set5": "Satz 5", "matchEnd": "Spielende"}, "chapterOf": "Kapitel {{n}} von {{total}}", "chapterList": "Kapitel", "end": "Rundgang beenden", "back": "Zurück", "next": "Weiter", "finish": "Fertig", "skipChapter": "Kapitel überspringen", "progress": "Schritt {{n}} von {{total}}", "preparing": "Bildschirm wird vorbereitet…", "waitingDialog": "Schliesse zuerst den offenen Dialog ab: Dann geht der Rundgang weiter.", "notOnScreen": "Das ist gerade nicht auf dem Bildschirm.", "tryAgain": "Nochmals versuchen", "tapToGoOn": "Tippe auf das markierte Element, um weiterzumachen.", "fastForward": "Zu Satz 5 springen", "fastForwardBusy": "Sprung zu Satz 5…", "fastForwardSet": "Satz {{set}} wird gefüllt…", "demoReason": "Übung (Rundgang)", "homeCard": {"title": "Neu hier? Mach den Rundgang", "text": "Dein erstes Spiel, Schritt für Schritt, an einem Testspiel: Startseite, alle Wege zum Kader, die Auslosung, die Sätze und das Spielende.", "start": "Rundgang starten", "notNow": "Nicht jetzt"}, "panel": {"title": "Dein erstes Spiel", "text": "Ein geführter Rundgang an einem Testspiel, von der Startseite bis zum Spielende. Nichts zählt, und nichts wird gesendet.", "start": "Rundgang starten", "chapters": "Ein Kapitel"}, "steps": {"homeNew": {"title": "Neues Spiel", "text": "Ein offizielles Spiel. «SV-Spiel» lädt ein Spiel aus dem offiziellen Spielplan: angemeldet die Spiele deines Vereins, ohne Konto jedes Spiel, und das Spiel bleibt auf diesem Gerät. «Neues Spiel» (abgemeldet) startet ein leeres."}, "homeTest": {"title": "Testspiel", "text": "Alles funktioniert, nichts zählt. Dieser Rundgang läuft auf einem Testspiel."}, "homeEasy": {"title": "Einfaches Spiel", "text": "Nur der Spielstand und die Trikotnummern: keine Kader, keine Unterschriften."}, "homeRestore": {"title": "Spiel wiederherstellen", "text": "Spielnummer + Spiel-PIN (oder der Sicherungscode eines Spiels ohne Konto): ein Spiel von einem anderen Gerät weiterführen oder zurückholen."}, "homeOptions": {"title": "Optionen", "text": "Farbschema, die Tipp-Hinweise, die Punkteingabe (Spielzüge oder fortlaufend), Effekte und Tempo, die Pause zwischen den Sätzen."}, "homeHelp": {"title": "? auf jedem Bildschirm", "text": "Die Hilfe zu diesem Bildschirm: kurze Videos, Antworten und «Zeig mir». Auch dieser Rundgang startet dort."}, "setupTop": {"title": "Zurück / eScoresheet / Optionen", "text": "Zurück zur Startseite (das Spiel bleibt dort), die Vorschau des Matchblatts, die Optionen."}, "setupInfo": {"title": "Spielinfo", "text": "«Spiel aus dem Spielplan laden» füllt sie aus dem Spielplan von Swiss Volley; «Bearbeiten» ändert sie von Hand."}, "setupTeams": {"title": "Die Teams", "text": "Jedes Team: sein Name, die Trikotfarbe und die Zahl der Spieler, Liberos und Bankoffiziellen."}, "setupCoinToss": {"title": "Auslosung", "text": "Leuchtet auf, wenn alles vollständig ist. Ist der Knopf grau, sagt dir das gelbe «!», was fehlt."}, "setupEditRoster": {"title": "Kader bearbeiten", "text": "Öffnet den Kader des Teams. Tippe darauf: Das nächste Kapitel zeigt alle Wege, den Kader einzugeben."}, "rosterType": {"title": "Spieler eintippen", "text": "Nummer, Nachname, Vorname, Lizenz/Geb., Libero, C, dann Hinzufügen. Die Nummer kann warten: Die Auslosung wartet auf sie."}, "rosterPdf": {"title": "PDF hochladen", "text": "Kader-Import › «PDF»: das Kader-PDF des Teams oder die Einsatzliste, von diesem Gerät."}, "rosterRemote": {"title": "Remote", "text": "Der Trainer lädt den Kader mit deiner Upload-PIN auf roster.openvolley.app hoch oder schickt ihn aus der Managerseite. Tippe unter «Kader-Import» auf «Remote»: Ein Demo-Upload wartet."}, "rosterUploaded": {"title": "Kader hochgeladen", "text": "Der hochgeladene Kader mit seinen Spielern und Bankoffiziellen. «Vorschau» zeigt ihn, «Akzeptieren» übernimmt ihn, «Ablehnen» legt ihn beiseite. Tippe auf «Akzeptieren»."}, "rosterSaved": {"title": "Gespeichertes Team laden", "text": "Angemeldet: ein Team aus deinem Konto, mit seinen Spielern und ihren Nummern. Hier ein Demo-Team, nichts kommt von einem Server. Tippe auf «Gespeichertes Team laden»."}, "rosterSavedPick": {"title": "Team wählen", "text": "Tippe auf das Demo-Team: Es ersetzt den Kader (die App fragt vorher)."}, "rosterClub": {"title": "Aus dem Verein hinzufügen", "text": "Angemeldet: die Lizenzlisten deines Vereins. Tippe auf «Aus dem Verein hinzufügen»."}, "rosterClubPick": {"title": "Die Spieler deines Vereins", "text": "Kreuze an, wer spielt, und füge sie hinzu. Ein Spieler, den das gespeicherte Team kennt, kommt mit seiner Nummer; die anderen brauchen eine im Feld #. Das Schild auf einer Zeile zeigt, wer auf den Listen des Vereins steht."}, "rosterChoose": {"title": "Spieler wählen", "text": "Aus den Spielern, die die App für dieses Team kennt, kreuzt du an, wer spielt, dann «n Spieler übernehmen». Tippe auf «Spieler wählen»."}, "rosterChooseList": {"title": "Die bekannten Spieler", "text": "Die Liste der bekannten Spieler: an- und abkreuzen, «Alle»."}, "rosterTest": {"title": "TEST Kader laden / Kader löschen", "text": "In einem Testspiel: erfundene Spieler, um alles auszuprobieren. Kader löschen leert die Liste."}, "rosterMore": {"title": "Weitere Wege", "text": "Im Global-Modus kommen die Kader aus Excel. Ein wiederhergestelltes Spiel bringt seine Kader mit, und während des Spiels ändert «Kader» sie."}, "rosterConfirm": {"title": "Bestätigen", "text": "Speichert den Kader und geht zurück zur Spieleinrichtung. «Zurück» lässt den Kader, wie er war. Tippe auf «Bestätigen»."}, "tossRecord": {"title": "Auslosung eintragen", "text": "Welches Team A ist (links) und wer zuerst aufschlägt: «Seiten wechseln» und «Aufschlag wechseln»."}, "tossRoster": {"title": "Kader anzeigen", "text": "Letzte Änderungen: einen Spieler oder einen Bankoffiziellen hinzufügen oder löschen."}, "tossSign": {"title": "Unterschrift A / Unterschrift B", "text": "Kapitän und Trainer unterschreiben hier oder später während des Einspielens."}, "tossConfirm": {"title": "Auslosung bestätigen", "text": "Tippe darauf, prüfe die Teams, ihre Seiten und den ersten Aufschlag und bestätige. Danach kommen die Verbindungsprüfungen und der Erfassungsbildschirm."}, "set1Lineups": {"title": "Aufstellungen", "text": "Gib beide Aufstellungen mit den Knöpfen «Aufstellung A» und «Aufstellung B» ein und wähle den Spielkapitän. Sonst trägt der Rundgang Demo-Aufstellungen ein."}, "set1Start": {"title": "Satz starten / Spielzug starten", "text": "Beim Aufschlagpfiff. Der erste eines Satzes heisst «Satz starten» und fragt nach der Startzeit des Satzes. Tippe darauf."}, "set1Point": {"title": "Der Punkt", "text": "Tippe auf die Punkt-Schaltfläche des Teams, das den Spielzug gewonnen hat."}, "set1Requests": {"title": "Auszeit / Auswechslung", "text": "Tippe auf das Feld, um eines zu erfassen.", "textPhone": "Tippe auf die Kachel, um eines zu erfassen."}, "set1SubDialog": {"title": "Der Auswechslungsdialog", "text": "Wer reinkommt, dann wer rausgeht: nur erlaubte Spieler; mehrere auf einmal, dann Bestätigen."}, "set1Sanctions": {"title": "Nicht ordnungsgemässe Anträge / Verwarnung wegen Verzögerung", "text": "Die Teamsanktionen; die nächsten erscheinen auch hier.", "titlePhone": "Sanktion", "textPhone": "Die Teamsanktionen (nicht ordnungsgemässer Antrag, Verwarnung wegen Verzögerung) und die eines Spielers oder Bankoffiziellen."}, "set1Player": {"title": "Ein Spieler", "text": "Tippe auf einen Spieler auf dem Feld: Auswechslung, Libero, Sanktion, Verletzung.", "textPhone": "Das Feld: wer aufschlägt, die Liberos und die Kapitäne. Libero und Sanktion darunter wirken auf die Spieler."}, "set1Decision": {"title": "Entscheidungsänderung / Rückgängig", "text": "Den Punkt dem anderen Team geben oder den Spielzug wiederholen (der Spielstand vorher und nachher wird angezeigt) oder rückgängig machen."}, "set1Match": {"title": "Spiel", "text": "Kader, Verlauf, Satzvorschau, Korrekturen, auf einer Anzeigetafel zeigen, Spiel abbrechen…", "titlePhone": "Menü"}, "setEnd": {"title": "Satzende", "text": "Bei 25 mit zwei Punkten Vorsprung beendet die App den Satz: Bestätige die Endzeit oder tippe auf «Entscheidungsänderung», wenn der letzte Punkt falsch war. Der Rest des Satzes wurde mit Demo-Spielzügen gefüllt. Tippe auf «Bestätigen»."}, "set2Start": {"title": "Beginn von Satz 2", "text": "Die Teams wechseln die Seiten: Gib die neuen Aufstellungen ein, dann Satz starten. Die Pause läuft auf dem Bildschirm."}, "set5Skip": {"title": "Zu Satz 5 springen", "text": "Die Sätze 2 bis 4 bekommen Demo-Spielzüge, als wären sie gespielt worden (das Matchblatt druckt sie), bis es 2:2 steht. Dann geht Satz 5 live weiter."}, "set5Toss": {"title": "Vor Satz 5", "text": "Eine neue Auslosung für den Entscheidungssatz: «Seiten wechseln», «Aufschlag wechseln», dann «Satz 5 Einrichtung bestätigen». Tippe auf diesen Knopf."}, "set5Switch": {"title": "Seitenwechsel bei 8", "text": "In Satz 5 wechseln die Teams bei 8 Punkten das Feld: Die App fragt, die Aufstellungen bleiben. Tippe auf «Feld wechseln»."}, "endComplete": {"title": "Spiel beendet", "text": "Der Sieger, die Ergebnisse und die Sanktionen, wie auf dem Matchblatt."}, "endSignatures": {"title": "Unterschriften", "text": "Die Kapitäne unterschreiben, dann die Schreiber und die Schiedsrichter. Für die Administration lässt sich eine technische Bemerkung hinzufügen."}, "endSign": {"title": "Unterschreiben", "text": "Auf dem Bildschirm oder auf dem eigenen Handy der Person."}, "endScoresheet": {"title": "eScoresheet", "text": "Matchblatt ansehen, drucken oder als PDF speichern. Das war das ganze Spiel: gut gemacht."}, "rosterPhoto": {"title": "Foto der Liste", "text": "Ein Foto der ausgedruckten Einsatzliste: zuerst die Sprache der Liste, dann «Foto aufnehmen» oder «Bild wählen», die Ecken setzen, «Liste lesen». Die Spieler kommen direkt in den Kader; die zu prüfenden Felder sind dort markiert, und «Import rückgängig» stellt den Kader wieder her. Hier wird nichts fotografiert."}}, "dialogOpen": "Der Rundgang wartet, bis der Dialog geschlossen ist."},
+  "walkthrough": {"chapters": {"home": "Startseite", "setup": "Spieleinrichtung", "rosters": "Kader: alle Wege", "coinToss": "Auslosung", "set1": "Satz 1", "setEnd": "Satzende · Beginn von Satz 2", "set5": "Satz 5", "matchEnd": "Spielende"}, "chapterOf": "Kapitel {{n}} von {{total}}", "chapterList": "Kapitel", "end": "Rundgang beenden", "back": "Zurück", "next": "Weiter", "finish": "Fertig", "skipChapter": "Kapitel überspringen", "progress": "Schritt {{n}} von {{total}}", "preparing": "Bildschirm wird vorbereitet…", "waitingDialog": "Schliesse zuerst den offenen Dialog ab: Dann geht der Rundgang weiter.", "notOnScreen": "Das ist gerade nicht auf dem Bildschirm.", "tryAgain": "Nochmals versuchen", "tapToGoOn": "Tippe auf das markierte Element, um weiterzumachen.", "fastForward": "Zu Satz 5 springen", "fastForwardBusy": "Sprung zu Satz 5…", "fastForwardSet": "Satz {{set}} wird gefüllt…", "demoReason": "Übung (Rundgang)", "homeCard": {"title": "Neu hier? Mach den Rundgang", "start": "Rundgang starten", "notNow": "Nicht jetzt"}, "panel": {"title": "Dein erstes Spiel", "text": "Ein geführter Rundgang an einem Testspiel, von der Startseite bis zum Spielende. Nichts zählt, und nichts wird gesendet.", "start": "Rundgang starten", "chapters": "Ein Kapitel"}, "steps": {"homeNew": {"title": "Neues Spiel", "text": "Ein offizielles Spiel. «Spiel aus dem Spielplan» lädt es aus dem offiziellen Spielplan: angemeldet die Spiele deines Vereins, ohne Konto jedes Spiel, und das Spiel bleibt auf diesem Gerät. «Leeres Spiel» startet ein leeres."}, "homeTest": {"title": "Testspiel", "text": "Alles funktioniert, nichts zählt. Dieser Rundgang läuft auf einem Testspiel."}, "homeEasy": {"title": "Einfaches Spiel", "text": "Nur der Spielstand und die Trikotnummern: keine Kader, keine Unterschriften."}, "homeRestore": {"title": "Spiel wiederherstellen", "text": "Spielnummer + Spiel-PIN (oder der Sicherungscode eines Spiels ohne Konto): ein Spiel von einem anderen Gerät weiterführen oder zurückholen."}, "homeOptions": {"title": "Optionen", "text": "Farbschema, die Tipp-Hinweise, die Punkteingabe (Spielzüge oder fortlaufend), Effekte und Tempo, die Pause zwischen den Sätzen."}, "homeHelp": {"title": "? auf jedem Bildschirm", "text": "Die Hilfe zu diesem Bildschirm: kurze Videos, Antworten und «Zeig mir». Auch dieser Rundgang startet dort."}, "setupTop": {"title": "Zurück / eScoresheet / Optionen", "text": "Zurück zur Startseite (das Spiel bleibt dort), die Vorschau des Matchblatts, die Optionen."}, "setupInfo": {"title": "Spielinfo", "text": "«Spiel aus dem Spielplan laden» füllt sie aus dem Spielplan von Swiss Volley; «Bearbeiten» ändert sie von Hand."}, "setupTeams": {"title": "Die Teams", "text": "Jedes Team: sein Name, die Trikotfarbe und die Zahl der Spieler, Liberos und Bankoffiziellen."}, "setupCoinToss": {"title": "Auslosung", "text": "Leuchtet auf, wenn alles vollständig ist. Ist der Knopf grau, sagt dir das gelbe «!», was fehlt."}, "setupEditRoster": {"title": "Kader bearbeiten", "text": "Öffnet den Kader des Teams. Tippe darauf: Das nächste Kapitel zeigt alle Wege, den Kader einzugeben."}, "rosterType": {"title": "Spieler eintippen", "text": "Nummer, Nachname, Vorname, Lizenz/Geb., Libero, C, dann Hinzufügen. Die Nummer kann warten: Die Auslosung wartet auf sie."}, "rosterPdf": {"title": "PDF hochladen", "text": "Kader-Import › «PDF»: das Kader-PDF des Teams oder die Einsatzliste, von diesem Gerät."}, "rosterRemote": {"title": "Remote", "text": "Der Trainer lädt den Kader mit deiner Upload-PIN auf roster.openvolley.app hoch oder schickt ihn aus der Managerseite. Tippe unter «Kader-Import» auf «Remote»: Ein Demo-Upload wartet."}, "rosterUploaded": {"title": "Kader hochgeladen", "text": "Der hochgeladene Kader mit seinen Spielern und Bankoffiziellen. «Vorschau» zeigt ihn, «Akzeptieren» übernimmt ihn, «Ablehnen» legt ihn beiseite. Tippe auf «Akzeptieren»."}, "rosterSaved": {"title": "Gespeichertes Team laden", "text": "Angemeldet: ein Team aus deinem Konto, mit seinen Spielern und ihren Nummern. Hier ein Demo-Team, nichts kommt von einem Server. Tippe auf «Gespeichertes Team laden»."}, "rosterSavedPick": {"title": "Team wählen", "text": "Tippe auf das Demo-Team: Es ersetzt den Kader (die App fragt vorher)."}, "rosterClub": {"title": "Aus dem Verein hinzufügen", "text": "Angemeldet: die Lizenzlisten deines Vereins. Tippe auf «Aus dem Verein hinzufügen»."}, "rosterClubPick": {"title": "Die Spieler deines Vereins", "text": "Kreuze an, wer spielt, und füge sie hinzu. Ein Spieler, den das gespeicherte Team kennt, kommt mit seiner Nummer; die anderen brauchen eine im Feld #. Das Schild auf einer Zeile zeigt, wer auf den Listen des Vereins steht."}, "rosterChoose": {"title": "Spieler wählen", "text": "Aus den Spielern, die die App für dieses Team kennt, kreuzt du an, wer spielt, dann «n Spieler übernehmen». Tippe auf «Spieler wählen»."}, "rosterChooseList": {"title": "Die bekannten Spieler", "text": "Die Liste der bekannten Spieler: an- und abkreuzen, «Alle»."}, "rosterTest": {"title": "TEST Kader laden / Kader löschen", "text": "In einem Testspiel: erfundene Spieler, um alles auszuprobieren. Kader löschen leert die Liste."}, "rosterMore": {"title": "Weitere Wege", "text": "Im Global-Modus kommen die Kader aus Excel. Ein wiederhergestelltes Spiel bringt seine Kader mit, und während des Spiels ändert «Kader» sie."}, "rosterConfirm": {"title": "Bestätigen", "text": "Speichert den Kader und geht zurück zur Spieleinrichtung. «Zurück» lässt den Kader, wie er war. Tippe auf «Bestätigen»."}, "tossRecord": {"title": "Auslosung eintragen", "text": "Welches Team A ist (links) und wer zuerst aufschlägt: «Seiten wechseln» und «Aufschlag wechseln»."}, "tossRoster": {"title": "Kader anzeigen", "text": "Letzte Änderungen: einen Spieler oder einen Bankoffiziellen hinzufügen oder löschen."}, "tossSign": {"title": "Unterschrift A / Unterschrift B", "text": "Kapitän und Trainer unterschreiben hier oder später während des Einspielens."}, "tossConfirm": {"title": "Auslosung bestätigen", "text": "Tippe darauf, prüfe die Teams, ihre Seiten und den ersten Aufschlag und bestätige. Danach kommen die Verbindungsprüfungen und der Erfassungsbildschirm."}, "set1Lineups": {"title": "Aufstellungen", "text": "Gib beide Aufstellungen mit den Knöpfen «Aufstellung A» und «Aufstellung B» ein und wähle den Spielkapitän. Sonst trägt der Rundgang Demo-Aufstellungen ein."}, "set1Start": {"title": "Satz starten / Spielzug starten", "text": "Beim Aufschlagpfiff. Der erste eines Satzes heisst «Satz starten» und fragt nach der Startzeit des Satzes. Tippe darauf."}, "set1Point": {"title": "Der Punkt", "text": "Tippe auf die Punkt-Schaltfläche des Teams, das den Spielzug gewonnen hat."}, "set1Requests": {"title": "Auszeit / Auswechslung", "text": "Tippe auf das Feld, um eines zu erfassen.", "textPhone": "Tippe auf die Kachel, um eines zu erfassen."}, "set1SubDialog": {"title": "Der Auswechslungsdialog", "text": "Wer reinkommt, dann wer rausgeht: nur erlaubte Spieler; mehrere auf einmal, dann Bestätigen."}, "set1Sanctions": {"title": "Nicht ordnungsgemässe Anträge / Verwarnung wegen Verzögerung", "text": "Die Teamsanktionen; die nächsten erscheinen auch hier.", "titlePhone": "Sanktion", "textPhone": "Die Teamsanktionen (nicht ordnungsgemässer Antrag, Verwarnung wegen Verzögerung) und die eines Spielers oder Bankoffiziellen."}, "set1Player": {"title": "Ein Spieler", "text": "Tippe auf einen Spieler auf dem Feld: Auswechslung, Libero, Sanktion, Verletzung.", "textPhone": "Das Feld: wer aufschlägt, die Liberos und die Kapitäne. Libero und Sanktion darunter wirken auf die Spieler."}, "set1Decision": {"title": "Entscheidungsänderung / Rückgängig", "text": "Den Punkt dem anderen Team geben oder den Spielzug wiederholen (der Spielstand vorher und nachher wird angezeigt) oder rückgängig machen."}, "set1Match": {"title": "Spiel", "text": "Kader, Verlauf, Satzvorschau, Korrekturen, auf einer Anzeigetafel zeigen, Spiel abbrechen…", "titlePhone": "Menü"}, "setEnd": {"title": "Satzende", "text": "Bei 25 mit zwei Punkten Vorsprung beendet die App den Satz: Bestätige die Endzeit oder tippe auf «Entscheidungsänderung», wenn der letzte Punkt falsch war. Der Rest des Satzes wurde mit Demo-Spielzügen gefüllt. Tippe auf «Bestätigen»."}, "set2Start": {"title": "Beginn von Satz 2", "text": "Die Teams wechseln die Seiten: Gib die neuen Aufstellungen ein, dann Satz starten. Die Pause läuft auf dem Bildschirm."}, "set5Skip": {"title": "Zu Satz 5 springen", "text": "Die Sätze 2 bis 4 bekommen Demo-Spielzüge, als wären sie gespielt worden (das Matchblatt druckt sie), bis es 2:2 steht. Dann geht Satz 5 live weiter."}, "set5Toss": {"title": "Vor Satz 5", "text": "Eine neue Auslosung für den Entscheidungssatz: «Seiten wechseln», «Aufschlag wechseln», dann «Satz 5 Einrichtung bestätigen». Tippe auf diesen Knopf."}, "set5Switch": {"title": "Seitenwechsel bei 8", "text": "In Satz 5 wechseln die Teams bei 8 Punkten das Feld: Die App fragt, die Aufstellungen bleiben. Tippe auf «Feld wechseln»."}, "endComplete": {"title": "Spiel beendet", "text": "Der Sieger, die Ergebnisse und die Sanktionen, wie auf dem Matchblatt."}, "endSignatures": {"title": "Unterschriften", "text": "Die Kapitäne unterschreiben, dann die Schreiber und die Schiedsrichter. Für die Administration lässt sich eine technische Bemerkung hinzufügen."}, "endSign": {"title": "Unterschreiben", "text": "Auf dem Bildschirm oder auf dem eigenen Handy der Person."}, "endScoresheet": {"title": "eScoresheet", "text": "Matchblatt ansehen, drucken oder als PDF speichern. Das war das ganze Spiel: gut gemacht."}, "rosterPhoto": {"title": "Foto der Liste", "text": "Ein Foto der ausgedruckten Einsatzliste: zuerst die Sprache der Liste, dann «Foto aufnehmen» oder «Bild wählen», die Ecken setzen, «Liste lesen». Die Spieler kommen direkt in den Kader; die zu prüfenden Felder sind dort markiert, und «Import rückgängig» stellt den Kader wieder her. Hier wird nichts fotografiert."}}, "dialogOpen": "Der Rundgang wartet, bis der Dialog geschlossen ist."},
   "rosterPhoto": {
     "button": "Foto der Liste",
     "title": "Einsatzliste aus einem Foto · {{team}}",
@@ -7651,7 +7587,7 @@
     "applied": {"summary_one": "Vom Foto: {{count}} Spieler", "summary_other": "Vom Foto: {{count}} Spieler", "undo": "Import rückgängig", "undone": "Der Kader ist wieder wie vor dem Foto."},
     "lang": {"label": "Sprache der Liste", "other": "Andere", "hint": "Wähle zuerst die Sprache der Liste: So kennt das Lesen ihre Wörter und ist schneller."}
   },
-  "offlinePrep": {"button": "Für offline vorbereiten", "title": "Für offline vorbereiten", "intro": "Speichert die App und ihre Werkzeuge auf diesem Gerät, damit ein neues Spiel auch ohne Internet beginnt und geschrieben wird. Die Spiele von heute, die Kader, die gespeicherten Teams und die Anleitungen werden auch aktualisiert.", "needsConnection": "Offline: Bereite vor, solange du Internet hast.", "offlineWithCopy": "Keine Verbindung: So wurde um {{time}} vorbereitet.", "lineReady": "Bereit für offline · vorbereitet um {{time}}", "lineMissing_one": "Vorbereitet um {{time}} · {{count}} Sache fehlt", "lineMissing_other": "Vorbereitet um {{time}} · {{count}} Sachen fehlen", "running": "Wird vorbereitet…", "cancelled": "Abgebrochen. Was schon geladen ist, bleibt auf diesem Gerät.", "again": "Nochmals vorbereiten", "done": "Fertig", "ready": "Bereit für offline", "notReady_one": "{{count}} Sache fehlt noch", "notReady_other": "{{count}} Sachen fehlen noch", "preparedAt": "vorbereitet um {{time}}", "rostersHint": "Ein Team kann seinen Kader noch schicken, solange du online bist: Bereite dann nochmals vor. Ohne Kader nimmst du in der Spieleinrichtung PDF oder Foto, oder du tippst ihn ein.", "againHint": "Bereite nochmals vor, solange du Internet hast: Unter jedem Punkt steht, was er braucht.", "fromCopy": "Aus der Kopie, vorbereitet um {{time}}", "summary": {"games_one": "{{count}} Spiel", "games_other": "{{count}} Spiele", "rosters_one": "{{count}} Kader", "rosters_other": "{{count}} Kader", "savedTeams_one": "{{count}} gespeichertes Team", "savedTeams_other": "{{count}} gespeicherte Teams", "photo": "Texterkennung bereit", "guides_one": "{{count}} Anleitung", "guides_other": "{{count}} Anleitungen", "videos_one": "{{count}} Video", "videos_other": "{{count}} Videos"}, "item": {"games": "Spiele von heute", "rosters": "Kader der Spiele von heute", "savedTeams": "Gespeicherte Teams", "clubLists": "Lizenzlisten des Vereins", "app": "Die App auf diesem Gerät", "photo": "Texterkennung für Fotos", "scoresheet": "Matchblatt als PDF", "pdfImport": "PDF-Import", "helpFiles": "Anleitungen", "helpFilesVideos": "Anleitungen und Hilfevideos"}, "state": {"ok": "erledigt", "na": "erledigt", "missing": "etwas fehlt", "failed": "nicht erledigt", "cancelled": "abgebrochen", "running": "läuft", "waiting": "wartet", "updated": "aktualisiert", "notUpdated": "nicht aktualisiert"}, "detail": {"running": "Wird geladen…", "files": "{{done}} von {{total}} Dateien", "cancelled": "Abgebrochen", "native": "Teil der App", "local": "Kommt vom Server der Halle", "notForAccount": "Nicht für dieses Konto", "offline": "Nicht geladen: keine Verbindung zum Server", "forbidden": "Nicht geladen: Dieses Konto darf sie nicht lesen", "failed": "Nicht geladen: Der Server hat nicht geantwortet", "gamesFromCopy_one": "Nicht geladen: Die Liste von vorhin ({{count}} Spiel) bleibt", "gamesFromCopy_other": "Nicht geladen: Die Liste von vorhin ({{count}} Spiele) bleibt", "noGames": "Heute kein Heimspiel deines Vereins", "noRosters": "Heute kein Spiel vorzubereiten", "rosters": "{{have}} von {{expected}} auf diesem Gerät", "people_one": "{{count}} Person auf den Listen", "people_other": "{{count}} Personen auf den Listen", "appSaved": "Auf diesem Gerät gespeichert: Sie öffnet auch ohne Internet", "appNotReady": "Noch nicht gespeichert: Lass die Seite kurz offen und bereite dann nochmals vor", "noWorker": "Dieser Browser kann sie nicht behalten: Installiere die App oder nimm Chrome, Edge, Firefox oder Safari", "photoReady": "Bereit: Die Dateien sind auf diesem Gerät", "photoFailed": "Nicht geladen: Bereite nochmals vor", "scoresheetReady": "Bereit: Das PDF am Spielende entsteht auf diesem Gerät", "pdfReady": "Bereit: Kader aus einem PDF ohne Internet", "toolFailed": "Noch nicht gespeichert: Bereite nochmals vor", "helpNone": "Noch keine auf diesem Gerät", "noStore": "Dieses Gerät kann sie nicht behalten", "quota": "Zu wenig Platz auf diesem Gerät", "quotaVideos": "Zu wenig Platz für die Videos", "partial_one": "{{count}} Datei nicht geladen: nochmals vorbereiten", "partial_other": "{{count}} Dateien nicht geladen: nochmals vorbereiten"}, "missing": {"home": "Heimkader von Spiel {{game}} ({{team}}): noch nicht geschickt", "away": "Gastkader von Spiel {{game}} ({{team}}): noch nicht geschickt"}, "readyDetail": "Ein neues Spiel beginnt und läuft ohne Internet", "alsoPrepared": "Auch vorbereitet: {{list}}", "alsoPreparing": "Aktualisiert auch die Spiele von heute, die Kader, die gespeicherten Teams, die Lizenzlisten und die Anleitungen…", "alsoNotUpdated": "Spiele von heute, Kader und gespeicherte Teams: nicht aktualisiert", "size": {"kb": "{{size}} KB", "mb": "{{size}} MB"}, "videos": {"label": "Auch die Hilfevideos speichern", "hint": "Etwa {{size}} mehr auf diesem Gerät. Sie laufen dann in der Hilfe auch ohne Internet.", "hintOn_one": "Auf diesem Gerät: {{count}} Video, mit den Anleitungen {{size}}. Ausschalten löscht die Videos.", "hintOn_other": "Auf diesem Gerät: {{count}} Videos, mit den Anleitungen {{size}}. Ausschalten löscht die Videos."}, "guides": {"title": "Anleitungen", "onDevice_one": "{{count}} auf diesem Gerät ({{size}}): öffnet sich auch ohne Internet", "onDevice_other": "{{count}} auf diesem Gerät ({{size}}): öffnen sich auch ohne Internet", "onSite": "Auf openvolley.app", "howTo": "«Für offline vorbereiten» auf der Startseite speichert sie auf diesem Gerät, solange du Internet hast.", "allOnSite": "Alle Anleitungen auf openvolley.app", "pdf": "PDF", "video": "Video", "fromDevice": "von diesem Gerät", "pages_one": "{{count}} Seite", "pages_other": "{{count}} Seiten", "page": "Seite {{page}} von {{count}}", "opening": "Anleitung wird geöffnet…", "zoom": "Zoom", "zoomIn": "Vergrössern", "zoomOut": "Verkleinern", "gone": "Diese Datei ist nicht mehr auf diesem Gerät. Bereite nochmals für offline vor, solange du Internet hast.", "notShown": "Diese Anleitung kann auf diesem Gerät nicht angezeigt werden."}},
+  "offlinePrep": {"button": "Für offline vorbereiten", "title": "Für offline vorbereiten", "intro": "Speichert auf diesem Gerät, was ein neues Spiel ohne Internet braucht.", "needsConnection": "Offline: Bereite vor, solange du Internet hast.", "offlineWithCopy": "Keine Verbindung: So wurde um {{time}} vorbereitet.", "lineReady": "Bereit für offline · vorbereitet um {{time}}", "lineMissing_one": "Vorbereitet um {{time}} · {{count}} Sache fehlt", "lineMissing_other": "Vorbereitet um {{time}} · {{count}} Sachen fehlen", "running": "Wird vorbereitet…", "cancelled": "Abgebrochen. Was schon geladen ist, bleibt auf diesem Gerät.", "again": "Nochmals vorbereiten", "done": "Fertig", "ready": "Bereit für offline", "notReady_one": "{{count}} Sache fehlt noch", "notReady_other": "{{count}} Sachen fehlen noch", "preparedAt": "vorbereitet um {{time}}", "againHint": "Bereite nochmals vor, solange du Internet hast: Unter jedem Punkt steht, was er braucht.", "fromCopy": "Aus der Kopie, vorbereitet um {{time}}", "summary": {"games_one": "{{count}} Spiel", "games_other": "{{count}} Spiele", "rosters_one": "{{count}} Kader", "rosters_other": "{{count}} Kader", "savedTeams_one": "{{count}} gespeichertes Team", "savedTeams_other": "{{count}} gespeicherte Teams", "photo": "Texterkennung bereit", "guides_one": "{{count}} Anleitung", "guides_other": "{{count}} Anleitungen", "videos_one": "{{count}} Video", "videos_other": "{{count}} Videos"}, "item": {"games": "Spiele von heute", "rosters": "Kader der Spiele von heute", "savedTeams": "Gespeicherte Teams", "clubLists": "Lizenzlisten des Vereins", "app": "Die App auf diesem Gerät", "photo": "Texterkennung für Fotos", "scoresheet": "Matchblatt als PDF", "pdfImport": "PDF-Import", "helpFiles": "Anleitungen", "helpFilesVideos": "Anleitungen und Hilfevideos"}, "state": {"ok": "erledigt", "na": "erledigt", "missing": "etwas fehlt", "failed": "nicht erledigt", "cancelled": "abgebrochen", "running": "läuft", "waiting": "wartet", "updated": "aktualisiert", "notUpdated": "nicht aktualisiert"}, "detail": {"running": "Wird geladen…", "files": "{{done}} von {{total}} Dateien", "cancelled": "Abgebrochen", "native": "Teil der App", "local": "Kommt vom Server der Halle", "notForAccount": "Nicht für dieses Konto", "offline": "Nicht geladen: keine Verbindung zum Server", "forbidden": "Nicht geladen: Dieses Konto darf sie nicht lesen", "failed": "Nicht geladen: Der Server hat nicht geantwortet", "gamesFromCopy_one": "Nicht geladen: Die Liste von vorhin ({{count}} Spiel) bleibt", "gamesFromCopy_other": "Nicht geladen: Die Liste von vorhin ({{count}} Spiele) bleibt", "noGames": "Heute kein Heimspiel deines Vereins", "noRosters": "Heute kein Spiel vorzubereiten", "rosters": "{{have}} von {{expected}} auf diesem Gerät", "people_one": "{{count}} Person auf den Listen", "people_other": "{{count}} Personen auf den Listen", "appSaved": "Auf diesem Gerät gespeichert: Sie öffnet auch ohne Internet", "appNotReady": "Noch nicht gespeichert: Lass die Seite kurz offen und bereite dann nochmals vor", "noWorker": "Dieser Browser kann sie nicht behalten: Installiere die App oder nimm Chrome, Edge, Firefox oder Safari", "photoReady": "Bereit: Die Dateien sind auf diesem Gerät", "photoFailed": "Nicht geladen: Bereite nochmals vor", "scoresheetReady": "Bereit: Das PDF am Spielende entsteht auf diesem Gerät", "pdfReady": "Bereit: Kader aus einem PDF ohne Internet", "toolFailed": "Noch nicht gespeichert: Bereite nochmals vor", "helpNone": "Noch keine auf diesem Gerät", "noStore": "Dieses Gerät kann sie nicht behalten", "quota": "Zu wenig Platz auf diesem Gerät", "quotaVideos": "Zu wenig Platz für die Videos", "partial_one": "{{count}} Datei nicht geladen: nochmals vorbereiten", "partial_other": "{{count}} Dateien nicht geladen: nochmals vorbereiten"}, "missing": {"home": "Heimkader von Spiel {{game}} ({{team}}): noch nicht geschickt", "away": "Gastkader von Spiel {{game}} ({{team}}): noch nicht geschickt"}, "readyDetail": "Ein neues Spiel beginnt und läuft ohne Internet", "alsoPrepared": "Auch vorbereitet: {{list}}", "alsoPreparing": "Aktualisiert auch die Spiele von heute, die Kader, die gespeicherten Teams, die Lizenzlisten und die Anleitungen…", "alsoNotUpdated": "Spiele von heute, Kader und gespeicherte Teams: nicht aktualisiert", "size": {"kb": "{{size}} KB", "mb": "{{size}} MB"}, "videos": {"label": "Auch die Hilfevideos speichern", "hint": "Etwa {{size}} mehr auf diesem Gerät. Sie laufen dann in der Hilfe auch ohne Internet.", "hintOn_one": "Auf diesem Gerät: {{count}} Video, mit den Anleitungen {{size}}. Ausschalten löscht die Videos.", "hintOn_other": "Auf diesem Gerät: {{count}} Videos, mit den Anleitungen {{size}}. Ausschalten löscht die Videos."}, "guides": {"title": "Anleitungen", "onDevice_one": "{{count}} auf diesem Gerät ({{size}}): öffnet sich auch ohne Internet", "onDevice_other": "{{count}} auf diesem Gerät ({{size}}): öffnen sich auch ohne Internet", "onSite": "Auf openvolley.app", "howTo": "«Für offline vorbereiten» auf der Startseite speichert sie auf diesem Gerät, solange du Internet hast.", "allOnSite": "Alle Anleitungen auf openvolley.app", "pdf": "PDF", "video": "Video", "fromDevice": "von diesem Gerät", "pages_one": "{{count}} Seite", "pages_other": "{{count}} Seiten", "page": "Seite {{page}} von {{count}}", "opening": "Anleitung wird geöffnet…", "zoom": "Zoom", "zoomIn": "Vergrössern", "zoomOut": "Verkleinern", "gone": "Diese Datei ist nicht mehr auf diesem Gerät. Bereite nochmals für offline vor, solange du Internet hast.", "notShown": "Diese Anleitung kann auf diesem Gerät nicht angezeigt werden."}},
   "matchInfoFile": {
     "title": "Spielinformationen",
     "gameNumber": "Spielnummer",
@@ -7673,7 +7609,6 @@
   "svrzMatchblatt": {
     "button": "SVRZ-Matchblatt E-Scoring",
     "title": "Matchblatt E-Scoring (SVRZ)",
-    "description": "Das Papierblatt der SVRZ, das in der Testphase neben der App geführt wird. Die Spieldaten sind eingetragen: Prüfe die Namen und ändere sie wenn nötig. Resultate, Bemerkungen und Unterschriften kommen von Hand dazu.",
     "scorer": "Schreiber/in",
     "captainHome": "Captain Heim",
     "captainAway": "Captain Gast",

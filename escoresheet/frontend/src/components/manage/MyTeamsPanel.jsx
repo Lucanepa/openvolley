@@ -228,7 +228,6 @@ function TeamSections({ team, gameNumber = null, part = '', onOpenGame, onCloseG
           <p className="text-sm text-stone-500">{team.club_name}</p>
         </PanelHead>
         <OfflineBanner online={online} />
-        <p className="mb-4 text-sm text-stone-600">{t('manage.myTeams.intro')}</p>
       </section>
 
       {/* db/025: who signed up as a manager or coach of this team */}
@@ -239,7 +238,6 @@ function TeamSections({ team, gameNumber = null, part = '', onOpenGame, onCloseG
 
       {(!part || part === 'squad') && <section>
         <PanelHead title={t('manage.myTeams.squad', { season: squad.data?.season || '' })} level={2} />
-        <p className="mb-3 text-sm text-stone-500">{t('manage.myTeams.squadHint')}</p>
         {squad.error && <Notice className="mb-3">{errorText(squad.error)}</Notice>}
         {/* TeamEditor takes the club's lists when it opens: not before they are in */}
         {squad.error && !squad.data ? null : (squad.loading && !squad.data) || (club.loading && !club.data && !club.error) ? (
@@ -701,7 +699,6 @@ function GameRosterPage({ team, game, squad, squadLoading = false, clubPlayers, 
                 </div>
               )}
               <SectionHeader title={t('manage.myTeams.sig.title')} />
-              <p className="text-xs text-stone-500">{t('manage.myTeams.signHint')}</p>
               {staleSigs && <div data-testid="game-sig-stale"><Notice tone="warning">{t('manage.myTeams.sig.stale')}</Notice></div>}
               <ul className="divide-y divide-stone-200/70 overflow-hidden rounded-xl border border-stone-200/70 bg-white">
                 {sigRow('captain', captain, 'manage.myTeams.sig.noCaptain')}

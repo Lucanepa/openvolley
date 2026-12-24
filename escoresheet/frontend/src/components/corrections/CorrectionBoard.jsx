@@ -28,7 +28,7 @@ import { Chip } from '../../ui/Chip.jsx'
 import { SegmentedControl } from '../../ui/SegmentedControl.jsx'
 import { Checkbox } from '../../ui/Checkbox.jsx'
 import { Textarea } from '../../ui/Textarea.jsx'
-import { remarkDestination, sheetLineOf, technicalRemarksOn, withRemarkDestination } from '../../domain/technicalRemarks'
+import { remarkDestination, sheetLineOf, withRemarkDestination } from '../../domain/technicalRemarks'
 import { confirmDialog, toast } from '../../ui/uiStore.js'
 import { DialogHelpButton } from '../help/HelpButton.jsx'
 import {
@@ -235,9 +235,6 @@ function SaveReview({ t, ctx, lines, steps, issues, draft, homeTeam, awayTeam, c
             </div>
           </section>
         )}
-        <p className="text-xs text-stone-500">{technicalRemarksOn(ctx?.match)
-          ? tr(t, 'correctionBoard.saveHintTechnical', 'Each change is listed in the technical remarks, not printed on the scoresheet.')
-          : tr(t, 'correctionBoard.saveHint', 'Each change is listed in the correction log for the referee.')}</p>
       </div>
     </SheetCard>
   )
@@ -761,7 +758,6 @@ export default function CorrectionBoard({
                 </Button>
               </>
             )}>
-            <p className="text-sm text-stone-600">{tr(t, 'correctionBoard.timeoutHint', 'Move the time-out to the score it was taken at, or remove it.')}</p>
           </SheetCard>
         </BoardDialog>
       )

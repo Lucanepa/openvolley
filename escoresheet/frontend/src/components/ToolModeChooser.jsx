@@ -21,7 +21,6 @@ export default function ToolModeChooser({ open }) {
           <span className="text-base font-semibold text-stone-900">{t('home.tool.global', 'Global')}</span>
           <span className="text-sm text-stone-600">{t('toolChooser.globalBody', 'Any tournament or friendly: no sign-in, rosters and games from Excel. Teams and players stay on this device.')}</span>
         </button>
-        <p className="m-0 text-xs text-stone-500">{t('toolChooser.later', 'You can change this later in Options, as long as no match is on this device.')}</p>
       </div>
     </Modal>
   )

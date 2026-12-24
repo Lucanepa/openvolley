@@ -211,7 +211,6 @@ export default function ScoresheetsPanel({ app = 'indoor', canRebuild = false, s
     <section data-testid="manage-scoresheets">
       <PanelHead title={t('manage.tabs.scoresheets')} />
       <OfflineBanner online={online} />
-      <p className="mb-3 text-xs text-stone-500">{t('manage.scoresheets.intro')}</p>
       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
 {!stateProp && (
           <SegmentedControl

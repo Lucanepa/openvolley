@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, Database, Lock, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Lock, Plus, Trash2 } from 'lucide-react'
 import { admin } from '../../lib/accountApi'
 import { OfflineBanner, PageMissing, PanelHead, useErrorText, useOnline, usePanelData, usePanelRoute } from './common'
 import { BackButton, Banner, Button, Checkbox, Chip, EmptyInset, Field, FormError, Input, Notice, Row, RowList, SearchInput, Select, SkeletonRows, Textarea, confirmDialog, toast } from '../../ui'
@@ -105,7 +105,6 @@ function TableList({ tables, onOpen }) {
   return (
     <>
       <PanelHead title={t('manage.tabs.data')} />
-      <Banner tone="info" icon={Database} className="mb-3">{t('manage.data.intro')}</Banner>
       <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('manage.data.findTable')} aria-label={t('manage.data.findTable')} className="mb-3" />
       {tables.error && <Notice className="mb-3">{errorText(tables.error)}</Notice>}
       {tables.loading && !tables.data ? <SkeletonRows rows={8} pill={false} /> : list.length === 0 ? (

@@ -1086,9 +1086,6 @@ export default function ManualAdjustments({ matchId, onClose, onSave, initialTab
                 <h2 style={cardTitleStyle}>
                   {t('manualAdjustmentsEditor.tabTeams', 'Teams')}
                 </h2>
-                <p style={{ margin: '0 0 12px', fontSize: '13px', color: 'var(--ov-text-muted)' }}>
-                  {t('manualAdjustmentsEditor.teamLabelsHint')}
-                </p>
                 <div style={{ display: 'grid', gridTemplateColumns: pairCols, gap: '16px' }}>
                   {['home', 'away'].filter(side => teamOf(side)).map(side => (
                     <div key={side} data-testid={`edit-team-labels-${side}`}>
@@ -1291,9 +1288,6 @@ export default function ManualAdjustments({ matchId, onClose, onSave, initialTab
                   <h2 style={cardTitleStyle}>
                     {t('options.sponsorsOnClothing')}
                   </h2>
-                  <p style={{ margin: '0 0 12px', fontSize: '13px', color: 'var(--ov-text-muted)' }}>
-                    {t('options.sponsorsOnClothingInfo')}
-                  </p>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {['home', 'away'].map(team => {
                       const name = (team === 'home' ? data?.homeTeam?.name : data?.awayTeam?.name) || t(team === 'home' ? 'common.homeTeam' : 'common.awayTeam')

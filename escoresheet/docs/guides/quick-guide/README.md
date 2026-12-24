@@ -78,7 +78,7 @@ Take them from an isolated test stack (never production), with made-up accounts 
 The 09.12.2026 pictures (26.12.3, on the 19:58 clock) were taken with Playwright by the quick-guide scripts of the
 support-video recorder (`quick-guide/run.mjs`: one official match on a throwaway cloud stack whose
 schedule, clubs and sent roster are seeded with invented data; the scorer Mia Muster is a scorer of
-VBC Seeblick, so "SV match" lists the game). The app's language is switched in place for each picture,
+VBC Seeblick, so "Scheduled match" lists the game). The app's language is switched in place for each picture,
 so all four languages show the same moment (1280 × 800 at scale 2; `04-matchinfo` 1280 × 1020 and
 `05-roster` 1280 × 900, for their lower rows); `finish.py` writes the JPEGs. The
 set start time is the time the set really started (the app then asks for a reason, which goes to the

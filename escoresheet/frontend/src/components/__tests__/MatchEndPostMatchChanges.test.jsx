@@ -406,7 +406,6 @@ describe('technical remarks at the match end', () => {
       'Added: Time-out, Team B, set 2'
     ]))
     expect(screen.queryAllByTestId('matchend-generated-remark')).toHaveLength(0)
-    expect(screen.getByTestId('matchend-technical-remarks').textContent).toContain(en.matchEnd.technicalRemarks.hint)
   })
 
   it('an older match has no such card and prints its lines as before', async () => {

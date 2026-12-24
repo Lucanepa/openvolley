@@ -199,9 +199,6 @@ export default function QRCodeModal({ role, match, matchSeedKey, onClose }) {
         )}
 
         {/* Instructions */}
-        <p className="mb-5 text-sm text-stone-500">
-          {t('connection.scanWithPhone', 'Scan with phone or tablet camera to connect directly')}
-        </p>
 
         {/* Close button */}
         <button

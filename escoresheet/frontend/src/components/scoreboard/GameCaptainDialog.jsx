@@ -36,7 +36,6 @@ const POSITION_ORDER = ['IV', 'III', 'II', 'V', 'VI', 'I']
 export default function GameCaptainDialog({ mode = 'choose', lineup = {}, remembered = null, keep = false, acting = null, captainOnCourt = null, onSelect, onKeepChange, onClose }) {
   const { t } = useTranslation()
   const labelId = useId()
-  const hintId = useId()
   // choose: the switch is part of the tap (Cancel leaves it as stored)
   const [keepDraft, setKeepDraft] = useState(keep === true)
   useEffect(() => { setKeepDraft(keep === true) }, [keep])
@@ -51,16 +50,12 @@ export default function GameCaptainDialog({ mode = 'choose', lineup = {}, rememb
           <div id={labelId} className="text-sm font-semibold text-stone-800">
             {t('scoreboard.captainOnCourt.keep', 'Keep as game captain')}
           </div>
-          <div id={hintId} className="mt-0.5 text-xs leading-snug text-stone-500">
-            {t('scoreboard.captainOnCourt.keepHint', 'Not asked again while this player is on court')}
-          </div>
         </div>
         <Switch
           checked={mode === 'choose' ? keepDraft : keep === true}
           onCheckedChange={(next) => (mode === 'choose' ? setKeepDraft(next === true) : onKeepChange?.(next === true))}
           tone="amber"
           aria-labelledby={labelId}
-          aria-describedby={hintId}
           data-testid="game-captain-keep-switch"
           // p-0: the global button padding (styles.css) squeezed the thumb
           className="mt-0.5 shrink-0 p-0"

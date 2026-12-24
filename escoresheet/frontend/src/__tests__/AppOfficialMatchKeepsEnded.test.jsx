@@ -27,8 +27,12 @@ beforeEach(async () => {
   globalThis.fetch.mockImplementation(() => Promise.reject(new TypeError('offline (test)')))
 })
 
-const menuOfficialMatch = () => [...document.querySelectorAll('button')]
-  .find(b => b.textContent.trim() === 'SV match' && !b.disabled)
+// Home's New match, then Scheduled match in its choice
+const newMatchButton = () => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'New match' && !b.disabled)
+const openScheduledMatch = () => {
+  fireEvent.click(newMatchButton())
+  fireEvent.click(document.querySelector('[data-testid="new-match-scheduled"]'))
+}
 const dialogWith = (text) => text && [...document.querySelectorAll('[role="dialog"]')].find(d => d.textContent.includes(text))
 const unsentCount = (count) => en.home.modals[`officialMatchUnsentCount_${count === 1 ? 'one' : 'other'}`]?.replace('{{count}}', count)
 
@@ -39,8 +43,8 @@ async function openOfficialMatch() {
   mountApp()
   await waitFor(() => expect(button('Continue match')).toBeTruthy(), { timeout: 5000 })
   await sleep(800) // the home screen's match status is read
-  await waitFor(() => expect(menuOfficialMatch()).toBeTruthy())
-  fireEvent.click(menuOfficialMatch())
+  await waitFor(() => expect(newMatchButton()).toBeTruthy())
+  openScheduledMatch()
   await waitFor(() => expect(document.querySelector('[data-testid="today-games-manual"]')).toBeTruthy())
   fireEvent.click(document.querySelector('[data-testid="today-games-manual"]'))
 }

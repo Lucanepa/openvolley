@@ -765,7 +765,6 @@ function ClubsModal({ account, onClose, onSaved }) {
         <Button variant="positive" size="lg" onClick={save} loading={busy} disabled={busy || !list.data} data-testid="save-account-clubs">{t('manage.accounts.save')}</Button>
       </>}
     >
-      <p className="mb-2 text-xs text-stone-600">{t('manage.accounts.clubsHint')}</p>
       {list.error && <Notice className="mb-2">{errorText(list.error)}</Notice>}
       {list.error && !list.data ? null : list.loading && !list.data ? (
         <SkeletonRows rows={3} pill={false} />
@@ -906,9 +905,6 @@ function RolesModal({ app, account, onClose, onSaved, roleError, grantableRoles 
           <Checkbox key={`mt-${x.id}`} label={`${t('access.roles.team_manager')} · ${x.name}`} checked disabled readOnly />
         ))}
       </div>
-      {app !== 'beach' && ((account.managed_clubs || []).length > 0 || (account.managed_teams || []).length > 0) && (
-        <p className="mt-2 text-xs text-stone-500">{t('manage.accounts.managesHint')}</p>
-      )}
       <InlineError error={error} className="mt-2" />
     </KitModal>
   )

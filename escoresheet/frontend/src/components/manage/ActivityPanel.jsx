@@ -222,7 +222,6 @@ export default function ActivityPanel({ app, initialMatch = '' }) {
           <Button type="submit" variant="dark" icon={Search} disabled={!online || loading}>{t('manage.activity.search')}</Button>
         </div>
       </form>
-      {WHAT_CHOICES[form.kind] && <p className="-mt-2 mb-3 text-xs text-stone-500">{t('manage.activity.clicksHint')}</p>}
       {error && <Notice className="mb-3">{error}</Notice>}
       {error && !entries.length ? null : loading && !entries.length ? (
         <SkeletonRows rows={6} pill={false} />

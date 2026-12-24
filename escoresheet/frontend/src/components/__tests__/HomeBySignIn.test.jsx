@@ -24,37 +24,40 @@ const home = (props) => render(
 const btn = (name) => screen.queryByRole('button', { name })
 
 describe('Home by sign-in', () => {
-  it('signed out where sign-in exists: SV match (public schedule), New match (guest), Test and Easy, and a soft sign-in hint', () => {
-    const onGuestMatch = vi.fn()
+  it.each([[false], [true]])('one New match (signed in: %s): it asks Empty match or Scheduled match, each starts its own', (signedIn) => {
+    const onEmptyMatch = vi.fn()
     const onOfficialGame = vi.fn()
-    home({ signInAvailable: true, signedIn: false, onGuestMatch, onOfficialGame })
-    // a guest picks from the public schedule (no account needed)
-    fireEvent.click(btn('SV match'))
-    expect(onOfficialGame).toHaveBeenCalled()
+    home({ signInAvailable: true, signedIn, onEmptyMatch, onOfficialGame })
     fireEvent.click(btn('New match'))
-    expect(onGuestMatch).toHaveBeenCalled()
+    expect(onEmptyMatch).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('new-match-empty'))
+    expect(onEmptyMatch).toHaveBeenCalledTimes(1)
+    expect(onOfficialGame).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('new-match-choice')).toBeNull()
+    fireEvent.click(btn('New match'))
+    fireEvent.click(screen.getByTestId('new-match-scheduled'))
+    expect(onOfficialGame).toHaveBeenCalledTimes(1)
     expect(btn('home.testMatch')).toBeInTheDocument()
     expect(btn('Easy match')).toBeInTheDocument()
+  })
+
+  it('signed out: Restore match and a soft sign-in hint; signed in: no hint', () => {
+    const { unmount } = home({ signInAvailable: true, signedIn: false, onEmptyMatch: noop })
     expect(btn('home.restoreMatch')).toBeInTheDocument() // a broken device's match comes back signed out too
     fireEvent.click(screen.getByTestId('home-sign-in'))
     expect(screen.getByTestId('login-modal')).toBeInTheDocument()
+    unmount()
+    home({ signInAvailable: true, signedIn: true, onEmptyMatch: noop })
+    expect(screen.queryByTestId('home-sign-in')).toBeNull()
   })
 
-  it('signed in: SV Match (the official game) first, Test and Easy below, no New match', () => {
+  it('no sign-in at all (offline mode, no cloud): no schedule to load, New match starts at once', () => {
     const onOfficialGame = vi.fn()
-    home({ signInAvailable: true, signedIn: true, onOfficialGame, onGuestMatch: noop })
-    fireEvent.click(btn('SV match'))
-    expect(onOfficialGame).toHaveBeenCalled()
-    expect(btn('New match')).toBeNull()
-    expect(btn('home.testMatch')).toBeInTheDocument()
-    expect(screen.queryByTestId('home-sign-in-note')).toBeNull()
-  })
-
-  it('no sign-in at all (offline mode, no cloud): the official game as before, no New match', () => {
-    home({ signInAvailable: false, signedIn: false, onGuestMatch: noop })
-    expect(btn('SV match')).toBeInTheDocument()
-    expect(btn('New match')).toBeNull()
-    expect(screen.queryByTestId('home-sign-in-note')).toBeNull()
+    home({ signInAvailable: false, signedIn: false, onEmptyMatch: noop, onOfficialGame })
+    fireEvent.click(btn('New match'))
+    expect(onOfficialGame).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('new-match-choice')).toBeNull()
+    expect(screen.queryByTestId('home-sign-in')).toBeNull()
   })
 
   it('"Prepare for offline" sits last, under Restore match, when App offers it (signed in or a guest)', () => {
@@ -64,7 +67,7 @@ describe('Home by sign-in', () => {
     expect(restore.nextElementSibling).toBe(screen.getByTestId('prep-entry'))
     unmount()
     // a guest gets the tools too (App passes the entry only when it is offered)
-    home({ signInAvailable: true, signedIn: false, onGuestMatch: noop, prepareOffline: prep })
+    home({ signInAvailable: true, signedIn: false, onEmptyMatch: noop, prepareOffline: prep })
     expect(screen.getByTestId('prep-entry')).toBeInTheDocument()
   })
 

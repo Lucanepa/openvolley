@@ -207,9 +207,6 @@ export default function MatchHistory({ open, onClose, onSelectMatch }) {
             <div className="flex flex-col items-center justify-center gap-3 px-4 py-14 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-stone-100 text-stone-400"><ClipboardIcon size={26} /></div>
               <p className="text-sm font-medium text-stone-500">{t('matchHistory.noMatches', 'No matches yet')}</p>
-              <p className="text-xs text-stone-400">
-                {t('matchHistory.noMatchesHint', 'Matches you score will appear here')}
-              </p>
             </div>
           ) : (
             <div className="divide-y divide-stone-100">

@@ -192,9 +192,7 @@ export default function MatchPinNotice ({ open, match, homeName = '', awayName =
                 {t('pinNotice.openMailApp', 'Open in mail app')}
               </Button>
             </form>
-            {mailOpened
-              ? <Notice tone="success">{t('pinNotice.mailAppOpened', 'Your mail app opened with the PIN. Send it from there.')}</Notice>
-              : <p className="text-xs text-stone-500">{t('pinNotice.mailAppHint', 'Opens your mail app with the PIN. Nothing goes through our server.')}</p>}
+            {mailOpened && <Notice tone="success">{t('pinNotice.mailAppOpened', 'Your mail app opened with the PIN. Send it from there.')}</Notice>}
           </div>
 
           <div className="mt-5 flex justify-end">

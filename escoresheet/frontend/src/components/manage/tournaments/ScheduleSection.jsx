@@ -150,7 +150,7 @@ export default function ScheduleSection({ bundle, reload }) {
     <div className="space-y-4">
       {edit && (
         <Card>
-          <CardHeading title={t('tournaments.scheduleTitle')} hint={t('tournaments.scheduleHint')} />
+          <CardHeading title={t('tournaments.scheduleTitle')} />
           <div className="flex flex-wrap items-end gap-2">
             <Field label={t('tournaments.dayStart')}><TimeField value={dayStart} onChange={setDayStart} /></Field>
             <Field label={t('tournaments.dayEnd')}><TimeField value={dayEnd} onChange={setDayEnd} /></Field>

@@ -50,7 +50,6 @@
     "screenTooShortMessage": "S Fäld passt nöd uf dä Bildschirm. Tablet quer halte, di teilti Aasicht beände oder en grössere Bildschirm bruuche. Tuet sich bim Dräie nüt? In de Schnelleinstellige d Dräihsperr usschalte.",
     "screenTooSmallUpright": "S Fäld passt ufrächt nöd uf dä Bildschirm. Bitte beänd di teilti Aasicht oder bruuch en grössere Bildschirm.",
     "tryFullscreen": "Vollbild probiere",
-    "fullscreenHint": "S Vollbild cha meh Platz gäh, will es d Browser-Oberflächi usbländet.",
     "setIndex": "Satz {{index}}",
     "servingTeam": "Ufschlagteam",
     "signature": "Underschrift",
@@ -88,7 +87,6 @@
     "otherAddress": "Anderi Adresse",
     "emailLabel": "E-Mail-Adresse",
     "openMailApp": "I de Mail-App ufmache",
-    "mailAppHint": "Macht dini Mail-App mit em PIN uf. Nüt gaht über de Server.",
     "mailAppOpened": "Dini Mail-App isch mit em PIN ufgange. Schick en vo dört.",
     "mailAppFailed": "D Mail-App het sich nöd chöne ufmache. Schriib de PIN stattdesse uf.",
     "errOffline": "Kei Verbindig zum Server – nimm unde dini Mail-App.",
@@ -327,7 +325,6 @@
     "numberInUseBody": "Es anders Grät hät es Spiel mit de Nummere {{game}}. Das Spiel uf däm Grät wiiterfüehre? Defür bruchsch sini Spiel-PIN.",
     "numberInUseContinue": "Da wiiterfüehre (Spiel-PIN)",
     "numberInUseNew": "Neus Spiel mit dere Nummere",
-    "guestFinalSheetHint": "Lad am Änd vom Spiil s Spielblatt (PDF) und d Matchdate uf das Grät abe.",
     "downloadFailed": "D Datei het nid chönne gspeicheret werde: {{error}}",
     "playsAs": "Spiilt als",
     "playsAsNone": "Spiilt nöd",
@@ -342,7 +339,7 @@
     "twoLiberosOptional": "2. Libero freiwillig",
     "loadingScheduleGame": "Spiil wird glade…",
     "scorerDobForCoinToss": "Schriiber: Lizenz (oder Geburtsdatum) nötig, zum s Spiel erstelle",
-    "guestNote": "Spiil ohni Konto: Es bliibt uf däm Grät, mit ere Sicherig under sim Sicherigscode. Gspeicherti Teams bliibed au uf däm Grät. Vereinslischte und s Schiedsrichter-Verzeichnis bruuched e Aamäldig.",
+    "guestNote": "Ohni Konto: S Spiil bliibt uf däm Grät, mit eme Online-Backup under sim Sicherigscode.",
     "dobRequiredForCoinToss": "Nötig, zum s Spiel erstelle: Gib d Lizenz (oder s Geburtsdatum) vom Schriiber ii",
     "licenceNumber": "Lizenznummere",
     "title": "Spiiliirichtig",
@@ -451,7 +448,7 @@
     "longIntervalAfterSet2Hint": "D Pause nach Satz 2 duuret 10 statt 3 Minute, wänn de zueständig Verband si verlängeret. De nächscht Satz wird 10 Minute nach em Änd vom Satz 2 vorgschlage.",
     "chooseMatchFormat": "Uswähle…",
     "matchFormatRequired": "Zerscht s Spiilformat wähle (Best of 3 oder Best of 5).",
-    "lockedAfterCoinToss": "D Usloosig isch gmacht: d Spiiliirichtig cha nüm gänderet werde, usser d Trikotfarbe (tipp uf es Trikot). En Kader im Spiilmenü ändere (Heimkader bearbeite, Gastkader bearbeite), Halle, Spiilnummere, Schiris, Churznäme und anderi Spiilaagabe mit Spiilinfo bearbeite.",
+    "lockedAfterCoinToss": "D Uuslosig isch gmacht: Da chasch nur no d Trikotfarbe ändere. Alles andere isch im Spiilmenü.",
     "scheduleSwapTitle": "Heim und Gascht vertuscht",
     "scheduleSwapBody": "Im Spiilplan spiilt {{home}} dihei und {{away}} uswärts, umgkehrt als i dem Spiil. D Teams mit ihrne Kader, Bankoffizielle und Underschrifte tuusche?",
     "scheduleSwapConfirm": "Teams tuusche",
@@ -577,7 +574,6 @@
       "successfullyImported": "Erfolgriich importiert",
       "benchOfficialsCount": "+ {{count}} Bankoffizielle",
       "benchOfficialsCountPlural": "+ {{count}} Bankoffizielli",
-      "reviewImportedData": "Bitte überprüef die importierte Date:",
       "reviewAddBenchOfficials": "Fählendi Bankoffizielli hinzuefüege (Arzt, Physio, etc.)",
       "reviewVerifyDob": "Überprüef, öb d Geburtsdate korrekt sind",
       "reviewSetCaptainLibero": "Kapitän- und Libero-Bezeichnige feschtlege"
@@ -652,8 +648,7 @@
     "rosterImport": {
       "title": "Kader-Import",
       "pdf": "PDF",
-      "photo": "Foti",
-      "pdfHint": "S Kader-PDF vom Team oder d Einsatzliste, vo dem Grät."
+      "photo": "Foti"
     },
     "rosterWays": "Witeri Wäg, zum de Kader fülle",
     "rosterSplit_one": "({{players}} + {{count}} Libero)",
@@ -775,7 +770,6 @@
       "stopTimeout": "Auszeit beände",
       "endSetInterval": "Satzpause beände",
       "enterFullscreen": "Vollbild",
-      "fullscreenHint": "Vollbild entfernt Browser-Chopfziile für maximale Platz.",
       "pointTeam": "Punkt {{team}}",
       "toLeft": "TO links",
       "toRight": "TO rächts",
@@ -1055,7 +1049,6 @@
       "last": "Letschte Spielkapitän",
       "lastShort": "Zletscht",
       "keep": "Als Spielkapitän bhalte",
-      "keepHint": "Kei Nachfrog, solang die Person uf em Fäld isch",
       "acting": "#{{n}} isch Spielkapitän",
       "captainOnCourt": "Kapitän #{{n}} isch uf em Fäld",
       "kept": "Bhalte: #{{n}}",
@@ -1410,7 +1403,6 @@
       "replayTheRally": "Spielzug wiederhole",
       "replayShort": "Wiederhole",
       "recordReplay": "Spielzug widerholt",
-      "chooseDecision": "Wähl, was de Schiri entschide hät.",
       "current": "Jetzt:",
       "new": "Neu:",
       "serve": "Ufschlag:",
@@ -1603,9 +1595,8 @@
   },
   "toolChooser": {
     "title": "Wie nutzisch du OpenVolley?",
-    "swissBody": "Schwiizer Ligaspiil: offizielle Spielplan, Iisatzlischte und Kader, ohni Konto. Aagmäldet überchunnsch dezue d Spiil vo dim Club, d Club-Kader und d Cloud.",
-    "globalBody": "Jedes Turnier oder Fründschaftsspiil: ohni Aamäldig, Kader und Spiil us Excel. Teams und Spieler blibed uf däm Grät.",
-    "later": "Du chasch das spöter i de Optione ändere, solang kei Spiil uf däm Grät isch."
+    "swissBody": "Schwiizer Ligaspiil us em offizielle Spiilplan.",
+    "globalBody": "Jedes Turnier oder Fründschaftsspiil: ohni Aamäldig, Kader und Spiil us Excel. Teams und Spieler blibed uf däm Grät."
   },
   "idMode": {
     "title": "Näbet jedem Name",
@@ -1669,8 +1660,7 @@
         "pdfSharpOn": "es scharfs PDF"
       },
       "apply": "Übernäh",
-      "keep": "So laa",
-      "changeLater": "Du chasch das jederziit i de Optione ändere."
+      "keep": "So laa"
     },
     "storageWarning": "Dä Browser dörf d Date vo de App lösche, und es Spiil uf däm Grät het no nöd gsendeti Änderige. Mäld dich a, dass si synchronisiert werded, installier d App oder füeg sie em Startbildschirm zue, oder schalt i de Optione Backup-Downloads i.",
     "tool": {
@@ -1683,7 +1673,8 @@
     "openingMatch": "Spiil wird göffnet…",
     "title": "eScoresheet",
     "newMatch": "Neus Spiil",
-    "svMatch": "SV-Spiil",
+    "emptyMatch": "Läärs Spiil",
+    "scheduledMatch": "Spiil us em Spiilplan",
     "officialMatch": "Offiziells Spiil",
     "testMatch": "Testspiil",
     "preparing": "Vorbereitig...",
@@ -1777,7 +1768,6 @@
       "unchecked": "Nöd prüeft",
       "unsent": "Nöd gschickti Änderige"
     },
-    "guestOfficialHint": "Mäld dich aa, um d Spiil und Kader vo dinem Verein z gseh. Ohne Konto gaht alles au so.",
     "todayGames": {
       "title": "Spiil vo hüt",
       "loading": "D Spiil vo hüt werded glade…",
@@ -1791,7 +1781,6 @@
       "notListed": "Nöd i de Lischte?",
       "manual": "Spiil sälber iigäh",
       "asTest": "Als Tescht",
-      "asTestHint": "Als Tescht: es Testspiil mit de Date vo dem Spiil. S echte Spiil bliibt, wie s isch.",
       "offlinePrepared": "Kei Verbindig: d Lischte, vorbereitet um {{time}}."
     }
   },
@@ -1801,7 +1790,6 @@
     "cloudGlobalHint": "Nur die zwei Dateie lige online, under dem Sicherigscode; d Sicherig isch mit de Schiri-PIN vom Spiil verschlüsselet. Teams und Spieler staht i kener Lischte. Bewahr de Code und d Schiri-PIN uf: Zäme stellid si s Spiil wider häre.",
     "copyCode": "Kopiere",
     "title": "Sicherige",
-    "summary": "Cloud · Das Grät · Wächseldatenträger",
     "cloud": "Cloud",
     "cloudOn": "A: wird während em Spiil i de Cloud gsicheret.",
     "cloudOffline": "Offline: wartet und holt nach, sobald d Verbindig wider da isch.",
@@ -2188,7 +2176,6 @@
     "downloadScoresheetPdf": "Spielblatt ufelade (PDF)",
     "technicalRemarks": {
       "title": "Technischi Bemerkige",
-      "hint": "Wird nöd ufs Matchblatt druckt",
       "add": "Technischi Bemerkig hinzuefüege",
       "empty": "Kei technischi Bemerkige.",
       "intro": "Wird mit em Spiil gspeicheret und mit em fertige Matchblatt verschickt, aber nöd druf druckt. D Unterschrifte bliibed.",
@@ -2589,7 +2576,6 @@
     "sentToDatabase": "A d Datebank gschickt",
     "rosterSentMessage": "S Kader isch as eScoresheet gschickt worde. De Schriiber wird s Kader überprüefe und akzeptiere oder ablehne.",
     "signatures": "Underschrifte",
-    "signaturesDescription": "Optional: Trainer und Kapitän chönd s Kader vor de Usloosig underschriibe.",
     "coachSignature": "Trainer-Underschrift",
     "captainSignature": "Kapitän-Underschrift",
     "tapToSign": "Tipp zum Underschriibe",
@@ -2602,7 +2588,6 @@
   },
   "uploadRoster": {
     "matchNumber": "Spielnummere",
-    "matchNumberHint": "D Nummere us de Spielvorbereitig vom Schriiber. Dänn dis Team wähle und sini Upload-PIN iigäh.",
     "matchNumberInvalid": "Spielnummere iigäh (Ziffere oder Buechstabe, ohni Läärzeiche).",
     "matchCode": "Match-Code (Match ohni Konto)",
     "matchCodeInvalid": "Das isch kein Match-Code. Nimm ihn vom Schriiber (Kader bearbeite › Remote).",
@@ -2655,7 +2640,6 @@
   },
   "benchDashboard": {
     "step1Number": "Spielnummere",
-    "step1NumberHint": "D Nummere vom Spiel uf em Bildschirm vom Schriiber oder uf em Matchblatt.",
     "continue": "Wiiter",
     "enterNumber": "Zerscht d Spielnummere iigäh.",
     "lockedFor": "Z vill falschi PINs us däm Netzwerk. Wieder möglich i {{time}}. De Schriiber nach de PIN vo dim Team frage.",
@@ -2696,7 +2680,6 @@
   },
   "refereeDashboard": {
     "step1Number": "1. Spielnummere",
-    "step1NumberHint": "D Nummere vom Spiel uf em Bildschirm vom Schriiber oder uf em Matchblatt.",
     "step2Pin": "2. Schiri-PIN",
     "noActiveGameHint": "Dis Spiel isch i kei Lischte? Spielnummere iigäh, dänn d Schiri-PIN. De Schriiber findet beides under Menü › Tablets verbinde › Schiedsrichter, schaltet det dis Tablet ii und cha en Code zum Scanne zeige.",
     "scorerAway": "S Grät vom Schriiber isch nöd verbunde: De Spielstand isch vilicht nöd aktuell. Prüef, öb s aa und online isch.",
@@ -2875,7 +2858,6 @@
     "linkServerOpenTab": "Zum Verbinde die Siite imene eigete Tab uftue",
     "linkServerConnect": "Mit dem Server verbinde",
     "linkServerDecline": "Server sälber wähle",
-    "scanWithPhone": "Mit de Kamera vom Handy oder Tablet scanne, zum diräkt verbinde",
     "role": {
       "referee": "Schiri-Dashboard",
       "bench_home": "Heimbank",
@@ -3059,7 +3041,6 @@
   "matchHistory": {
     "title": "Mini Spiil",
     "noMatches": "No kei Spiil",
-    "noMatchesHint": "Spiil, wo du füehrsch, erschiined da",
     "unknown": "Unbekannt",
     "vs": "vs",
     "openScoresheet": "Matchblatt öffne",
@@ -3202,7 +3183,6 @@
     "cloudBlocked": "Cloud-Sync isch i däm App-Fänster us (es lauft nöd uf Port 5173). Wähl «WLAN vo de Halle» oder «WLAN vo däm Computer».",
     "copied": "Kopiert",
     "createWifiFirst": "Zersch s WLAN erstelle (Schritt 1)",
-    "description": "Schiri und Bänk verfolged das Spiil uf em eigete Tablet. Drü Schritt: Verbindig wähle, Tablet wähle, scanne und PIN iigäh.",
     "err": {
       "bluetoothFailed": "S Bluetooth-Netz hät nöd chönne gstartet werde.",
       "bluetoothOff": "Bluetooth isch us und hät sich nöd lah iischalte.",
@@ -3344,7 +3324,6 @@
       "instruction": "Mit de Kamera vom Tablet scanne, dänn die PIN iigäh:",
       "many": "{{count}} Tablets händ die PIN iigäh",
       "noPin": "Das Tablet hät no kei PIN. Leg eini fescht under Spiiliirichtig › Verbindige.",
-      "noPinInLink": "Links und Codes händ nie d PIN drin.",
       "off": "{{role}} isch us. Es Tablet, wo jetzt scannt, überchunnt «PIN falsch».",
       "public": "Mit jedem Handy oder Bildschirm scanne. Kei PIN nötig.",
       "remote": "Frög nache, ob si drin sind",
@@ -3467,8 +3446,8 @@
     },
     "home": {
       "q_createMatch": "Wie erstell ich es neus Spiil?",
-      "a_createMatch": "Mit «SV-Spiil» ladsch es Spiil us em offizielle Spielplan. Aagmäldet wählsch s hüttige Heimspiil vo dim Verein us de Lischte oder gisch s Spiil sälber ii. Abgmäldet wählsch irgend es Spiil us em Spielplan. «Neus Spiil» (abgmäldet) startet es läärs Spiil. Beides gaht ohni Konto: S Spiil bliibt uf däm Grät, mit eme Online-Backup under sim Sicherigscode und sinere Spiil-PIN. Gspeicherti Teams bliibed au uf däm Grät; Vereinslischte und s Schiedsrichter-Verzeichnis bruuched e Aamäldig. Ohni Konto isch uf emne Grät immer nur eis settigs Spiil offe. Drunter sind «Testspiil» und «Eifachs Spiil». Es offiziells Spiil hät Kader, Offizielli und Underschrifte. Es Testspiil isch zum Üebe. Es eifachs Spiil isch inoffiziell: kei Kader und kei Underschrifte. «Aazeigetafle» isch gar kes Spiil: nur d Pünkt und d Sätz vo zwei Teams uf em ganze Bildschirm, für es Fründschafts- oder Trainingsspiil. Si bliibt uf däm Grät. Im Global-Tool startet «Spiil» es volls Spiil ohni Aamälde.",
-      "tip_createMatch": "Da startsch es neus Spiil: SV-Spiil (offiziells Spielplan), Neus Spiil (läär, abgmäldet), Test oder Eifach.",
+      "a_createMatch": "Tipp uf «Neus Spiil» und wähl dänn us. «Spiil us em Spiilplan» ladt es Spiil us em offizielle Spiilplan: aagmäldet d Heimspiil vo hüt vo dim Verein, abgmäldet jedes Spiil. «Läärs Spiil» startet es läärs Spiil; au det chasch i de Spiilirichtig no es Spiil us em Spiilplan lade. Beides gaht ohni Konto: S Spiil bliibt dänn uf däm Grät, mit eme Online-Backup under sim Sicherigscode und sinere Spiil-PIN. Gspeicherti Teams bliibed au uf däm Grät; Vereinslischte und s Schiedsrichter-Verzeichnis bruuched e Aamäldig. Ohni Konto isch uf emne Grät immer nur eis settigs Spiil offe. Drunter sind «Testspiil» und «Eifachs Spiil». Es offiziells Spiil hät Kader, Offizielli und Underschrifte. Es Testspiil isch zum Üebe. Es eifachs Spiil isch inoffiziell: kei Kader und kei Underschrifte. «Aazeigetafle» isch gar kes Spiil: nur d Pünkt und d Sätz vo zwei Teams uf em ganze Bildschirm, für es Fründschafts- oder Trainingsspiil. Si bliibt uf däm Grät. Im Global-Tool startet «Spiil» es volls Spiil ohni Aamälde.",
+      "tip_createMatch": "Da startsch es neus Spiil: Neus Spiil (us em Spiilplan oder läär), Test oder Eifach.",
       "q_officialVsTest": "Was isch de Underschiid zwüsche offizielle Spiil und Testspiil?",
       "a_officialVsTest": "Es offiziells Spiil bruucht beidi Kader (je mindestens 6 Spieler), d Offizielle und, vor em erschte Ufschlag, d Underschrifte. Bisch aagmäldet, wird s uf em Server gspeicheret: für de Schiri, de Livescore und d Backups. Ohni Konto liit sis Backup online under sim Sicherigscode. Es Testspiil hät erfundeni Teams zum Üebe. Es wird nie uf em Server gspeicheret; s Schiri- und s Bank-Tablet chönd em trotzdem folge («Zu Testspiil wächsle» uf em Tablet).",
       "q_continueMatch": "Wie füehr ich es Spiil wiiter?",
@@ -3493,7 +3472,7 @@
       "q_gamePin": "Was isch d Spiil-PIN uf de Startsiite?",
       "a_gamePin": "Bi emne offizielle Spiil oder emne Spiil ohni Konto zeigt d Startsiite under «Spiil widerherstelle» sini «Spiil-PIN». Bhalt si guet: Du bruuchsch si, zum s Spiil lösche, widerherstelle und uf emne andere Grät wiiterfüehre.",
       "q_login": "Was bringt mir d Aamäldig?",
-      "a_login": "Alles gaht au ohni Konto: SV-Spiil, Neus Spiil, Test- und eifachi Spiil, Tablets, Underschrifte und Backups. Mit de Aamäldig («Aamäldig» uf de Startsiite) wird s bequemer: D App ladt dänn d hüttige Heimspiil vo dim Verein, dini gspeicherete Teams, d Lizenzlischte vo dim Verein («Us em Verein hinzuefüege») und s Schiriverzeichnis, und dini offizielle Spiil wärded bim Schriibe uf em Server gsicheret.",
+      "a_login": "Alles gaht au ohni Konto: neui Spiil, Test- und eifachi Spiil, Tablets, Underschrifte und Backups. Mit de Aamäldig («Aamäldig» uf de Startsiite) wird s bequemer: D App ladt dänn d hüttige Heimspiil vo dim Verein, dini gspeicherete Teams, d Lizenzlischte vo dim Verein («Us em Verein hinzuefüege») und s Schiriverzeichnis, und dini offizielle Spiil wärded bim Schriibe uf em Server gsicheret.",
       "q_support": "Wo finde ich Hilf oder mäld es Problem?",
       "a_support": "De «?»-Chnopf macht d Hilf vom Bildschirm uf, wo du grad bisch, mit eme churze Video und «Zeig mir». «Support & Feedback» uf Home hät d Hilfsiite und es Formular für e Frag oder es Problem: Lah «Diagnosedate mitschicke» aa, es schickt mit, was i de letschte zwei Stund i de App passiert isch und ihri Fehler (nie Passwörter, PINs oder Iigabe), demit mir gsehnd, was los gsi isch.",
       "q_dictation": "Was isch s Diktat zum Testspiil uf de Startsiite?",
@@ -3933,7 +3912,7 @@
       "q_onlineSwitch": "Werum isch de Online-Schalter grau?",
       "a_onlineSwitch": "«Online» isch aa, aber nüt antwortet: kei Netz, oder de Server isch nöd erreichbar. D Änderige warted uf dem Grät (dernäbe staht «Offline (n usstehend)») und wärded gschickt, sobald d Verbindig wider da isch; de Schalter wird vo sälber wider grüen. Usgschaltet isch es de Offline-Modus: D App probiert es dänn gar nöd.",
       "q_prepare": "Wie bereit ich mich uf e Halle ohni Internet vor?",
-      "a_prepare": "Tipp uf de Startsiite uf «Für offline vorbereite», solang du Internet häsch (au under «SV-Spiil»). Es speicheret uf däm Grät, was es neus Spiil bruucht: im Web d App, de PDF-Import, d Texterkännig für Fotos (s erscht Mal öppe 40 MB) und s Matchblatt als PDF am Spiiländ; d Apps für Android, iOS und Computer händ das scho debii. «Bereit für offline» heisst: Es neus Spiil fangt aa und lauft ohni Internet. Defür bruuchts kes Kader: Es Foto vo de Lischte, es PDF oder Iitippe gönd au offline. De gliich Tipp aktualisiert au d Spiil vo hüt, d Kader, wo Teams defür gschickt händ, und d gspeicherte Teams und Lizenzlischte vo dim Verein («Au vorbereitet»). Die Kopie bliibed nur für dis Konto und gönd bim Abmälde weg. Es speicheret au d Aaleitige (PDF) i de Sprach vo de App und, wänn du «Au d Hilfsvideos speichere» iischaltisch (öppe 35 MB), d Hilfsvideos: Si gönd denn i de Hilf ohni Internet uf («Aaleitige» und s Video vo jedem Abschnitt). Aaleitige und Videos sind für alli gliich und bliibed uf em Grät; Uusschalte löscht d Videos. Ohni Konto speicheret de gliich Tipp nur d App und ihri Werkzüg; d Spiil vo hüt, Kader, gspeicherti Teams und Lizenzlischte bruuched es Konto.",
+      "a_prepare": "Tipp uf de Startsiite uf «Für offline vorbereite», solang du Internet häsch (au under «Neus Spiil» › «Spiil us em Spiilplan»). Es speicheret uf däm Grät, was es neus Spiil bruucht: im Web d App, de PDF-Import, d Texterkännig für Fotos (s erscht Mal öppe 40 MB) und s Matchblatt als PDF am Spiiländ; d Apps für Android, iOS und Computer händ das scho debii. «Bereit für offline» heisst: Es neus Spiil fangt aa und lauft ohni Internet. Defür bruuchts kes Kader: Es Foto vo de Lischte, es PDF oder Iitippe gönd au offline. De gliich Tipp aktualisiert au d Spiil vo hüt, d Kader, wo Teams defür gschickt händ, und d gspeicherte Teams und Lizenzlischte vo dim Verein («Au vorbereitet»). Die Kopie bliibed nur für dis Konto und gönd bim Abmälde weg. Es speicheret au d Aaleitige (PDF) i de Sprach vo de App und, wänn du «Au d Hilfsvideos speichere» iischaltisch (öppe 35 MB), d Hilfsvideos: Si gönd denn i de Hilf ohni Internet uf («Aaleitige» und s Video vo jedem Abschnitt). Aaleitige und Videos sind für alli gliich und bliibed uf em Grät; Uusschalte löscht d Videos. Ohni Konto speicheret de gliich Tipp nur d App und ihri Werkzüg; d Spiil vo hüt, Kader, gspeicherti Teams und Lizenzlischte bruuched es Konto.",
       "tip_prepare": "Speicheret d App und ihri Wärchzüüg uf däm Grät, solang du Internet häsch."
     },
     "installUpdates": {
@@ -4107,7 +4086,6 @@
     "teamBAway": "Team B (Gascht)",
     "name": "Name",
     "shirtColour": "Trikotfarb",
-    "teamLabelsHint": "D Teamnäme bliibed wie uf em Matchblatt. Da änderisch d Trikotfarb, dänn tippsch uf «Änderige speichere».",
     "color": "Farb",
     "selected": "Usgwählt",
     "swapTeams": "Teams tuusche",
@@ -4232,17 +4210,13 @@
     "officialMatchLocalOnly": "Das Spiil bliibt uf däm Grät, bis dis Konto als Schriiber freigäh isch.",
     "requests": {
       "whatDoYouDo": "Was machsch du?",
-      "whatHint": "Optional. Hake an, was du machst und für welchen Club: ein Admin oder dein Club gibt es frei, und dein Konto bekommt genau das. Du kannst es auch leer lassen und später eine Rolle anfragen.",
       "kinds": {
         "scorer": "Schriiber",
         "referee": "Schiri",
         "team_manager": "Teamverantwortlichi/r / Trainer",
         "club_manager": "Vereinsverantwortlichi/r"
       },
-      "scorerHint": "Schriibt d Heimspiil vomene Verein",
       "refereeHint": "Ohni Verein",
-      "teamManagerHint": "Pflegt d Spiiler vomene Team und de Kader vo jedem Spiil",
-      "clubManagerHint": "Betreut die Scorer und Teams eines Clubs",
       "scorerClub": "Verein, für dä du schriibsch",
       "addClub": "Wiitere Verein",
       "clubSearch": "Verein, tippe zum Sueche",
@@ -4264,8 +4238,7 @@
       "yourRequest": "Dini Aafrag",
       "yourRequestBody": "En Admin oder din Verein gitt si frei. Die Siite aktualisiert sich vo selber, sobald öppis freigää isch.",
       "send": "Anfrage senden",
-      "sent": "Anfrage gesendet. Ein Admin oder ein Manager gibt sie frei.",
-      "askBody": "Wähle, was du machst. Ein Admin, ein regionaler Admin, ein Club-Manager oder ein Team-Manager gibt die Anfrage frei. Bis dahin ändert sich nichts."
+      "sent": "Anfrage gesendet. Ein Admin oder ein Manager gibt sie frei."
     }
   },
   "managerSite": {
@@ -4291,14 +4264,12 @@
     "signUpHeading": "Konto erstelle",
     "backToSignIn": "Zrugg zur Aamäldig",
     "accountCreated": "Dis Konto isch erstellt.",
-    "nativeAppsNote": "Bruuchsch d Desktop-, Android- oder iPhone/iPad-App? Mäld dich det mit dere E-Mail und däm Passwort aa.",
     "allSetTitle": "Alles parat",
     "allSetBody": "Dis Konto isch fürs Schriibe freigäh. Mäld dich i de Schriiber-App mit dere E-Mail und däm Passwort aa.",
     "switchTo": "Zu {{name}} wächsle",
     "waitingTitle": "Warten auf Freigabe",
     "waitingBody": "Ein Admin oder ein Manager gibt deinen Zugang frei. Diese Seite ändert sich von selbst, sobald du eine Rolle hast.",
-    "askForRoles": "Rolle anfragen",
-    "askForRolesBody": "Wähle, was du machst. Ein Admin oder ein Manager gibt es frei."
+    "askForRoles": "Rolle anfragen"
   },
   "managerBeach": {
     "signInHeading": "OpenBeach verwalte",
@@ -4306,7 +4277,6 @@
     "noAccountYet": "No kei Konto? Erstell eis da. Eis Konto gilt für OpenBeach und OpenVolley.",
     "signUpBody": "Eis Konto für OpenBeach und OpenVolley. Jedi App git dich separat frei.",
     "existingAccount": "Für die E-Mail gits scho es Konto (OpenVolley oder OpenBeach). Mäld dich mit dim bisherige Passwort aa, zum OpenBeach biiträte.",
-    "nativeAppsNote": "Bruuchsch d OpenBeach-App uf Android? Mäld dich det mit dere E-Mail und däm Passwort aa.",
     "allSetBody": "Dis Konto isch fürs Schriibe im Beach freigäh. Mäld dich i OpenBeach mit dere E-Mail und däm Passwort aa.",
     "openApp": "OpenBeach",
     "openAppLong": "OpenBeach öffne",
@@ -4344,7 +4314,6 @@
     "menuAdmin": "Admin",
     "menuSavedTeams": "Gspeicherti Teams",
     "data": {
-      "intro": "Jedi Tabälle vo de Datebank, Zile für Zile. PINs, Token-Hashes und Aamäldedate wärded nie aazeigt. Protokoll und d Ufzeichnige vo abgschlossene Spiil sind schriibgschützt, und jedi Änderig landet im Protokoll.",
       "findTable": "Tabälle sueche",
       "noTables": "Kei Tabälle gfunde.",
       "allTables": "Alli Tabälle",
@@ -4525,7 +4494,6 @@
       "matchClosed": "S Spiil isch abgschlosse."
     },
     "accounts": {
-      "managesHint": "Vereins- und Teamverantwortlichi werded pro Verein und Team festgleit: uf de Siite vom Verein (Vereine) und in Mein Verein.",
       "page": {
         "email": "E-Mail",
         "created": "Erstellt",
@@ -4576,7 +4544,6 @@
       "confirmEmailFirst": "Dieses Konto hat seine E-Mail-Adresse noch nicht bestätigt. Rollen können erst danach vergeben werden.",
       "editClubs": "Verein",
       "clubsTitle": "Verein vo {{name}}",
-      "clubsHint": "S Konto füehrt d Heimspiil vo dene Verein.",
       "clubManager": "Vereinsverantwortlichi/r",
       "managersNeedServer": "D Verein sind gspeicheret, d Verantwortliche no nöd: De Server isch no nöd aktualisiert. Probier’s nach em Update nomal.",
       "searchClubs": "Verein zum Dezuefüege sueche: Name, Nummere oder Team",
@@ -4715,7 +4682,6 @@
       },
       "closures": {
         "title": "Früecheri Abschlüss",
-        "description": "Jedes Wideröffne dur en Admin het de abgschlosse Stand behalte; de nöchscht Abschluss füegt de neu Stand hinzu.",
         "empty": "Das Spiil isch nie wider göffnet worde.",
         "reopened": "Wider göffnet {{date}}",
         "by": "vo {{name}}",
@@ -4867,7 +4833,6 @@
     },
     "supportLogs": {
       "title": "Support-Protokoll",
-      "intro": "Protokoll, wo mit «An Support schicke» gschickt worde sind, uf em Grät maskiert. 90 Täg ufbewahrt. Jede Download wird im Audit-Protokoll vermerkt.",
       "empty": "Kei Support-Protokoll.",
       "lines_one": "{{count}} Ziile",
       "lines_other": "{{count}} Ziile",
@@ -4911,7 +4876,6 @@
       "ofDevice": "vom Grät {{id}}",
       "whatAll": "Alles, mit Aatippe und Bildschirm",
       "whatClicks": "Aatippe und Bildschirm",
-      "clicksHint": "Aatippe, Taschte, Dialög, Spiilaktione und Siitenufruef vo aagmäldete Grät (s technische Protokoll, 90 Täg ufbewahrt). Si händ kei Spiil, kei Art und kei Stufe: Sueche nach Konto oder Grät.",
       "levels": {
         "info": "Info",
         "warn": "Warnig",
@@ -4932,7 +4896,6 @@
     },
     "revisions": {
       "title": "Korrekture · Spiil {{game}}",
-      "description": "Rückgängig gmachti, glöschti und gänderti Ereignis, so wie s Erfassigsgrät si gschickt hät.",
       "empty": "Kei Korrekture i dem Spiil.",
       "notOnServer": "(rückgängig gemacht, bevor es hochgeladen wurde)",
       "before": "Vorher",
@@ -4955,7 +4918,6 @@
       }
     },
     "scoresheets": {
-      "intro": "Alli Spiil vo dere App mit ihrem gspeicherte Matchblatt (PDF). Jedes Aaluege und Abelade wird im Protokoll festghalte.",
       "view": "Aaluege",
       "download": "PDF abelade",
       "noPdfYet": "No kei Matchblatt gspeicheret",
@@ -4987,7 +4949,6 @@
       "deleted": "Verein glöscht",
       "name": "Vereinsname",
       "teams": "Teams im Spiilplan",
-      "teamsHint": "D Teams, wo d Heimspiil vo de Schriiber vom Verein gfüehrt werded, so wie s de offizielli Spiilplan schriibt.",
       "searchTeams": "Teams sueche, z. B. Musterdorf",
       "picked": "Gwählti Teams: {{count}}",
       "noVmTeams": "Kei Team im Spiilplan passt.",
@@ -4999,7 +4960,6 @@
       "teamTaken": "S Team ghört nur zu eim Verein: {{teams}}",
       "nameTaken": "Es git scho en Verein mit dem Name.",
       "svClub": "Swiss-Volley-Verein",
-      "svClubHint": "Sini Teams chömed bim Speichere zu dem Verein, neui nach jedem Abgliich vom Spielplan.",
       "svSearch": "Swiss-Volley-Verein sueche, Name oder Nummere",
       "svNone": "Kei Swiss-Volley-Verein im Spiilplan passt.",
       "svTeamCount_one": "{{count}} Team",
@@ -5013,7 +4973,6 @@
       "svLeague": "Liga",
       "svTeamId": "Team-ID",
       "svRegion": "Region",
-      "svAutoHint": "Name, Region und Teams chömed vo Swiss Volley.",
       "searchClubs": "Verein sueche: Name, Nummere, Region oder Team",
       "clubsShown": "{{shown}} vo {{count}} Verein: Such, zum di andere finde.",
       "deleteTitle": "{{name}} lösche?",
@@ -5037,7 +4996,6 @@
       "managersCount_one": "{{count}} Verantwortliche/r",
       "managersCount_other": "{{count}} Verantwortlichi",
       "managerUnknown": "Kei Konto hät die Adrässe: {{emails}}",
-      "managersPickHint": "Wähle sie aus den Konten des Clubs. Manager verwalten die Mitglieder des Clubs.",
       "via": {
         "member": "Vereinsmitglied",
         "scorer": "Schriiber",
@@ -5092,7 +5050,6 @@
           "licences:write": "D Lizenzlischte läse und ersetze"
         },
         "team": "Team",
-        "teamHint": "S Token uf es Team beschränke, oder leer lah für de ganz Club",
         "wholeClub": "Ganze Club",
         "days": "Gültig für (Täg)",
         "daysHint": "1 bis 730, oder leer für unbegränzt",
@@ -5176,9 +5133,7 @@
         "m": "Manne",
         "other": "Mixed / anderi"
       },
-      "intro": "Halt d Spielerinne und Spieler vo dim Team aktuell und schick de Kader vo jedem Spiil vor em Spiil. S Tablet vom Schriiber lad en, solang es Internet hät, so isch er i de Halle au ohni WLAN parat.",
       "squad": "Kader {{season}}",
-      "squadHint": "Alli, wo die Saison spiile dörfed, mit Nummere und Lizenznummere. Schriiber chönd das Team au i de Spiiliirichtig lade.",
       "games": "Spiil",
       "noGames": "Ab hüt kei Spiil vo dem Team im Spiilplan.",
       "gameNotFound": "Spiil #{{number}} isch ab hüt nöd im Spiilplan vo dem Team.",
@@ -5212,7 +5167,6 @@
       "deleteTitle": "Kader vo dem Spiil lösche?",
       "deleteBody": "S Tablet vom Schriiber entfernt en, sobald es wieder online isch.",
       "deleted": "Kader glöscht",
-      "signHint": "Freiwillig: Trainer und Kapitän chönd da underschriibe, wenn sie wänd. Susch underschriibed sie i de Halle, bi de Uslosig.",
       "noRole": "Kei Rolle",
       "problems": {
         "tooMany": "Höchstens {{max}} Spieler pro Spiil.",
@@ -5248,7 +5202,6 @@
     "clubTeams": {
       "open": "Ufmache",
       "title": "Teams",
-      "hint": "Gib em Trainer oder de Teamverantwortliche vo jedem Team en Link. Demit haltet si de Kader aktuell und schickid de Kader vo jedem Spiil im Voruus.",
       "none": "Dä Verein hät na kei Teams. En Admin erfasst si im Tab Vereine.",
       "noManager": "Kei Teamverantwortlichi",
       "openLinks_one": "{{count}} offene Link",
@@ -5269,7 +5222,7 @@
       "rowRemoved": "{{name}} us de Liste {{list}} entfernt.",
       "personTeams": "Teams",
       "title": "Lizenze",
-      "hint": "Lad d Liste us de Vereinsadministration vo Swiss Volley ufe (de Excel-Export). D Datei wird uf däm Grät gläse: Nur Lizenznummere, Name, Vorname und Gschlächt wärded gschickt und gspeicheret. Jede Upload ersetzt die Liste.",
+      "hint": "De Excel-Export us de Vereinsadministration vo Swiss Volley. Jede Upload ersetzt d Lischte.",
       "list": "Liste",
       "manual": "Vo Hand iitreit",
       "manualCount_one": "{{count}} vo Hand iitreit",
@@ -5328,8 +5281,6 @@
     },
     "requests": {
       "title": "Aafrage",
-      "clubHint": "Persone, wo sich registriert und aagäh händ, dass sie für dä Verein schriibed, eis vo sine Teams betröued oder de Verein betröued. Freigäh git ihne gnau das; ihri andere Aafrage bliibed für die andere.",
-      "teamHint": "Persone, wo sich als Verantwortlichi oder Trainer vo dem Team registriert händ. Freigäh macht si zu Teamverantwortliche.",
       "teamHintPropose": "Persone, wo sich als Verantwortlichi oder Trainer vo dem Team registriert händ. Vorschlah git si a d Vereinsverantwortliche wiiter: Teamverantwortlichi wärded si erst mit ihrer Freigab.",
       "empty": "Kei offeni Aafrage.",
       "approve": "Freigäh",
@@ -5368,7 +5319,6 @@
       }
     },
     "errorsTab": {
-      "intro": "Alli Fähler vo de Apps, de Websites und vom Server, eini Zile pro Art. Neui, nach «Erlediget» wieder ufträteni und eini Tag spöter na ufträteni wärded a admin@openvolley.app gmailt und ufs Handy gpusht (nur Rolle und Vereine, nie Name).",
       "refresh": "Aktualisiere",
       "statusLabel": "Status",
       "status": {
@@ -5522,7 +5472,6 @@
   "playerPool": {
     "open": "Spieler uswähle",
     "title": "Spieler uswähle · {{team}}",
-    "description": "{{count}} Spieler bekannt: Wähl us, wer i däm Spiil spielt.",
     "ticked": "{{count}} vo {{total}} usgwählt",
     "selectAll": "Alli",
     "selectNone": "Keini",
@@ -5632,7 +5581,6 @@
     "addCoach": "Trainer hinzuefüege",
     "removeCoach": "Trainer entferne",
     "clearPlayer": "Spieler/in {{number}} lääre",
-    "beachTeamHint": "Es Beach-Team isch es Paar: Spieler/in 1 und 2, optional mit Trainer.",
     "noClub": "Kein Verein",
     "clubNotListed": "{{name}} (kei Verein i OpenVolley)",
     "svrzPlaceholder": "Teams im Spielplan sueche",
@@ -5831,7 +5779,6 @@
     "startWith": "Teams erfasse",
     "startManual": "Vo Hand",
     "startFile": "Us Excel oder CSV",
-    "startFileHint": "Nach em Erstelle öffnet sich de Import: Lad d Vorlag abe oder wähl dini Datei.",
     "create": "Erstelle",
     "created": "Turnier erstellt.",
     "empty": "No kei Turniere.",
@@ -5874,7 +5821,6 @@
     "managerAdded": "Mitverantwortlichi hinzuegfüegt.",
     "managerInvited": "Einladung gesendet. Eine wettbewerbsverantwortliche Person in OpenBeach mit dieser E-Mail wird Mitverantwortliche, sobald sie die Einladung im Tab Turniere annimmt.",
     "invitedChip": "Iiglade",
-    "invitedHint": "E iiglade wettbewärbsverantwortlichi Person wird Mitverantwortlichi, sobald si aanimmt. E Iiladig blibt 30 Täg offe.",
     "removeInvite": "Iiladig zruggziehe",
     "removeInviteTitle": "Iiladig an {{email}} zruggziehe?",
     "invitations": "Iiladige als Mitverantwortlichi",
@@ -5897,7 +5843,6 @@
     "courtName": "Name",
     "courtActive": "I Betrieb",
     "flex": "Flex",
-    "flexHint": "Es Flex-Fäld darf s nächschte bereiti Spiil vomene andere Fäld übernäh.",
     "addCourt": "Fäld hinzuefüege",
     "removeCourt": "Fäld {{n}} entferne",
     "saveCourts": "Fälder speichere",
@@ -6017,7 +5962,6 @@
     "withdrawResultTitle": "Resultat vo Spiil {{n}} zruchziehe?",
     "withdrawResultBody": "S Spiil isch wieder offe, und d nöchschte Spiil verlüered sin Sieger und Verlierer.",
     "scheduleTitle": "Spielplan erstelle",
-    "scheduleHint": "Setzt jedes Spiil, wo na nöd aagfange het, uf d Fälder im Betrieb, i de Reihefolg vom Tableau, mit de Minute pro Spiil und de Pause vo jedem Tableau, innerhalb vo de Spiilziite vo jedem Turniertag.",
     "planSchedule": "Spielplan erstelle",
     "scheduleBody": "{{placed}} Spiil überchömed es Fäld und e Startziit, während em Turnier frühestens ab jetzt. Aagfangeni Spiil bhalted ihri; es vo Hand verschobes Spiil, wo na nöd aagfange het, wird neu planet.",
     "applySchedule": "Übernää",
@@ -6083,7 +6027,6 @@
     "import": {
       "open": "Excel/CSV importiere",
       "title": "Us Excel oder CSV importiere",
-      "intro": "Füll d Vorlag us (s Blatt Anmeldungen, für en eigete Spielplan au Spiele) und wähl d Datei, oder pro Blatt e CSV-Datei. Du gsehsch zersch e Vorschau; gänderet wird erst, wenn du si übernimmsch.",
       "template": {
         "download": "Vorlag abelade",
         "title": "OpenBeach-Import",
@@ -6953,7 +6896,6 @@
     "renumber": "Nummere vo #{{n}} ändere",
     "liberoEntries": "Libero-Austäusch",
     "changeScore": "Spiilstand ändere",
-    "timeoutHint": "Verschieb d Auszeit uf de Spiilstand, wo si gno worde isch, oder nimm si wäg.",
     "emptyList": "I dem Satz isch nüt erfasst.",
     "noChanges": "No kei Änderige. Gspeicheret wird erscht, wenn du uf Speichere tippsch.",
     "changes_one": "{{count}} Änderig, no nöd gspeicheret",
@@ -6967,7 +6909,6 @@
     "saveN_other": "Speichere ({{count}})",
     "saveTitle_one": "{{count}} Änderig speichere?",
     "saveTitle_other": "{{count}} Änderige speichere?",
-    "saveHint": "Jedi Änderig staht im Korrekturprotokoll für d Schiedsrichter.",
     "saved_one": "{{count}} Änderig gspeicheret",
     "saved_other": "{{count}} Änderige gspeicheret",
     "backToBoard": "Zrugg zum Board",
@@ -7136,8 +7077,7 @@
     "hint": "Probier, s Grät z dräie oder in Vollbildmodus z wächsle.",
     "phoneHint": "Uf em Handy hät de Erfassigsbildschirm en eigeni Aasicht.",
     "usePhone": "Handy-Aasicht bruuche",
-    "fullscreen": "Vollbild",
-    "fullscreenNote": "Vollbild entfernt Browser-Chopfziile für maximale Platz."
+    "fullscreen": "Vollbild"
   },
   "simpleBoard": {
     "back": "Zrugg",
@@ -7156,7 +7096,6 @@
     "resetTitle": "Es neus Spiil aafange?",
     "resetMessage": "D Pünkt und d Sätz gönd uf 0 zrugg. D Teamnäme und d Farbe bliibed.",
     "resetConfirm": "Neus Spiil",
-    "hint": "Tipp uf es Team, zum ihm en Punkt geh.",
     "nextSet": "Nächschte Satz",
     "nextSetTied": "Es Team muess füehre, zum de Satz beände.",
     "pointFor": "Punkt für {{team}} ({{points}})",
@@ -7172,7 +7111,7 @@
     "chooseColour": "Trikotfarb vo {{team}}",
     "teamName": "Name",
     "nameRequired": "Nötig",
-    "intro": "Inoffiziell: ohni Kader, Offizielli oder Underschrifte. D Ufstellige sind freiwillig: ohni spielt es Team ohni Rotation und Auswechslungen. Alles anderi isch s normale Scoreboard.",
+    "intro": "Inoffiziell: kei Kader, Offizielli oder Underschrifte. Ufstellige sind freiwillig.",
     "format": "Format",
     "bestOf": "Best of {{count}}",
     "start": "Zur Usloosig"
@@ -7286,7 +7225,6 @@
     "notNow": "Jetzt nöd",
     "setUpDone": "Passkey iigrichtet. Nöchschts Mal längt din Fingerabdruck oder dis Gsicht.",
     "sectionTitle": "Passkeys",
-    "sectionHint": "Aamälde mit Fingerabdruck, Gsicht oder Grät-PIN statt mit em Passwort.",
     "none": "No kein Passkey.",
     "add": "Passkey uf dem Grät hinzuefüege",
     "passwordPrompt": "Dis Passwort, zum en Passkey hinzuefüege",
@@ -7313,7 +7251,6 @@
     "preview": "Aazeige",
     "hidePreview": "Usblände",
     "notNow": "Nöd jetzt",
-    "hint": "Prüef ihn mit em Trainer. Trainer und Kapitän underschriibed wie immer bi de Uslosig.",
     "used": "Kader vom Team übernoh: {{count}} Spieler",
     "players_one": "{{count}} Spieler",
     "players_other": "{{count}} Spieler",
@@ -7552,14 +7489,12 @@
   "phonePair": {
     "menu": "Handy koppele (Tastatur)",
     "title": "Handy koppele",
-    "intro": "Schriib uf dim Handy: Was du det tippsch, chunnt sofort is Textfäld, wo uf dem Grät gwählt isch.",
     "scanHint": "Scann de QR-Code mit de Handykamera.",
     "orCode": "Oder mach {{url}} uf em Handy uf und gib dä Code ii:",
     "code": "Code",
     "validFor": "Code gültig für {{time}}",
     "waiting": "Warte uf s Handy…",
     "paired": "Handy verbunde",
-    "pairedHint": "Tipp uf dem Grät in es Textfäld und schriib dänn uf em Handy. Nächscht Fäld und Enter gönd au vom Handy us.",
     "phoneAway": "Handy nöd erreichbar",
     "hideKeyboard": "Tastatur vo dem Grät uusblände, solang s Handy verbunde isch",
     "unpair": "Entkoppele",
@@ -7600,7 +7535,6 @@
     "copyOrganizerLink": "Veranstalter-Link kopiere",
     "badOrganizer": "Das isch kein Turniercode (10 Buechstabe und Ziffere).",
     "organizerHint": "Gib uf jedem Schriiber-Grät vom Turnier dä gliich Code ii: De Veranstalter-Link listet alli sini Spiil mit Resultat und PDF.",
-    "otherDevice": "Uf emene andere Grät wiiterfüere: dört uf de Startsiite Spiil widerherstelle wähle und Backup-Code und Schiri-PIN iigäh (Backups obe).",
     "delete": "Us de Cloud lösche",
     "page": {
       "sharedTitle": "Spiil",
@@ -7717,8 +7651,7 @@
     "demoReason": "Üebig (Rundgang)",
     "homeCard": {
       "title": "Neu da? Mach de Rundgang",
-      "text": "Dis erschte Spiil, Schritt für Schritt, amne Testspiil: Startsiite, alli Wäg zum Kader, d Usloosig, d Sätz und s Spiilend.",
-      "start": "Rundgang starte",
+        "start": "Rundgang starte",
       "notNow": "Jetzt nöd"
     },
     "panel": {
@@ -7730,7 +7663,7 @@
     "steps": {
       "homeNew": {
         "title": "Neus Spiil",
-        "text": "Es offiziells Spiil. «SV-Spiil» ladt es Spiil us em offizielle Spielplan: aagmäldet d Spiil vo dim Verein, ohni Konto jedes Spiil, und s Spiil bliibt uf däm Grät. «Neus Spiil» (abgmäldet) startet es läärs."
+        "text": "Es offiziells Spiil. «Spiil us em Spiilplan» ladt s us em offizielle Spiilplan: aagmäldet d Spiil vo dim Verein, ohni Konto jedes Spiil, und s Spiil bliibt uf däm Grät. «Läärs Spiil» startet es läärs."
       },
       "homeTest": {
         "title": "Testspiil",
@@ -8022,9 +7955,10 @@
     }
   },
   "offlinePrep": {
+    "againHint": "Bereit nomal vor, solang du Internet häsch: Under jedem Punkt staht, was er bruucht.",
     "button": "Für offline vorbereite",
     "title": "Für offline vorbereite",
-    "intro": "Speicheret d App und ihri Wärchzüüg uf däm Grät, damit es neus Spiil au ohni Internet aafangt und gschribe wird. D Spiil vo hüt, d Kader, d gspeicherte Teams und d Aaleitige werded au aktualisiert.",
+    "intro": "Speicheret uf däm Grät, was es neus Spiil ohni Internet bruucht.",
     "needsConnection": "Offline: Bereit vor, solang du Internet häsch.",
     "offlineWithCopy": "Kei Verbindig: Das isch um {{time}} vorbereitet worde.",
     "lineReady": "Bereit für offline · vorbereitet um {{time}}",
@@ -8038,8 +7972,6 @@
     "notReady_one": "{{count}} Sach fehlt no",
     "notReady_other": "{{count}} Sache fehled no",
     "preparedAt": "vorbereitet um {{time}}",
-    "rostersHint": "Es Team chan sis Kader no schicke, solang du online bisch: Bereit denn nomal vor. Ohni Kader nimmsch i de Spiiliirichtig PDF oder Foto, oder du tippsch es ii.",
-    "againHint": "Bereit nomal vor, solang du Internet häsch: Under jedem Punkt staht, was er bruucht.",
     "fromCopy": "Us de Kopie, vorbereitet um {{time}}",
     "summary": {
       "games_one": "{{count}} Spiil",
@@ -8169,7 +8101,6 @@
   "svrzMatchblatt": {
     "button": "SVRZ-Matchblatt E-Scoring",
     "title": "Matchblatt E-Scoring (SVRZ)",
-    "description": "S Papierblatt vo de SVRZ, wo i de Testphase näb de App gführt wird. D Spieldate sind iitreit: Prüef d Name und ändere si, wenns nötig isch. Resultat, Bemerkige und Underschrifte chömed vo Hand dezue.",
     "scorer": "Schriiber/in",
     "captainHome": "Captain Heim",
     "captainAway": "Captain Gascht",

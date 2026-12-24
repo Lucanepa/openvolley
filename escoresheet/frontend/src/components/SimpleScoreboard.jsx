@@ -172,9 +172,7 @@ export default function SimpleScoreboard({ onExit, isFullscreen = false, toggleF
                 </li>
               ))}
             </ol>
-          ) : (
-            <p className="truncate text-xs text-stone-500">{t('simpleBoard.hint', 'Tap a team to give it a point.')}</p>
-          )}
+          ) : null}
         </div>
         <Button
           variant="dark"

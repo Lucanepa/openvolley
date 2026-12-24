@@ -79,7 +79,6 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
   return (
     <fieldset className="space-y-2.5 rounded-xl border border-stone-200 p-3" data-testid="signup-requests">
       <legend className="px-1 text-sm font-medium text-stone-700">{t('access.requests.whatDoYouDo')}</legend>
-      <p className="text-xs text-stone-500">{t('access.requests.whatHint')}</p>
       {clubsFailed && <p role="status" className="text-xs text-amber-700" data-testid="signup-clubs-failed">{t('access.requests.clubsUnavailable')}</p>}
       {!clubsFailed && clubs && noClubs && <p className="text-xs text-stone-500">{t('access.requests.noClubsYet')}</p>}
 
@@ -87,7 +86,7 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
       <div>
         <Checkbox
           label={t('access.requests.kinds.scorer')}
-          hint={t('access.requests.scorerHint')}
+         
           checked={value.scorer.on}
           disabled={noClubs && !value.scorer.on}
           onChange={(e) => set('scorer', { on: e.target.checked })}
@@ -140,7 +139,7 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
       <div>
         <Checkbox
           label={t('access.requests.kinds.team_manager')}
-          hint={t('access.requests.teamManagerHint')}
+         
           checked={value.team_manager.on}
           disabled={noClubs && !value.team_manager.on}
           onChange={(e) => set('team_manager', { on: e.target.checked })}
@@ -187,7 +186,7 @@ export default function SignUpRequestsFields({ value, onChange, clubs, clubsFail
       <div>
         <Checkbox
           label={t('access.requests.kinds.club_manager')}
-          hint={t('access.requests.clubManagerHint')}
+         
           checked={value.club_manager.on}
           disabled={noClubs && !value.club_manager.on}
           onChange={(e) => set('club_manager', { on: e.target.checked })}

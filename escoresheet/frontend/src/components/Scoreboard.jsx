@@ -15714,13 +15714,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             <span>⛶</span>
             <span>{t('scoreboard.enterFullscreen')}</span>
           </SbButton>
-          <p style={{
-            fontSize: '12px',
-            color: '#d6d3d1',
-            marginTop: '12px'
-          }}>
-            {t('scoreboard.buttons.fullscreenHint')}
-          </p>
         </div>
       )}
       {/* A phone turned sideways: the phone layout stays underneath (its
@@ -25275,9 +25268,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   )
                 })}
               </div>
-              {!selectedOption && (
-                <p data-testid="decision-choose" style={{ margin: '-6px 0 16px', fontSize: '13px', color: 'var(--muted)', textAlign: 'center' }}>{t('scoreboard.dialogs.chooseDecision', 'Choose what the referee decided.')}</p>
-              )}
 
               {/* Buttons */}
               <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>

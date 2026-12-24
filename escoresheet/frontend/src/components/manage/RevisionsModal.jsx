@@ -16,7 +16,7 @@ export default function RevisionsModal({ match, onClose }) {
       layout="sections"
       size="xl"
       title={t('manage.revisions.title', { game: match?.game_n ?? '' })}
-      description={t('manage.revisions.description')}
+     
       closeLabel={t('common.close', 'Close')}
     >
       {match && <RevisionsList matchId={match.id} />}

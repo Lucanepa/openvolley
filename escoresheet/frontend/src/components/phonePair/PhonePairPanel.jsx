@@ -80,7 +80,6 @@ export default function PhonePairPanel({ match, onClose, controller = phonePairC
   const noWay = !loading && !current?.ok
   return (
     <div className="ov-kit flex flex-col gap-3 text-sm" data-testid="phone-pair-panel">
-      <p className="m-0 text-stone-600">{t('phonePair.intro')}</p>
       {both && state.status !== 'paired' && (
         <SegmentedControl
           options={[{ value: 'cloud', label: t('phoneSign.transportInternet') }, { value: 'lan', label: t('phoneSign.transportHall') }]}
@@ -110,7 +109,6 @@ export default function PhonePairPanel({ match, onClose, controller = phonePairC
             <Smartphone size={18} aria-hidden="true" />
             {state.phoneConnected ? t('phonePair.paired') : t('phonePair.phoneAway')}
           </p>
-          <p className="m-0 text-stone-600">{t('phonePair.pairedHint')}</p>
           <label className="flex items-center justify-between gap-3 rounded-xl border border-stone-200/70 bg-stone-50/60 px-3 py-2.5">
             <span className="text-stone-800">{t('phonePair.hideKeyboard')}</span>
             <Switch checked={state.hideKeyboard} onCheckedChange={(on) => controller.setHideKeyboard(on)} aria-label={t('phonePair.hideKeyboard')} />
@@ -131,7 +129,6 @@ export default function PhonePairPanel({ match, onClose, controller = phonePairC
             <p className="m-0 flex items-center gap-1.5 font-medium text-amber-700" role="status" aria-live="polite" data-testid="phone-pair-status">
               <Loader2 size={14} className="animate-spin" aria-hidden="true" />{t('phonePair.waiting')}
             </p>
-            <p className="m-0 text-stone-600">{t('phonePair.scanHint')}</p>
             <p className="m-0 text-stone-600">{t('phonePair.orCode', { url: phonePairPageUrl(handle).replace(/^https?:\/\//, '') })}</p>
             <p className="m-0">
               <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-400">{t('phonePair.code')}</span>

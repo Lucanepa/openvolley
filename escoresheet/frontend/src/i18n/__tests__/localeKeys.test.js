@@ -232,7 +232,6 @@ const SPEC_KEYS = [
   'savedTeams.addCoach',
   'savedTeams.removeCoach',
   'savedTeams.clearPlayer',
-  'savedTeams.beachTeamHint',
   'savedTeams.errors.countryFormat',
   'cloudBlock.scorerRequired',
   'cloudBlock.gameTaken',

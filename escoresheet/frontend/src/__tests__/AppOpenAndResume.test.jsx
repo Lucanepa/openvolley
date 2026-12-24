@@ -46,7 +46,12 @@ const scoreboardShown = () => !homeShown() && !closedModal() && /Set 3|Start ral
 const matchSetupShown = () => !!document.querySelector('[data-help-id="setup-match-info-card"]')
 const dialogWith = (text) => [...document.querySelectorAll('[role="dialog"]')].find(d => d.textContent.includes(text))
 const dialogButton = (dialog, text) => [...dialog.querySelectorAll('button')].find(b => b.textContent.trim() === text && !b.disabled)
-const menuOfficialMatch = () => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'SV match' && !b.disabled)
+// Home's New match, then Scheduled match in its choice
+const newMatchButton = () => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'New match' && !b.disabled)
+const openScheduledMatch = () => {
+  fireEvent.click(newMatchButton())
+  fireEvent.click(document.querySelector('[data-testid="new-match-scheduled"]'))
+}
 // (written before the strings existed: a missing one is its key)
 const str = (path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), en) ?? path
 const state = (key) => str(`home.matchState.${key}`)
@@ -437,8 +442,8 @@ describe('A closed or moved copy never blocks a new match', () => {
     mountApp()
     await waitFor(() => expect(button('Continue match')).toBeTruthy())
     await sleep(500) // the home screen's match status is read
-    await waitFor(() => expect(menuOfficialMatch()).toBeTruthy())
-    fireEvent.click(menuOfficialMatch())
+    await waitFor(() => expect(newMatchButton()).toBeTruthy())
+    openScheduledMatch()
     await waitFor(() => expect(document.querySelector('[data-testid="today-games-manual"]')).toBeTruthy())
     fireEvent.click(document.querySelector('[data-testid="today-games-manual"]'))
   }

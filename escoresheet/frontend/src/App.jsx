@@ -324,7 +324,7 @@ export default function App() {
   // Official game, signed in: today's home games of the account's clubs; the
   // game picked fills the new match's setup (MatchSetup initialOfficialGame)
   const [todayGamesOpen, setTodayGamesOpen] = useState(false)
-  // a guest's SV match: the public schedule, unfiltered (no account, no club list)
+  // a guest's Scheduled match: the public schedule, unfiltered (no account, no club list)
   const [guestSchedulePickerOpen, setGuestSchedulePickerOpen] = useState(false)
   const [pendingOfficialGame, setPendingOfficialGame] = useState(null)
   const { user: signedInUser, access: signedInAccess } = useAuth()
@@ -3156,6 +3156,12 @@ export default function App() {
       setGuestSchedulePickerOpen(true)
       return
     }
+    openEmptyMatch()
+  }
+
+  // Home's New match › Empty match: signed out where sign-in exists, a guest match
+  function openEmptyMatch() {
+    if (!signedInUser && signInAvailable) return createGuestMatch()
     setPendingOfficialGame(null)
     createNewOfficialMatch()
   }
@@ -4513,7 +4519,7 @@ export default function App() {
                     testMatchLoading={testMatchLoading}
                     createEasyMatch={() => openEasyMatch()}
                     onGlobalMatch={createGlobalMatch}
-                    onGuestMatch={createGuestMatch}
+                    onEmptyMatch={openEmptyMatch}
                     easyMatchLoading={easyMatchLoading}
                     currentOfficialMatch={homeOfficialMatch}
                     currentTestMatch={homeTestMatch}
@@ -5395,9 +5401,6 @@ export default function App() {
               <Button variant={gateOffersPhoneLayout ? 'secondary' : 'dark'} size="xl" block icon={Maximize} onClick={toggleFullscreen} className={gateOffersPhoneLayout ? 'mt-3' : 'mt-6'}>
                 {t('sizeGate.fullscreen', 'Enter fullscreen')}
               </Button>
-              <p className="mt-3 text-xs text-stone-500">
-                {t('sizeGate.fullscreenNote', 'Fullscreen removes browser headers to maximize screen space.')}
-              </p>
             </div>
           </div>
         </div>

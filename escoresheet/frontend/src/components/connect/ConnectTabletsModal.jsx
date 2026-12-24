@@ -431,7 +431,7 @@ export default function ConnectTabletsModal({ open, onClose, match = null, fetch
         className="max-w-5xl min-[56.25rem]:min-h-[min(85vh,40rem)]"
         icon={Tablet}
         title={t('connectTablets.title', 'Connect tablets')}
-        description={t('connectTablets.description', 'Referee and benches follow this match on their own tablet. Three steps: choose the connection, pick a tablet, scan and enter its PIN.')}
+       
         closeLabel={t('common.close', 'Close')}
         footer={footer}
       >
