@@ -71,6 +71,17 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.13" date="2026-12-24">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.13</url>
+      <description>
+        <ul>
+          <li>On a scoreboard's own Wi-Fi, the Android app sends the score straight to the board, even without internet</li>
+          <li>Easy matches show on the scoreboard this way too</li>
+          <li>Manager: the SVRZ paper sheet on each game</li>
+          <li>New holiday drawings on the ball</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.12" date="2026-12-23">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.12</url>
       <description>
