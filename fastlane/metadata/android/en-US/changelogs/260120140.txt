@@ -1,0 +1,5 @@
+OpenVolley 26.12.14
+- Home: one "New match" button, then "Empty match" or "Scheduled match"
+- Login is a plain button at the bottom of Home
+- Fewer explanatory notes on every screen
+- New help videos and guides for the new Home
