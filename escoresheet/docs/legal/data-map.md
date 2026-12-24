@@ -82,7 +82,7 @@ where they still say DOB they mean such a sheet value.
 | GitHub | Source code, desktop release files, desktop updater fallback (`src-tauri/tauri.conf.json` endpoints), release list fetched by the browser on `app.openvolley.app` (`frontend/src/components/pages/HomePage.jsx:13`) | GitHub Inc. (US) | Own controller for its downloads. Visitors' IPs reach GitHub |
 | F-Droid | Self-hosted repo at `get.openvolley.app/fdroid/repo`; f-droid.org catalogue once accepted | VM (DE) / F-Droid (own controller) | |
 | User devices | Browser IndexedDB/localStorage, desktop app (Tauri), Android app (Capacitor), LAN relay at venues | The user's own device | The user. Stored on the server only when signed in and synced; but see F23: the browser and Android apps publish a created match to the cloud relay's memory **without** a sign-in |
-| LedBox bridge (point-hub) | Mirrors the live score of a match onto a hall LED board | Venue hardware (e.g. the Pi box) | Reads only the PIN-free summary: team names, scores, set results (`lib/publicColumns.js` `relaySummaryBundle`). No player data. Stores nothing beyond the running state |
+| LedBox bridge (point-hub) | Mirrors the live score of a match onto a hall LED board | Venue hardware (e.g. the Pi box) | Reads only the PIN-free summary: team names, scores, set results (`lib/publicColumns.js` `relaySummaryBundle`). No player data. Stores nothing beyond the running state. The Android app also sends it the public live state directly when the tablet is on the board's own Wi-Fi (`frontend/src/utils/boardMirror.js`) |
 
 What there is **not** (verified): no analytics, no tracking, no ads, no
 cookies (no `Set-Cookie`, no `document.cookie` in backend or frontend), no

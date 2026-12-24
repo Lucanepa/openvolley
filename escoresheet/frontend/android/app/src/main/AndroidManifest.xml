@@ -61,6 +61,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The Wi-Fi's gateway (WifiGatewayPlugin): a scoreboard with its own hotspot -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- The photo import's "Take a photo" (a file field with capture,
          Capacitor's BridgeWebChromeClient): the camera app is asked for a

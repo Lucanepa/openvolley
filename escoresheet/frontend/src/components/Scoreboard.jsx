@@ -59,6 +59,7 @@ import { apiFrom, writingDevice } from '../lib/apiClient'
 import { handoverOf } from '../utils/guestHandover'
 import GuestHandoverModal from './GuestHandoverModal'
 import { relayMatchKey, relayMatchPayload, relayPeoplePayload, relayTeamPayload, liveStateNow } from '../utils/serverDataSync'
+import { boardMirror } from '../utils/boardMirror'
 import { isRelayErrorFor, liveStateTargets, mayPublishMatchData, publishLiveState, relayEvents, scorerLiveOrder, scorerRelay, scorerRelayUrl } from '../utils/relayPublisher'
 import { liveScreenFieldsFor } from '../utils/globalLive'
 import { pushGlobalLive, pushesGlobalLive } from '../utils/globalLivePush'
@@ -2669,7 +2670,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       if (!match) return
       const isTest = isLocalOnly(match)
       const routeOf = () => liveStateTargets({ isTest, relayKey: relayKeyRef.current, relayUrl: scorerRelay.url })
-      if (isTest && !routeOf().relay) return
+      if (isTest && !routeOf().relay && !boardMirror.isEnabled()) return
       console.log(`[PERF:liveState] After match.get: +${(performance.now() - _tl).toFixed(0)}ms`)
 
       // The Supabase match UUID when the match record already has it. A lookup
@@ -3002,6 +3003,16 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       // bundle's _syncedSeq instead of the wall clock. Not in the database row.
       // A test match: the local relay is all (no lookup, no upsert, no retry):
       // every cloud step stays inside toCloud (publishLiveState)
+      // And straight to a scoreboard whose Wi-Fi this tablet is on. Under the
+      // match's own key: an Easy match has no room on the cloud relay.
+      if (!scorerMovedRef.current) {
+        boardMirror.publish({
+          key: match.seed_key || match.seedKey || null,
+          status: isMatchEnd ? 'ended' : match.status,
+          liveState: { ...liveStateData, _seq: liveSeq, _session: liveOrder.session },
+          relayUrl: scorerRelay.url
+        })
+      }
       await publishLiveState({
         targets: routeOf(),
         toRelay: () => {

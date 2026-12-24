@@ -52,6 +52,9 @@ public class MainActivity extends BridgeActivity {
         // window.Capacitor plugin "OpenVolleyBars": no status and navigation
         // bars on the scoring screen of a tablet (src/utils/nativeSystemBars.js)
         registerPlugin(ScoringBarsPlugin.class);
+        // window.Capacitor plugin "WifiGateway": the scoreboard whose Wi-Fi this
+        // tablet is on (src/utils/boardMirror.js)
+        registerPlugin(WifiGatewayPlugin.class);
         super.onCreate(savedInstanceState);
         keepWebViewInsideSystemBars();
         handleBackButton();
