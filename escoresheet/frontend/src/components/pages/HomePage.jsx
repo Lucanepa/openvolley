@@ -6,8 +6,8 @@ import { useToolMode } from '../../utils/toolMode'
 import { downloadGlobalTemplate } from '../../utils/globalTemplates'
 import PendingApprovalBanner from '../auth/PendingApprovalBanner'
 import CloudBlockNotice from '../CloudBlockNotice'
-import { Download, LifeBuoy, Loader2, LogIn, Settings, Trash2 } from 'lucide-react'
-import { Button, Card, cn, dayLabel, FOCUS_RING, Notice, Row, RowList, RowTool, SectionHeader, StatusPill } from '../../ui'
+import { CalendarDays, Download, FilePlus2, LifeBuoy, Loader2, LogIn, Settings, Trash2 } from 'lucide-react'
+import { Button, Card, cn, dayLabel, FOCUS_RING, Modal, Notice, Row, RowList, RowTool, SectionHeader, StatusPill } from '../../ui'
 import { duplicateGameNumbers } from '../../utils/deviceMatches'
 import { formatTakeOver, scoreText } from '../ScorerMovedModal'
 import { isServedFromLocalServer } from '../../utils/backendConfig'
@@ -44,13 +44,13 @@ function isInsideDesktopApp() {
 /**
  * The home screen (owner plan 2026-10-29, step 3). What a new match can be
  * follows the sign-in:
- *   - signed out where sign-in exists: New match (a guest match: Swiss
- *     format, no account, no private data; owner 2026-11-18), Test match and
- *     Easy match (never on the cloud database), and a way to sign in;
- *   - signed in: SV match (the official game) first (today's home games of the account's
- *     clubs, or typed in: App's onOfficialGame), Test and Easy below;
+ *   - where sign-in exists: New match asks Empty match (App's onEmptyMatch) or
+ *     SV match (App's onOfficialGame: signed in, today's home games of the
+ *     account's clubs; signed out, the public schedule), Test and Easy below.
+ *     Signed out both are guest matches (Swiss format, no account, no private
+ *     data; owner 2026-11-18), and there is a way to sign in;
  *   - no sign-in at all (offline mode, no cloud: the desktop app offline, a
- *     venue box): Official game typed in, as before, Test and Easy below.
+ *     venue box): New match starts the empty official game, Test and Easy below.
  * The Continue card and the device's open matches always stay: a session
  * that ran out never strands a match being recorded. Scoreboard, below the
  * new-match buttons in every case, is no match: points and sets on the whole
@@ -63,7 +63,8 @@ export default function HomePage({
   createNewTestMatch,
   testMatchLoading,
   createEasyMatch,
-  onGuestMatch = null,
+  // Empty match: a guest match signed out, a blank official one signed in
+  onEmptyMatch = null,
   easyMatchLoading = false,
   // Global tool: a full match kept on this device, no sign-in (App createGlobalMatch)
   onGlobalMatch = null,
@@ -90,7 +91,8 @@ export default function HomePage({
   const { t, i18n } = useTranslation()
   const [supportFeedbackOpen, setSupportFeedbackOpen] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
-  // Signed out where an account could sign in (a guest): the SV match picks from the public schedule, New match is the guest match
+  const [newMatchOpen, setNewMatchOpen] = useState(false)
+  // Signed out where an account could sign in (a guest)
   const testOnly = signInAvailable && !signedIn
   // Swiss or Global: chosen at first open, changed in Options (utils/toolMode)
   const toolMode = useToolMode()
@@ -213,10 +215,8 @@ export default function HomePage({
             </div>
           )}
 
-          {/* New match: Official game first when it can be scored here,
-              Test and Easy below it (signed out: those two only), then the
-              Scoreboard, which is no match. One block for the help's "Show
-              me" (createMatch), signed in or out */}
+          {/* New match, Test and Easy below it. One block for the help's
+              "Show me" (createMatch), signed in or out */}
           {globalMode && (
             <p className="px-1 text-xs text-stone-500" data-testid="home-global-note">
               {t('home.tool.globalNote', 'Any tournament: no sign-in, no game list. Teams and players stay on this device.')}
@@ -239,29 +239,16 @@ export default function HomePage({
                 {t('home.match', 'Match')}
               </Button>
             )}
+            {/* One red button (owner 24.12.2026: two were confusing). It asks
+                Empty match or SV match; without a sign-in service (offline,
+                venue box) there is no schedule to load, so it starts at once */}
             {!globalMode && (
               <Button
                 variant="primary"
                 block
                 data-help-id="home-official-button"
-                data-testid="home-sv-match"
-                onClick={onOfficialGame}
-                className="h-14 rounded-xl text-base font-semibold"
-              >
-                {t('home.svMatch', 'SV match')}
-              </Button>
-            )}
-            {/* Signed out (owner 2026-11-18): a real match in the Swiss format
-                without an account, like the Global tool's Match (domain/
-                matchKind isGuestMatch): public schedule and Einsatzliste yes,
-                saved teams, club lists and the referee directory no */}
-            {testOnly && !globalMode && onGuestMatch && (
-              <Button
-                variant="primary"
-                block
-                data-help-id="home-new-match-guest"
                 data-testid="home-new-match"
-                onClick={onGuestMatch}
+                onClick={signInAvailable && onEmptyMatch ? () => setNewMatchOpen(true) : onOfficialGame}
                 disabled={testMatchLoading || easyMatchLoading}
                 className="h-14 rounded-xl text-base font-semibold"
               >
@@ -270,13 +257,13 @@ export default function HomePage({
             )}
             <div className={cn('grid gap-2', createEasyMatch && !globalMode && 'grid-cols-2')}>
               <Button
-                variant={testOnly && !globalMode && !onGuestMatch ? 'primary' : 'secondary'}
+                variant="secondary"
                 block
                 data-help-id="home-test-button"
                 onClick={createNewTestMatch}
                 disabled={testMatchLoading}
                 aria-busy={testMatchLoading || undefined}
-                className={cn('rounded-xl text-base font-semibold', testOnly && !onGuestMatch ? 'h-14' : 'h-12')}
+                className="h-12 rounded-xl text-base font-semibold"
               >
                 {testMatchLoading && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
                 {testMatchLoading ? t('home.preparing') : t('home.testMatch')}
@@ -290,7 +277,7 @@ export default function HomePage({
                   disabled={easyMatchLoading || testMatchLoading}
                   aria-busy={easyMatchLoading || undefined}
                   title={t('home.easyMatchHint', 'Unofficial · no rosters or signatures')}
-                  className={cn('rounded-xl text-base font-semibold', testOnly && !onGuestMatch ? 'h-14' : 'h-12')}
+                  className="h-12 rounded-xl text-base font-semibold"
                 >
                   {easyMatchLoading && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
                   {t('home.easyMatch', 'Easy match')}
@@ -393,6 +380,29 @@ export default function HomePage({
           onClose={() => setSupportFeedbackOpen(false)}
           currentPage="mainPage"
         />
+        {/* New match: Empty match or Scheduled match */}
+        <Modal open={newMatchOpen} onClose={() => setNewMatchOpen(false)} title={t('home.newMatch', 'New match')} closeLabel={t('common.close', 'Close')}>
+          <div className="space-y-3" data-testid="new-match-choice">
+            {[
+              { id: 'empty', icon: FilePlus2, label: t('home.emptyMatch', 'Empty match'), hint: t('home.emptyMatchHint', 'Enter the teams and the match info yourself.'), start: onEmptyMatch },
+              { id: 'scheduled', icon: CalendarDays, label: t('home.scheduledMatch', 'Scheduled match'), hint: t('home.scheduledMatchHint', 'Load a game from the official schedule.'), start: onOfficialGame }
+            ].map(({ id, icon: Icon, label, hint, start }) => (
+              <button
+                key={id}
+                type="button"
+                data-testid={`new-match-${id}`}
+                onClick={() => { setNewMatchOpen(false); start() }}
+                className={cn('flex w-full items-center gap-3 rounded-xl border border-stone-300 bg-white px-4 py-3 text-left transition-colors hover:bg-stone-50', FOCUS_RING)}
+              >
+                <Icon size={20} aria-hidden="true" className="shrink-0 text-stone-500" />
+                <span className="min-w-0">
+                  <span className="block text-base font-semibold text-stone-900">{label}</span>
+                  <span className="block text-sm text-stone-600">{hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </Modal>
         {testOnly && <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />}
       </div>
     </div>

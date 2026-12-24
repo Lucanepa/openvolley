@@ -78,7 +78,8 @@ describe('App: a Global or guest match is never wiped by a new match', () => {
       await waitFor(() => expect(document.querySelector('[data-testid="continue-card"]')).toBeTruthy(), { timeout: 10000 })
       await sleep(500) // the home screen reads the match status
 
-      await tapAndExpectBlock(byTestId('home-new-match'), GUEST_OPEN)
+      fireEvent.click(byTestId('home-new-match')())
+      await tapAndExpectBlock(byTestId('new-match-empty'), GUEST_OPEN)
       await tapAndExpectBlock(byText('Test match'), GUEST_OPEN)
       await tapAndExpectBlock(byText('Easy match'), GUEST_OPEN)
       await sleep(300)

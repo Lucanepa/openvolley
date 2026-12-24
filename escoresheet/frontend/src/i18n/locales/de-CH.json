@@ -1683,7 +1683,10 @@
     "openingMatch": "Spiil wird göffnet…",
     "title": "eScoresheet",
     "newMatch": "Neus Spiil",
-    "svMatch": "SV-Spiil",
+    "emptyMatch": "Läärs Spiil",
+    "emptyMatchHint": "Teams und Spiilinfos sälber iigäh.",
+    "scheduledMatch": "Spiil us em Spiilplan",
+    "scheduledMatchHint": "Es Spiil us em offizielle Spiilplan lade.",
     "officialMatch": "Offiziells Spiil",
     "testMatch": "Testspiil",
     "preparing": "Vorbereitig...",
@@ -3467,8 +3470,8 @@
     },
     "home": {
       "q_createMatch": "Wie erstell ich es neus Spiil?",
-      "a_createMatch": "Mit «SV-Spiil» ladsch es Spiil us em offizielle Spielplan. Aagmäldet wählsch s hüttige Heimspiil vo dim Verein us de Lischte oder gisch s Spiil sälber ii. Abgmäldet wählsch irgend es Spiil us em Spielplan. «Neus Spiil» (abgmäldet) startet es läärs Spiil. Beides gaht ohni Konto: S Spiil bliibt uf däm Grät, mit eme Online-Backup under sim Sicherigscode und sinere Spiil-PIN. Gspeicherti Teams bliibed au uf däm Grät; Vereinslischte und s Schiedsrichter-Verzeichnis bruuched e Aamäldig. Ohni Konto isch uf emne Grät immer nur eis settigs Spiil offe. Drunter sind «Testspiil» und «Eifachs Spiil». Es offiziells Spiil hät Kader, Offizielli und Underschrifte. Es Testspiil isch zum Üebe. Es eifachs Spiil isch inoffiziell: kei Kader und kei Underschrifte. «Aazeigetafle» isch gar kes Spiil: nur d Pünkt und d Sätz vo zwei Teams uf em ganze Bildschirm, für es Fründschafts- oder Trainingsspiil. Si bliibt uf däm Grät. Im Global-Tool startet «Spiil» es volls Spiil ohni Aamälde.",
-      "tip_createMatch": "Da startsch es neus Spiil: SV-Spiil (offiziells Spielplan), Neus Spiil (läär, abgmäldet), Test oder Eifach.",
+      "a_createMatch": "Tipp uf «Neus Spiil» und wähl dänn us. «Spiil us em Spiilplan» ladt es Spiil us em offizielle Spiilplan: aagmäldet d Heimspiil vo hüt vo dim Verein, abgmäldet jedes Spiil. «Läärs Spiil» startet es läärs Spiil; au det chasch i de Spiilirichtig no es Spiil us em Spiilplan lade. Beides gaht ohni Konto: S Spiil bliibt dänn uf däm Grät, mit eme Online-Backup under sim Sicherigscode und sinere Spiil-PIN. Gspeicherti Teams bliibed au uf däm Grät; Vereinslischte und s Schiedsrichter-Verzeichnis bruuched e Aamäldig. Ohni Konto isch uf emne Grät immer nur eis settigs Spiil offe. Drunter sind «Testspiil» und «Eifachs Spiil». Es offiziells Spiil hät Kader, Offizielli und Underschrifte. Es Testspiil isch zum Üebe. Es eifachs Spiil isch inoffiziell: kei Kader und kei Underschrifte. «Aazeigetafle» isch gar kes Spiil: nur d Pünkt und d Sätz vo zwei Teams uf em ganze Bildschirm, für es Fründschafts- oder Trainingsspiil. Si bliibt uf däm Grät. Im Global-Tool startet «Spiil» es volls Spiil ohni Aamälde.",
+      "tip_createMatch": "Da startsch es neus Spiil: Neus Spiil (us em Spiilplan oder läär), Test oder Eifach.",
       "q_officialVsTest": "Was isch de Underschiid zwüsche offizielle Spiil und Testspiil?",
       "a_officialVsTest": "Es offiziells Spiil bruucht beidi Kader (je mindestens 6 Spieler), d Offizielle und, vor em erschte Ufschlag, d Underschrifte. Bisch aagmäldet, wird s uf em Server gspeicheret: für de Schiri, de Livescore und d Backups. Ohni Konto liit sis Backup online under sim Sicherigscode. Es Testspiil hät erfundeni Teams zum Üebe. Es wird nie uf em Server gspeicheret; s Schiri- und s Bank-Tablet chönd em trotzdem folge («Zu Testspiil wächsle» uf em Tablet).",
       "q_continueMatch": "Wie füehr ich es Spiil wiiter?",
@@ -3493,7 +3496,7 @@
       "q_gamePin": "Was isch d Spiil-PIN uf de Startsiite?",
       "a_gamePin": "Bi emne offizielle Spiil oder emne Spiil ohni Konto zeigt d Startsiite under «Spiil widerherstelle» sini «Spiil-PIN». Bhalt si guet: Du bruuchsch si, zum s Spiil lösche, widerherstelle und uf emne andere Grät wiiterfüehre.",
       "q_login": "Was bringt mir d Aamäldig?",
-      "a_login": "Alles gaht au ohni Konto: SV-Spiil, Neus Spiil, Test- und eifachi Spiil, Tablets, Underschrifte und Backups. Mit de Aamäldig («Aamäldig» uf de Startsiite) wird s bequemer: D App ladt dänn d hüttige Heimspiil vo dim Verein, dini gspeicherete Teams, d Lizenzlischte vo dim Verein («Us em Verein hinzuefüege») und s Schiriverzeichnis, und dini offizielle Spiil wärded bim Schriibe uf em Server gsicheret.",
+      "a_login": "Alles gaht au ohni Konto: neui Spiil, Test- und eifachi Spiil, Tablets, Underschrifte und Backups. Mit de Aamäldig («Aamäldig» uf de Startsiite) wird s bequemer: D App ladt dänn d hüttige Heimspiil vo dim Verein, dini gspeicherete Teams, d Lizenzlischte vo dim Verein («Us em Verein hinzuefüege») und s Schiriverzeichnis, und dini offizielle Spiil wärded bim Schriibe uf em Server gsicheret.",
       "q_support": "Wo finde ich Hilf oder mäld es Problem?",
       "a_support": "De «?»-Chnopf macht d Hilf vom Bildschirm uf, wo du grad bisch, mit eme churze Video und «Zeig mir». «Support & Feedback» uf Home hät d Hilfsiite und es Formular für e Frag oder es Problem: Lah «Diagnosedate mitschicke» aa, es schickt mit, was i de letschte zwei Stund i de App passiert isch und ihri Fehler (nie Passwörter, PINs oder Iigabe), demit mir gsehnd, was los gsi isch.",
       "q_dictation": "Was isch s Diktat zum Testspiil uf de Startsiite?",
@@ -3933,7 +3936,7 @@
       "q_onlineSwitch": "Werum isch de Online-Schalter grau?",
       "a_onlineSwitch": "«Online» isch aa, aber nüt antwortet: kei Netz, oder de Server isch nöd erreichbar. D Änderige warted uf dem Grät (dernäbe staht «Offline (n usstehend)») und wärded gschickt, sobald d Verbindig wider da isch; de Schalter wird vo sälber wider grüen. Usgschaltet isch es de Offline-Modus: D App probiert es dänn gar nöd.",
       "q_prepare": "Wie bereit ich mich uf e Halle ohni Internet vor?",
-      "a_prepare": "Tipp uf de Startsiite uf «Für offline vorbereite», solang du Internet häsch (au under «SV-Spiil»). Es speicheret uf däm Grät, was es neus Spiil bruucht: im Web d App, de PDF-Import, d Texterkännig für Fotos (s erscht Mal öppe 40 MB) und s Matchblatt als PDF am Spiiländ; d Apps für Android, iOS und Computer händ das scho debii. «Bereit für offline» heisst: Es neus Spiil fangt aa und lauft ohni Internet. Defür bruuchts kes Kader: Es Foto vo de Lischte, es PDF oder Iitippe gönd au offline. De gliich Tipp aktualisiert au d Spiil vo hüt, d Kader, wo Teams defür gschickt händ, und d gspeicherte Teams und Lizenzlischte vo dim Verein («Au vorbereitet»). Die Kopie bliibed nur für dis Konto und gönd bim Abmälde weg. Es speicheret au d Aaleitige (PDF) i de Sprach vo de App und, wänn du «Au d Hilfsvideos speichere» iischaltisch (öppe 35 MB), d Hilfsvideos: Si gönd denn i de Hilf ohni Internet uf («Aaleitige» und s Video vo jedem Abschnitt). Aaleitige und Videos sind für alli gliich und bliibed uf em Grät; Uusschalte löscht d Videos. Ohni Konto speicheret de gliich Tipp nur d App und ihri Werkzüg; d Spiil vo hüt, Kader, gspeicherti Teams und Lizenzlischte bruuched es Konto.",
+      "a_prepare": "Tipp uf de Startsiite uf «Für offline vorbereite», solang du Internet häsch (au under «Neus Spiil» › «Spiil us em Spiilplan»). Es speicheret uf däm Grät, was es neus Spiil bruucht: im Web d App, de PDF-Import, d Texterkännig für Fotos (s erscht Mal öppe 40 MB) und s Matchblatt als PDF am Spiiländ; d Apps für Android, iOS und Computer händ das scho debii. «Bereit für offline» heisst: Es neus Spiil fangt aa und lauft ohni Internet. Defür bruuchts kes Kader: Es Foto vo de Lischte, es PDF oder Iitippe gönd au offline. De gliich Tipp aktualisiert au d Spiil vo hüt, d Kader, wo Teams defür gschickt händ, und d gspeicherte Teams und Lizenzlischte vo dim Verein («Au vorbereitet»). Die Kopie bliibed nur für dis Konto und gönd bim Abmälde weg. Es speicheret au d Aaleitige (PDF) i de Sprach vo de App und, wänn du «Au d Hilfsvideos speichere» iischaltisch (öppe 35 MB), d Hilfsvideos: Si gönd denn i de Hilf ohni Internet uf («Aaleitige» und s Video vo jedem Abschnitt). Aaleitige und Videos sind für alli gliich und bliibed uf em Grät; Uusschalte löscht d Videos. Ohni Konto speicheret de gliich Tipp nur d App und ihri Werkzüg; d Spiil vo hüt, Kader, gspeicherti Teams und Lizenzlischte bruuched es Konto.",
       "tip_prepare": "Speicheret d App und ihri Wärchzüüg uf däm Grät, solang du Internet häsch."
     },
     "installUpdates": {
@@ -7730,7 +7733,7 @@
     "steps": {
       "homeNew": {
         "title": "Neus Spiil",
-        "text": "Es offiziells Spiil. «SV-Spiil» ladt es Spiil us em offizielle Spielplan: aagmäldet d Spiil vo dim Verein, ohni Konto jedes Spiil, und s Spiil bliibt uf däm Grät. «Neus Spiil» (abgmäldet) startet es läärs."
+        "text": "Es offiziells Spiil. «Spiil us em Spiilplan» ladt s us em offizielle Spiilplan: aagmäldet d Spiil vo dim Verein, ohni Konto jedes Spiil, und s Spiil bliibt uf däm Grät. «Läärs Spiil» startet es läärs."
       },
       "homeTest": {
         "title": "Testspiil",

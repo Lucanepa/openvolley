@@ -39,7 +39,7 @@ export const STEPS = [
   // ---- 0 Home -------------------------------------------------------------
   S(0, 'homeNew', {
     screen: 'home',
-    target: { any: [{ helpId: 'home-official-button' }, { helpId: 'home-new-match-guest' }, { helpId: 'home-global-match-button' }] },
+    target: { any: [{ helpId: 'home-official-button' }, { helpId: 'home-global-match-button' }] },
     prepare: toHome
   }),
   S(0, 'homeTest', { screen: 'home', target: { helpId: 'home-test-button' }, prepare: toHome }),

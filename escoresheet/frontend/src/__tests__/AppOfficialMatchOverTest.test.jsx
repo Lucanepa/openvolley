@@ -49,8 +49,12 @@ async function seedRecordingMatch(fields = {}) {
   return matchId
 }
 
-const menuOfficialMatch = () => [...document.querySelectorAll('button')]
-  .find(b => b.textContent.trim() === 'SV match' && !b.disabled)
+// Home's New match, then Scheduled match in its choice
+const newMatchButton = () => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'New match' && !b.disabled)
+const openScheduledMatch = () => {
+  fireEvent.click(newMatchButton())
+  fireEvent.click(document.querySelector('[data-testid="new-match-scheduled"]'))
+}
 const dialogWith = (text) => [...document.querySelectorAll('[role="dialog"]')].find(d => d.textContent.includes(text))
 
 // Signed in (Official game is for accounts); offline, today's games cannot
@@ -63,8 +67,8 @@ async function openOfficialMatch() {
   mountApp()
   await waitFor(() => expect(button('Continue match')).toBeTruthy())
   await sleep(500) // the home screen's match status is read
-  await waitFor(() => expect(menuOfficialMatch()).toBeTruthy())
-  fireEvent.click(menuOfficialMatch())
+  await waitFor(() => expect(newMatchButton()).toBeTruthy())
+  openScheduledMatch()
   await waitFor(() => expect(document.querySelector('[data-testid="today-games-manual"]')).toBeTruthy())
   fireEvent.click(document.querySelector('[data-testid="today-games-manual"]'))
 }
@@ -122,8 +126,8 @@ describe('App: Official game → As test', () => {
       league: '2L', gender: 'men', hall: 'Halle Musterdorf', city: 'Zürich', match_format: 5, club: 'VBC Musterdorf', claim: { mine: false, closed: false }
     }] } }))
     mountApp()
-    await waitFor(() => expect(menuOfficialMatch()).toBeTruthy())
-    fireEvent.click(menuOfficialMatch())
+    await waitFor(() => expect(newMatchButton()).toBeTruthy())
+    openScheduledMatch()
     await waitFor(() => expect(document.querySelector('[data-testid="today-game-test"]')).toBeTruthy())
     fireEvent.click(document.querySelector('[data-testid="today-game-test"]'))
 
