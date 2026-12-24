@@ -379,21 +379,18 @@ export default function HomePage({
         <Modal open={newMatchOpen} onClose={() => setNewMatchOpen(false)} title={t('home.newMatch', 'New match')} closeLabel={t('common.close', 'Close')}>
           <div className="space-y-3" data-testid="new-match-choice">
             {[
-              { id: 'empty', icon: FilePlus2, label: t('home.emptyMatch', 'Empty match'), hint: t('home.emptyMatchHint', 'Enter the teams and the match info yourself.'), start: onEmptyMatch },
-              { id: 'scheduled', icon: CalendarDays, label: t('home.scheduledMatch', 'Scheduled match'), hint: t('home.scheduledMatchHint', 'Load a game from the official schedule.'), start: onOfficialGame }
-            ].map(({ id, icon: Icon, label, hint, start }) => (
+              { id: 'empty', icon: FilePlus2, label: t('home.emptyMatch', 'Empty match'), start: onEmptyMatch },
+              { id: 'scheduled', icon: CalendarDays, label: t('home.scheduledMatch', 'Scheduled match'), start: onOfficialGame }
+            ].map(({ id, icon: Icon, label, start }) => (
               <button
                 key={id}
                 type="button"
                 data-testid={`new-match-${id}`}
                 onClick={() => { setNewMatchOpen(false); start() }}
-                className={cn('flex w-full items-center gap-3 rounded-xl border border-stone-300 bg-white px-4 py-3 text-left transition-colors hover:bg-stone-50', FOCUS_RING)}
+                className={cn('flex w-full items-center gap-3 rounded-xl border border-stone-300 bg-white px-4 py-4 text-left transition-colors hover:bg-stone-50', FOCUS_RING)}
               >
                 <Icon size={20} aria-hidden="true" className="shrink-0 text-stone-500" />
-                <span className="min-w-0">
-                  <span className="block text-base font-semibold text-stone-900">{label}</span>
-                  <span className="block text-sm text-stone-600">{hint}</span>
-                </span>
+                <span className="min-w-0 text-base font-semibold text-stone-900">{label}</span>
               </button>
             ))}
           </div>

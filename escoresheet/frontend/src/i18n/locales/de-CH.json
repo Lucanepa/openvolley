@@ -1674,9 +1674,7 @@
     "title": "eScoresheet",
     "newMatch": "Neus Spiil",
     "emptyMatch": "Läärs Spiil",
-    "emptyMatchHint": "Teams und Spiilinfos sälber iigäh.",
     "scheduledMatch": "Spiil us em Spiilplan",
-    "scheduledMatchHint": "Es Spiil us em offizielle Spiilplan lade.",
     "officialMatch": "Offiziells Spiil",
     "testMatch": "Testspiil",
     "preparing": "Vorbereitig...",
@@ -7653,8 +7651,7 @@
     "demoReason": "Üebig (Rundgang)",
     "homeCard": {
       "title": "Neu da? Mach de Rundgang",
-      "text": "Dis erschte Spiil, Schritt für Schritt, amne Testspiil: Startsiite, alli Wäg zum Kader, d Usloosig, d Sätz und s Spiilend.",
-      "start": "Rundgang starte",
+        "start": "Rundgang starte",
       "notNow": "Jetzt nöd"
     },
     "panel": {

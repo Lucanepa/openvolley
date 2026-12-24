@@ -44,7 +44,6 @@ export default function HomeTourCard({ onStart, className }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold text-stone-900">{t('walkthrough.homeCard.title')}</div>
-          <p className="mt-1 text-xs leading-relaxed text-stone-600">{t('walkthrough.homeCard.text')}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button variant="dark" size="md" onClick={() => { close('started'); onStart?.() }} data-testid="home-tour-start">
               {t('walkthrough.homeCard.start')}
