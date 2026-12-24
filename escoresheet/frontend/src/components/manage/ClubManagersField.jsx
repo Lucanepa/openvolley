@@ -32,7 +32,7 @@ export default function ClubManagersField({ club, picked, onChange, disabled = f
   const remove = (id) => onChange(picked.filter((m) => m.user_id !== id))
 
   return (
-    <Field label={t('manage.clubs.managers')} hint={t('manage.clubs.managersPickHint')}>
+    <Field label={t('manage.clubs.managers')}>
       <div className="space-y-2" data-testid="club-managers">
         {picked.length > 0 ? (
           <ul className="flex flex-wrap gap-1.5" data-testid="club-managers-picked">

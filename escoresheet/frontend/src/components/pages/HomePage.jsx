@@ -219,8 +219,6 @@ export default function HomePage({
               "Show me" (createMatch), signed in or out */}
           {globalMode && (
             <p className="px-1 text-xs text-stone-500" data-testid="home-global-note">
-              {t('home.tool.globalNote', 'Any tournament: no sign-in, no game list. Teams and players stay on this device.')}
-              {' '}
               <button type="button" className="underline" data-testid="home-template-games" onClick={() => downloadGlobalTemplate('games')}>{t('globalImport.templateGames', 'Games template (Excel)')}</button>
               {' · '}
               <button type="button" className="underline" data-testid="home-template-rosters" onClick={() => downloadGlobalTemplate('rosters')}>{t('globalImport.templateRosters', 'Rosters template (Excel)')}</button>
@@ -286,12 +284,9 @@ export default function HomePage({
             </div>
           </div>
           {testOnly && !globalMode && (
-            <div className="rounded-xl bg-stone-50 px-3 py-3 text-center" data-testid="home-sign-in-note">
-              <p className="text-sm text-stone-600">{t('home.guestOfficialHint')}</p>
-              <Button variant="secondary" size="xl" icon={LogIn} onClick={() => setLoginOpen(true)} className="mt-2" data-testid="home-sign-in">
-                {t('auth.login', 'Login')}
-              </Button>
-            </div>
+            <Button variant="secondary" block icon={LogIn} onClick={() => setLoginOpen(true)} className="h-12 rounded-xl text-base" data-testid="home-sign-in">
+              {t('auth.login', 'Login')}
+            </Button>
           )}
 
           {/* The server refused this match for good (pending account, game

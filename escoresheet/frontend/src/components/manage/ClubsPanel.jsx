@@ -262,7 +262,7 @@ function SvClubField({ number, picked, clubId, disabled, onPick, onClear }) {
   const found = usePanelData(() => clubsApi.svClubs({ q: term }), [term], { enabled: !number && term.length >= 2 })
   const list = found.data?.clubs || []
   return (
-    <Field label={t('manage.clubs.svClub')} hint={t('manage.clubs.svClubHint')}>
+    <Field label={t('manage.clubs.svClub')}>
       {number ? (
         <div className="space-y-1.5" data-testid="sv-club-picked">
           <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-stone-200 bg-stone-50 py-0.5 pl-2.5 pr-1 text-xs text-stone-700">
@@ -421,7 +421,6 @@ function ClubPage({ club, online, onBack, onSaved }) {
         {auto ? (
           <div data-testid="club-sv-facts">
             <p className="text-sm text-stone-800">{[t('manage.clubs.svNumber', { number: club.sv_club_number }), club.region && regionLabel(club.region)].filter(Boolean).join(' · ')}</p>
-            <p className="mt-0.5 text-xs text-stone-500">{t('manage.clubs.svAutoHint')}</p>
           </div>
         ) : (
           <Field label={t('manage.clubs.name')}>
@@ -448,7 +447,7 @@ function ClubPage({ club, online, onBack, onSaved }) {
               onPick={(c) => { setSv(c.number); setError('') }}
               onClear={() => { setSv(''); setError('') }}
             />
-            <Field label={t('manage.clubs.teams')} hint={t('manage.clubs.teamsHint')}>
+            <Field label={t('manage.clubs.teams')}>
               <SearchInput size="md" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('manage.clubs.searchTeams')} aria-label={t('manage.clubs.searchTeams')} maxLength={80} />
             </Field>
             <p className="text-xs text-stone-600" data-testid="club-team-count">{t('manage.clubs.picked', { count: teams.size })}</p>

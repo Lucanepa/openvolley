@@ -133,7 +133,6 @@ function useBrandText() {
     // OpenVolley's sign-up has no line under the heading (owner's decision)
     signUpBody: beach ? t('managerBeach.signUpBody') : null,
     waitingBody: t(beach ? 'managerBeach.waitingBody' : 'managerSite.waitingBody'),
-    nativeAppsNote: t(beach ? 'managerBeach.nativeAppsNote' : 'managerSite.nativeAppsNote'),
     allSetBody: t(beach ? 'managerBeach.allSetBody' : 'managerSite.allSetBody'),
     openApp: t(beach ? 'managerBeach.openApp' : 'managerSite.openApp'),
     openAppLong: t(beach ? 'managerBeach.openAppLong' : 'managerSite.openAppLong'),

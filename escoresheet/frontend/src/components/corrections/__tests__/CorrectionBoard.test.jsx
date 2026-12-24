@@ -248,7 +248,6 @@ describe('CorrectionBoard', () => {
     fireEvent.click(screen.getByTestId('board-minus-right'))
     fireEvent.click(screen.getByTestId('board-save'))
     const review = await screen.findByTestId('board-save-review')
-    expect(review.textContent).toContain('Each change is listed in the technical remarks, not printed on the scoresheet.')
     const asks = within(review).getAllByTestId('board-save-sheet-remark')
     expect(asks).toHaveLength(2)
     fireEvent.click(within(asks[1]).getByRole('checkbox', { name: 'Remark on the scoresheet' }))

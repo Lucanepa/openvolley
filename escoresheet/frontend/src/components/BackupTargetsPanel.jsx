@@ -79,7 +79,6 @@ export default function BackupTargetsPanel({ backup, test = false, globalKey = n
     <details className={cn('rounded-xl border border-stone-200 bg-white px-4 shadow-sm', className)} data-testid="backup-targets">
       <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-stone-900">
         <span>{t('backupTargets.title')}</span>
-        <span className="text-xs font-normal text-stone-500">{t('backupTargets.summary')}</span>
       </summary>
       <div className="pb-2">
         <Line

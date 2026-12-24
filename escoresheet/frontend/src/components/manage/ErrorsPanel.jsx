@@ -114,7 +114,6 @@ function GroupList({ onOpen, onSupport }) {
         <Button variant="danger-outline" size="sm" icon={Trash2} disabled={!online} onClick={removeGuestErrors}>{t('manage.errorsTab.deleteGuestEllipsis')}</Button>
       </PanelHead>
       <OfflineBanner online={online} />
-      <p className="mb-3 text-sm text-stone-600">{t('manage.errorsTab.intro')}</p>
       <div className="mb-3">
         <SegmentedControl
           ariaLabel={t('manage.errorsTab.statusLabel')}
@@ -615,7 +614,6 @@ function SupportLogsView({ onBack }) {
         <Button variant="ghost" size="sm" icon={RefreshCw} disabled={!online || loading} onClick={() => load()}>{t('manage.errorsTab.refresh')}</Button>
       </PanelHead>
       <OfflineBanner online={online} />
-      <p className="mb-3 text-sm text-stone-600">{t('manage.supportLogs.intro')}</p>
       {error && <Notice className="mb-3">{error}</Notice>}
       {error && !logs.length ? null : loading && !logs.length ? (
         <SkeletonRows rows={4} pill={false} />

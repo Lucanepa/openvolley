@@ -1141,7 +1141,7 @@ export default function BenchApp() {
             handleMatchSelect(listed.length === 1 ? listed[0] : { id: null, gameNumber: number })
           }}
         >
-          <Field label={t('benchDashboard.step1Number')} hint={t('benchDashboard.step1NumberHint')}>
+          <Field label={t('benchDashboard.step1Number')}>
             <input
               type="text"
               inputMode="numeric"

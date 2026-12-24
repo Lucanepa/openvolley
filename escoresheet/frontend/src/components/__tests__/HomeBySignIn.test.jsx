@@ -48,7 +48,7 @@ describe('Home by sign-in', () => {
     expect(screen.getByTestId('login-modal')).toBeInTheDocument()
     unmount()
     home({ signInAvailable: true, signedIn: true, onEmptyMatch: noop })
-    expect(screen.queryByTestId('home-sign-in-note')).toBeNull()
+    expect(screen.queryByTestId('home-sign-in')).toBeNull()
   })
 
   it('no sign-in at all (offline mode, no cloud): no schedule to load, New match starts at once', () => {
@@ -57,7 +57,7 @@ describe('Home by sign-in', () => {
     fireEvent.click(btn('New match'))
     expect(onOfficialGame).toHaveBeenCalledTimes(1)
     expect(screen.queryByTestId('new-match-choice')).toBeNull()
-    expect(screen.queryByTestId('home-sign-in-note')).toBeNull()
+    expect(screen.queryByTestId('home-sign-in')).toBeNull()
   })
 
   it('"Prepare for offline" sits last, under Restore match, when App offers it (signed in or a guest)', () => {

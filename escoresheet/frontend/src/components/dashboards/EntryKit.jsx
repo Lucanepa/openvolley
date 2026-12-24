@@ -181,9 +181,6 @@ export function NarrowScreenOverlay({ t, reason = 'width' }) {
           <span aria-hidden>⛶</span>
           <span>{t('common.tryFullscreen', 'Try fullscreen')}</span>
         </Button>
-        <p className="mt-3 text-xs text-stone-500">
-          {t('common.fullscreenHint', 'Fullscreen may provide more space by hiding browser UI.')}
-        </p>
       </div>
     </div>
   );

@@ -127,7 +127,6 @@ export default function GlobalCloudPanel({ match }) {
             )}
             <p className="mt-1 text-xs text-stone-500">{t('globalCloud.organizerHint')}</p>
           </div>
-          <p className="text-xs text-stone-500">{t('globalCloud.otherDevice')}</p>
           <div>
             <Button variant="danger-outline" size="sm" disabled={busy} data-testid="global-cloud-delete" onClick={removeCloud}>{t('globalCloud.delete')}</Button>
           </div>

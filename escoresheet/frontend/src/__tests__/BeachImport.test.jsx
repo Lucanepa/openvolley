@@ -170,7 +170,6 @@ describe('Tournament import', () => {
     render(<TournamentsPanel />)
     fireEvent.click(await screen.findByTestId('tournament-new'))
     fireEvent.click(screen.getByRole('radio', { name: 'tournaments.startFile' }))
-    expect(screen.getByText('tournaments.startFileHint')).toBeInTheDocument()
     fireEvent.change(screen.getByTestId('tournament-title'), { target: { value: 'Beach Cup' } })
     fireEvent.change(screen.getByTestId('tournament-starts'), { target: { value: '2026-07-11' } })
     fireEvent.click(screen.getByTestId('tournament-create'))

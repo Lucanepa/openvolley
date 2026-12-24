@@ -1169,7 +1169,7 @@ export default function UploadRosterApp() {
                 handleMatchSelect(listed.length === 1 ? listed[0] : { id: `guest-number:${code}`, gameNumber: code, guestNumber: code, guest: true, status: 'scheduled', external_id: null })
               }}
             >
-              <Field label={t('uploadRoster.matchNumber')} hint={t('uploadRoster.matchNumberHint')} className="min-w-0 flex-1">
+              <Field label={t('uploadRoster.matchNumber')} className="min-w-0 flex-1">
                 <Input value={typedCode} onChange={(e) => setTypedCode(e.target.value.slice(0, 64))} placeholder="990777" inputMode="numeric" autoComplete="off" autoCapitalize="off" spellCheck={false} data-testid="roster-match-code" />
               </Field>
               <Button type="submit" variant="secondary" disabled={!typedCode.trim()} data-testid="roster-match-code-go">{t('uploadRoster.matchCodeGo', 'Open')}</Button>

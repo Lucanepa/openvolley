@@ -912,7 +912,6 @@ function BeachRoster({ slots, coach, rowErrors, onSlot, onClearSlot, onCoach, on
     <>
       <section>
         <SectionHeader title={t('savedTeams.players')} count={slots.filter(p => p.first_name.trim() || p.last_name.trim()).length} />
-        <p className="mb-1 mt-2 text-sm text-stone-500">{t('savedTeams.beachTeamHint')}</p>
         <div className="divide-y divide-stone-100">
           {slots.map(p => {
             const error = rowErrors[`slot:${p.number}`]

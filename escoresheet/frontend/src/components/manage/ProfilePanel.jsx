@@ -31,7 +31,6 @@ export default function ProfilePanel({ askForRole = false, signUpNotes = null })
       {askForRole && (
         <div className="mt-6 border-t border-stone-200 pt-4" data-testid="manager-request-roles">
           <OpenRequestsNote requests={access?.requests} />
-          <p className="mb-2 text-sm text-stone-600">{t('managerSite.askForRolesBody')}</p>
           <RequestAccessForm />
         </div>
       )}

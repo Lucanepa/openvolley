@@ -125,9 +125,6 @@ export default function TodayGamesModal({ open, userId, onPick, onPickTest, onMa
             ))}
           </ul>
         )}
-        {onPickTest && games.length > 0 && !state.failed && clubs.length > 0 && (
-          <p className="mt-2 text-xs text-stone-500">{t('home.todayGames.asTestHint')}</p>
-        )}
 
         <div className="mt-4 flex flex-col gap-2 border-t border-stone-200/70 pt-3">
           <p className="text-xs text-stone-500">{t('home.todayGames.notListed')}</p>

@@ -159,7 +159,6 @@ function PrepRow({ id, r, t, extra = false }) {
                 </li>
               ))}
             </ul>
-            <p className="m-0 mt-1 text-xs text-stone-500">{t('offlinePrep.rostersHint')}</p>
           </>
         )}
       </div>

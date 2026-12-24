@@ -55,7 +55,7 @@ export default function SvrzMatchblattButton({ values, size = 'md', className, r
         open={!!names}
         onClose={() => !busy && setNames(null)}
         title={t('svrzMatchblatt.title')}
-        description={t('svrzMatchblatt.description')}
+       
         closeLabel={t('common.close', 'Close')}
         footer={(
           <>

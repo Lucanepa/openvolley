@@ -73,7 +73,7 @@ export default function RequestsSection({ club = null, team = null }) {
   return (
     <section data-testid={club ? 'club-requests' : 'team-requests'}>
       <PanelHead title={t('manage.requests.title')} level={2} />
-      <p className="mb-3 text-sm text-stone-500">{t(club ? 'manage.requests.clubHint' : proposes ? 'manage.requests.teamHintPropose' : 'manage.requests.teamHint')}</p>
+      {proposes && <p className="mb-3 text-sm text-stone-500">{t('manage.requests.teamHintPropose')}</p>}
       {error && <Notice className="mb-3">{errorText(error)}</Notice>}
       {error && !data ? null : rows.length === 0 ? (
         <EmptyInset>{t('manage.requests.empty')}</EmptyInset>

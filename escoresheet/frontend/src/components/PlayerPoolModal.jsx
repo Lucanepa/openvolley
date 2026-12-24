@@ -52,7 +52,7 @@ function PoolBody({ onClose, onApply, pool, teamLabel, twoLiberos }) {
       layout="sections"
       size="md"
       title={t('playerPool.title', { team: teamLabel || '' })}
-      description={t('playerPool.description', { count: pool.length })}
+     
       icon={ListChecks}
       closeLabel={t('common.close', 'Close')}
       bodyClassName="space-y-3"

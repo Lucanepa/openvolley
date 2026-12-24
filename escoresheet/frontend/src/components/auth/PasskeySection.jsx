@@ -114,7 +114,6 @@ export default function PasskeySection({ className }) {
         {t('passkeys.sectionTitle')}
       </div>
       <div className="rounded-xl border border-stone-200/70 bg-stone-50/60 p-3">
-        <p className="m-0 text-xs text-stone-600">{t('passkeys.sectionHint')}</p>
         <FieldNote>{t('passkeys.ownDeviceOnly')}</FieldNote>
         {loadError && <p role="alert" className="m-0 mt-2 text-xs text-red-700">{loadError}</p>}
         {entries && entries.length === 0 && <p className="m-0 mt-2 text-sm text-stone-500">{t('passkeys.none')}</p>}

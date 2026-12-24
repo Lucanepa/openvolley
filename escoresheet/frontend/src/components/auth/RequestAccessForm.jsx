@@ -103,7 +103,6 @@ export function RequestAccessModal({ open, onClose }) {
   const { access } = useAuth()
   return (
     <KitModal open={open} onClose={onClose} decision title={t('manage.menuAskAccess')} icon={UserPlus} closeLabel={t('common.close', 'Close')}>
-      <p className="mb-3 text-sm text-stone-600">{t('access.requests.askBody')}</p>
       <OpenRequestsNote requests={access?.requests} />
       <RequestAccessForm onRequested={() => onClose?.()} />
     </KitModal>

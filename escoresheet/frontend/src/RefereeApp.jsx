@@ -766,7 +766,7 @@ export default function RefereeApp() {
             {/* D1/D2: the match by its NUMBER (a guest match is in no list), then
                 its PIN; a link or a game picked in the list fills the number */}
             {!linkedMatch && (
-              <Field label={t('refereeDashboard.step1Number')} hint={t('refereeDashboard.step1NumberHint')} className="text-left">
+              <Field label={t('refereeDashboard.step1Number')} className="text-left">
                 <input
                   type="text"
                   inputMode="numeric"

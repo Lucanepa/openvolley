@@ -158,7 +158,6 @@ describe('Roster import: Remote · PDF · Photo', () => {
     fireEvent.click(radio('matchSetup.rosterImport.pdf'))
     expect(section.dataset.mode).toBe('pdf')
     expect(screen.getByTestId('upload-pdf-home')).toHaveTextContent('matchSetup.uploadPdf')
-    expect(screen.getByText('matchSetup.rosterImport.pdfHint')).toBeInTheDocument()
     expect(screen.queryByTestId('check-server-roster-home')).toBeNull()
     expect(screen.queryByTestId('roster-photo-take-home')).toBeNull()
     expect(localStorage.getItem(KEY)).toBe('pdf')

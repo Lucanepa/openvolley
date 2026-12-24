@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { admin } from '../../lib/accountApi'
 import { usePanelData, usePanelRoute, useOnline, OfflineBanner, PageMissing, PanelHead, MatchStatusPill, ReasonModal, useErrorText } from './common'
 import { usePageItem } from './usePageItem'
-import { Button, SegmentedControl, SearchInput, RowList, Row, RowTool, Chip, EmptyInset, KeyValue, SectionHeader, SectionNote, SkeletonRows, Notice, dayTimeLabel, toast } from '../../ui'
+import { Button, SegmentedControl, SearchInput, RowList, Row, RowTool, Chip, EmptyInset, KeyValue, SectionHeader, SkeletonRows, Notice, dayTimeLabel, toast } from '../../ui'
 import RevisionsList from './RevisionsList'
 import ClosuresList from './ClosuresList'
 import MatchPinBox from './MatchPinBox'
@@ -222,10 +222,8 @@ function MatchPage({ match: m, online, onBack, onReopen, onShowActivity, limited
       {/* db/067: a regional admin reopens; the record of closes and corrections is an admin's */}
       {!limited && <>
         <SectionHeader title={t('manage.matches.closures.title')} />
-        <SectionNote className="mb-2">{t('manage.matches.closures.description')}</SectionNote>
         <div className="mb-6"><ClosuresList matchId={m.id} /></div>
         <SectionHeader title={t('manage.matches.corrections')} />
-        <SectionNote className="mb-2">{t('manage.revisions.description')}</SectionNote>
         <RevisionsList matchId={m.id} />
       </>}
     </section>

@@ -185,7 +185,7 @@ function CreateTokenModal({ club, open, onClose, onCreated }) {
             ))}
           </div>
         </Field>
-        <Field label={t('manage.myClub.api.team')} hint={t('manage.myClub.api.teamHint')}>
+        <Field label={t('manage.myClub.api.team')}>
           <Select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
             <option value="">{t('manage.myClub.api.wholeClub')}</option>
             {teams.map((tm) => <option key={tm.id} value={tm.id}>{tm.name}</option>)}

@@ -5401,9 +5401,6 @@ export default function App() {
               <Button variant={gateOffersPhoneLayout ? 'secondary' : 'dark'} size="xl" block icon={Maximize} onClick={toggleFullscreen} className={gateOffersPhoneLayout ? 'mt-3' : 'mt-6'}>
                 {t('sizeGate.fullscreen', 'Enter fullscreen')}
               </Button>
-              <p className="mt-3 text-xs text-stone-500">
-                {t('sizeGate.fullscreenNote', 'Fullscreen removes browser headers to maximize screen space.')}
-              </p>
             </div>
           </div>
         </div>

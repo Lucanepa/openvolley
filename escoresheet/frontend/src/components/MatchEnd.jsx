@@ -2138,7 +2138,6 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
           <div className={`ov-kit ${SECTION_HEAD}`}>
             <div className="min-w-0">
               <h3 className={SECTION_TITLE}>{t('matchEnd.technicalRemarks.title', 'Technical remarks')}</h3>
-              <p className="m-0 text-xs text-stone-500">{t('matchEnd.technicalRemarks.hint', 'Not printed on the scoresheet')}</p>
             </div>
             {!finalActions && (
               <Button

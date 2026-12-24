@@ -60,7 +60,6 @@ function NewTournamentModal({ open, onClose, onCreated }) {
             onChange={setSource}
             options={[{ value: 'manual', label: t('tournaments.startManual') }, { value: 'xlsx', label: t('tournaments.startFile') }]}
           />
-          {source === 'xlsx' && <p className="mt-1.5 text-xs text-stone-500">{t('tournaments.startFileHint')}</p>}
         </fieldset>
         <Field label={t('tournaments.name')}>
           <Input value={form.title} onChange={set('title')} maxLength={160} required autoFocus data-testid="tournament-title" />

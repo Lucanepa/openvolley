@@ -50,7 +50,6 @@
     "screenTooShortMessage": "The court does not fit on this screen. Turn the tablet sideways, leave split screen or use a larger screen. Nothing happens when you turn it? Turn off rotation lock in the quick settings.",
     "screenTooSmallUpright": "The court does not fit on this screen held upright. Please leave split screen or use a larger screen.",
     "tryFullscreen": "Try fullscreen",
-    "fullscreenHint": "Fullscreen may provide more space by hiding browser UI.",
     "setIndex": "Set {{index}}",
     "servingTeam": "Serving team",
     "signature": "Signature",
@@ -88,7 +87,6 @@
     "otherAddress": "Another address",
     "emailLabel": "Email address",
     "openMailApp": "Open in mail app",
-    "mailAppHint": "Opens your mail app with the PIN. Nothing goes through the server.",
     "mailAppOpened": "Your mail app opened with the PIN. Send it from there.",
     "mailAppFailed": "The mail app could not be opened. Write the PIN down instead.",
     "errOffline": "No connection to the server. Use your mail app below.",
@@ -328,7 +326,6 @@
     "numberInUseBody": "Another device has a match with the number {{game}}. Continue that match on this device? You need its game PIN.",
     "numberInUseContinue": "Continue it here (game PIN)",
     "numberInUseNew": "Start a new match with this number",
-    "guestFinalSheetHint": "At the end of the match you download the scoresheet (PDF) and the match data to this device.",
     "downloadFailed": "The file could not be saved: {{error}}",
     "playsAs": "Plays as",
     "playsAsNone": "Not a player",
@@ -343,7 +340,7 @@
     "twoLiberosOptional": "2nd libero optional",
     "loadingScheduleGame": "Loading the game…",
     "scorerDobForCoinToss": "Scorer: licence (or date of birth) needed to create the match",
-    "guestNote": "Match without an account: it stays on this device, with a backup under its backup code. Saved teams stay on this device too. Club lists and the referee directory need a sign-in.",
+    "guestNote": "Without an account: the match stays on this device, with a backup online under its backup code.",
     "dobRequiredForCoinToss": "Needed to create the match: enter the scorer's licence (or date of birth)",
     "licenceNumber": "Licence number",
     "title": "Match setup",
@@ -451,7 +448,7 @@
     "longIntervalAfterSet2Hint": "The break after set 2 lasts 10 minutes instead of 3, when the competent body extends it. The next set is proposed 10 minutes after set 2 ends.",
     "chooseMatchFormat": "Choose…",
     "matchFormatRequired": "Choose the match format (best of 3 or best of 5) first.",
-    "lockedAfterCoinToss": "The coin toss is done: the match setup is read-only, except the shirt colours (tap a shirt). Change a roster from the match menu (Edit home roster, Edit away roster), and the hall, game number, officials, short names and other match details with Edit match info.",
+    "lockedAfterCoinToss": "The coin toss is done: here only the shirt colours can change. Everything else is in the match menu.",
     "scheduleSwapTitle": "Home and away the other way round",
     "scheduleSwapBody": "In the schedule {{home}} plays at home and {{away}} away, the other way round from this match. Swap the teams with their rosters, bench officials and signatures?",
     "scheduleSwapConfirm": "Swap teams",
@@ -578,7 +575,6 @@
       "successfullyImported": "Successfully imported",
       "benchOfficialsCount": "+ {{count}} bench official",
       "benchOfficialsCountPlural": "+ {{count}} bench officials",
-      "reviewImportedData": "Please review the imported data:",
       "reviewAddBenchOfficials": "Add any missing bench officials (doctor, physio, etc.)",
       "reviewVerifyDob": "Verify dates of birth are correct",
       "reviewSetCaptainLibero": "Set captain and libero designations"
@@ -771,7 +767,6 @@
       "stopTimeout": "Stop timeout",
       "endSetInterval": "End set interval",
       "enterFullscreen": "Enter fullscreen",
-      "fullscreenHint": "Fullscreen removes browser headers to maximize screen space.",
       "pointTeam": "Point {{team}}",
       "toLeft": "TO left",
       "toRight": "TO right",
@@ -1051,7 +1046,6 @@
       "last": "Last game captain",
       "lastShort": "Last",
       "keep": "Keep as game captain",
-      "keepHint": "Not asked again while this player is on court",
       "acting": "#{{n}} is game captain",
       "captainOnCourt": "Captain #{{n}} is on court",
       "kept": "Kept: #{{n}}",
@@ -1406,7 +1400,6 @@
       "replayTheRally": "Replay the rally",
       "replayShort": "Replay",
       "recordReplay": "Rally replayed",
-      "chooseDecision": "Choose what the referee decided.",
       "current": "Current:",
       "new": "New:",
       "serve": "Serve:",
@@ -1579,7 +1572,7 @@
     "scorer": "Scorer"
   },
   "restoreGlobal": {"title": "Restore from the online backup", "desc": "Enter the backup code of the match (Match Setup, Backups). The app then asks for its referee PIN.", "titleCode": "Restore with the backup code", "descGuest": "A match without an account (New match while signed out): enter its backup code (Match Setup, Backups). The app then asks for its referee PIN.", "code": "Backup code", "notFound": "No backup found for this code.", "notGlobal": "This code holds no Global match and no match without an account.", "button": "Find backup", "byNumberNotFound": "Nothing found with this number and PIN. Check both, or restore with the backup code below.", "byNumberLocked": "Too many wrong PINs from this network. Try again in {{time}}."},
-  "toolChooser": {"title": "How do you use OpenVolley?", "swissBody": "Swiss league games: official schedule, Einsatzliste (team sheet) and rosters, no account needed. Signed in, you also get your club's games, club rosters and the cloud.", "globalBody": "Any tournament or friendly: no sign-in, rosters and games from Excel. Teams and players stay on this device.", "later": "You can change this later in Options, as long as no match is on this device."},
+  "toolChooser": {"title": "How do you use OpenVolley?", "swissBody": "Swiss league games from the official schedule.", "globalBody": "Any tournament or friendly: no sign-in, rosters and games from Excel. Teams and players stay on this device.", "later": "You can change this later in Options, as long as no match is on this device."},
   "idMode": {"title": "Next to each name", "dob": "Use birthdates", "number": "Use an ID number", "text": "Use text", "label": {"dob": "Date of birth", "number": "ID number", "text": "Info", "licence": "Licence"}, "hint": {"licence": "or date of birth (dd.mm.yyyy)"}, "placeholder": {"licence": "Licence/DoB"}, "info": {"label": "What goes in the licence column", "licence": "The Swiss Volley licence number identifies the player on the scoresheet. Dates of birth are no longer used (data protection). For someone without a licence, type the date of birth with dots (dd.mm.yyyy)."}},
   "globalImport": {"templateGames": "Games template (Excel)", "templateRosters": "Rosters template (Excel)", "gamesTitle": "Import games", "rostersTitle": "Import rosters", "gamesHint": "An Excel or CSV file with one row per game: game, date, time, hall, city, league, home, away, best of, referees. Nothing is stored: the file is read on this device.", "rostersHint": "An Excel or CSV file with one row per person: team, number, first name, last name, role (player, libero, captain, coach...), date of birth. Nothing is stored: the file is read on this device.", "choose": "Choose file", "template": "Template", "errFile": "The file could not be read.", "errEmpty": "The file has no rows.", "errColumns": "The columns were not found. Use the template.", "noTeamName": "(no team name)", "counts": "{{players}} players, {{staff}} staff", "warnings": "{{count}} rows were not clean: {{list}}", "applied": "{{count}} players added", "gamesButton": "Import games (Excel)", "rostersButton": "Import rosters (Excel)"},
   "home": {
@@ -1603,8 +1596,7 @@
         "pdfSharpOn": "a sharp PDF"
       },
       "apply": "Apply",
-      "keep": "Keep as is",
-      "changeLater": "You can change this later in Options, at any time."
+      "keep": "Keep as is"
     },
     "storageWarning": "This browser may clear the app's data, and a match on this device has changes not sent yet. Sign in so they sync, install the app or add it to the home screen, or switch on backup downloads in Options.",
     "tool": {"label": "Tool", "swiss": "Swiss", "global": "Global", "globalNote": "Any tournament: no sign-in, no game list. Teams and players stay on this device."},
@@ -1709,7 +1701,6 @@
       "unchecked": "Not checked",
       "unsent": "Unsent changes"
     },
-    "guestOfficialHint": "Sign in to see your club's games and rosters. Everything also works without an account.",
     "todayGames": {
       "title": "Today's games",
       "loading": "Loading today's games…",
@@ -1723,7 +1714,6 @@
       "notListed": "Not in the list?",
       "manual": "Enter the game yourself",
       "asTest": "As test",
-      "asTestHint": "As test: a test match with this game's data. The real match is not touched.",
       "offlinePrepared": "No connection: the list prepared at {{time}}."
     }
   },
@@ -1732,7 +1722,6 @@
     "refereePin": "Referee PIN", "cloudGlobalHint": "Only these two files are stored online, under this backup code; the backup is encrypted with the match's referee PIN. Teams and players are in no list. Keep the code and the referee PIN: together they restore the match.",
     "copyCode": "Copy",
     "title": "Backups",
-    "summary": "Cloud, this device, removable drive",
     "cloud": "Cloud",
     "cloudOn": "On: saved to the cloud while you score.",
     "cloudOffline": "Offline: it waits and catches up when the connection is back.",
@@ -2115,7 +2104,6 @@
     "downloadScoresheetPdf": "Download scoresheet (PDF)",
     "technicalRemarks": {
       "title": "Technical remarks",
-      "hint": "Not printed on the scoresheet",
       "add": "Add technical remark",
       "empty": "No technical remarks.",
       "intro": "Kept with the match and sent with the final scoresheet, not printed on it. The signatures stay.",
@@ -2516,7 +2504,6 @@
     "sentToDatabase": "Sent to database",
     "rosterSentMessage": "The roster has been sent to the scoresheet. The scorer will review and accept or reject the roster.",
     "signatures": "Signatures",
-    "signaturesDescription": "Optional: Coach and captain can sign the roster before the coin toss.",
     "coachSignature": "Coach signature",
     "captainSignature": "Captain signature",
     "tapToSign": "Tap to sign",
@@ -2529,7 +2516,6 @@
   },
   "uploadRoster": {
     "matchNumber": "Match number",
-    "matchNumberHint": "The number on the scorer's match setup. Then pick your team and type its upload PIN.",
     "matchNumberInvalid": "Type the match number (digits or letters, no spaces).",
     "matchCode": "Match code (match without an account)",
     "matchCodeInvalid": "This is no match code. Copy it from the scorer (Edit roster › Remote).",
@@ -2582,7 +2568,6 @@
   },
   "benchDashboard": {
     "step1Number": "Match number",
-    "step1NumberHint": "The number of the match on the scorer's screen or on the match sheet.",
     "continue": "Continue",
     "enterNumber": "Type the match number first.",
     "lockedFor": "Too many wrong PINs from this network. Try again in {{time}}. Ask the scorer to show your team's PIN.",
@@ -2623,7 +2608,6 @@
   },
   "refereeDashboard": {
     "step1Number": "1. Match number",
-    "step1NumberHint": "The number of the match on the scorer's screen or on the match sheet.",
     "step2Pin": "2. Referee PIN",
     "noActiveGameHint": "Your match is not in a list? Type its match number, then the referee PIN. The scorer finds both under Menu › Connect tablets › Referee, switches your tablet on there and can show a code to scan.",
     "scorerAway": "The scorer's device is not connected: the score may be out of date. Check that it is on and online.",
@@ -2818,7 +2802,6 @@
     "linkServerOpenTab": "Open this page in its own tab to connect",
     "linkServerConnect": "Connect to this server",
     "linkServerDecline": "Choose the server myself",
-    "scanWithPhone": "Scan with phone or tablet camera to connect directly",
     "showQR": "Show QR",
     "role": {
       "referee": "Referee dashboard",
@@ -2990,7 +2973,6 @@
   "matchHistory": {
     "title": "My matches",
     "noMatches": "No matches yet",
-    "noMatchesHint": "Matches you score will appear here",
     "unknown": "Unknown",
     "vs": "vs",
     "openScoresheet": "Open scoresheet",
@@ -3126,7 +3108,6 @@
     "cloudBlocked": "Cloud sync is off for this app window (it does not run on port 5173). Choose Hall Wi-Fi or Wi-Fi from this computer.",
     "copied": "Copied",
     "createWifiFirst": "Create the Wi-Fi first (step 1)",
-    "description": "Referee and benches follow this match on their own tablet. Three steps: choose the connection, pick a tablet, scan and enter its PIN.",
     "err": {
       "bluetoothFailed": "The Bluetooth network could not be started.",
       "bluetoothOff": "Bluetooth is switched off and could not be switched on.",
@@ -3268,7 +3249,6 @@
       "instruction": "Scan with the tablet’s camera, then enter this PIN:",
       "many": "{{count}} tablets entered this PIN",
       "noPin": "This tablet has no PIN yet. Set one in Match setup › Connections.",
-      "noPinInLink": "Links and codes never contain the PIN.",
       "off": "{{role}} is off. A tablet that scans now is told its PIN is wrong.",
       "public": "Scan with any phone or screen. No PIN needed.",
       "remote": "Ask them to confirm they are in",
@@ -4014,7 +3994,6 @@
     "teamBAway": "Team B (away)",
     "name": "Name",
     "shirtColour": "Shirt colour",
-    "teamLabelsHint": "The team names stay as on the scoresheet. Change a shirt colour here, then tap “Save changes”.",
     "color": "Color",
     "selected": "Selected",
     "swapTeams": "Swap teams",
@@ -4139,17 +4118,13 @@
     "officialMatchLocalOnly": "This match stays on this device until your account is approved as a scorer.",
     "requests": {
       "whatDoYouDo": "What do you do?",
-      "whatHint": "Optional. Tick what you do and for which club: an admin or your club approves it, and your account gets exactly that. You can also leave it empty and ask for a role later.",
       "kinds": {
         "scorer": "Scorer",
         "referee": "Referee",
         "team_manager": "Team manager / coach",
         "club_manager": "Club manager"
       },
-      "scorerHint": "Scores the home games of a club",
       "refereeHint": "No club needed",
-      "teamManagerHint": "Keeps a team’s players and game rosters",
-      "clubManagerHint": "Looks after a club’s scorers and teams",
       "scorerClub": "Club you score for",
       "addClub": "Another club",
       "clubSearch": "Club, type to search",
@@ -4171,8 +4146,7 @@
       "yourRequest": "Your request",
       "yourRequestBody": "An admin or your club approves it. This page updates by itself once something is approved.",
       "send": "Send request",
-      "sent": "Request sent. An admin or a manager approves it.",
-      "askBody": "Choose what you do. An admin, a regional admin, a club manager or a team manager approves it. Nothing changes until then."
+      "sent": "Request sent. An admin or a manager approves it."
     }
   },
   "managerSite": {
@@ -4198,14 +4172,12 @@
     "signUpHeading": "Create your account",
     "backToSignIn": "Back to sign in",
     "accountCreated": "Your account has been created.",
-    "nativeAppsNote": "Using the desktop, Android or iPhone/iPad app? Sign in there with this email and password.",
     "allSetTitle": "You're all set",
     "allSetBody": "Your account is approved for scoring. Sign in in the scorer app with this email and password.",
     "switchTo": "Switch to {{name}}",
     "waitingTitle": "Waiting for approval",
     "waitingBody": "An admin or a manager approves your access. This page changes by itself once you have a role.",
-    "askForRoles": "Ask for a role",
-    "askForRolesBody": "Choose what you do. An admin or a manager approves it."
+    "askForRoles": "Ask for a role"
   },
   "managerBeach": {
     "signInHeading": "Manage OpenBeach",
@@ -4213,7 +4185,6 @@
     "noAccountYet": "No account yet? Create one here. One account works for OpenBeach and OpenVolley.",
     "signUpBody": "One account for OpenBeach and OpenVolley. Each app approves you separately.",
     "existingAccount": "This email already has an account (OpenVolley or OpenBeach). Sign in with your existing password to join OpenBeach.",
-    "nativeAppsNote": "Using the OpenBeach app on Android? Sign in there with this email and password.",
     "allSetBody": "Your account is approved for beach scoring. Sign in in OpenBeach with this email and password.",
     "openApp": "OpenBeach",
     "openAppLong": "Open OpenBeach",
@@ -4251,7 +4222,6 @@
     "menuAdmin": "Admin",
     "menuSavedTeams": "Saved teams",
     "data": {
-      "intro": "Every table of the database, one row at a time. PINs, token hashes and sign-in data are never shown. Logs and the records of closed matches are read-only, and every change goes into the audit log.",
       "findTable": "Find a table",
       "noTables": "No tables found.",
       "allTables": "All tables",
@@ -4432,7 +4402,6 @@
       "matchClosed": "The match is closed."
     },
     "accounts": {
-      "managesHint": "Club and team managers are set per club and team: on the club's page (Clubs) and in My club.",
       "page": {
         "email": "Email",
         "created": "Created",
@@ -4483,7 +4452,6 @@
       "confirmEmailFirst": "This account has not confirmed its email address yet. Roles can be given once it has.",
       "editClubs": "Clubs",
       "clubsTitle": "Clubs of {{name}}",
-      "clubsHint": "The account scores the home games of these clubs.",
       "clubManager": "Club manager",
       "managersNeedServer": "The clubs are saved, the club managers not yet: the server is not updated yet. Try again after the update.",
       "searchClubs": "Search a club to add: name, number or team",
@@ -4622,7 +4590,6 @@
       },
       "closures": {
         "title": "Earlier closes",
-        "description": "Each admin reopen kept the record as it was closed; the next close adds the record as it closed again.",
         "empty": "This match was never reopened.",
         "reopened": "Reopened {{date}}",
         "by": "by {{name}}",
@@ -4774,7 +4741,6 @@
     },
     "supportLogs": {
       "title": "Support logs",
-      "intro": "Logs people sent with \"Send to support\", masked on their device. Kept 90 days. Each download is recorded in the audit log.",
       "empty": "No support logs.",
       "lines_one": "{{count}} line",
       "lines_other": "{{count}} lines",
@@ -4818,7 +4784,6 @@
       "ofDevice": "of device {{id}}",
       "whatAll": "Everything, with taps and screens",
       "whatClicks": "Taps and screens",
-      "clicksHint": "Taps, keys, dialogs, scorer actions and page loads of signed-in devices (the technical log, kept 90 days). They have no match, kind or level: search by account or device.",
       "levels": {
         "info": "Info",
         "warn": "Warning",
@@ -4839,7 +4804,6 @@
     },
     "revisions": {
       "title": "Corrections · game {{game}}",
-      "description": "Undone, deleted and edited events, as the scoring device sent them.",
       "empty": "No corrections in this match.",
       "notOnServer": "(undone before it was uploaded)",
       "before": "Before",
@@ -4862,7 +4826,6 @@
       }
     },
     "scoresheets": {
-      "intro": "Every match of this app with its stored scoresheet (PDF). Each view and download is recorded in the audit log.",
       "view": "View",
       "download": "Download PDF",
       "noPdfYet": "No scoresheet stored yet",
@@ -4894,7 +4857,6 @@
       "deleted": "Club deleted",
       "name": "Club name",
       "teams": "Teams in the schedule",
-      "teamsHint": "The teams whose home games the club's scorers score, as the official schedule spells them.",
       "searchTeams": "Search teams, e.g. Musterdorf",
       "picked": "Teams picked: {{count}}",
       "noVmTeams": "No team of the schedule matches.",
@@ -4906,7 +4868,6 @@
       "teamTaken": "A team plays for one club only: {{teams}}",
       "nameTaken": "A club with this name exists.",
       "svClub": "Swiss Volley club",
-      "svClubHint": "Its teams join this club when you save, and new ones after each schedule sync.",
       "svSearch": "Search Swiss Volley clubs, name or number",
       "svNone": "No Swiss Volley club of the schedule matches.",
       "svTeamCount_one": "{{count}} team",
@@ -4920,7 +4881,6 @@
       "svLeague": "League",
       "svTeamId": "Team id",
       "svRegion": "Region",
-      "svAutoHint": "Name, region and teams come from Swiss Volley.",
       "searchClubs": "Search clubs: name, number, region or team",
       "clubsShown": "{{shown}} of {{count}} clubs: search to find the others.",
       "deleteTitle": "Delete {{name}}?",
@@ -4944,7 +4904,6 @@
       "managersCount_one": "{{count}} manager",
       "managersCount_other": "{{count}} managers",
       "managerUnknown": "No account has this address: {{emails}}",
-      "managersPickHint": "Pick them from the club's accounts. Managers manage the club's members.",
       "via": {
         "member": "club member",
         "scorer": "scorer",
@@ -4999,7 +4958,6 @@
           "licences:write": "Read and replace the licence lists"
         },
         "team": "Team",
-        "teamHint": "Limit the token to one team, or leave it for the whole club",
         "wholeClub": "Whole club",
         "days": "Valid for (days)",
         "daysHint": "1 to 730, or empty for no end",
@@ -5079,9 +5037,7 @@
       "pickClub": "Club",
       "pickGender": "Gender",
       "gender": { "f": "Women", "m": "Men", "other": "Mixed / other" },
-      "intro": "Keep your team's players up to date and send the roster of each game before it starts. The scorer's tablet downloads it while it has internet, so it is ready in the hall even without Wi-Fi.",
       "squad": "Players {{season}}",
-      "squadHint": "Everyone who may play this season, with numbers and licence numbers. Scorers can also load this team in the match setup.",
       "games": "Games",
       "noGames": "No games of this team in the schedule from today on.",
       "gameNotFound": "Game #{{number}} is not in this team's schedule from today on.",
@@ -5115,7 +5071,6 @@
       "deleteTitle": "Delete this game's roster?",
       "deleteBody": "The scorer's tablet drops it the next time it is online.",
       "deleted": "Roster deleted",
-      "signHint": "Optional: the coach and the captain can sign here if they want. Otherwise they sign in the hall, at the coin toss.",
       "noRole": "No role",
       "problems": {
         "tooMany": "At most {{max}} players per game.",
@@ -5151,7 +5106,6 @@
     "clubTeams": {
       "open": "Open",
       "title": "Teams",
-      "hint": "Give each team's coach or manager a link. With it they keep the team's players up to date and send the roster of each game ahead.",
       "none": "No teams in this club yet. An admin adds them in the Clubs tab.",
       "noManager": "No team manager",
       "openLinks_one": "{{count}} open link",
@@ -5172,7 +5126,7 @@
       "rowRemoved": "{{name}} removed from the {{list}} list.",
       "personTeams": "Teams",
       "title": "Licences",
-      "hint": "Upload the lists of Swiss Volley's club administration (the Excel export). The file is read on this device: only licence number, last name, first name and gender are sent and kept. Each upload replaces that list.",
+      "hint": "The Excel export of Swiss Volley's club administration. Each upload replaces that list.",
       "list": "List",
       "manual": "Added by hand",
       "manualCount_one": "{{count}} added by hand",
@@ -5231,8 +5185,6 @@
     },
     "requests": {
       "title": "Requests",
-      "clubHint": "People who signed up and said they score for this club, manage one of its teams or manage the club. Approve gives them exactly that; their other requests stay for the others.",
-      "teamHint": "People who signed up as a manager or coach of this team. Approve makes them a team manager.",
       "teamHintPropose": "People who signed up as a manager or coach of this team. Propose passes them on to the club's managers: they become team managers once a club manager approves.",
       "empty": "No open requests.",
       "approve": "Approve",
@@ -5271,7 +5223,6 @@
       }
     },
     "errorsTab": {
-      "intro": "Every error of the apps, the web pages and the server, one row per kind. New ones, ones back after \"resolved\" and ones still happening a day later are mailed to admin@openvolley.app and pushed to the phone (roles and clubs only, never names).",
       "refresh": "Refresh",
       "statusLabel": "Status",
       "status": {
@@ -5425,7 +5376,6 @@
   "playerPool": {
     "open": "Choose players",
     "title": "Choose the players · {{team}}",
-    "description": "{{count}} players known: tick who plays this match.",
     "ticked": "{{count}} of {{total}} ticked",
     "selectAll": "All",
     "selectNone": "None",
@@ -5535,7 +5485,6 @@
     "addCoach": "Add coach",
     "removeCoach": "Remove coach",
     "clearPlayer": "Clear player {{number}}",
-    "beachTeamHint": "A beach team is a pair: player 1 and player 2, optionally with a coach.",
     "noClub": "No club",
     "clubNotListed": "{{name}} (not a club in OpenVolley)",
     "svrzPlaceholder": "Search the schedule’s teams",
@@ -5734,7 +5683,6 @@
     "startWith": "Add the pairs",
     "startManual": "By hand",
     "startFile": "From Excel or CSV",
-    "startFileHint": "After creating the tournament, the import opens: download the template or choose your file.",
     "create": "Create",
     "created": "Tournament created.",
     "empty": "No tournaments yet.",
@@ -5777,7 +5725,6 @@
     "managerAdded": "Co-manager added.",
     "managerInvited": "Invitation sent. A competition manager with this email becomes a co-manager once they accept it in their Tournaments tab.",
     "invitedChip": "Invited",
-    "invitedHint": "An invited competition manager becomes a co-manager once they accept. An invitation stays open for 30 days.",
     "removeInvite": "Withdraw invitation",
     "removeInviteTitle": "Withdraw the invitation to {{email}}?",
     "invitations": "Invitations to co-manage",
@@ -5800,7 +5747,6 @@
     "courtName": "Name",
     "courtActive": "In use",
     "flex": "Flex",
-    "flexHint": "A flex court may take the next ready match of another court.",
     "addCourt": "Add court",
     "removeCourt": "Remove court {{n}}",
     "saveCourts": "Save courts",
@@ -5920,7 +5866,6 @@
     "withdrawResultTitle": "Withdraw the result of game {{n}}?",
     "withdrawResultBody": "The match is open again, and the next matches lose its winner and loser.",
     "scheduleTitle": "Plan the schedule",
-    "scheduleHint": "Places every match that has not begun on the courts in use, in bracket order, with each draw's minutes per match and rest, inside the play hours of each tournament day.",
     "planSchedule": "Plan the schedule",
     "scheduleBody": "{{placed}} matches get a court and a start time, during the tournament no earlier than now. Matches that have begun keep theirs; a match moved by hand that has not begun is planned again.",
     "applySchedule": "Apply",
@@ -5986,7 +5931,6 @@
     "import": {
       "open": "Import Excel/CSV",
       "title": "Import from Excel or CSV",
-      "intro": "Fill in the template (the sheet Entries, and Matches for your own plan) and choose the file, or one CSV file per sheet. You see a preview first; nothing changes before you apply it.",
       "template": {
         "download": "Download template",
         "title": "OpenBeach import",
@@ -6856,7 +6800,6 @@
     "renumber": "Change the number of #{{n}}",
     "liberoEntries": "Libero replacements",
     "changeScore": "Change the score",
-    "timeoutHint": "Move the time-out to the score it was taken at, or remove it.",
     "emptyList": "Nothing recorded in this set.",
     "noChanges": "No changes yet. Nothing is saved until you tap Save.",
     "changes_one": "{{count}} change, not saved yet",
@@ -6870,7 +6813,6 @@
     "saveN_other": "Save ({{count}})",
     "saveTitle_one": "Save {{count}} change?",
     "saveTitle_other": "Save {{count}} changes?",
-    "saveHint": "Each change is listed in the correction log for the referee.",
     "saved_one": "{{count}} change saved",
     "saved_other": "{{count}} changes saved",
     "backToBoard": "Back to the board",
@@ -7039,8 +6981,7 @@
     "hint": "Try rotating your device or entering fullscreen mode.",
     "phoneHint": "On a phone, the scoring screen has a layout of its own.",
     "usePhone": "Use the phone layout",
-    "fullscreen": "Enter fullscreen",
-    "fullscreenNote": "Fullscreen removes browser headers to maximize screen space."
+    "fullscreen": "Enter fullscreen"
   },
   "simpleBoard": {
     "back": "Back",
@@ -7059,7 +7000,6 @@
     "resetTitle": "Start a new game?",
     "resetMessage": "The points and sets go back to 0. The team names and colours stay.",
     "resetConfirm": "New game",
-    "hint": "Tap a team to give it a point.",
     "nextSet": "Next set",
     "nextSetTied": "One team must lead to end the set.",
     "pointFor": "Point for {{team}} ({{points}})",
@@ -7075,7 +7015,7 @@
     "chooseColour": "Shirt colour of {{team}}",
     "teamName": "Name",
     "nameRequired": "Required",
-    "intro": "Unofficial: no rosters, officials or signatures. The line-ups are optional: without one a team plays without rotation or substitutions. Everything else is the normal scoreboard.",
+    "intro": "Unofficial: no rosters, officials or signatures. Line-ups are optional.",
     "format": "Format",
     "bestOf": "Best of {{count}}",
     "start": "Coin toss"
@@ -7182,7 +7122,6 @@
     "notNow": "Not now",
     "setUpDone": "Passkey set up. Next time your fingerprint or face is enough.",
     "sectionTitle": "Passkeys",
-    "sectionHint": "Sign in with your fingerprint, face or device PIN instead of the password.",
     "none": "No passkey yet.",
     "add": "Add a passkey on this device",
     "passwordPrompt": "Your password, to add a passkey",
@@ -7209,7 +7148,6 @@
     "preview": "Show",
     "hidePreview": "Hide",
     "notNow": "Not now",
-    "hint": "Check it with the coach. The coach and the captain sign at the coin toss as usual.",
     "used": "Roster of the team loaded: {{count}} players",
     "players_one": "{{count}} player",
     "players_other": "{{count}} players",
@@ -7448,14 +7386,12 @@
   "phonePair": {
     "menu": "Pair a phone (keyboard)",
     "title": "Pair a phone",
-    "intro": "Type on your phone: what you type there goes live into the text field selected on this device.",
     "scanHint": "Scan the QR code with the phone camera.",
     "orCode": "Or open {{url}} on the phone and type this code:",
     "code": "Code",
     "validFor": "Code valid for {{time}}",
     "waiting": "Waiting for the phone…",
     "paired": "Phone connected",
-    "pairedHint": "Tap a text field on this device, then type on the phone. Next field and Enter work from the phone too.",
     "phoneAway": "Phone not reachable",
     "hideKeyboard": "Hide this device’s keyboard while the phone is connected",
     "unpair": "Unpair",
@@ -7496,7 +7432,6 @@
     "copyOrganizerLink": "Copy organizer link",
     "badOrganizer": "This is not a tournament code (10 letters and digits).",
     "organizerHint": "Enter the same code on every scorer device of the tournament: the organizer link lists all its matches, with results and PDFs.",
-    "otherDevice": "Continue on another device: there, choose Restore match on Home and enter the backup code and the referee PIN (Backups above).",
     "delete": "Delete from the cloud",
     "page": {
       "sharedTitle": "Match",
@@ -7672,7 +7607,7 @@
     "applied": {"summary_one": "From the photo: {{count}} player", "summary_other": "From the photo: {{count}} players", "undo": "Undo import", "undone": "The roster is back as it was before the photo."},
     "lang": {"label": "Language of the list", "other": "Other", "hint": "Choose the list's language first: the reading then knows its words, and is faster."}
   },
-  "offlinePrep": {"button": "Prepare for offline", "title": "Prepare for offline", "intro": "Saves the app and its tools on this device, so a new match can start and be scored without internet. Today's games, rosters, saved teams and the guides are updated too.", "needsConnection": "Offline: prepare while you have internet.", "offlineWithCopy": "No connection: this is what was prepared at {{time}}.", "lineReady": "Ready for offline · prepared at {{time}}", "lineMissing_one": "Prepared at {{time}} · {{count}} thing missing", "lineMissing_other": "Prepared at {{time}} · {{count}} things missing", "running": "Preparing…", "cancelled": "Stopped. What was fetched before stays on this device.", "again": "Prepare again", "done": "Done", "ready": "Ready for offline", "notReady_one": "{{count}} thing missing", "notReady_other": "{{count}} things missing", "preparedAt": "prepared at {{time}}", "rostersHint": "A team can still send its roster while you are online: then prepare again. Without it, use PDF or photo in match setup, or type it in.", "againHint": "Prepare again while you have internet: under each item is what it needs.", "fromCopy": "From the copy prepared at {{time}}", "summary": {"games_one": "{{count}} game", "games_other": "{{count}} games", "rosters_one": "{{count}} roster", "rosters_other": "{{count}} rosters", "savedTeams_one": "{{count}} saved team", "savedTeams_other": "{{count}} saved teams", "photo": "photo reading ready", "guides_one": "{{count}} guide", "guides_other": "{{count}} guides", "videos_one": "{{count}} video", "videos_other": "{{count}} videos"}, "item": {"games": "Today's games", "rosters": "Rosters of today's games", "savedTeams": "Saved teams", "clubLists": "Club licence lists", "app": "The app on this device", "photo": "Photo reading", "scoresheet": "Scoresheet PDF", "pdfImport": "PDF import", "helpFiles": "Guides", "helpFilesVideos": "Guides and help videos"}, "state": {"ok": "done", "na": "done", "missing": "something missing", "failed": "not done", "cancelled": "stopped", "running": "in progress", "waiting": "waiting", "updated": "updated", "notUpdated": "not updated"}, "detail": {"running": "Loading…", "files": "{{done}} of {{total}} files", "cancelled": "Stopped", "native": "Part of the app", "local": "Served by the hall's server", "notForAccount": "Not for this account", "offline": "Not loaded: no connection to the server", "forbidden": "Not loaded: this account may not read them", "failed": "Not loaded: the server did not answer", "gamesFromCopy_one": "Not loaded: the list from earlier today ({{count}} game) is kept", "gamesFromCopy_other": "Not loaded: the list from earlier today ({{count}} games) is kept", "noGames": "No home game of your club today", "noRosters": "No game to prepare today", "rosters": "{{have}} of {{expected}} on this device", "people_one": "{{count}} person on the lists", "people_other": "{{count}} people on the lists", "appSaved": "Saved on this device: it opens without internet", "appNotReady": "Not saved yet: keep this page open a moment, then prepare again", "noWorker": "This browser cannot keep it: install the app, or use Chrome, Edge, Firefox or Safari", "photoReady": "Ready: the files are on this device", "photoFailed": "Not loaded: prepare again", "scoresheetReady": "Ready: the match-end PDF is made on this device", "pdfReady": "Ready: rosters from a PDF without internet", "toolFailed": "Not saved yet: prepare again", "helpNone": "None on this device yet", "noStore": "This device cannot keep them", "quota": "Not enough space on this device", "quotaVideos": "Not enough space for the videos", "partial_one": "{{count}} file not loaded: prepare again", "partial_other": "{{count}} files not loaded: prepare again"}, "missing": {"home": "Home roster of game {{game}} ({{team}}): not sent yet", "away": "Away roster of game {{game}} ({{team}}): not sent yet"}, "readyDetail": "A new match starts and is scored without internet", "alsoPrepared": "Also prepared: {{list}}", "alsoPreparing": "Also updating today's games, rosters, saved teams, licence lists and guides…", "alsoNotUpdated": "Today's games, rosters and saved teams: not updated", "size": {"kb": "{{size}} KB", "mb": "{{size}} MB"}, "videos": {"label": "Also save the help videos", "hint": "About {{size}} more on this device. They then play in the help without internet.", "hintOn_one": "On this device: {{count}} video, {{size}} with the guides. Switch off to delete the videos.", "hintOn_other": "On this device: {{count}} videos, {{size}} with the guides. Switch off to delete the videos."}, "guides": {"title": "Guides", "onDevice_one": "{{count}} on this device ({{size}}): it opens without internet", "onDevice_other": "{{count}} on this device ({{size}}): they open without internet", "onSite": "On openvolley.app", "howTo": "“Prepare for offline” on Home saves them on this device while you have internet.", "allOnSite": "All guides on openvolley.app", "pdf": "PDF", "video": "Video", "fromDevice": "from this device", "pages_one": "{{count}} page", "pages_other": "{{count}} pages", "page": "Page {{page}} of {{count}}", "opening": "Opening the guide…", "zoom": "Zoom", "zoomIn": "Zoom in", "zoomOut": "Zoom out", "gone": "This file is no longer on this device. Prepare for offline again while you have internet.", "notShown": "This guide cannot be shown on this device."}},
+  "offlinePrep": {"button": "Prepare for offline", "title": "Prepare for offline", "intro": "Saves on this device what a new match needs without internet.", "needsConnection": "Offline: prepare while you have internet.", "offlineWithCopy": "No connection: this is what was prepared at {{time}}.", "lineReady": "Ready for offline · prepared at {{time}}", "lineMissing_one": "Prepared at {{time}} · {{count}} thing missing", "lineMissing_other": "Prepared at {{time}} · {{count}} things missing", "running": "Preparing…", "cancelled": "Stopped. What was fetched before stays on this device.", "again": "Prepare again", "done": "Done", "ready": "Ready for offline", "notReady_one": "{{count}} thing missing", "notReady_other": "{{count}} things missing", "preparedAt": "prepared at {{time}}", "rostersHint": "A team can still send its roster while you are online: then prepare again. Without it, use PDF or photo in match setup, or type it in.", "againHint": "Prepare again while you have internet: under each item is what it needs.", "fromCopy": "From the copy prepared at {{time}}", "summary": {"games_one": "{{count}} game", "games_other": "{{count}} games", "rosters_one": "{{count}} roster", "rosters_other": "{{count}} rosters", "savedTeams_one": "{{count}} saved team", "savedTeams_other": "{{count}} saved teams", "photo": "photo reading ready", "guides_one": "{{count}} guide", "guides_other": "{{count}} guides", "videos_one": "{{count}} video", "videos_other": "{{count}} videos"}, "item": {"games": "Today's games", "rosters": "Rosters of today's games", "savedTeams": "Saved teams", "clubLists": "Club licence lists", "app": "The app on this device", "photo": "Photo reading", "scoresheet": "Scoresheet PDF", "pdfImport": "PDF import", "helpFiles": "Guides", "helpFilesVideos": "Guides and help videos"}, "state": {"ok": "done", "na": "done", "missing": "something missing", "failed": "not done", "cancelled": "stopped", "running": "in progress", "waiting": "waiting", "updated": "updated", "notUpdated": "not updated"}, "detail": {"running": "Loading…", "files": "{{done}} of {{total}} files", "cancelled": "Stopped", "native": "Part of the app", "local": "Served by the hall's server", "notForAccount": "Not for this account", "offline": "Not loaded: no connection to the server", "forbidden": "Not loaded: this account may not read them", "failed": "Not loaded: the server did not answer", "gamesFromCopy_one": "Not loaded: the list from earlier today ({{count}} game) is kept", "gamesFromCopy_other": "Not loaded: the list from earlier today ({{count}} games) is kept", "noGames": "No home game of your club today", "noRosters": "No game to prepare today", "rosters": "{{have}} of {{expected}} on this device", "people_one": "{{count}} person on the lists", "people_other": "{{count}} people on the lists", "appSaved": "Saved on this device: it opens without internet", "appNotReady": "Not saved yet: keep this page open a moment, then prepare again", "noWorker": "This browser cannot keep it: install the app, or use Chrome, Edge, Firefox or Safari", "photoReady": "Ready: the files are on this device", "photoFailed": "Not loaded: prepare again", "scoresheetReady": "Ready: the match-end PDF is made on this device", "pdfReady": "Ready: rosters from a PDF without internet", "toolFailed": "Not saved yet: prepare again", "helpNone": "None on this device yet", "noStore": "This device cannot keep them", "quota": "Not enough space on this device", "quotaVideos": "Not enough space for the videos", "partial_one": "{{count}} file not loaded: prepare again", "partial_other": "{{count}} files not loaded: prepare again"}, "missing": {"home": "Home roster of game {{game}} ({{team}}): not sent yet", "away": "Away roster of game {{game}} ({{team}}): not sent yet"}, "readyDetail": "A new match starts and is scored without internet", "alsoPrepared": "Also prepared: {{list}}", "alsoPreparing": "Also updating today's games, rosters, saved teams, licence lists and guides…", "alsoNotUpdated": "Today's games, rosters and saved teams: not updated", "size": {"kb": "{{size}} KB", "mb": "{{size}} MB"}, "videos": {"label": "Also save the help videos", "hint": "About {{size}} more on this device. They then play in the help without internet.", "hintOn_one": "On this device: {{count}} video, {{size}} with the guides. Switch off to delete the videos.", "hintOn_other": "On this device: {{count}} videos, {{size}} with the guides. Switch off to delete the videos."}, "guides": {"title": "Guides", "onDevice_one": "{{count}} on this device ({{size}}): it opens without internet", "onDevice_other": "{{count}} on this device ({{size}}): they open without internet", "onSite": "On openvolley.app", "howTo": "“Prepare for offline” on Home saves them on this device while you have internet.", "allOnSite": "All guides on openvolley.app", "pdf": "PDF", "video": "Video", "fromDevice": "from this device", "pages_one": "{{count}} page", "pages_other": "{{count}} pages", "page": "Page {{page}} of {{count}}", "opening": "Opening the guide…", "zoom": "Zoom", "zoomIn": "Zoom in", "zoomOut": "Zoom out", "gone": "This file is no longer on this device. Prepare for offline again while you have internet.", "notShown": "This guide cannot be shown on this device."}},
   "matchInfoFile": {
     "title": "Match information",
     "gameNumber": "Game number",
@@ -7694,7 +7629,6 @@
   "svrzMatchblatt": {
     "button": "SVRZ paper sheet (E-Scoring)",
     "title": "Matchblatt E-Scoring (SVRZ)",
-    "description": "SVRZ's paper sheet, kept next to the app in the test season. The game details are filled in: check the names and change them if needed. Results, remarks and signatures are written by hand.",
     "scorer": "Scorer",
     "captainHome": "Home captain",
     "captainAway": "Away captain",

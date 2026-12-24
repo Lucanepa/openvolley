@@ -175,7 +175,6 @@ describe('rally mode: the decision change on a replay', () => {
     expect(labels()).toEqual(['Point A', 'Point B'])
     expect(radios.every(r => r.getAttribute('aria-checked') === 'false')).toBe(true)
     expect(confirmButton().disabled).toBe(true)
-    expect(screen.getByTestId('decision-choose')).toBeTruthy()
     // before any choice: the score now, and what each option gives (the
     // team given the rally scores and serves)
     expect(currentScore()).toBe('1:1')
@@ -185,7 +184,6 @@ describe('rally mode: the decision change on a replay', () => {
     fireEvent.click(radio('point_away'))
     await waitFor(() => expect(radio('point_away').getAttribute('aria-checked')).toBe('true'), { timeout: 5000 })
     expect(confirmButton().disabled).toBe(false)
-    expect(screen.queryByTestId('decision-choose')).toBeNull()
     fireEvent.click(radio('point_home'))
     await waitFor(() => expect(radio('point_home').getAttribute('aria-checked')).toBe('true'), { timeout: 5000 })
     expect(radio('point_away').getAttribute('aria-checked')).toBe('false')

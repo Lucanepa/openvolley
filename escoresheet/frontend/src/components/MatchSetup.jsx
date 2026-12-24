@@ -4537,7 +4537,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               >
                 {t('matchSetup.uploadPdf')}
               </Button>
-              <p className="m-0 text-xs text-stone-500">{t('matchSetup.rosterImport.pdfHint')}</p>
               {s.pdfFile && (
                 <>
                   <span className="truncate text-xs text-stone-700">{s.pdfFile.name}</span>
@@ -5166,7 +5165,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 {user && <Field tone="compact" className={cn(FIELD, 'mt-3')} label={t('matchSetup.teamContactEmail', 'Team contact email (optional)')} hint={t('matchSetup.teamContactEmailHint', 'Gets the final scoresheet by email. Only this match\'s scorers see it.')}>
                   <Input aria-label={`${t('common.awayTeam')} ${t('matchSetup.teamContactEmail', 'Team contact email (optional)')}`} type="email" inputMode="email" autoComplete="off" value={awayContactEmail} onChange={e => setAwayContactEmail(e.target.value)} maxLength={254} />
                 </Field>}
-                {!user && <p className="mt-3 text-xs text-stone-500">{t('matchSetup.guestFinalSheetHint', 'At the end of the match you download the scoresheet (PDF) and the match data to this device.')}</p>}
 
               </div>
 
@@ -5765,9 +5763,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           <h4 className="text-sm font-semibold text-stone-800">
             {t('rosterSetup.signatures', 'Signatures')}
           </h4>
-          <p className="mt-1 mb-4 text-xs text-stone-500">
-            {t('rosterSetup.signaturesDescription', 'Optional: Coach and captain can sign the roster before the coin toss.')}
-          </p>
           <div className="flex flex-wrap gap-4 stack:flex-col">
             {/* Captain Signature */}
             <div className="min-w-[150px] flex-1">
@@ -6018,9 +6013,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 )}
               </div>
               <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-                <div className="text-xs font-semibold text-amber-800">
-                  {t('matchSetup.modals.reviewImportedData')}
-                </div>
                 <ul className="mt-2 mb-0 list-disc pl-5 text-xs leading-relaxed text-stone-600">
                   <li>{t('matchSetup.modals.reviewAddBenchOfficials')}</li>
                   <li>{t('matchSetup.modals.reviewVerifyDob')}</li>
@@ -6684,9 +6676,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           <h4 className="text-sm font-semibold text-stone-800">
             {t('rosterSetup.signatures', 'Signatures')}
           </h4>
-          <p className="mt-1 mb-4 text-xs text-stone-500">
-            {t('rosterSetup.signaturesDescription', 'Optional: Coach and captain can sign the roster before the coin toss.')}
-          </p>
           <div className="flex flex-wrap gap-4 stack:flex-col">
             {/* Captain Signature */}
             <div className="min-w-[150px] flex-1">
@@ -6938,9 +6927,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 )}
               </div>
               <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-                <div className="text-xs font-semibold text-amber-800">
-                  {t('matchSetup.modals.reviewImportedData')}
-                </div>
                 <ul className="mt-2 mb-0 list-disc pl-5 text-xs leading-relaxed text-stone-600">
                   <li>{t('matchSetup.modals.reviewAddBenchOfficials')}</li>
                   <li>{t('matchSetup.modals.reviewVerifyDob')}</li>
@@ -8503,9 +8489,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
 
             {/* Warning */}
             <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-              <div className="text-xs font-semibold text-amber-800">
-                {t('matchSetup.modals.reviewImportedData')}
-              </div>
               <ul className="mt-2 mb-0 list-disc pl-5 text-xs leading-relaxed text-stone-600">
                 <li>{t('matchSetup.modals.reviewAddBenchOfficials')}</li>
                 <li>{t('matchSetup.modals.reviewVerifyDob')}</li>

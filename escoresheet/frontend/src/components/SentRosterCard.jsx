@@ -73,7 +73,7 @@ export default function SentRosterCard({ row, side, onUse, onDismiss, newVersion
         <Button variant="secondary" size="lg" onClick={() => setOpen((v) => !v)}>{open ? t('sentRoster.hidePreview') : t('sentRoster.preview')}</Button>
         <Button variant="ghost" size="lg" onClick={onDismiss} data-testid={`sent-roster-dismiss-${side}`}>{t('sentRoster.notNow')}</Button>
       </div>
-      <p className="m-0 mt-2 text-xs text-emerald-800">{t(signed === 'both' ? 'sentRoster.hintSigned' : 'sentRoster.hint')}</p>
+      {signed === 'both' && <p className="m-0 mt-2 text-xs text-emerald-800">{t('sentRoster.hintSigned')}</p>}
     </div>
   )
 }

@@ -205,7 +205,6 @@ describe('the dialog', () => {
     await act(async () => ctl.finish(NOT_SENT))
     const verdict = screen.getByTestId('offline-prep-ready')
     // no hint about rosters on the verdict
-    expect(verdict).not.toHaveTextContent('offlinePrep.rostersHint')
     expect(verdict).not.toHaveTextContent('offlinePrep.missing')
     expect(screen.queryByTestId('offline-prep-not-ready')).toBeNull()
     expect(screen.queryByTestId('offline-prep-not-sent')).toBeNull()
@@ -215,7 +214,6 @@ describe('the dialog', () => {
     expect(rosters).toHaveAttribute('data-state', 'ok')
     expect(rosters.innerHTML).not.toMatch(/amber|red-/)
     expect(within(screen.getByTestId('offline-prep-not-sent')).getByText('offlinePrep.missing.away|game=940003,team=VC Nirgendwo H2')).toBeInTheDocument()
-    expect(rosters).toHaveTextContent('offlinePrep.rostersHint')
     expect(rosters).toHaveTextContent('offlinePrep.state.updated')
   })
 
@@ -240,7 +238,6 @@ describe('the dialog', () => {
     // the scoresheet only: the roster not sent is not counted
     expect(verdict).toHaveTextContent('offlinePrep.notReady|count=1')
     expect(verdict).toHaveTextContent('offlinePrep.againHint')
-    expect(verdict).not.toHaveTextContent('offlinePrep.rostersHint')
     expect(screen.getByTestId('offline-prep-scoresheet')).toHaveAttribute('data-state', 'failed')
     expect(screen.getByTestId('offline-prep-scoresheet')).toHaveTextContent('offlinePrep.detail.toolFailed')
     // "Prepare again" runs it once more

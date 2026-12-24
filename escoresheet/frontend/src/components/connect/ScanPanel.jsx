@@ -143,7 +143,6 @@ export function ScanPanel({ role, url, access, status, noUrlText, gateText = nul
             contentClassName="basis-full"
           >
             <p className="select-all break-all rounded-lg bg-white px-2 py-1.5 text-center font-mono text-[11px] leading-snug text-stone-700" data-testid="scan-url">{url}</p>
-            <p className="mt-1 text-center text-[11px] text-stone-400">{t('connectTablets.scan.noPinInLink', 'Links and codes never contain the PIN.')}</p>
           </Disclosure>
         </div>
       )}

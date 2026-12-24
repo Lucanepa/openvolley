@@ -76,7 +76,6 @@ export default function DeviceCheckCard({ inOptions = false, className = '' }) {
                 {t('home.deviceCheck.keep')}
               </button>
             )}
-            {!inOptions && <span className="text-[11px] leading-snug text-sky-800">{t('home.deviceCheck.changeLater')}</span>}
           </div>
         </div>
       </div>

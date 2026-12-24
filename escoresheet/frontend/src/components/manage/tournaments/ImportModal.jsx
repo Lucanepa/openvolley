@@ -247,7 +247,6 @@ export default function ImportModal({ open, bundle, onClose, onApplied }) {
       </>}
     >
       <div className="space-y-4">
-        <p className="text-xs text-stone-600">{t('tournaments.import.intro')}</p>
         <div className="flex flex-wrap gap-2">
           {xlsx && (
             <Button variant="ghost" size="sm" icon={Download} onClick={downloadTemplate} data-testid="import-template">{t('tournaments.import.template.download')}</Button>

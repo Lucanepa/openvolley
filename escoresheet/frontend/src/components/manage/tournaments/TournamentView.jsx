@@ -153,7 +153,6 @@ function DetailsSection({ bundle, reload, onDeleted }) {
               />
             ))}
           </RowList>
-          {(bundle.invited || []).length > 0 && <p className="mt-1 text-xs text-stone-500">{t('tournaments.invitedHint')}</p>}
         </Card>
       )}
 
@@ -191,7 +190,7 @@ function CourtsSection({ bundle, reload }) {
   }
   return (
     <Card>
-      <CardHeading title={t('tournaments.sections.courts')} hint={t('tournaments.flexHint')} />
+      <CardHeading title={t('tournaments.sections.courts')} />
       {rows.length === 0 ? <EmptyInset>{t('tournaments.noCourts')}</EmptyInset> : (
         <RowList>
           {rows.map((c, i) => (
