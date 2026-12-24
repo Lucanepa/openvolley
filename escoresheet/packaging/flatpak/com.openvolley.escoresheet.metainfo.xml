@@ -71,6 +71,17 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.14" date="2026-12-24">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.14</url>
+      <description>
+        <ul>
+          <li>Home: one "New match" button, then "Empty match" or "Scheduled match"</li>
+          <li>Login is a plain button at the bottom of Home</li>
+          <li>Fewer explanatory notes on every screen</li>
+          <li>New help videos and guides for the new Home</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.13" date="2026-12-24">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.13</url>
       <description>
