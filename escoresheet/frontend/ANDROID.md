@@ -453,6 +453,15 @@ with 5173 → 8080 as the default until it answered), stores the address and
 reloads. **Options → Use this tablet as** opens the bundled
 referee, bench or livescore view; they share the chosen server.
 
+**A scoreboard with its own Wi-Fi.** Nothing to set: the app stays on the cloud
+and also sends the score to a relay at the Wi-Fi's gateway, port 8080
+(`src/utils/boardMirror.js`, `WifiGatewayPlugin.java`, permission
+`ACCESS_NETWORK_STATE`). It looks every 10 s from the first live state on, so
+the board can be switched on or off during a match, and works without internet
+and for Easy matches. Whatever answers there gets the public live state only:
+no PINs, no people, no line-ups. On a tablet with mobile data, Android may send
+this traffic over the SIM while the Wi-Fi has no internet: use Wi-Fi only.
+
 **Joining a scoretable (follow-up, not built).** The desktop's Connect tablets
 dialog shows a Wi-Fi QR code (when the laptop creates the Wi-Fi) and a QR code
 per role. In the app there is no scanner yet: the Wi-Fi QR is scanned with
