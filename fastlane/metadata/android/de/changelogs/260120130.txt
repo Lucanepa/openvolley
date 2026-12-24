@@ -1,0 +1,5 @@
+OpenVolley 26.12.13
+- Im WLAN einer Anzeigetafel schickt die Android-App den Punktestand direkt an die Tafel, auch ohne Internet
+- Auch Easy-Matches erscheinen so auf der Tafel
+- Manager: das SVRZ-Papierblatt bei jedem Spiel
+- Neue Zeichnungen zu den Festtagen auf dem Ball

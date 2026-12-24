@@ -1,0 +1,5 @@
+OpenVolley 26.12.13
+- Sul Wi-Fi di un tabellone, l'app Android invia il punteggio direttamente al tabellone, anche senza internet
+- Anche le partite Easy appaiono così sul tabellone
+- Manager: il foglio cartaceo SVRZ per ogni partita
+- Nuovi disegni delle feste sul pallone
