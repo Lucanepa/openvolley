@@ -1,0 +1,5 @@
+OpenVolley 26.12.14
+- Home: un solo pulsante «Nuova partita», poi «Partita vuota» o «Partita dal calendario»
+- L'accesso è un semplice pulsante in fondo alla home
+- Meno note esplicative in tutte le schermate
+- Nuovi video di aiuto e guide per la nuova home

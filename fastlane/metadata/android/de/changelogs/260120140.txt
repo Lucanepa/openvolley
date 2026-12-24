@@ -1,0 +1,5 @@
+OpenVolley 26.12.14
+- Startseite: ein Knopf «Neues Spiel», dann «Leeres Spiel» oder «Spiel aus dem Spielplan»
+- Die Anmeldung ist ein einfacher Knopf unten auf der Startseite
+- Weniger erklärende Hinweise auf allen Bildschirmen
+- Neue Hilfevideos und Anleitungen zur neuen Startseite

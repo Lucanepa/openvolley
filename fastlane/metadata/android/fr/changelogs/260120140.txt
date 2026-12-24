@@ -1,0 +1,5 @@
+OpenVolley 26.12.14
+- Accueil : un seul bouton « Nouveau match », puis « Match vide » ou « Match du calendrier »
+- La connexion est un simple bouton en bas de l'accueil
+- Moins de notes explicatives sur tous les écrans
+- Nouvelles vidéos d'aide et nouveaux guides pour le nouvel accueil
