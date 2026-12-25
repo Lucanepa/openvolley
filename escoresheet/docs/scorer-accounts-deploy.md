@@ -200,3 +200,46 @@ online start (service worker); until then they cannot reopen a closed match.
 - **Full undo:** restore the dump from step 1 ("Restore the database" in the
   runbook). Accounts, invites and saved teams created after the deploy are
   lost.
+
+## 8. Admin rights need a passkey (db/072, `ADMIN_PASSKEY_REQUIRED`)
+
+Off by default. Deploy with it off, and switch it on once every admin has a
+passkey. Until then the behaviour is today's, except that every session records
+whether it was proven with a passkey (`auth.app_sessions.passkey_at`).
+
+1. **Migration 072, as `ov_owner`** (idempotent, adds one column and widens the
+   token purposes). `roles.sql` does not change.
+   ```bash
+   lenovo$ ssh hetzner 'cd /opt/openvolley && docker compose exec -T ov-postgres psql -U ov_owner -d openvolley -v ON_ERROR_STOP=1' \
+             < escoresheet/backend/db/072_admin_passkey.sql
+   ```
+   Then the same on the dev database.
+2. **Restart the backend after step 1.** It reads the session columns once,
+   at first use, so a backend that started before the column existed keeps
+   proofs off until it restarts.
+3. **Find the admins without a passkey** (run on the database):
+   ```sql
+   SELECT p.user_id, p.roles
+     FROM public.profiles p
+    WHERE p.roles && ARRAY['admin', 'super_admin', 'region_admin']::text[]
+      AND NOT EXISTS (SELECT 1 FROM auth.passkeys k WHERE k.user_id = p.user_id);
+   ```
+   Each of them: sign in with the password, open the manager console (the
+   card **Admin rights need your passkey** is at its top), enter the password
+   and **Send code**, then the code mailed to the account's address into
+   **Set up passkey** (valid 10 minutes, one use, five tries). The new passkey
+   counts for that session at once.
+4. **Check** that each admin signs in with the passkey and that `GET /api/me`
+   says `adminLocked: false`, and that a password-only sign-in says `true`.
+5. **Switch on**: in `.env` set `ADMIN_PASSKEY_REQUIRED=on`, then
+   `docker compose up -d`. From then on a session without a passkey proof has
+   no admin power: an admin with a password sign-in still scores, and the manager
+   console shows the **Use passkey** card instead of the admin tabs. The log shows `[Config] ADMIN_PASSKEY_REQUIRED=on`.
+6. **Back out** (the emergency way in): set it to `off` (or remove the line)
+   and `docker compose up -d`. Nothing else changes.
+
+What the switch does not change: sessions made before it are unproven and
+locked until a passkey sign-in; a password reset or a password change removes
+every passkey (so that account is back to step 3); a manager handover copies
+the proof of the session it comes from; the club API tokens are the account's
+(not a session's) and keep working.

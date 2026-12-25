@@ -41,7 +41,7 @@ import { normalizeBenchRequest, normalizeBenchResponse, createBenchRequestStore,
 // Pure helpers only (no pg, no I/O at import): safe in the LAN / SEA build.
 import { ipBucketKey, createConcurrencyGate, bearerFromHeaders, EMAIL_CONFIRMATION_MARK } from './lib/auth.js'
 import { createAttemptLimiter, createPinFailureBudget, pinScope, PIN_MATCH_FAILURE_MAX, PIN_SEARCH_FAILURE_MAX, PIN_RANGE_FAILURE_MAX, MATCH_SERVER_ONLY_COLUMNS, RESTORE_DEFAULTS } from './lib/matchRestore.js'
-import { accessForSport } from './lib/access.js'
+import { accessForSport, adminPasskeyRequiredFrom } from './lib/access.js'
 import { newRequestId, formatDbRejection, createLogLimiter, createConnectionSummary } from './lib/opsLog.js'
 import { plainHttpAnswer, isPlainVisitor, formatPlainHttpLine, plainHttpLogKey } from './lib/plainHttp.js'
 import { renderLandingPage, landingMatchRow, roleUrl, INDOOR_ROLES, BEACH_ROLES } from './lib/landingPage.js'
@@ -829,6 +829,7 @@ function getDataLayer() {
     const auth = au.createAuth({
       pool: db.pool,
       mailer,
+      adminPasskeyRequired: adminPasskeyRequiredFrom(process.env),
       onAccountConfirmed: (userId) => notices.notify(userId),
       contactEmail: CONTACT_EMAIL,
       // Sign-up needs the licence number (owner 23.11.2026); OV_SIGNUP_LICENCE=optional
@@ -874,7 +875,8 @@ function getDataLayer() {
       }
     })
     // Roles from public.profiles (never the request), 30 s per process (lib/access.js)
-    const access = ac.createAccessResolver({ pool: db.pool })
+    const access = ac.createAccessResolver({ pool: db.pool, passkeyRequired: adminPasskeyRequiredFrom(process.env) })
+    if (adminPasskeyRequiredFrom(process.env)) console.log('[Config] ADMIN_PASSKEY_REQUIRED=on: admin rights need a passkey on the session')
     // Clubs (db/018, lib/clubs.js) audit through accounts, which asks them for /api/me
     let clubs = null
     // An admin's delete / reject of an account runs delete-account's own deletion (files included)
@@ -1249,10 +1251,18 @@ const WRITE_DENYLIST = {
 // scorer writes test matches only (db/007, docs/scorer-accounts-spec.md).
 const MATCH_OWNED_TABLES = new Set(['matches', 'sets', 'events', 'match_live_state'])
 
+/**
+ * The access of a signed-in user object (requireUser, verifyToken: with its
+ * session's passkey proof, lib/access.js) or of a bare account id, which is an
+ * unproven session (ADMIN_PASSKEY_REQUIRED: no admin powers).
+ */
+function accessOf(layer, who) {
+  return typeof who === 'string' ? layer.access.get(who) : layer.access.get(who.id, who.passkeyProven === true)
+}
 /** Is this account an admin? (lib/access.js, cached 30 s); a database error counts as "no". */
-async function isAdminUser(layer, userId) {
+async function isAdminUser(layer, who) {
   try {
-    return (await layer.access.get(userId)).isAdmin
+    return (await accessOf(layer, who)).isAdmin
   } catch (err) {
     console.warn('[auth] admin check failed:', err?.message)
     return false
@@ -1269,8 +1279,8 @@ const REFEREE_DIRECTORY_SPORTS = Object.freeze(['indoor', 'beach'])
  * Does this account fill a scoresheet's officials (REFEREE_DIRECTORY_SPORTS)?
  * THROWS when the roles cannot be read (callers answer 503, never "no").
  */
-async function fillsOfficials(layer, userId) {
-  const a = await layer.access.get(userId)
+async function fillsOfficials(layer, who) {
+  const a = await accessOf(layer, who)
   if (a.isAdmin) return true
   return REFEREE_DIRECTORY_SPORTS.some((sport) => accessForSport(a, sport).canScore === true)
 }
@@ -1283,8 +1293,8 @@ async function fillsOfficials(layer, userId) {
  * official match"). THROWS when the roles cannot be read (the caller leaves
  * the licences out).
  */
-async function readsRefereeLicences(layer, userId) {
-  const a = await layer.access.get(userId)
+async function readsRefereeLicences(layer, who) {
+  const a = await accessOf(layer, who)
   return a.isAdmin === true || accessForSport(a, 'indoor').canScore === true
 }
 
@@ -1294,9 +1304,9 @@ async function readsRefereeLicences(layer, userId) {
  * sign up for one. When the roles cannot be read, yes: the limits only bound
  * the read.
  */
-async function readsLikeAnonymous(layer, userId) {
+async function readsLikeAnonymous(layer, who) {
   try {
-    return (await layer.access.get(userId)).roles.length === 0
+    return (await accessOf(layer, who)).roles.length === 0
   } catch (err) {
     console.warn('[DB] access check failed (read limited like an anonymous one):', err?.message)
     return true
@@ -1683,7 +1693,7 @@ const MATCH_SPORTS = ['indoor', 'beach']
  * THROWS when the roles cannot be read (callers answer 503, never "not a scorer").
  */
 async function matchOwnerFor(layer, user) {
-  const a = await layer.access.get(user.id)
+  const a = await accessOf(layer, user)
   if (a.isAdmin) return { userId: user.id, admin: true }
   const canScoreIn = (sport) => (a.apps ? a.apps[sport]?.canScore === true : sport === 'indoor' && a.canScore === true)
   const testOnlySports = MATCH_SPORTS.filter((sport) => !canScoreIn(sport))
@@ -1696,14 +1706,15 @@ async function matchOwnerFor(layer, user) {
  * a range lock refuses it) and the device it names (`device`, deviceOf), or
  * null when neither. A roles read that fails trusts nothing.
  */
-function pinTrustOf(layer, userId, device) {
+function pinTrustOf(layer, user, device) {
+  const userId = user?.id || null
   if (!userId && !device) return null
   return {
-    userId: userId || null,
+    userId,
     deviceId: device?.id || null,
     isAdmin: async () => {
       if (!userId) return false
-      try { return (await layer.access.get(userId))?.isAdmin === true } catch { return false }
+      try { return (await accessOf(layer, user))?.isAdmin === true } catch { return false }
     }
   }
 }
@@ -2607,8 +2618,8 @@ async function ownMailRequest(req, res, category) {
 const OWN_MATCH_SQL = '(m.created_by = $2::uuid OR EXISTS (SELECT 1 FROM public.match_editors e WHERE e.match_id = m.id AND e.user_id = $2::uuid))'
 
 /** May the account score a match of any sport? */
-async function canScoreSomeSport(layer, userId) {
-  const a = await layer.access.get(userId)
+async function canScoreSomeSport(layer, who) {
+  const a = await accessOf(layer, who)
   return MATCH_SPORTS.some((sport) => accessForSport(a, sport).canScore === true)
 }
 
@@ -2733,7 +2744,7 @@ function anonReadOptions(table, params) {
  * 'unknown' sends it again. A match deleted before db/056 (no list) keeps
  * its answer.
  */
-async function matchState(layer, externalId, viewerId = null, deviceId = null) {
+async function matchState(layer, externalId, viewer = null, deviceId = null) {
   const { rows } = await layer.db.pool.query(
     `SELECT EXISTS (SELECT 1 FROM public.matches WHERE external_id = $1) AS stored,
             EXISTS (SELECT 1 FROM public.deleted_matches WHERE external_id = $1) AS deleted,
@@ -2744,7 +2755,7 @@ async function matchState(layer, externalId, viewerId = null, deviceId = null) {
   if (!r?.deleted) return 'unknown'
   if (!Array.isArray(r.owners)) return 'deleted'
   if (typeof deviceId === 'string' && deviceId && Array.isArray(r.devices) && r.devices.includes(deviceId)) return 'deleted'
-  if (typeof viewerId === 'string' && (r.owners.includes(viewerId) || await isAdminUser(layer, viewerId))) return 'deleted'
+  if (typeof viewer?.id === 'string' && (r.owners.includes(viewer.id) || await isAdminUser(layer, viewer))) return 'deleted'
   return 'unknown'
 }
 const MATCH_DELETED_BODY = { data: null, error: { message: 'This match was deleted', code: 'OV_MATCH_DELETED' } }
@@ -3136,7 +3147,7 @@ async function handleSignRequest(req, res, endpoint) {
       layer = await getDataLayer()
       const v = await layer.auth.verifyAccessToken(token)
       user = v?.user || null
-      if (user) access = await layer.access.get(user.id)
+      if (user) access = await accessOf(layer, user)
     } catch (err) {
       console.warn('[Sign] account check failed:', err?.message)
       return refuse(signError(503, 'OV_SIGN_UNAVAILABLE', { 'Retry-After': '5' }))
@@ -3304,7 +3315,7 @@ async function handlePairRequest(req, res, endpoint) {
       layer = await getDataLayer()
       const v = await layer.auth.verifyAccessToken(token)
       user = v?.user || null
-      if (user) access = await layer.access.get(user.id)
+      if (user) access = await accessOf(layer, user)
     } catch (err) {
       console.warn('[Pair] account check failed:', err?.message)
       return refuse(pairError(503, 'OV_PAIR_UNAVAILABLE', { 'Retry-After': '5' }))
@@ -4703,7 +4714,7 @@ function handleHttpRequest(req, res) {
           sendJson(res, 400, { success: false, error: 'Invalid request: externalId is required, and gamePin must be a PIN when sent' })
           return
         }
-        if (!(await canScoreSomeSport(layer, user.id))) {
+        if (!(await canScoreSomeSport(layer, user))) {
           sendJson(res, 403, { success: false, error: 'Only scorers can send match information' })
           return
         }
@@ -4760,7 +4771,7 @@ function handleHttpRequest(req, res) {
           sendJson(res, 400, { success: false, error: 'Invalid request: externalId and gamePin are required' })
           return
         }
-        if (!(await canScoreSomeSport(layer, user.id))) {
+        if (!(await canScoreSomeSport(layer, user))) {
           sendJson(res, 403, { success: false, error: 'Only scorers can send the game PIN' })
           return
         }
@@ -5337,7 +5348,7 @@ function handleHttpRequest(req, res) {
           sendJson(res, 429, TOO_MANY, { 'Retry-After': '60', ...noStore })
           return
         }
-        const isAdmin = await isAdminUser(layer, user.id)
+        const isAdmin = await isAdminUser(layer, user)
         let r
         if (req.method === 'POST') {
           let body
@@ -5502,7 +5513,7 @@ function handleHttpRequest(req, res) {
           sendJson(res, 429, TOO_MANY, { 'Retry-After': '60', 'Cache-Control': 'no-store' })
           return
         }
-        if (!(await isAdminUser(layer, user.id))) {
+        if (!(await isAdminUser(layer, user))) {
           sendJson(res, 403, { data: null, error: { message: 'You do not have access to this', code: 'OV_FORBIDDEN' } }, { 'Cache-Control': 'no-store' })
           return
         }
@@ -5649,7 +5660,7 @@ function handleHttpRequest(req, res) {
         }
         let access
         try {
-          access = await layer.access.get(user.id)
+          access = await accessOf(layer, user)
         } catch (err) {
           req.resume()
           console.warn('[manage] access check failed:', err?.message)
@@ -5784,7 +5795,7 @@ function handleHttpRequest(req, res) {
           if (refereeDirectoryWriteAllowed(table, action, params)) {
             let scorer
             try {
-              scorer = await fillsOfficials(layer, authUser.id)
+              scorer = await fillsOfficials(layer, authUser)
             } catch (err) {
               console.warn('[DB] access check failed:', err?.message)
               logRejected(503, 'OV_DB_UNAVAILABLE')
@@ -5793,7 +5804,7 @@ function handleHttpRequest(req, res) {
             }
             allowed = scorer && (action === 'insert' || (await refereeSportsKept(layer, params)))
           }
-          const admin = await isAdminUser(layer, authUser.id)
+          const admin = await isAdminUser(layer, authUser)
           if (!allowed && !admin) {
             logRejected(403, 'OV_READ_ONLY_TABLE')
             sendJson(res, 403, { data: null, error: { message: 'This table is read-only for your account', code: 'OV_READ_ONLY_TABLE' } })
@@ -5843,9 +5854,9 @@ function handleHttpRequest(req, res) {
         let hiddenColumns = null
         // May `userId` read the referee directory? null: the roles could not
         // be read, already answered 503 (never a silent "no").
-        const officialsFillerFor = async (userId) => {
+        const officialsFillerFor = async (who) => {
           try {
-            return await fillsOfficials(layer, userId)
+            return await fillsOfficials(layer, who)
           } catch (err) {
             console.warn('[DB] access check failed:', err?.message)
             logRejected(503, 'OV_DB_UNAVAILABLE')
@@ -5877,7 +5888,7 @@ function handleHttpRequest(req, res) {
             sendJson(res, 401, { data: null, error: { message: code === 'invalid_token' ? 'Invalid or expired session. Please sign in again.' : 'Sign in as a scorer to read the referee directory', code } })
             return
           }
-          const full = await officialsFillerFor(reader.id)
+          const full = await officialsFillerFor(reader)
           if (full === null) return
           if (!full) {
             logRejected(403, 'OV_REFEREE_DIRECTORY')
@@ -5885,7 +5896,7 @@ function handleHttpRequest(req, res) {
             return
           }
           // db/056: which account added a referee is for admins
-          if (!(await isAdminUser(layer, reader.id))) {
+          if (!(await isAdminUser(layer, reader))) {
             if (columnFilterOf(params, REFEREE_DIRECTORY_ADMIN_COLUMNS)) {
               logRejected(400, 'OV_SECRET_FILTER')
               sendJson(res, 400, { data: null, error: { message: 'This column cannot be used as a filter by your account', code: 'OV_SECRET_FILTER' } })
@@ -5934,7 +5945,7 @@ function handleHttpRequest(req, res) {
             if (officialsOnly) {
               let full = false
               try {
-                full = await readsRefereeLicences(layer, reader.id)
+                full = await readsRefereeLicences(layer, reader)
               } catch (err) {
                 console.warn('[DB] access check failed (the referees\' licences left out):', err?.message)
               }
@@ -5955,7 +5966,7 @@ function handleHttpRequest(req, res) {
                 return
               }
               anonView = true
-            } else if (MATCH_OWNED_TABLES.has(table) && !(await isAdminUser(layer, reader.id))) {
+            } else if (MATCH_OWNED_TABLES.has(table) && !(await isAdminUser(layer, reader))) {
               readOwner = { userId: reader.id, restrict: !!check.badFilter }
               includeVoided = 'owned'
             } else {
@@ -6094,7 +6105,7 @@ function handleHttpRequest(req, res) {
 
         // A read without a checked session, or by an account without a role:
         // anonReadOptions, and a slot of anonDbGate
-        const anonymousRead = !isWrite && !authUser && (!sessionReader || await readsLikeAnonymous(layer, sessionReader.id))
+        const anonymousRead = !isWrite && !authUser && (!sessionReader || await readsLikeAnonymous(layer, sessionReader))
         const runOpts = {
           proto: req.headers['x-ov-proto'],
           scope: ownerScoped ? { column: 'user_id', value: authUser.id } : undefined,
@@ -6164,7 +6175,7 @@ function handleHttpRequest(req, res) {
         // match deleted on purpose is 404 OV_MATCH_DELETED: not sent again.
         if (r.status === 200 && table === 'matches' && action === 'update' && Array.isArray(r.changes) && r.changes.length === 0) {
           const ext = singleExternalIdFilter(p.filters)
-          const state = ext ? await matchState(layer, ext, authUser.id, deviceOf(request.device)?.id ?? null) : 'stored'
+          const state = ext ? await matchState(layer, ext, authUser, deviceOf(request.device)?.id ?? null) : 'stored'
           if (state !== 'stored') r = { status: 404, body: state === 'deleted' ? MATCH_DELETED_BODY : MATCH_UNKNOWN_BODY }
         }
         if (r.status === 200 && r.changes?.length) {
@@ -6447,7 +6458,7 @@ function handleHttpRequest(req, res) {
           return
         }
         // the asking device (the apps send it since 2611 SR-1): a device that scored the match hears 'deleted'
-        sendJson(res, 200, { data: { state: await matchState(layer, ext, user.id, deviceOf(body?.device)?.id ?? null) }, error: null })
+        sendJson(res, 200, { data: { state: await matchState(layer, ext, user, deviceOf(body?.device)?.id ?? null) }, error: null })
       } catch (err) {
         sendLayerError('match/known', err)
       }
@@ -6480,7 +6491,7 @@ function handleHttpRequest(req, res) {
         // Signed in: an admin, or the creator or an editor of the match, is
         // not refused by a lock of the address range (the guessers'),
         // lib/matchRestore.js trustedFor
-        const r = await layer.restore.claimMatch(body, { userId: user.id, limitKey: layer.ipKey(clientIp), trust: pinTrustOf(layer, user.id, null) })
+        const r = await layer.restore.claimMatch(body, { userId: user.id, limitKey: layer.ipKey(clientIp), trust: pinTrustOf(layer, user, null) })
         if (r.status === 200 && r.body.data?.role === 'editor') {
           await layer.accounts.auditClaimPin({ actorId: user.id, matchId: r.body.data.id, via: 'claim', role: r.body.data.role })
         }
@@ -6757,16 +6768,17 @@ function handleHttpRequest(req, res) {
         // Signed in: proving the game PIN also makes the caller an editor of
         // the match (take-over by a new scoring device). Optional: without a
         // session, or with the auth database down, it is a plain lookup.
-        let editorUserId = null
+        let editorUser = null
         if (bearerFromHeaders(req.headers)) {
-          try { editorUserId = (await layer.auth.verifyToken(req))?.id || null } catch { editorUserId = null }
+          try { editorUser = (await layer.auth.verifyToken(req)) || null } catch { editorUser = null }
         }
+        const editorUserId = editorUser?.id || null
         const claimDevice = layer.scorer && body?.claim === true ? deviceOf(body?.device) : null
         const takeOver = claimDevice ? (m) => takeOverByPin(layer, m, claimDevice, editorUserId, body?.external_id) : null
         // A signed-in admin, creator or editor of a match of the game number,
         // or the device the database names as its scorer, is not refused by a
         // lock of the address range (the guessers'), lib/matchRestore.js trustedFor
-        const trust = pinTrustOf(layer, editorUserId, layer.scorer ? deviceOf(body?.device) : null)
+        const trust = pinTrustOf(layer, editorUser, layer.scorer ? deviceOf(body?.device) : null)
         const r = await layer.restore.restoreByPin(body, { limitKey: layer.ipKey(clientIp), editorUserId, takeOver, trust })
         if (r.status === 200 && editorUserId && r.body.data?.access === 'editor') {
           await layer.accounts.auditClaimPin({ actorId: editorUserId, matchId: r.body.data.match?.id, via: 'restore-by-pin' })
@@ -6813,7 +6825,7 @@ function handleHttpRequest(req, res) {
         }
         let canScore
         try {
-          const a = await layer.access.get(user.id)
+          const a = await accessOf(layer, user)
           canScore = a.apps ? Object.values(a.apps).some((s) => s?.canScore === true) : a.canScore === true
         } catch (err) {
           console.warn('[Test mail] access check failed:', err?.message)
@@ -7223,7 +7235,7 @@ function handleHttpRequest(req, res) {
               if (action === 'upload' && body && body.bucket === 'backup') {
                 let hasRole
                 try {
-                  hasRole = (await layer.access.get(user.id)).roles.length > 0
+                  hasRole = (await accessOf(layer, user)).roles.length > 0
                 } catch (err) {
                   console.warn('[Storage] access check failed:', err?.message)
                   sendJson(res, 503, DB_UNAVAILABLE_BODY, { 'Retry-After': '5' })
@@ -7239,7 +7251,7 @@ function handleHttpRequest(req, res) {
               if (action === 'upload' && body && body.bucket === 'scoresheets') {
                 let canScore
                 try {
-                  const a = await layer.access.get(user.id)
+                  const a = await accessOf(layer, user)
                   const sport = scoresheetSportOf(body.path)
                   canScore = a.apps ? a.apps[sport]?.canScore === true : sport === 'indoor' && a.canScore === true
                 } catch (err) {

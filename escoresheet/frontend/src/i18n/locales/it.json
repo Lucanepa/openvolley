@@ -4672,6 +4672,7 @@
         "account_email_confirmed": "Indirizzo e-mail confermato",
         "account_passkey_added": "Passkey aggiunta",
         "account_passkey_removed": "Passkey rimossa",
+        "account_passkey_code_sent": "Codice passkey inviato",
         "account_password_changed": "Password cambiata",
         "account_manager_handover": "Profilo aperto nel Manager",
         "account_signed_out_everywhere": "Disconnesso ovunque",
@@ -7136,6 +7137,20 @@
       "limit": "Questo account ha già 10 passkey. Rimuovine prima una.",
       "alreadyHere": "Questo dispositivo ha già una passkey per il tuo account.",
       "unavailable": "Le passkey non sono disponibili al momento. Usa la password."
+    }
+  },
+  "adminPasskey": {
+    "title": "I diritti di admin richiedono la tua passkey",
+    "usePasskey": "Usa passkey",
+    "setUp": "Configura passkey",
+    "sendCode": "Invia codice",
+    "password": "La tua password",
+    "code": "Codice ricevuto via e-mail",
+    "codeSent": "Codice inviato. Controlla la posta.",
+    "errors": {
+      "codeInvalid": "Il codice non è giusto o è scaduto. Richiedine uno nuovo.",
+      "proofRequired": "Conferma prima con la tua passkey.",
+      "codeNotNeeded": "Per questo account non serve un codice."
     }
   },
   "sentRoster": {

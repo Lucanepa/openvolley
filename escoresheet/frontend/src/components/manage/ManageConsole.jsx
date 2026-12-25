@@ -28,6 +28,7 @@ import { useManagerBrand } from '../../managerBrand'
 import LegalLinks from '../../legal/LegalLinks'
 import ContextualHelpPanel from '../help/ContextualHelpPanel'
 import { manageHelpScreen } from '../help/helpSections'
+import AdminPasskeyCard from '../auth/AdminPasskeyCard'
 
 // Each panel appears whole (owner 2026-11-11: "no race -> wait to load"):
 // its first reads (usePanelData) behind the branded spinner (PageSpinner);
@@ -222,7 +223,9 @@ export default function ManageConsole({ tab, onTab, onClose, headerActions, phon
   if (!user || allowed.length === 0) {
     return (
       <div className="ov-kit flex min-h-screen flex-col items-center justify-center gap-4 bg-stone-100 p-6 text-center">
-        <p className="text-sm text-stone-600">{t('manage.errors.forbidden')}</p>
+        {user && access?.adminLocked
+          ? <div className="w-full max-w-md text-left"><AdminPasskeyCard /></div>
+          : <p className="text-sm text-stone-600">{t('manage.errors.forbidden')}</p>}
         {onClose && (
           <button type="button" className={consoleHeaderBtn} onClick={onClose}>
             <ArrowLeft size={14} aria-hidden />{t('manage.backToApp')}
@@ -292,6 +295,8 @@ export default function ManageConsole({ tab, onTab, onClose, headerActions, phon
         footer={<LegalLinks className="text-[11px] text-stone-400" />}
       >
         {phoneTop && <div className="mb-3 sm:hidden">{phoneTop}</div>}
+        {/* db/072: an admin role on a session without a passkey proof: the card, above the panels of the other roles */}
+        {access?.adminLocked && <div className="mb-3"><AdminPasskeyCard /></div>}
         {/* every list of the console: one card per item (owner 2026-11-10) */}
         <RowListCards.Provider value>
         {visited.has('accounts') && <ConsolePanel id="accounts" current={current}><PanelGate><AccountsPanel onPendingCount={setPendingAccounts} filter={filterOf('accounts')} selfId={user.id} selfIsSuperAdmin={!!access?.isSuperAdmin} app={scope} {...pageProps('accounts')} /></PanelGate></ConsolePanel>}

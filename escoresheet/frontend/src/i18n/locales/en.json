@@ -4673,6 +4673,7 @@
         "account_email_confirmed": "Email address confirmed",
         "account_passkey_added": "Passkey added",
         "account_passkey_removed": "Passkey removed",
+        "account_passkey_code_sent": "Passkey code sent",
         "account_password_changed": "Password changed",
         "account_manager_handover": "Profile opened on the manager site",
         "account_signed_out_everywhere": "Signed out everywhere",
@@ -7137,6 +7138,20 @@
       "limit": "This account already has 10 passkeys. Remove one first.",
       "alreadyHere": "This device already has a passkey for your account.",
       "unavailable": "Passkeys aren't available right now. Please use your password."
+    }
+  },
+  "adminPasskey": {
+    "title": "Admin rights need your passkey",
+    "usePasskey": "Use passkey",
+    "setUp": "Set up passkey",
+    "sendCode": "Send code",
+    "password": "Your password",
+    "code": "Code from the mail",
+    "codeSent": "Code sent. Check your mail.",
+    "errors": {
+      "codeInvalid": "That code is not right, or it has expired. Ask for a new one.",
+      "proofRequired": "Confirm with your passkey first.",
+      "codeNotNeeded": "No code is needed for this account."
     }
   },
   "sentRoster": {

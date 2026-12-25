@@ -24,7 +24,7 @@ const NOTICE_TO_APPROVERS = ['signup', 'team_manager_proposal']
 const ACCOUNT_KINDS = MAIL_KINDS.filter((k) => !SCORESHEET_KINDS.includes(k) && !NOTICE_TO_APPROVERS.includes(k))
 // Notices that link nothing: the way out is in the app, and a genuine mail
 // can be told by that (password changed, passkey added).
-const NOTICE_KINDS = ['password_changed', 'passkey_added', 'email_changed', 'sign_in_attempts']
+const NOTICE_KINDS = ['password_changed', 'passkey_added', 'passkey_code', 'email_changed', 'sign_in_attempts']
 const SCORESHEET_VARS = { teams: 'VBC Musterdorf H1 – VBC Other H1', game: '930001', date: '29.10.2026', result: '3:1', corrected: false }
 
 const TOKEN = 'A'.repeat(20) + '_-' + 'b'.repeat(21)
@@ -401,7 +401,7 @@ describe('mailer: budgets and the per-inbox cap (stub transport)', () => {
     assert.equal(MAIL_KINDS.some((k) => k.startsWith('approval')), false)
     // 2611 review: the sign-in attempts notice no longer draws from the reset mails' budget
     assert.deepEqual(MAIL_KINDS.filter((k) => MAIL_BUDGET_OF[k] === 'sign_in'), ['sign_in_attempts'])
-    assert.deepEqual(MAIL_KINDS.filter((k) => MAIL_BUDGET_OF[k] === 'account'), ['reset', 'password_changed', 'passkey_added', 'email_changed'])
+    assert.deepEqual(MAIL_KINDS.filter((k) => MAIL_BUDGET_OF[k] === 'account'), ['reset', 'password_changed', 'passkey_added', 'passkey_code', 'email_changed'])
     assert.equal(MAIL_BUDGET_OF.signup, 'signup')
     assert.equal(MAIL_BUDGET_OF.scoresheet, 'scoresheet')
     assert.equal(MAIL_BUDGET_OF.scoresheet_test, 'scoresheet_test', 'test mails do not use the final scoresheets\' budget')

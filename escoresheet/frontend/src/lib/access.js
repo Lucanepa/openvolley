@@ -10,6 +10,8 @@ export const ADMIN_ROLES = ['admin', 'super_admin']
 // db/067: a regional competition admin the same (set with its regions)
 export const MANAGER_ROLES = ['club_manager', 'team_manager', 'region_admin']
 export const KNOWN_ROLES = ['scorer', 'referee', 'competition_manager', 'admin', 'super_admin', ...MANAGER_ROLES]
+// db/072: the roles that carry admin power, which a session without a passkey proof does not have
+export const LOCKED_ROLES = ['admin', 'super_admin', 'region_admin']
 // Roles an admin can grant or remove through the API (super_admin is SQL-only).
 export const API_GRANTABLE_ROLES = ['scorer', 'referee', 'competition_manager', 'admin']
 
@@ -109,7 +111,7 @@ export function accessChanged(a, b) {
     x.clubRule === true
   ])
   return a.isAdmin !== b.isAdmin || a.isRegionAdmin !== b.isRegionAdmin || a.canScore !== b.canScore || a.canManageTeams !== b.canManageTeams ||
-    a.canReadTeams !== b.canReadTeams || a.isPending !== b.isPending || clubsOf(a) !== clubsOf(b)
+    a.canReadTeams !== b.canReadTeams || a.isPending !== b.isPending || (a.adminLocked === true) !== (b.adminLocked === true) || clubsOf(a) !== clubsOf(b)
 }
 
 /**
