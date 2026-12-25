@@ -319,6 +319,8 @@ services:
       NTFY_TOPIC: ${NTFY_TOPIC:-}
       NTFY_TOKEN: ${NTFY_TOKEN:-}
       NTFY_ADDRESS: ${NTFY_ADDRESS:-}
+      # on: admin rights need a passkey (db/072, docs/scorer-accounts-deploy.md 8); anything else: off
+      ADMIN_PASSKEY_REQUIRED: ${ADMIN_PASSKEY_REQUIRED:-}
       # what the error tables may hold (empty: 512 MB; 0: no ceiling)
       OV_ERRORS_MAX_BYTES: ${OV_ERRORS_MAX_BYTES:-}
     volumes:
