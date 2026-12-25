@@ -94,9 +94,31 @@ function sportFlags (roles, isAdmin, sport) {
   }
 }
 
-/** The access flags of a role list (raw or normalised). */
-export function accessFromRoles (raw) {
-  const roles = normalizeRoles(raw)
+/**
+ * The roles that carry admin power (ADMIN_PASSKEY_REQUIRED): an unproven
+ * session loses them, and the flags derive from the others only.
+ */
+export const LOCKED_ROLES = Object.freeze([...ADMIN_ROLES, 'region_admin'])
+/** Does a role list hold an admin role (LOCKED_ROLES)? */
+export function holdsLockedRole (raw) {
+  return normalizeRoles(raw).some((r) => LOCKED_ROLES.includes(r))
+}
+/**
+ * ADMIN_PASSKEY_REQUIRED=on (default off): admin rights need a passkey proof
+ * on the session (db/072, lib/auth.js passkey_at). Anything else is off.
+ */
+export function adminPasskeyRequiredFrom (env = process.env) {
+  return env.ADMIN_PASSKEY_REQUIRED === 'on'
+}
+/**
+ * The access flags of a role list (raw or normalised). `adminLocked`: the
+ * session has no passkey proof, so the admin roles grant nothing here (the
+ * flags come from the other roles) and the access says adminLocked: true.
+ */
+export function accessFromRoles (raw, { adminLocked = false } = {}) {
+  const all = normalizeRoles(raw)
+  const locked = adminLocked && holdsLockedRole(all)
+  const roles = locked ? all.filter((r) => !LOCKED_ROLES.includes(r)) : all
   const has = (r) => roles.includes(r)
   const isAdmin = ADMIN_ROLES.some(has)
   const apps = { indoor: sportFlags(roles, isAdmin, 'indoor'), beach: sportFlags(roles, isAdmin, 'beach') }
@@ -112,6 +134,7 @@ export function accessFromRoles (raw) {
     isPending: apps.indoor.isPending,
     apps
   }
+  if (locked) access.adminLocked = true
   // Not enumerable: comparisons and the JSON of the flags stay plain data
   Object.defineProperty(access, 'forSport', { value: (sport) => apps[sportOf(sport)], enumerable: false })
   return access
@@ -138,19 +161,24 @@ export function sportsWith (access, flag) {
  * get() THROWS on a database error: callers answer 503, never "not a scorer".
  * A missing profile row is a pending account.
  */
-export function createAccessResolver ({ pool, ttlMs = 30000, maxEntries = 5000, now = () => Date.now() } = {}) {
+export function createAccessResolver ({ pool, ttlMs = 30000, maxEntries = 5000, now = () => Date.now(), passkeyRequired = false } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new Error('createAccessResolver: pool is required')
-  const cache = new Map() // userId -> { at, access }
+  // The cache holds the account's roles only: the session's proof is applied
+  // per call, so a locked and an unlocked session of one account never share a result.
+  const cache = new Map() // userId -> { at, roles }
   return {
-    async get (userId) {
+    // passkeyProven: the session of this call has a passkey proof. Not given (or
+    // not true) counts as unproven: fail closed.
+    async get (userId, passkeyProven = false) {
       const id = String(userId || '')
-      const hit = cache.get(id)
-      if (hit && now() - hit.at < ttlMs) return hit.access
-      const { rows } = await pool.query('SELECT roles FROM public.profiles WHERE user_id = $1 LIMIT 1', [id])
-      const access = accessFromRoles(rows[0]?.roles)
-      if (cache.size >= maxEntries) cache.clear()
-      cache.set(id, { at: now(), access })
-      return access
+      let hit = cache.get(id)
+      if (!(hit && now() - hit.at < ttlMs)) {
+        const { rows } = await pool.query('SELECT roles FROM public.profiles WHERE user_id = $1 LIMIT 1', [id])
+        hit = { at: now(), roles: normalizeRoles(rows[0]?.roles) }
+        if (cache.size >= maxEntries) cache.clear()
+        cache.set(id, hit)
+      }
+      return accessFromRoles(hit.roles, { adminLocked: passkeyRequired && passkeyProven !== true })
     },
     invalidate (userId) { cache.delete(String(userId || '')) },
     clear () { cache.clear() },

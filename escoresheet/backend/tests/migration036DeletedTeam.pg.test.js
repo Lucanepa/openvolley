@@ -17,6 +17,8 @@ const files = readFileSync(join(here, 'helpers', 'pgTestDb.js'), 'utf8').match(/
   .filter((f) => f !== '070_drop_invite_codes.sql')
   // db/071 (the Manager handover) links rows to the session store, which this schema does not have
   .filter((f) => f !== '071_manager_handover.sql')
+  // db/072 (admin passkey) adds to the session store and the token purposes, which this schema does not have
+  .filter((f) => f !== '072_admin_passkey.sql')
 const BEFORE = [readFileSync(join(here, 'fixtures', 'synthetic_schema.sql'), 'utf8'), ...files.map(sqlOf)].join('\n')
 // current_definitions.sql is as of db/058 since the audit fixes: its
 // ov_manager_rows_changed() marks a new club manager's membership in

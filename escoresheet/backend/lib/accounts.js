@@ -53,7 +53,7 @@ export const AUDIT_ACTIONS = Object.freeze([
   // written by lib/auth.js (email links, db/010)
   'account.password_reset_requested', 'account.password_reset', 'account.email_confirmed',
   // written by lib/auth.js (passkeys, db/022)
-  'account.passkey_added', 'account.passkey_removed',
+  'account.passkey_added', 'account.passkey_removed', 'account.passkey_code_sent',
   // written by lib/auth.js (the account's own security)
   'account.password_changed', 'account.signed_out_everywhere',
   // written by lib/auth.js (the Manager handover from a scorer app's profile, db/071)
@@ -452,9 +452,13 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
       // db/025: what the account asked for at sign-up and is still open
       const rq = requests()
       const myRequests = rq ? await rq.mine(pool, userId) : []
+      // ADMIN_PASSKEY_REQUIRED: the account has a passkey (the card offers "Use passkey" or "Set up passkey")
+      const hasPasskey = await pool.query('SELECT 1 FROM auth.passkeys WHERE user_id = $1 LIMIT 1', [userId]).then((r) => r.rows.length > 0, () => false)
       return ok({
         id: userId,
         roles: access?.roles ?? [],
+        adminLocked: !!access?.adminLocked,
+        hasPasskey,
         isAdmin: !!access?.isAdmin,
         isSuperAdmin: !!access?.isSuperAdmin,
         canScore: !!access?.canScore,
@@ -816,6 +820,8 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
    * (lib/access.js flags), the target's roles, the super admins left besides
    * the target (accounts that can still sign in). null when allowed.
    */
+  // The fresh roles of an actor are read under the lock the request's session has (ADMIN_PASSKEY_REQUIRED)
+  const lockedActor = (actor) => !actor?.access || actor.access.adminLocked === true
   function deleteRefusal ({ actorAccess, targetRoles, otherSuperAdmins, reject, targetManages = false }) {
     if (!actorAccess?.isAdmin) return fail(403, 'OV_FORBIDDEN', 'You do not have access to this')
     const target = accessFromRoles(targetRoles)
@@ -862,7 +868,7 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
       if (!u) throw abort(ACCOUNT_NOT_FOUND())
       const me = users.find((r) => r.id === actorId)
       if (!me || me.deactivated) throw abort(fail(401, 'invalid_token', 'Not signed in'))
-      const actorAccess = accessFromRoles(rolesOf(locked, actorId))
+      const actorAccess = accessFromRoles(rolesOf(locked, actorId), { adminLocked: lockedActor(actor) })
       if (!actorAccess.isAdmin) throw abort(fail(403, 'OV_FORBIDDEN', 'You do not have access to this'))
       const targetRoles = rolesOf(locked, userId)
       const target = accessFromRoles(targetRoles)
@@ -957,7 +963,7 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
           const { rows: [u] } = await client.query('SELECT id, email, created_at FROM auth.users WHERE id = $1 FOR UPDATE', [userId])
           if (!u) throw abort(ACCOUNT_NOT_FOUND())
           const targetRoles = rolesOf(locked, userId)
-          const refusal = deleteRefusal({ actorAccess: accessFromRoles(rolesOf(locked, actorId)), targetRoles, otherSuperAdmins: await countOthers(client), reject, targetManages: reject && await managesAnything(client, userId) })
+          const refusal = deleteRefusal({ actorAccess: accessFromRoles(rolesOf(locked, actorId), { adminLocked: lockedActor(actor) }), targetRoles, otherSuperAdmins: await countOthers(client), reject, targetManages: reject && await managesAnything(client, userId) })
           if (refusal) throw abort(refusal)
           // The official matches it recorded: they stay (created_by NULL)
           const { rows: [{ n: matchesKept }] } = await client.query(

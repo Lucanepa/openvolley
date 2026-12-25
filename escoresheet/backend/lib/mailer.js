@@ -97,7 +97,7 @@ import nodemailer from 'nodemailer'
 import { legalUrl } from './legalLinks.js'
 
 export const MAIL_LANGS = Object.freeze(['en', 'de', 'fr', 'it'])
-export const MAIL_KINDS = Object.freeze(['reset', 'confirm', 'password_changed', 'passkey_added', 'email_changed', 'sign_in_attempts', 'scoresheet', 'scoresheet_test', 'scoresheet_no_pdf', 'signup', 'team_manager_proposal'])
+export const MAIL_KINDS = Object.freeze(['reset', 'confirm', 'password_changed', 'passkey_added', 'passkey_code', 'email_changed', 'sign_in_attempts', 'scoresheet', 'scoresheet_test', 'scoresheet_no_pdf', 'signup', 'team_manager_proposal'])
 export const DEFAULT_MANAGER_URL = 'https://manager.openvolley.app'
 export const DEFAULT_FROM_NAME = 'OpenVolley'
 export const DEFAULT_MANAGER_URL_BEACH = 'https://manager-beach.openvolley.app'
@@ -122,7 +122,7 @@ export function mailApp(raw) {
 // The account mails come in both brands.
 // The sign-up notice (lib/signupNotices.js) takes the brand of the app the
 // account signed up in.
-const BRANDED_KINDS = new Set(['reset', 'confirm', 'password_changed', 'passkey_added', 'email_changed', 'sign_in_attempts', 'signup'])
+const BRANDED_KINDS = new Set(['reset', 'confirm', 'password_changed', 'passkey_added', 'passkey_code', 'email_changed', 'sign_in_attempts', 'signup'])
 
 /** The brand of one mail: mailApp(app) for the account mails, 'indoor' for the others. */
 export function mailBrandOf(kind, app) {
@@ -145,7 +145,7 @@ export function mailBrandOf(kind, app) {
 // account mails. email_changed (a changed login address) is an account mail too.
 // "user" carries the mails a signed-in user asks for to its own address
 // (sendUser: the game PIN, the match information), which have no kind.
-export const MAIL_BUDGET_OF = Object.freeze({ reset: 'account', password_changed: 'account', passkey_added: 'account', email_changed: 'account', sign_in_attempts: 'sign_in', confirm: 'confirm', scoresheet: 'scoresheet', scoresheet_test: 'scoresheet_test', scoresheet_no_pdf: 'notify', signup: 'signup', team_manager_proposal: 'notify' })
+export const MAIL_BUDGET_OF = Object.freeze({ reset: 'account', password_changed: 'account', passkey_added: 'account', passkey_code: 'account', email_changed: 'account', sign_in_attempts: 'sign_in', confirm: 'confirm', scoresheet: 'scoresheet', scoresheet_test: 'scoresheet_test', scoresheet_no_pdf: 'notify', signup: 'signup', team_manager_proposal: 'notify' })
 // scoresheet: a busy match day (a dozen recipients a game) must not starve
 // the account mails, nor be starved by them; scoresheet_test: test mails
 // (any scorer, any time) must not use up the final scoresheets' budget
@@ -500,6 +500,33 @@ const T = {
       after: ['Se non sei stato tu, rimuovila in Profilo → Passkey, reimposta subito la password (così vengono rimosse tutte le passkey) e avvisa l’admin del tuo club.']
     })
   },
+  // ADMIN_PASSKEY_REQUIRED: the one-time code an admin with no passkey sets one up with (lib/auth.js passkey/setup-code). vars: code.
+  passkey_code: {
+    en: (v) => ({
+      subject: 'Your code to add a passkey to OpenVolley',
+      before: ['Hello,', `your code to add a passkey to your OpenVolley account is ${v.code}.`],
+      button: null,
+      after: ['It is valid for 10 minutes and works once. If you did not ask for it, do not share it and change your password.']
+    }),
+    de: (v) => ({
+      subject: 'Dein Code für einen Passkey bei OpenVolley',
+      before: ['Hallo', `dein Code, um einen Passkey zu deinem OpenVolley-Konto hinzuzufügen, lautet: ${v.code}.`],
+      button: null,
+      after: ['Er gilt 10 Minuten und nur einmal. Wenn du ihn nicht angefordert hast, gib ihn niemandem weiter und ändere dein Passwort.']
+    }),
+    fr: (v) => ({
+      subject: 'Ton code pour ajouter une clé d’accès à OpenVolley',
+      before: ['Bonjour,', `ton code pour ajouter une clé d’accès à ton compte OpenVolley est : ${v.code}.`],
+      button: null,
+      after: ['Il est valable 10 minutes et ne peut servir qu’une fois. Si tu ne l’as pas demandé, ne le transmets à personne et change ton mot de passe.']
+    }),
+    it: (v) => ({
+      subject: 'Il tuo codice per aggiungere una passkey a OpenVolley',
+      before: ['Buongiorno,', `il tuo codice per aggiungere una passkey al tuo account OpenVolley è: ${v.code}.`],
+      button: null,
+      after: ['Vale 10 minuti e si può usare una sola volta. Se non l’hai richiesto tu, non condividerlo e cambia la password.']
+    })
+  },
   // Many wrong passwords for one account (lib/auth.js, db/057, audit 2611
   // SEC-13), once per 24-hour window. vars: count. Links nothing, like the
   // password notice: the way out is in the app.
@@ -740,6 +767,12 @@ const SHARED_PASSWORD_NOTE = {
     de: 'Dein Konto gilt für OpenVolley und OpenBeach: Der Passkey meldet dich in beiden Apps an.',
     fr: 'Ton compte est valable pour OpenVolley et OpenBeach : la clé d’accès te connecte aux deux applications.',
     it: 'Il tuo account vale per OpenVolley e OpenBeach: la passkey dà accesso a entrambe le app.'
+  },
+  passkey_code: {
+    en: 'Your account works for OpenVolley and OpenBeach: the code signs in to both apps.',
+    de: 'Dein Konto gilt für OpenVolley und OpenBeach: Der Code gilt für beide Apps.',
+    fr: 'Ton compte est valable pour OpenVolley et OpenBeach : le code vaut pour les deux applications.',
+    it: 'Il tuo account vale per OpenVolley e OpenBeach: il codice vale per entrambe le app.'
   },
   password_changed: {
     en: 'Your account works for OpenVolley and OpenBeach: the new password is the one of both apps.',

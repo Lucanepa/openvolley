@@ -4666,6 +4666,7 @@
         "account_email_confirmed": "Adresse e-mail confirmée",
         "account_passkey_added": "Clé d’accès ajoutée",
         "account_passkey_removed": "Clé d’accès supprimée",
+        "account_passkey_code_sent": "Code de clé d’accès envoyé",
         "account_password_changed": "Mot de passe changé",
         "account_manager_handover": "Profil ouvert dans le Manager",
         "account_signed_out_everywhere": "Déconnecté partout",
@@ -7130,6 +7131,20 @@
       "limit": "Ce compte a déjà 10 clés d’accès. Supprimes-en une d’abord.",
       "alreadyHere": "Cet appareil a déjà une clé d’accès pour ton compte.",
       "unavailable": "Les clés d’accès ne sont pas disponibles pour le moment. Merci d’utiliser ton mot de passe."
+    }
+  },
+  "adminPasskey": {
+    "title": "Les droits d’admin demandent ta clé d’accès",
+    "usePasskey": "Utiliser la clé d’accès",
+    "setUp": "Configurer la clé d’accès",
+    "sendCode": "Envoyer le code",
+    "password": "Ton mot de passe",
+    "code": "Code reçu par e-mail",
+    "codeSent": "Code envoyé. Regarde tes e-mails.",
+    "errors": {
+      "codeInvalid": "Ce code n’est pas bon ou il a expiré. Demande-en un nouveau.",
+      "proofRequired": "Confirme d’abord avec ta clé d’accès.",
+      "codeNotNeeded": "Aucun code n’est nécessaire pour ce compte."
     }
   },
   "sentRoster": {

@@ -222,7 +222,7 @@ describe('auth token helpers', () => {
     assert.deepEqual([...AUTH_ACTIONS].sort(), [
       'change-password', 'confirm-email', 'delete-account', 'get-user',
       'manager-handover', 'manager-handover/exchange', 'manager-handover/peek',
-      'passkey/delete', 'passkey/list', 'passkey/login', 'passkey/login-options', 'passkey/register', 'passkey/register-options',
+      'passkey/delete', 'passkey/list', 'passkey/login', 'passkey/login-options', 'passkey/register', 'passkey/register-options', 'passkey/setup-code',
       'profile', 'reauth', 'resend-confirmation',
       'reset-password', 'reset-password/confirm', 'reset-password/details', 'session/list', 'sign-in', 'sign-out', 'sign-out-everywhere', 'sign-up', 'update-user'
     ])

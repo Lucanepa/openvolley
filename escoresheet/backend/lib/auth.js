@@ -99,14 +99,14 @@
  * survives a restart (db/057, DEFAULTS.accountCeiling, audit 2611 SEC-13).
  */
 
-import { createHash, createHmac, hkdfSync, randomBytes, randomUUID } from 'node:crypto'
+import { createHash, createHmac, hkdfSync, randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { isIPv4, isIPv6 } from 'node:net'
 import bcryptjs from 'bcryptjs'
 import { authLink, describeMailError, disabledMailer, inboxKey, mailApp, maskEmail, MAIL_BRANDS, pickLang } from './mailer.js'
 import { cleanTransports, createPasskeyCeremonies, passkeyConfig, passkeyDeviceLabel, PasskeyError, PASSKEYS_PER_USER_MAX } from './passkeys.js'
 import { connectClient } from './pgClient.js'
 import { EMAIL_RE } from './emailAddress.js'
-import { accessFromRoles } from './access.js'
+import { accessFromRoles, holdsLockedRole } from './access.js'
 import { createBcryptPool } from './bcryptPool.js'
 
 // ---------------------------------------------------------------------------
@@ -121,7 +121,7 @@ export const AUTH_ACTIONS = Object.freeze([
   'reset-password/details', 'confirm-email', 'resend-confirmation',
   // passkeys (lib/passkeys.js): sign-in with the device's fingerprint or face
   'passkey/login-options', 'passkey/login', 'passkey/register-options',
-  'passkey/register', 'passkey/list', 'passkey/delete',
+  'passkey/register', 'passkey/list', 'passkey/delete', 'passkey/setup-code',
   // the account's own security: confirm it is you (password or passkey) for
   // the sensitive actions, a new password, the sessions, sign out everywhere
   'reauth', 'change-password', 'session/list', 'sign-out-everywhere',
@@ -335,6 +335,10 @@ const DEFAULTS = Object.freeze({
     passkeyIp: { max: 60, windowMs: 5 * 60 * 1000 },
     passkeyUser: { max: 20, windowMs: 15 * 60 * 1000 },
     passkeyAddedUser: { max: 5, windowMs: 60 * 60 * 1000 },
+    // ADMIN_PASSKEY_REQUIRED: the one-time code an admin with no passkey sets one up with
+    // (a mail per request; every try of the code, right or wrong)
+    passkeyCodeSend: { max: 3, windowMs: 60 * 60 * 1000 },
+    passkeyCodeTry: { max: 5, windowMs: 15 * 60 * 1000 },
     // Manager handover (db/071): per client address for ISSUING only; per
     // account for issuing (a new token retires the open ones); per token hash
     // for peek and exchange, so a hall behind one NAT never starves its scorers
@@ -1098,6 +1102,8 @@ export function createAuth(options = {}) {
     resendIp: resolveLimiter(cfg.limits.resendIp),
     passkeyIp: resolveLimiter(cfg.limits.passkeyIp),
     passkeyUser: resolveLimiter(cfg.limits.passkeyUser),
+    passkeyCodeSend: resolveLimiter(cfg.limits.passkeyCodeSend),
+    passkeyCodeTry: resolveLimiter(cfg.limits.passkeyCodeTry),
     passkeyAddedUser: resolveLimiter(cfg.limits.passkeyAddedUser),
     handoverIp: resolveLimiter(cfg.limits.handoverIp),
     handoverUser: resolveLimiter(cfg.limits.handoverUser),
@@ -1214,6 +1220,16 @@ export function createAuth(options = {}) {
     const cols = new Map(rows.map(r => [r.column_name, r]))
     if (cols.size) catalog.set(qualified, cols)
     return cols
+  }
+  // db/072: a session's passkey proof (passkey_at). Without the column there is no proof.
+  async function sessionHasProofColumn() {
+    return (await columnsOf(cfg.sessionsTable)).has('passkey_at') // unquoted: columnsOf splits on the dot
+  }
+  async function rolesOf(userId, client = pool) {
+    if (!T.profiles) return []
+    const { rows } = await client.query(
+      `SELECT p.roles FROM ${T.profiles} p WHERE p.${quoteIdent(cfg.profileUserIdColumn)} = $1`, [userId])
+    return rows[0]?.roles ?? []
   }
   async function usersColumns(client) {
     const cols = await columnsOf(cfg.usersTable, client)
@@ -1381,9 +1397,11 @@ export function createAuth(options = {}) {
     // parentHash (a manager handover, db/071): the session it came from. The row
     // is cascaded away with that session (sign-out, sign-out everywhere, a
     // password change), and no row is made if that session is already gone.
+    // a handover session (parentHash) carries the passkey proof of the session it came from
+    const proof = await sessionHasProofColumn()
     const { rows } = await client.query(
-      `INSERT INTO ${T.sessions} (token_hash, user_id, created_at, expires_at, last_seen_at, parent_token_hash)
-       SELECT $1, u.id, now(), now() + make_interval(secs => $3), now(), $5::bytea
+      `INSERT INTO ${T.sessions} (token_hash, user_id, created_at, expires_at, last_seen_at, parent_token_hash${proof ? ', passkey_at' : ''})
+       SELECT $1, u.id, now(), now() + make_interval(secs => $3), now(), $5::bytea${proof ? `, (SELECT p.passkey_at FROM ${T.sessions} p WHERE p.token_hash = $5::bytea)` : ''}
          FROM ${T.users} u
         WHERE u.id = $2 AND u.encrypted_password IS NOT DISTINCT FROM $4
           AND ($5::bytea IS NULL OR EXISTS (SELECT 1 FROM ${T.sessions} p WHERE p.token_hash = $5::bytea))
@@ -1405,8 +1423,10 @@ export function createAuth(options = {}) {
     if (!isWellFormedToken(token)) return null
     await usersColumns()
     const tokenHash = hashToken(token)
+    const proof = (await sessionHasProofColumn()) ? '(s.passkey_at IS NOT NULL)' : 'false'
     const { rows } = await pool.query(
       `SELECT to_jsonb(u) AS u,
+              ${proof} AS passkey,
               (s.expires_at > now() AND s.created_at + make_interval(secs => $2) > now()
                AND (s.parent_token_hash IS NULL OR EXISTS (
                  SELECT 1 FROM ${T.sessions} p WHERE p.token_hash = s.parent_token_hash AND p.expires_at > now()))) AS valid,
@@ -1444,8 +1464,11 @@ export function createAuth(options = {}) {
       expiresAt = Number(upd.rows[0].expires_at)
       now = Number(upd.rows[0].now)
     }
+    const user = publicUser(row.u)
+    // not enumerable: the user goes out as JSON; the server's checks read the proof (lib/access.js)
+    Object.defineProperty(user, 'passkeyProven', { value: row.passkey === true })
     return {
-      user: publicUser(row.u),
+      user,
       session: { expires_at: expiresAt, expires_in: Math.max(0, expiresAt - now) }
     }
   }
@@ -2769,9 +2792,10 @@ export function createAuth(options = {}) {
    */
   async function createPasskeySession(userId, passkeyId, client = pool) {
     const token = generateToken()
+    const proof = await sessionHasProofColumn()
     const { rows } = await client.query(
-      `INSERT INTO ${T.sessions} (token_hash, user_id, created_at, expires_at, last_seen_at)
-       SELECT $1, u.id, now(), now() + make_interval(secs => $3), now()
+      `INSERT INTO ${T.sessions} (token_hash, user_id, created_at, expires_at, last_seen_at${proof ? ', passkey_at' : ''})
+       SELECT $1, u.id, now(), now() + make_interval(secs => $3), now()${proof ? ', now()' : ''}
          FROM ${T.users} u
          JOIN ${T.passkeys} p ON p.user_id = u.id AND p.id = $4
         WHERE u.id = $2
@@ -2825,6 +2849,74 @@ export function createAuth(options = {}) {
     return await finishSignIn(user, cols, session)
   }
 
+  // ADMIN_PASSKEY_REQUIRED (db/072): this session just proved a passkey
+  async function markPasskeyProof(token, userId, client = pool) {
+    if (!(await sessionHasProofColumn())) return
+    await client.query(`UPDATE ${T.sessions} SET passkey_at = now() WHERE token_hash = $1 AND user_id = $2`, [hashToken(token), userId])
+  }
+  // The one-time code of an admin with no passkey yet: 6 digits, mailed to the
+  // confirmed address, 10 minutes, one use. Only a keyed hash is stored, as a
+  // token of purpose passkey_code (db/010, db/072).
+  const SETUP_CODE_TTL_SEC = 10 * 60
+  const CODE_INVALID = () => fail(401, 'That code is not right, or it has expired. Ask for a new one.', 'passkey_code_invalid')
+  const PASSKEY_PROOF_REQUIRED = () => fail(403, 'Confirm with your passkey first.', 'passkey_proof_required')
+  // shortcut: the key is per process, so a restart voids the open codes; one backend process today (a shared key: a database-wide secret)
+  const codeMacKey = randomBytes(32)
+  const setupCodeHash = (userId, code) => createHmac('sha256', codeMacKey).update(`passkey-code|${userId}|${code}`, 'utf8').digest()
+  /** Spends the code (every try counts, right or wrong). null when it was right, else the refusal. */
+  async function takeSetupCode(userId, code) {
+    const blocked = limit('passkeyCodeTry', userId)
+    if (blocked) return blocked
+    const digits = typeof code === 'string' ? code.trim() : ''
+    if (!/^[0-9]{6}$/.test(digits)) return CODE_INVALID()
+    const { rows } = await pool.query(
+      `UPDATE ${T.tokens} SET used_at = now()
+        WHERE hash = $1 AND purpose = 'passkey_code' AND user_id = $2 AND used_at IS NULL AND expires_at > now()
+        RETURNING 1`,
+      [setupCodeHash(userId, digits), userId]
+    )
+    return rows[0] ? null : CODE_INVALID()
+  }
+  /** POST passkey/setup-code { access_token, password }: mails the code an admin with no passkey sets one up with. */
+  async function passkeySetupCode(body, ctx) {
+    const blocked = limit('sessionIp', ipKey(ctx.ip))
+    if (blocked) return blocked
+    if (!(await passkeysAvailable())) return PASSKEYS_UNAVAILABLE()
+    const v = await sessionFromBody(body, ctx)
+    if (v.error) return v.error
+    const userId = v.user.id
+    const password = typeof body.password === 'string' ? body.password : ''
+    if (!password || password.length > 1024) return fail(400, 'Your password is needed to add a passkey.', 'password_required')
+    const check = await verifyPassword(userId, password, ctx)
+    if (check.locked) {
+      const mins = Math.max(1, Math.ceil(check.retryAfterSec / 60))
+      return rateLimited(check.retryAfterSec, 'account_locked', `Too many failed attempts. Try again in ${mins} minute${mins === 1 ? '' : 's'}.`)
+    }
+    if (!check.ok) return fail(401, 'Wrong password.', 'invalid_password')
+    const { rows: keys } = await pool.query(`SELECT 1 FROM ${T.passkeys} WHERE user_id = $1 LIMIT 1`, [userId])
+    if (!cfg.adminPasskeyRequired || keys.length || !holdsLockedRole(await rolesOf(userId))) return fail(400, 'No code is needed.', 'code_not_needed')
+    if (isUnconfirmed(v.user, await usersColumns())) return fail(403, 'Confirm your e-mail address first.', 'address_unconfirmed')
+    const blockedSend = limit('passkeyCodeSend', userId)
+    if (blockedSend) return blockedSend
+    if (!(await tokensAvailable())) return UNAVAILABLE()
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
+    const stored = await withTransaction(async (client) => {
+      await client.query(`UPDATE ${T.tokens} SET used_at = now() WHERE user_id = $1 AND purpose = 'passkey_code' AND used_at IS NULL`, [userId])
+      const ins = await client.query(
+        `INSERT INTO ${T.tokens} (hash, purpose, user_id, expires_at)
+         VALUES ($1, 'passkey_code', $2, now() + make_interval(secs => $3))
+         ON CONFLICT (hash) DO NOTHING RETURNING 1`,
+        [setupCodeHash(userId, code), userId, SETUP_CODE_TTL_SEC]
+      )
+      return ins.rows.length > 0
+    })
+    if (!stored) return UNAVAILABLE()
+    const app = requestApp(body)
+    await audit('account.passkey_code_sent', userId, {}, app)
+    const lang = mailLang(body, ctx)
+    background('passkey-code mail', () => mailer.send('passkey_code', { to: v.user.email, lang, app, vars: { code } }))
+    return ok({ sent: true })
+  }
   async function passkeyRegisterOptions(body, ctx) {
     const blocked = limit('sessionIp', ipKey(ctx.ip))
     if (blocked) return blocked
@@ -2844,6 +2936,15 @@ export function createAuth(options = {}) {
     if (!check.ok) return fail(401, 'Wrong password.', 'invalid_password')
     const { rows } = await pool.query(`SELECT credential_id, transports FROM ${T.passkeys} WHERE user_id = $1`, [userId])
     if (rows.length >= PASSKEYS_PER_USER_MAX) return PASSKEY_LIMIT()
+    // ADMIN_PASSKEY_REQUIRED: an admin adds a passkey on a proven session, or, with none yet, with the mailed code
+    if (cfg.adminPasskeyRequired && holdsLockedRole(await rolesOf(userId))) {
+      if (rows.length) {
+        if (!v.user.passkeyProven) return PASSKEY_PROOF_REQUIRED()
+      } else {
+        const refusal = await takeSetupCode(userId, body.code)
+        if (refusal) return refusal
+      }
+    }
     return ok(await ceremonies.registrationOptions({
       userId,
       email: v.user.email,
@@ -2889,6 +2990,7 @@ export function createAuth(options = {}) {
         [userId, hashToken(token)]
       )
       if (!live.rows[0]) return { gone: true }
+      await markPasskeyProof(token, userId, client)
       const count = await client.query(`SELECT count(*)::int AS n FROM ${T.passkeys} WHERE user_id = $1`, [userId])
       if (count.rows[0].n >= PASSKEYS_PER_USER_MAX) return { limit: true }
       const ins = await client.query(
@@ -3007,6 +3109,7 @@ export function createAuth(options = {}) {
         return PASSKEY_INVALID()
       }
       await pool.query(`UPDATE ${T.passkeys} SET counter = $2, last_used_at = now() WHERE id = $1`, [verified.passkey.id, verified.newCounter])
+      await markPasskeyProof(token, userId)
     } else if (password) {
       if (password.length > 1024) return fail(401, 'Wrong password.', 'invalid_password')
       const check = await verifyPassword(userId, password, ctx)
@@ -3166,6 +3269,7 @@ export function createAuth(options = {}) {
         case 'passkey/register': return await passkeyRegister(b, c)
         case 'passkey/list': return await passkeyList(b, c)
         case 'passkey/delete': return await passkeyDelete(b, c)
+        case 'passkey/setup-code': return await passkeySetupCode(b, c)
         case 'reauth': return await reauth(b, c)
         case 'change-password': return await changePassword(b, c)
         case 'session/list': return await sessionList(b, c)

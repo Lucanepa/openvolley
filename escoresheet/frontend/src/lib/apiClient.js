@@ -881,10 +881,10 @@ export const apiAuth = {
   },
 
   /** Sets up a passkey for the signed-in account; the password is checked first. */
-  async addPasskey({ password, lang, app }, runCeremony) {
+  async addPasskey({ password, lang, app, code }, runCeremony) {
     const access_token = getStoredToken()?.access_token
     if (!access_token) return { data: null, error: { message: 'Not authenticated', status: 401 } }
-    const start = await authRequest('passkey/register-options', { access_token, password })
+    const start = await authRequest('passkey/register-options', { access_token, password, ...(code ? { code } : {}) })
     if (start.error) return start
     const response = await runCeremony(start.data.options)
     return authRequest('passkey/register', {
@@ -893,6 +893,12 @@ export const apiAuth = {
     })
   },
 
+  /** An admin with no passkey yet (db/072): the one-time code, mailed to the account's confirmed address. */
+  async requestPasskeySetupCode({ password, lang }) {
+    const access_token = getStoredToken()?.access_token
+    if (!access_token) return { data: null, error: { message: 'Not authenticated', status: 401 } }
+    return authRequest('passkey/setup-code', { access_token, password, ...(lang ? { lang } : {}) })
+  },
   async listPasskeys() {
     const access_token = getStoredToken()?.access_token
     if (!access_token) return { data: null, error: { message: 'Not authenticated', status: 401 } }

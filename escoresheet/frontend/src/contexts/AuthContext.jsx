@@ -4,7 +4,7 @@ import { getCloudApiUrl } from '../utils/backendConfig'
 import { profileUpdateColumns, confirmedProfileRow, PROFILE_NOT_SAVED } from '../components/auth/profileWrite'
 import { discardUnsentLogs } from '../utils/logger'
 import { discardUnsentClicks } from '../diagnostics'
-import { accessFromRoles, accessChanged, NO_ACCESS, ACCESS_CHANGED_EVENT } from '../lib/access'
+import { accessFromRoles, accessChanged, NO_ACCESS, ACCESS_CHANGED_EVENT, LOCKED_ROLES } from '../lib/access'
 import { fetchMe, requestAccess as apiRequestAccess } from '../lib/accountApi'
 import { clearSavedTeams, refreshSavedTeams } from '../db/savedTeams'
 import { clearGameRosters, refreshGameRosters, GAME_ROSTERS_REFRESH_MS } from '../db/gameRosters'
@@ -582,20 +582,28 @@ export function AuthProvider({ children, app = null }) {
   const [clubsState, setClubsState] = useState(null)
   // bumped to load the clubs again (after a request for roles)
   const [clubsReload, setClubsReload] = useState(0)
+  // the access again from /api/me (after a passkey proof, the card's "Use passkey")
+  const reloadAccess = useCallback(() => setClubsReload((n) => n + 1), [])
   // The account whose first /api/me of this page load answered (or failed,
   // or took over 5 s): until then the manager console does not decide its
   // tabs from the cache, so My club / My teams do not pop in later
   const [meDoneFor, setMeDoneFor] = useState(null)
   const meLoaded = !!userId && meDoneFor === userId
   const clubsSource = clubsState?.userId === userId ? clubsState : (userId ? readCachedClubs(userId) : null)
-  const clubsKey = JSON.stringify(clubsSource ? [clubsSource.clubs, clubsSource.clubRule, clubsSource.managedClubs || [], clubsSource.managedTeams || [], clubsSource.requests || []] : null)
+  // db/072: adminLocked (an admin role without a passkey on this session) and hasPasskey come with /api/me too
+  const clubsKey = JSON.stringify(clubsSource ? [clubsSource.clubs, clubsSource.clubRule, clubsSource.managedClubs || [], clubsSource.managedTeams || [], clubsSource.requests || [], clubsSource.adminLocked === true, clubsSource.hasPasskey === true] : null)
   const access = useMemo(() => {
     if (!userId) return NO_ACCESS
     const c = JSON.parse(clubsKey)
     // db/020: managedClubs, the clubs the account manages (the manager's My club tab)
     // db/023: managedTeams, the teams it acts for (the manager's My teams tab)
     // db/025: requests, what it asked for at sign-up and is still open
-    return { ...accessFromRoles(JSON.parse(rolesKey)), known, clubs: c ? c[0] : [], clubRule: c ? c[1] === true : false, managedClubs: c ? c[2] : [], managedTeams: c ? (c[3] || []) : [], requests: c ? (c[4] || []) : [], clubsKnown: !!c }
+    // ADMIN_PASSKEY_REQUIRED: a locked session has none of the admin roles here either (the server strips them too)
+    const adminLocked = c ? c[5] === true : false
+    const roles = JSON.parse(rolesKey)
+    const base = accessFromRoles(adminLocked ? roles.filter((r) => !LOCKED_ROLES.includes(r)) : roles)
+    // a locked admin is not "pending": the console shows the card instead
+    return { ...base, isPending: adminLocked ? false : base.isPending, adminLocked, hasPasskey: c ? c[6] === true : false, known, clubs: c ? c[0] : [], clubRule: c ? c[1] === true : false, managedClubs: c ? c[2] : [], managedTeams: c ? (c[3] || []) : [], requests: c ? (c[4] || []) : [], clubsKnown: !!c }
   }, [userId, rolesKey, known, clubsKey])
 
   // Load the clubs once signed in, and again on focus and when back online
@@ -618,6 +626,8 @@ export function AuthProvider({ children, app = null }) {
         if (gone || res?.error || !res?.data) return
         const value = {
           userId,
+          adminLocked: res.data.adminLocked === true,
+          hasPasskey: res.data.hasPasskey === true,
           clubs: Array.isArray(res.data.clubs) ? res.data.clubs : [],
           clubRule: res.data.clubRule === true,
           managedClubs: Array.isArray(res.data.managedClubs) ? res.data.managedClubs : [],
@@ -742,10 +752,11 @@ export function AuthProvider({ children, app = null }) {
     resetPassword,
     resendConfirmation,
     refreshUser,
+    reloadAccess,
     fetchProfile,
     getCachedProfile,
     deleteAccount
-  }), [user, currentProfile, access, meLoaded, requestAccess, loading, signIn, signInWithPasskey, signInWithHandover, signUp, signOut, updateProfile, updateLicenceNumber, updateEmail, resetPassword, resendConfirmation, refreshUser, fetchProfile, getCachedProfile, deleteAccount])
+  }), [user, currentProfile, access, meLoaded, requestAccess, loading, signIn, signInWithPasskey, signInWithHandover, signUp, signOut, updateProfile, updateLicenceNumber, updateEmail, resetPassword, resendConfirmation, refreshUser, reloadAccess, fetchProfile, getCachedProfile, deleteAccount])
 
   return (
     <AuthContext.Provider value={value}>
