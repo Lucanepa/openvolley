@@ -165,9 +165,21 @@ describe('vm-sync on Postgres', { skip: SKIP }, () => {
     assert.deepEqual(rows.map((x) => x.dob), [null, null, null])
     assert.deepEqual(rows[0].convocations, ['Muster Anna'])
 
-    // Same data again: nothing changes but synced_at
-    r = await sync(createFakeVolleyManager({ games }))
-    assert.deepEqual([r.created, r.updated, r.unchanged], [0, 0, 3])
+    // Same data again: counted, and no row is written (xmin: the transaction that wrote it)
+    const written = async () => (await q('SELECT game_number, xmin::text AS tx, synced_at FROM public.svrz_games ORDER BY game_number')).rows
+    const first = await written()
+    r = await sync(createFakeVolleyManager({ games }), { now: new Date(NOW.getTime() + 3600e3) })
+    assert.deepEqual([r.status, r.created, r.updated, r.unchanged, r.written], ['success', 0, 0, 3, 3])
+    assert.deepEqual(await written(), first)
+
+    // One value cleared behind the sync's back: that row alone is written again, NULL included
+    await q("UPDATE public.svrz_games SET hall = NULL WHERE game_number = '5002'")
+    const cleared = await written()
+    r = await sync(createFakeVolleyManager({ games }), { now: new Date(NOW.getTime() + 7200e3) })
+    assert.deepEqual([r.created, r.updated, r.unchanged], [0, 1, 2])
+    const again = await written()
+    assert.deepEqual(again.filter((x, i) => x.tx !== cleared[i].tx).map((x) => [x.game_number, x.synced_at.getTime()]), [['5002', NOW.getTime() + 7200e3]])
+    assert.notEqual((await q("SELECT hall FROM public.svrz_games WHERE game_number = '5002'")).rows[0].hall, null)
 
     // db/051: the referees' licence numbers (person.associationId) come with a change
     games[0] = makeGame(5001, { startingDateTime: '2026-03-29T18:00:00Z', sv1: 512345, ref2: true, sv2: '623456' })
@@ -188,9 +200,9 @@ describe('vm-sync on Postgres', { skip: SKIP }, () => {
     assert.equal(moved.time, '19:30')
 
     const { rows: log } = await q('SELECT status, games_fetched, games_created, games_updated, games_unchanged, errors, finished_at FROM public.svrz_sync_log ORDER BY id')
-    assert.equal(log.length, 5)
+    assert.equal(log.length, 6)
     assert.ok(log.every((l) => l.status === 'success' && l.finished_at && l.errors === 0))
-    assert.deepEqual([log[4].games_fetched, log[4].games_created, log[4].games_updated, log[4].games_unchanged], [5, 1, 1, 2])
+    assert.deepEqual([log[5].games_fetched, log[5].games_created, log[5].games_updated, log[5].games_unchanged], [5, 1, 1, 2])
   })
 
   it('a game VolleyManager no longer returns leaves the schedule, so no rule finds it, and comes back with VolleyManager', async () => {
