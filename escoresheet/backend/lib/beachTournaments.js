@@ -993,7 +993,8 @@ export function createBeachTournaments ({ pool, accounts, logger = console, now 
       const ids = order.map((x) => x.toLowerCase())
       if (!ids.every((x) => known.has(x))) throw abort(invalid('order: registered entries of this draw only'))
       await client.query('UPDATE public.beach_entries SET seed = NULL WHERE draw_id = $1', [id])
-      for (const [i, eid] of ids.entries()) await client.query('UPDATE public.beach_entries SET seed = $2 WHERE id = $1', [eid, i + 1])
+      // one statement for the whole order (was one per entry); the ids are checked above to be this draw's, each once
+      await client.query('UPDATE public.beach_entries e SET seed = o.n::int FROM unnest($1::uuid[]) WITH ORDINALITY AS o(id, n) WHERE e.id = o.id', [ids])
       await client.query("UPDATE public.beach_draws SET status = 'seeded' WHERE id = $1 AND status = 'entries'", [id])
       await audit(client, user.id, 'tournament.entry', { tournament_id: d.tournament_id, draw_id: id, op: 'seeds', count: ids.length })
       return ok({ seeded: ids.length })
