@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Bell } from 'lucide-react'
-import { cn, consoleHeaderBtn, FOCUS_RING, MenuPopover } from '../../ui'
+import { cn, consoleHeaderBtn, FOCUS_RING, MenuPopover, toast } from '../../ui'
 import { notificationsApi } from '../../lib/accountApi'
-import { useOnline } from './common'
+import { useOnline, useErrorText } from './common'
 import { dayTimeLabel } from '../../ui/format.js'
 
 // How often the bell asks for new notices while the manager is open
@@ -24,6 +24,7 @@ export const NOTIFICATIONS_Z = 1200
 export default function NotificationsBell({ app, onOpen }) {
   const { t } = useTranslation()
   const online = useOnline()
+  const errorText = useErrorText()
   const [state, setState] = useState({ list: [], unread: 0, known: false, missing: false })
   const [open, setOpen] = useState(false)
   const anchorRef = useRef(null)
@@ -47,22 +48,32 @@ export default function NotificationsBell({ app, onOpen }) {
     }
   }, [online, load])
 
-  const markRead = async (body) => {
+  // Optimistic: the notices show as read at once; when the server refuses, they go back to unread with the reason
+  const markRead = async (body, ids) => {
+    const before = state
+    setState((s) => ({
+      ...s,
+      list: s.list.map((x) => (ids === null || ids.includes(x.id) ? { ...x, read: true } : x)),
+      unread: ids === null ? 0 : Math.max(0, s.unread - s.list.filter((x) => !x.read && ids.includes(x.id)).length)
+    }))
     const res = await notificationsApi.markRead(app, body)
-    if (!res?.error && res?.data) setState((s) => ({ ...s, unread: res.data.unread ?? s.unread }))
+    if (res?.error || !res?.data) {
+      setState((s) => ({
+        ...s,
+        list: s.list.map((x) => (x.read && (ids === null || ids.includes(x.id)) && before.list.find((b) => b.id === x.id && !b.read) ? { ...x, read: false } : x)),
+        unread: s.unread + before.list.filter((b) => !b.read && (ids === null || ids.includes(b.id))).length
+      }))
+      toast.error(errorText(res?.error ?? { status: 500 }))
+      return
+    }
+    setState((s) => ({ ...s, unread: res.data.unread ?? s.unread }))
   }
   const choose = (n) => {
     setOpen(false)
-    if (!n.read) {
-      setState((s) => ({ ...s, list: s.list.map((x) => (x.id === n.id ? { ...x, read: true } : x)), unread: Math.max(0, s.unread - 1) }))
-      markRead({ ids: [n.id] })
-    }
+    if (!n.read) markRead({ ids: [n.id] }, [n.id])
     onOpen?.(n.target)
   }
-  const markAll = () => {
-    setState((s) => ({ ...s, list: s.list.map((x) => ({ ...x, read: true })), unread: 0 }))
-    markRead({ all: true })
-  }
+  const markAll = () => markRead({ all: true }, null)
 
   if (state.missing) return null
   const { list, unread } = state

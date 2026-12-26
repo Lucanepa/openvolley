@@ -66,6 +66,21 @@ describe('Settings: Sponsors on clothing per region', () => {
     expect(screen.getByTestId('sponsors-SVRBESO-no')).toHaveAttribute('aria-checked', 'true')
   })
 
+  it('shows the choice before the server answers and takes it back with the reason when refused', async () => {
+    api.settings.sponsorRegions.mockResolvedValue(okRes({ yes: ['SVRI'], editable: null }))
+    let answer
+    api.settings.setSponsorRegion.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
+    render(<SettingsPanel finalEmail={false} sponsorRegions />)
+    await screen.findByTestId('manage-sponsor-regions')
+    fireEvent.click(screen.getByTestId('sponsors-SVRZ-yes'))
+    // no answer yet: Yes is already shown
+    expect(screen.getByTestId('sponsors-SVRZ-yes')).toHaveAttribute('aria-checked', 'true')
+    expect(ui.toasts).toEqual([])
+    answer({ data: null, error: { code: 'OV_FORBIDDEN' }, status: 403 })
+    await waitFor(() => expect(screen.getByTestId('sponsors-SVRZ-no')).toHaveAttribute('aria-checked', 'true'))
+    expect(ui.toasts).toEqual([['error', 'manage.errors.forbidden']])
+  })
+
   it('a competition manager (no region rights): the final mail only', async () => {
     api.settings.get.mockResolvedValue(okRes({ settings: { send_final_email: false, changed_at: null }, mail: true }))
     render(<SettingsPanel />)

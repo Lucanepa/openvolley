@@ -318,12 +318,10 @@ export function createClubApi ({ pool, audit, clubs, teams, licences = null, pub
       clubWide((m, c) => (licences ? licences.putList({ clubId: c.p.clubId, list, people: isObj(c.body) ? c.body.people : undefined, userId: c.p.userId }) : notFound()))]),
     // the club's games from today, all teams (a list of the per-team schedules)
     ['GET', /^\/games$/, 'read', async (m, c) => {
-      const { rows } = await pool.query('SELECT id FROM public.club_teams WHERE club_id = $1 ' + (c.p.teamId ? 'AND id = $2' : '') + ' ORDER BY lower(team_name)', c.p.teamId ? [c.p.clubId, c.p.teamId] : [c.p.clubId])
-      const out = []
-      for (const t of rows.slice(0, 60)) {
-        const r = await teams.games({ teamId: t.id })
-        if (r.status === 200) for (const g of r.body.data.games) out.push({ team_id: t.id, ...gameWithoutNames(g) })
-      }
+      const { rows } = await pool.query('SELECT id, team_name AS name FROM public.club_teams WHERE club_id = $1 ' + (c.p.teamId ? 'AND id = $2' : '') + ' ORDER BY lower(team_name) LIMIT 60', c.p.teamId ? [c.p.clubId, c.p.teamId] : [c.p.clubId])
+      const r = await teams.gamesOfClubTeams({ teamList: rows })
+      if (r.status !== 200) return r
+      const out = r.body.data.games.map((g) => gameWithoutNames(g))
       out.sort((a, b) => String(a.datetime ?? '').localeCompare(String(b.datetime ?? '')))
       return ok({ games: out })
     }],

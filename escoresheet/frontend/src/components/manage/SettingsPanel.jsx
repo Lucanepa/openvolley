@@ -99,10 +99,14 @@ function SponsorRegionsSetting({ online, below }) {
 
   const choose = async (code, on) => {
     if (busy || !online || yes.includes(code) === on) return
+    // Optimistic: the choice shows at once and goes back, with the reason, when the server refuses
+    const before = saved
+    setSaved(on ? [...yes, code] : yes.filter((c) => c !== code))
     setBusy(true)
     const res = await settingsApi.setSponsorRegion(code, on)
     setBusy(false)
     if (res.error) {
+      setSaved(before)
       toast.error(errorText(res.error))
       return
     }
