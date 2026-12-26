@@ -51,7 +51,7 @@ function centerInBar(el) {
 export function ConsoleShell({ logo, eyebrow, badge, actions, tabs, current, onSelect, currentChild = '', onSelectChild, navLabel, footer, children }) {
   const open = tabs.find((tb) => tb.id === current && tb.children?.length) || null
   return (
-    <div className="min-h-screen bg-gradient-to-b from-stone-50 to-stone-100 pb-24 lg:pb-16">
+    <div className="min-h-[var(--ov-vh100)] bg-gradient-to-b from-stone-50 to-stone-100 pb-24 lg:pb-16">
       <header className="bg-white border-b border-stone-200/70 sticky top-0 z-20 no-print">
         <div className="px-4 py-3 flex items-center gap-3">
           {/* shrink-0: on a phone the eyebrow, badge and actions would squeeze the brand mark. */}

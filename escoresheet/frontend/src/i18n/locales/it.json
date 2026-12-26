@@ -4927,7 +4927,7 @@
       "api": {
         "title": "API",
         "new": "Nuovo token API",
-        "intro": "Lascia che il tuo sito o software legga le partite e i punteggi in diretta del tuo club e invii i roster. Un token vale solo per questo club. Per i punteggi in diretta su un sito non serve un token: usa il widget pubblico.",
+        "intro": "Per il sito o il software del tuo club.",
         "empty": "Ancora nessun token API.",
         "revoke": "Revoca",
         "revokeTitle": "Revocare questo token?",
@@ -4947,20 +4947,19 @@
         "example": "Provalo:",
         "create": "Crea token",
         "label": "Etichetta",
-        "labelHint": "Per esempio sito web o sincronizzazione dei roster",
+        "labelHint": "Per esempio: sito del club",
         "scopes": "Cosa può fare",
         "scope": {
-          "read": "Leggere club, squadre, partite e incontri (senza nomi)",
-          "rosters:write": "Leggere, inviare ed eliminare il roster di una partita",
-          "teams:write": "Leggere e sostituire la rosa di una squadra",
-          "licences:write": "Leggere e sostituire gli elenchi di licenze"
+          "read": "Leggere partite e punteggi",
+          "rosters:write": "Leggere e inviare i roster delle partite",
+          "teams:write": "Leggere e modificare le rose",
+          "licences:write": "Leggere e modificare gli elenchi licenze"
         },
         "team": "Squadra",
         "wholeClub": "Tutto il club",
-        "days": "Valido per (giorni)",
-        "daysHint": "Da 1 a 730, o vuoto per nessuna scadenza",
-        "password": "La tua password",
-        "passwordHint": "Un token che può scrivere richiede la tua password."
+        "days": "Valido per",
+        "valid": {"30": "30 giorni", "365": "1 anno", "730": "2 anni", "never": "Senza scadenza"},
+        "password": "La tua password"
       },
       "none": "Non gestisci nessuna società.",
       "pick": "Società",

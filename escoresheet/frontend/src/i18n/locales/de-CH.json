@@ -5022,7 +5022,7 @@
       "api": {
         "title": "API",
         "new": "Neus API-Token",
-        "intro": "Lasse deine eigene Website oder Software die Spiele und Live-Resultate deines Clubs lesen und Rosters senden. Ein Token gilt nur für diesen Club. Für Live-Resultate auf einer Website brauchst du kein Token: nimm das öffentliche Widget.",
+        "intro": "Für d Website oder Software vo dim Verein.",
         "empty": "No kei API-Tokens.",
         "revoke": "Widerrüefe",
         "revokeTitle": "Das Token widerrüefe?",
@@ -5042,20 +5042,19 @@
         "example": "Probier s us:",
         "create": "Token erstelle",
         "label": "Bezeichnig",
-        "labelHint": "Zum Bispiil Website oder Roster-Sync",
+        "labelHint": "Zum Bispiil: Vereinswebsite",
         "scopes": "Was es darf",
         "scope": {
-          "read": "Club, Teams, Spiil und Matches läse (kei Name)",
-          "rosters:write": "Roster vomene Spiil läse, schicke und lösche",
-          "teams:write": "De Kader vomene Team läse und ersetze",
-          "licences:write": "D Lizenzlischte läse und ersetze"
+          "read": "Spiil und Resultat läse",
+          "rosters:write": "Spiilkader läse und schicke",
+          "teams:write": "Saisonkader läse und ändere",
+          "licences:write": "Lizenzlischte läse und ändere"
         },
         "team": "Team",
         "wholeClub": "Ganze Club",
-        "days": "Gültig für (Täg)",
-        "daysHint": "1 bis 730, oder leer für unbegränzt",
-        "password": "Dis Passwort",
-        "passwordHint": "En Token, wo schriibe darf, bruucht dis Passwort."
+        "days": "Gültig für",
+        "valid": {"30": "30 Täg", "365": "1 Jahr", "730": "2 Jahr", "never": "Unbegränzt"},
+        "password": "Dis Passwort"
       },
       "none": "Du verwaltisch kei Verein.",
       "pick": "Verein",

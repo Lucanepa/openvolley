@@ -71,7 +71,7 @@ function MatchResult({ summary: s, pdfHref, t, lang }) {
 
 function Shell({ title, children, testId }) {
   return (
-    <div className="ov-kit min-h-screen bg-stone-100 p-4 text-stone-900 sm:p-6" data-testid={testId}>
+    <div className="ov-kit min-h-[var(--ov-vh100)] bg-stone-100 p-4 text-stone-900 sm:p-6" data-testid={testId}>
       <div className="mx-auto max-w-2xl">
         <h1 className="mb-4 text-2xl font-semibold">{title}</h1>
         {children}

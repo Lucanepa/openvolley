@@ -250,7 +250,7 @@ const getUrlParams = () => {
 const PageLoading = ({ label }) => {
   const { i18n } = useTranslation()
   return (
-    <div lang={langOf(i18n)} className="ov-kit flex min-h-screen items-center justify-center bg-gradient-to-br from-stone-100 via-stone-50 to-stone-100 p-4">
+    <div lang={langOf(i18n)} className="ov-kit flex min-h-[var(--ov-vh100)] items-center justify-center bg-gradient-to-br from-stone-100 via-stone-50 to-stone-100 p-4">
       <AppSpinner label={label} />
     </div>
   )
@@ -407,7 +407,7 @@ const ScoresheetViewer = ({ date, game, action }) => {
 
   if (error?.kind === 'signin') {
     return (
-      <div lang={uiLang} className="ov-kit flex min-h-screen items-center justify-center bg-gradient-to-br from-stone-100 via-stone-50 to-stone-100 p-4">
+      <div lang={uiLang} className="ov-kit flex min-h-[var(--ov-vh100)] items-center justify-center bg-gradient-to-br from-stone-100 via-stone-50 to-stone-100 p-4">
         <div className="w-full max-w-sm rounded-3xl border border-stone-200/70 bg-white p-6 shadow-card-lg sm:p-8">
           <Lock className="mx-auto h-8 w-8 text-red-600" aria-hidden />
           <h1 className="mt-3 text-center text-base font-semibold text-stone-900">{t('scoresheetSite.signInTitle', 'Sign in to open this scoresheet')}</h1>
@@ -481,7 +481,7 @@ const ScoresheetList = () => {
   }
 
   return (
-    <div lang={uiLang} className="ov-kit min-h-screen bg-gradient-to-b from-stone-50 to-stone-100 px-4 py-6 sm:py-8">
+    <div lang={uiLang} className="ov-kit min-h-[var(--ov-vh100)] bg-gradient-to-b from-stone-50 to-stone-100 px-4 py-6 sm:py-8">
       <div className="max-w-3xl mx-auto">
         {/* Header */}
         <Card className="flex flex-wrap items-center gap-x-4 gap-y-3">

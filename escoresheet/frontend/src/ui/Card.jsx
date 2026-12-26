@@ -173,7 +173,7 @@ export function SplitCard({ title, className, children }) {
  */
 export function HeroCard({ accent = true, className, children }) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-stone-100 via-stone-50 to-stone-100 flex items-center justify-center p-4">
+    <div className="min-h-[var(--ov-vh100)] bg-gradient-to-br from-stone-100 via-stone-50 to-stone-100 flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className={cn('relative overflow-hidden bg-white rounded-3xl shadow-card-lg border border-stone-200/70 p-8', className)}>
           {accent && <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-red-600 to-red-500" />}

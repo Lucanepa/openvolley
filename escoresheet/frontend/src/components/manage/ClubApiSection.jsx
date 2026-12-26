@@ -9,6 +9,8 @@ import { Button, Checkbox, Chip, EmptyInset, Field, Input, ModalStrip, Notice, R
 // lib/clubApi.js SCOPES: read, and what a token may write
 export const API_SCOPES = ['read', 'rosters:write', 'teams:write', 'licences:write']
 export const WRITE_SCOPES = ['rosters:write', 'teams:write', 'licences:write']
+// how long a token works, in days ('' = no end; the server takes 1 to 730)
+const EXPIRY_DAYS = ['30', '365', '730', '']
 const API_BASE = 'https://backend.openvolley.app/api/club/v1'
 
 /** The curl line shown with a new token: the club's teams, with its token. */
@@ -78,7 +80,7 @@ export default function ClubApiSection({ club }) {
                   <span>{tok.last_used_at ? t('manage.myClub.api.lastUsed', { date: dayLabel(tok.last_used_at, { year: true }) }) : t('manage.myClub.api.neverUsed')}</span>
                   {tok.expires_at && <span>{t('manage.myClub.api.expires')} {dayLabel(tok.expires_at, { year: true })}</span>}
                 </>}
-                chips={<>{tok.scopes.map((sc) => <Chip key={sc} tone={sc === 'read' ? undefined : 'indigo'}>{sc}</Chip>)}</>}
+                chips={<>{tok.scopes.map((sc) => <Chip key={sc} tone={sc === 'read' ? undefined : 'indigo'}>{t(`manage.myClub.api.scope.${sc}`, { nsSeparator: false })}</Chip>)}</>}
                 tools={s === 'active' || rowError[tok.id] ? <>
                   {s === 'active' && <RowTool disabled={!online} onClick={() => revoke(tok)}>{t('manage.myClub.api.revoke')}</RowTool>}
                   <InlineError error={rowError[tok.id]} className="ml-1" />
@@ -135,8 +137,7 @@ function CreateTokenModal({ club, open, onClose, onCreated }) {
   const teamList = usePanelData(() => (open ? clubApi.teams(club.id) : Promise.resolve({ data: null })), [open, club.id])
   const teams = [...(teamList.data?.teams || [])].sort((a, b) => String(a.name).localeCompare(String(b.name)))
   const writes = WRITE_SCOPES.some((s) => scopes.includes(s))
-  const daysOk = days === '' || (/^\d+$/.test(days) && Number(days) >= 1 && Number(days) <= 730)
-  const valid = label.trim().length >= 1 && scopes.length > 0 && daysOk && (!writes || password.length > 0)
+  const valid = label.trim().length >= 1 && scopes.length > 0 && (!writes || password.length > 0)
   const reset = () => { setLabel(''); setScopes(['read']); setTeamId(''); setDays('365'); setPassword(''); setError('') }
   const toggle = (s) => setScopes((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]))
 
@@ -175,27 +176,31 @@ function CreateTokenModal({ club, open, onClose, onCreated }) {
       </>}
     >
       <form onSubmit={submit} className="space-y-3">
-        <Field label={t('manage.myClub.api.label')} hint={t('manage.myClub.api.labelHint')}>
-          <Input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} required autoFocus />
+        <Field label={t('manage.myClub.api.label')}>
+          <Input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} required placeholder={t('manage.myClub.api.labelHint')} />
         </Field>
         <Field label={t('manage.myClub.api.scopes')}>
           <div className="space-y-2">
             {API_SCOPES.map((s) => (
-              <Checkbox key={s} label={s} hint={t(`manage.myClub.api.scope.${s}`, { nsSeparator: false })} checked={scopes.includes(s)} onChange={() => toggle(s)} disabled={s === 'read' && writes} />
+              <Checkbox key={s} label={t(`manage.myClub.api.scope.${s}`, { nsSeparator: false })} checked={scopes.includes(s)} onChange={() => toggle(s)} disabled={s === 'read' && writes} />
             ))}
           </div>
         </Field>
-        <Field label={t('manage.myClub.api.team')}>
-          <Select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-            <option value="">{t('manage.myClub.api.wholeClub')}</option>
-            {teams.map((tm) => <option key={tm.id} value={tm.id}>{tm.name}</option>)}
-          </Select>
-        </Field>
-        <Field label={t('manage.myClub.api.days')} hint={t('manage.myClub.api.daysHint')}>
-          <Input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
-        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t('manage.myClub.api.team')}>
+            <Select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+              <option value="">{t('manage.myClub.api.wholeClub')}</option>
+              {teams.map((tm) => <option key={tm.id} value={tm.id}>{tm.name}</option>)}
+            </Select>
+          </Field>
+          <Field label={t('manage.myClub.api.days')}>
+            <Select value={days} onChange={(e) => setDays(e.target.value)}>
+              {EXPIRY_DAYS.map((d) => <option key={d || 'never'} value={d}>{t(`manage.myClub.api.valid.${d || 'never'}`)}</option>)}
+            </Select>
+          </Field>
+        </div>
         {writes && (
-          <Field label={t('manage.myClub.api.password')} hint={t('manage.myClub.api.passwordHint')}>
+          <Field label={t('manage.myClub.api.password')}>
             <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
         )}

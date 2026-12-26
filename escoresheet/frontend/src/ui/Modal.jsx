@@ -164,9 +164,9 @@ export function Modal({
     ? cn('bg-white w-full h-[calc(var(--ov-vh100)*0.92)] sm:h-auto sm:max-h-[85vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col', SHEET_SIZES[size] ?? SHEET_SIZES.xl)
     : sectioned
       // App.tsx:6437
-      ? cn('bg-white rounded-2xl shadow-xl w-full max-h-[85vh] flex flex-col', width)
+      ? cn('bg-white rounded-2xl shadow-xl w-full max-h-[calc(var(--ov-vh100)-2rem)] sm:max-h-[85vh] flex flex-col', width)
       // App.tsx:10327
-      : cn('bg-white rounded-2xl shadow-2xl w-full p-5 max-h-[85vh] overflow-auto', width);
+      : cn('bg-white rounded-2xl shadow-2xl w-full p-5 max-h-[calc(var(--ov-vh100)-2rem)] sm:max-h-[85vh] overflow-auto', width);
 
   return (
     <div className={overlayClass} {...backdrop}>

@@ -18,7 +18,7 @@ const READING_WIDTH = {
 
 export function ReadingPage({ width = '3xl', className, children }) {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-stone-50 to-stone-100">
+    <div className="min-h-[var(--ov-vh100)] bg-gradient-to-b from-stone-50 to-stone-100">
       <div className={cn('mx-auto w-full px-4 py-8 sm:py-12', READING_WIDTH[width] || width, className)}>
         {children}
       </div>
@@ -30,7 +30,7 @@ const FORM_WIDTH = { md: 'max-w-md', xl: 'max-w-xl' };
 
 export function FormPage({ width = 'xl', className, children }) {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-stone-50 to-stone-100 flex flex-col items-center p-4">
+    <div className="min-h-[var(--ov-vh100)] bg-gradient-to-b from-stone-50 to-stone-100 flex flex-col items-center p-4">
       <div className={cn('w-full mt-6 mb-10', FORM_WIDTH[width] || width, className)}>{children}</div>
     </div>
   );

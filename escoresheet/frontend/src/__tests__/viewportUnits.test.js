@@ -80,6 +80,15 @@ describe('viewport heights go through var(--ov-vh100)', () => {
     expect(offenders, "use var(--ov-vh100) (inline styles: 'var(--ov-vh100, 100vh)'; fractions: calc(var(--ov-vh100) * 0.9))").toEqual([])
   })
 
+  // 100vh counts the part behind a phone browser's address bar: a page that
+  // tall always scrolls a little, however short its content (owner 26.12.2026)
+  it('no screen is 100vh tall through a Tailwind class', () => {
+    const cls = new RegExp('\\b(?:min-)?h-' + 'screen\\b')
+    const found = sourceFiles(join(frontend, 'src')).flatMap((f) => withoutComments(readFileSync(f, 'utf8')).split('\n')
+      .flatMap((line, i) => (cls.test(line) ? [`${relative(frontend, f)}:${i + 1}`] : [])))
+    expect(found).toEqual([])
+  })
+
   it('src/tailwind.css defines the variable: 100vh, and 100dvh only where the browser has it', () => {
     const css = withoutComments(readFileSync(join(frontend, DEFINITION), 'utf8'))
     expect(css).toMatch(/:root\s*\{\s*--ov-vh100:\s*100vh;\s*\}\s*@supports \(height: 100dvh\)\s*\{\s*:root\s*\{\s*--ov-vh100:\s*100dvh;\s*\}\s*\}/)

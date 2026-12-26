@@ -28,7 +28,7 @@ describe('ClubApiSection', () => {
     render(<ClubApiSection club={CLUB} />)
     expect(await screen.findByText('Website')).toBeTruthy()
     expect(screen.getByText('ovk_AbCd…')).toBeTruthy()
-    expect(screen.getByText('read')).toBeTruthy()
+    expect(screen.getByText('manage.myClub.api.scope.read')).toBeTruthy()
   })
 
   it('makes a read token and shows it once with a curl line', async () => {

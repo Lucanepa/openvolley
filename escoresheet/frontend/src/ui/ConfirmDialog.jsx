@@ -119,7 +119,7 @@ export function ConfirmDialog() {
         data-testid="confirm-dialog"
         // max-h/overflow: the body is scroll-locked, so a panel taller than the
         // viewport would otherwise push the buttons out of reach.
-        className={cn('bg-white rounded-xl shadow-2xl w-full p-6 max-h-[85vh] overflow-y-auto', entry.altLabel ? 'max-w-md' : 'max-w-sm')}
+        className={cn('bg-white rounded-xl shadow-2xl w-full p-6 max-h-[calc(var(--ov-vh100)-2rem)] sm:max-h-[85vh] overflow-y-auto', entry.altLabel ? 'max-w-md' : 'max-w-sm')}
         onClick={(e) => e.stopPropagation()}
       >
         <h3 id={titleId} data-testid="confirm-title" className={cn('text-lg font-bold text-stone-900', hasMessage || asksText ? 'mb-3' : 'mb-6')}>
