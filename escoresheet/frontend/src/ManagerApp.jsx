@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ExternalLink, LogIn, LogOut, RotateCw, ScrollText, UserPlus, Users } from 'lucide-react'
+import { ExternalLink, LogIn, LogOut, Menu, RotateCw, ScrollText, UserPlus, Users } from 'lucide-react'
 import { useAuth } from './contexts/AuthContext'
 import ManageConsole, { manageTabsFor } from './components/manage/ManageConsole'
 import LoginModal from './components/auth/LoginModal'
@@ -10,7 +10,7 @@ import LayeredModal from './components/Modal'
 import { apiAuth } from './lib/apiClient'
 import { takeHandoffFromLocation } from './utils/managerHandoff'
 import { ConfirmEmailPage, ResetPasswordPage } from './components/auth/AuthLinkPages'
-import { AppSpinner, Button, cn, consoleHeaderBtn, FOCUS_RING, GateScreen, Modal } from './ui'
+import { AppSpinner, Button, cn, consoleHeaderBtn, FOCUS_RING, GateScreen, MenuPopover, Modal } from './ui'
 import LanguageSelect from './components/LanguageSelect'
 import { scorerAppUrlFor, SIGN_UP_HASH } from './utils/managerSite'
 import { parseAuthLinkHash, takeAuthLinkFromLocation } from './utils/authLinks'
@@ -269,10 +269,17 @@ function ManagerLogsButton({ link = false }) {
           <span className="hidden sm:inline">{t('managerSite.logs')}</span>
         </button>
       )}
-      <Modal open={open} onClose={() => setOpen(false)} title={t('managerSite.logs')} icon={ScrollText} closeLabel={t('common.close', 'Close')}>
-        <DiagnosticsSection testIdPrefix="manager" tool="manager" app="indoor" db={null} showAlert={(message, type) => (type === 'error' ? toast.error(message) : toast.info(message))} />
-      </Modal>
+      <LogsModal open={open} onClose={() => setOpen(false)} />
     </>
+  )
+}
+
+function LogsModal({ open, onClose }) {
+  const { t } = useTranslation()
+  return (
+    <Modal open={open} onClose={onClose} title={t('managerSite.logs')} icon={ScrollText} closeLabel={t('common.close', 'Close')}>
+      <DiagnosticsSection testIdPrefix="manager" tool="manager" app="indoor" db={null} showAlert={(message, type) => (type === 'error' ? toast.error(message) : toast.info(message))} />
+    </Modal>
   )
 }
 
@@ -353,14 +360,46 @@ function ConsoleHeaderActions() {
   const name = accountName(user, profile)
   return (
     <>
-      {name && <span className="hidden min-w-0 max-w-[16rem] truncate text-xs text-stone-500 md:inline" title={name}>{name}</span>}
-      <a href={text.appUrl} className={consoleHeaderBtn} aria-label={text.openAppLong} title={text.openAppLong}>
-        <ExternalLink size={14} aria-hidden />
-        <span className="hidden sm:inline">{text.openApp}</span>
-      </a>
-      <ManagerLogsButton />
-      <LanguageSelect compact />
-      <SignOutButton />
+      {name && <span className="hidden min-w-0 max-w-[16rem] truncate text-xs text-stone-500 lg:inline" title={name}>{name}</span>}
+      <div className="hidden items-center gap-3 lg:flex">
+        <a href={text.appUrl} className={consoleHeaderBtn} aria-label={text.openAppLong} title={text.openAppLong}>
+          <ExternalLink size={14} aria-hidden />
+          <span>{text.openApp}</span>
+        </a>
+        <ManagerLogsButton />
+        <LanguageSelect compact />
+        <SignOutButton />
+      </div>
+      <ConsolePhoneMenu name={name} />
+    </>
+  )
+}
+
+const PHONE_MENU_ITEM = cn('flex min-h-11 w-full items-center gap-3 rounded-lg border-0 bg-transparent px-3 text-left text-sm font-medium text-stone-700 no-underline transition-colors hover:bg-stone-100', FOCUS_RING)
+
+/** Below lg (phones, tablets) the header has room for one button of these (owner 26.12.2026: the row ran off the screen, Sign out with it). */
+function ConsolePhoneMenu({ name }) {
+  const { t } = useTranslation()
+  const text = useBrandText()
+  const { signOut } = useAuth()
+  const [open, setOpen] = useState(false)
+  const [logsOpen, setLogsOpen] = useState(false)
+  const buttonRef = useRef(null)
+  const close = () => setOpen(false)
+  return (
+    <>
+      <button ref={buttonRef} type="button" className={cn(consoleHeaderBtn, 'px-2 lg:hidden')} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={t('header.menu')} title={t('header.menu')} data-testid="manager-menu">
+        <Menu size={16} aria-hidden />
+      </button>
+      {/* above the console (z 1100) */}
+      <MenuPopover open={open} onClose={close} anchorRef={buttonRef} label={t('header.menu')} role="group" modal={false} zIndex={1200} className="min-w-[230px]">
+        {name && <p className="m-0 truncate px-3 pb-1 pt-2 text-xs text-stone-500">{name}</p>}
+        <a href={text.appUrl} className={PHONE_MENU_ITEM}><ExternalLink size={16} aria-hidden />{text.openApp}</a>
+        <button type="button" className={PHONE_MENU_ITEM} onClick={() => { close(); setLogsOpen(true) }} data-testid="manager-menu-logs"><ScrollText size={16} aria-hidden />{t('managerSite.logs')}</button>
+        <div className="px-3 py-1.5"><LanguageSelect /></div>
+        <button type="button" className={PHONE_MENU_ITEM} onClick={() => { close(); signOut() }} data-testid="manager-menu-sign-out"><LogOut size={16} aria-hidden />{t('managerSite.signOut')}</button>
+      </MenuPopover>
+      <LogsModal open={logsOpen} onClose={() => setLogsOpen(false)} />
     </>
   )
 }

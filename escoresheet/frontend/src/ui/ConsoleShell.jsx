@@ -11,7 +11,7 @@ import { FOCUS_RING } from './Button.jsx';
 
 /** Header button, outlined (AdminConsole.tsx:1225-1226). Label hidden < sm. */
 export const consoleHeaderBtn =
-  `inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-stone-200 text-xs font-medium text-stone-600 hover:bg-stone-100 transition-colors ${FOCUS_RING}`;
+  `inline-flex shrink-0 items-center gap-1.5 h-9 px-2.5 rounded-lg border border-stone-200 text-xs font-medium text-stone-600 hover:bg-stone-100 transition-colors ${FOCUS_RING}`;
 /** Header button, brand — the one strong action, e.g. Log out (AdminConsole.tsx:1227). */
 export const consoleHeaderBtnPrimary =
   `inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition-colors ${FOCUS_RING}`;
