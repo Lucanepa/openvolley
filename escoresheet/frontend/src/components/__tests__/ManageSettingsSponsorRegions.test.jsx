@@ -66,22 +66,6 @@ describe('Settings: Sponsors on clothing per region', () => {
     expect(screen.getByTestId('sponsors-SVRBESO-no')).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('the choice shows before the server answers, and a refusal puts the old one back', async () => {
-    api.settings.sponsorRegions.mockResolvedValue(okRes({ yes: ['SVRI'], editable: null }))
-    let answer
-    api.settings.setSponsorRegion.mockReturnValue(new Promise((resolve) => { answer = resolve }))
-    render(<SettingsPanel finalEmail={false} sponsorRegions />)
-    await screen.findByTestId('manage-sponsor-regions')
-    fireEvent.click(screen.getByTestId('sponsors-SVRZ-yes'))
-    // still waiting for the server
-    expect(screen.getByTestId('sponsors-SVRZ-yes')).toHaveAttribute('aria-checked', 'true')
-    expect(ui.toasts).toEqual([])
-    answer({ data: null, error: { code: 'OV_NOT_YOUR_REGION', message: 'This is not of your region' }, status: 403 })
-    await waitFor(() => expect(screen.getByTestId('sponsors-SVRZ-no')).toHaveAttribute('aria-checked', 'true'))
-    expect(ui.toasts[0]?.[0]).toBe('error')
-    expect(screen.getByTestId('sponsors-SVRI-yes')).toHaveAttribute('aria-checked', 'true')
-  })
-
   it('a competition manager (no region rights): the final mail only', async () => {
     api.settings.get.mockResolvedValue(okRes({ settings: { send_final_email: false, changed_at: null }, mail: true }))
     render(<SettingsPanel />)
