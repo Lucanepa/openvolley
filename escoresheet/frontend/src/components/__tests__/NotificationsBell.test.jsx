@@ -12,7 +12,9 @@ const api = vi.hoisted(() => ({
   list: vi.fn(),
   markRead: vi.fn(async () => ({ data: { unread: 0 }, error: null, status: 200 }))
 }))
-vi.mock('../../lib/accountApi', () => ({ notificationsApi: api }))
+vi.mock('../../lib/accountApi', () => ({ notificationsApi: api, errorKeyOf: () => 'manage.errors.generic' }))
+const ui = vi.hoisted(() => ({ errors: [] }))
+vi.mock('../../ui', async (orig) => ({ ...(await orig()), toast: { error: (m) => ui.errors.push(m), success: () => {} } }))
 
 import NotificationsBell from '../manage/NotificationsBell'
 
@@ -31,6 +33,7 @@ const notice = (over = {}) => ({
 describe('NotificationsBell', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    ui.errors = []
     api.list.mockResolvedValue({
       data: { notifications: [notice(), notice({ id: 'n-2', read: true, target: 'accounts/u-8', user: { id: 'u-8', email: 'old@example.ch', name: null }, parts: [], open: false })], unread: 1 },
       error: null,
@@ -98,6 +101,33 @@ describe('NotificationsBell', () => {
     fireEvent.click(within(screen.getByTestId('notifications-list')).getAllByRole('button')[1])
     expect(onOpen).toHaveBeenCalledWith('accounts/u-8')
     expect(api.markRead).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows a notice as read before the server answers, and puts it back with the reason when refused', async () => {
+    let answer
+    api.markRead.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    render(<NotificationsBell app="indoor" onOpen={vi.fn()} />)
+    expect(await screen.findByTestId('notifications-unread')).toHaveTextContent('1')
+    fireEvent.click(screen.getByTestId('notifications-bell'))
+    fireEvent.click(within(await screen.findByTestId('notifications-list')).getAllByRole('button')[0])
+    // the server has not answered: the count is already gone
+    expect(screen.queryByTestId('notifications-unread')).toBeNull()
+    answer({ data: null, error: { status: 500 }, status: 500 })
+    expect(await screen.findByTestId('notifications-unread')).toHaveTextContent('1')
+    expect(ui.errors).toEqual(['manage.errors.generic'])
+  })
+
+  it('Mark all read: gone at once, back when refused', async () => {
+    let answer
+    api.markRead.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    render(<NotificationsBell app="indoor" onOpen={vi.fn()} />)
+    await screen.findByTestId('notifications-unread')
+    fireEvent.click(screen.getByTestId('notifications-bell'))
+    fireEvent.click(await screen.findByText('manage.notifications.markAllRead'))
+    expect(screen.queryByTestId('notifications-unread')).toBeNull()
+    answer({ data: null, error: { network: true }, status: 0 })
+    expect(await screen.findByTestId('notifications-unread')).toHaveTextContent('1')
+    expect(ui.errors).toHaveLength(1)
   })
 
   it('no button on a server without notices (404)', async () => {
