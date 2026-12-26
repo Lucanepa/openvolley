@@ -164,6 +164,22 @@ describe('ManagerApp (manager.openvolley.app)', () => {
     await waitFor(() => expect(api.admin.listAccounts).toHaveBeenCalled())
   })
 
+  it('phone: the header menu holds the scorer app, the Logs, the language and Sign out', async () => {
+    setAuth({ roles: ['admin'] })
+    render(<ManagerApp />)
+    await waitFor(() => expect(api.admin.listAccounts).toHaveBeenCalled())
+    const menu = () => screen.getByRole('group', { name: 'header.menu' })
+    fireEvent.click(screen.getByTestId('manager-menu'))
+    expect(within(menu()).getByRole('link')).toHaveAttribute('href', APP_URL)
+    expect(within(menu()).getByLabelText('managerSite.language')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('manager-menu-logs'))
+    expect(within(screen.getByRole('dialog')).getByTestId('manager-diagnostics-switch')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'header.menu' })).toBeNull()
+    fireEvent.click(screen.getByTestId('manager-menu'))
+    fireEvent.click(screen.getByTestId('manager-menu-sign-out'))
+    expect(auth.value.signOut).toHaveBeenCalled()
+  })
+
   it('admin: the tab follows the URL hash both ways', async () => {
     window.history.replaceState(null, '', '/#audit')
     setAuth({ roles: ['admin'] })
