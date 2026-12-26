@@ -51,6 +51,9 @@ afterEach(() => {
 
 // only the countdown's interval: the rest (waitFor, promises) stays real
 const countdownTimers = () => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+// The countdown starts in an effect, on a slow machine after the notice is found:
+// a tick before that moves nothing and the test waits in vain (CI, 26.12.2026)
+const countdownStarted = () => vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0), { timeout: 5000 })
 const tick = (seconds) => act(() => { vi.advanceTimersByTime(seconds * 1000) })
 
 describe('DesktopUpdateNotice', () => {
@@ -98,6 +101,7 @@ describe('DesktopUpdateNotice', () => {
     const notice = await screen.findByTestId('desktop-update-notice')
     expect(notice).toHaveTextContent('Restart to finish the update to 2.2.1')
     expect(notice).toHaveTextContent(`OpenVolley restarts by itself in ${AUTO_RESTART_SECONDS} s.`)
+    await countdownStarted()
     tick(3)
     expect(notice).toHaveTextContent(`in ${AUTO_RESTART_SECONDS - 3} s.`)
     expect(invoke).not.toHaveBeenCalledWith('update_install_now', undefined)
@@ -110,6 +114,7 @@ describe('DesktopUpdateNotice', () => {
     asDesktopApp(INSTALLED, { update_install_now: INSTALLED })
     render(<DesktopUpdateNotice />)
     const notice = await screen.findByTestId('desktop-update-notice')
+    await countdownStarted()
     tick(AUTO_RESTART_SECONDS - 1)
     fireEvent.pointerDown(document.body)
     expect(notice).toHaveTextContent(`in ${AUTO_RESTART_SECONDS} s.`)
@@ -127,6 +132,7 @@ describe('DesktopUpdateNotice', () => {
     const dialog = document.createElement('div')
     dialog.setAttribute('aria-modal', 'true')
     document.body.appendChild(dialog)
+    await countdownStarted()
     tick(AUTO_RESTART_SECONDS * 3)
     expect(invoke).not.toHaveBeenCalledWith('update_install_now', undefined)
     dialog.remove()
@@ -150,6 +156,7 @@ describe('DesktopUpdateNotice', () => {
     asDesktopApp(INSTALLED, { update_install_now: () => { throw { code: 'blocked', blockers: [{ kind: 'tablets', count: 1 }] } } })
     render(<DesktopUpdateNotice />)
     await screen.findByTestId('desktop-update-notice')
+    await countdownStarted()
     tick(AUTO_RESTART_SECONDS)
     await waitFor(() => expect(info).toHaveBeenCalledWith('The update waits until the tablet is disconnected.'))
     tick(AUTO_RESTART_SECONDS * 3)
