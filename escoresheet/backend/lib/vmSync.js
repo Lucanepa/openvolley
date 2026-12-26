@@ -1647,8 +1647,9 @@ const q = (ident) => `"${ident}"`
 /**
  * One statement per batch: $1 = jsonb array of rows, $2 = synced_at.
  * `prev` is read from the statement's snapshot (before the upsert), so it holds
- * the old values: rows whose data columns did not change count as unchanged
- * (they still get the new synced_at). xmax = 0 marks freshly inserted rows.
+ * the old values: rows whose data columns did not change count as unchanged and
+ * are not written, so synced_at is when the sync last changed a row (that a run
+ * saw it: svrz_sync_log). xmax = 0 marks freshly inserted rows.
  */
 export const UPSERT_SQL = (() => {
   const cols = GAME_COLUMNS.map(([c]) => q(c))
@@ -1666,14 +1667,15 @@ prev AS (
 up AS (
   INSERT INTO public.svrz_games (${cols.join(', ')}, synced_at)
   SELECT ${cols.join(', ')}, $2::timestamptz FROM input
+   WHERE game_number NOT IN (SELECT p.game_number FROM prev p WHERE p.same)
   ON CONFLICT (game_number) DO UPDATE SET
     ${[...dataCols, '"synced_at"'].map((c) => `${c} = EXCLUDED.${c}`).join(',\n    ')}
   RETURNING game_number, (xmax = 0) AS inserted
 )
 SELECT count(*) FILTER (WHERE up.inserted)::int AS created,
-       count(*) FILTER (WHERE NOT up.inserted AND NOT coalesce(prev.same, false))::int AS updated,
-       count(*) FILTER (WHERE NOT up.inserted AND prev.same)::int AS unchanged
-  FROM up LEFT JOIN prev ON prev.game_number = up.game_number`
+       count(*) FILTER (WHERE NOT up.inserted)::int AS updated,
+       (SELECT count(*) FROM prev WHERE prev.same)::int AS unchanged
+  FROM up`
 })()
 
 async function upsertBatch(client, rows, syncedAt) {
@@ -1739,7 +1741,7 @@ const coveredByCalendars = (row, covered) => {
   return !!teams && (teams.has(String(row.team_home ?? '').trim()) || teams.has(String(row.team_away ?? '').trim()))
 }
 
-/** Moves the games out of svrz_games into svrz_games_removed (db/041); returns their numbers. */
+/** Moves the games out of svrz_games into svrz_games_removed (db/041; last_synced_at: when the sync last wrote the row); returns their numbers. */
 async function removeGames(client, numbers, logId) {
   const { rows } = await client.query(
     `WITH gone AS (

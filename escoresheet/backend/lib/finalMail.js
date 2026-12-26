@@ -672,8 +672,9 @@ export function createFinalMail ({ pool, mailer, scoresheets, audit, logger = co
           AND ((f.match_id IS NULL AND m.closed_at >= greatest($1::timestamptz, $2::timestamptz))
                OR (f.match_id IS NOT NULL AND m.closed_at >= $2::timestamptz)
                -- a close an admin mailed by hand (sendNow): finished whenever it closed
+               -- (f.match_id, not m.id: with m.id the planner asks audit_log for every closed match, each sweep)
                OR (f.match_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.audit_log a
-                    WHERE a.action = 'match.final_mail_manual' AND a.match_id = m.id AND a.at >= m.closed_at AND a.at >= $2::timestamptz)))
+                    WHERE a.action = 'match.final_mail_manual' AND a.match_id = f.match_id AND a.at >= m.closed_at AND a.at >= $2::timestamptz)))
           AND ${OFFICIAL_SQL}
           AND ((f.match_id IS NULL AND m.closed_at >= $4::timestamptz)
                OR (f.outcome IN ('pending', 'deferred', 'sent_no_pdf') AND f.next_try_at <= $5::timestamptz))
