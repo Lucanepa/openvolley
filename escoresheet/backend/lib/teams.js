@@ -414,45 +414,86 @@ export function createTeams ({ pool, audit, savedTeams, clubs, licences = null, 
       }
     : null)
 
+  /** One schedule row as the games lists show it, with its side and its roster summary. */
+  const scheduleGameOut = (g, side, season, now, rosters) => ({
+    game_number: String(g.game_number),
+    datetime: g.datetime ?? null,
+    league: g.league ?? null,
+    hall: g.hall ?? null,
+    city: g.city ?? null,
+    // the game page's where and who (owner 2026-11-10: "at the top where,
+    // when, referees"); the referees' names only, as the public match
+    // assignments show them
+    hall_address: g.hall_address ?? null,
+    hall_postal_code: g.hall_postal_code ?? null,
+    referees: refereeNames(g),
+    team_home: g.team_home ?? null,
+    team_away: g.team_away ?? null,
+    // SVRZ's paper sheet (frontend domain/svrzMatchblatt.js): local date + time, type, region
+    date: g.date ?? null,
+    time: g.time ?? null,
+    gender: g.gender ?? null,
+    match_type: g.match_type ?? null,
+    championship_type: g.championship_type ?? null,
+    region: g.region ?? null,
+    side,
+    started: kickoffPassed(g.datetime, now),
+    roster: summaryOut(rosters.get(`${g.game_number}|${season}|${side}`))
+  })
+
+  /**
+   * The games from today of several teams in three queries however many teams
+   * there are (the schedule once, the rosters once): Map team id -> the list
+   * GET /api/team/:teamId/games shows. `teamList`: [{ id, name }].
+   */
+  async function gamesOfTeams (db, teamList) {
+    const now = clock()
+    const out = new Map(teamList.map((t) => [t.id, []]))
+    if (!teamList.length) return out
+    const { rows } = await db.query(
+      `SELECT k.id AS team_id, s.*
+         FROM unnest($1::text[], $2::text[]) AS k(id, key)
+         CROSS JOIN LATERAL (
+           SELECT g.game_number, g.datetime, g.league, g.gender, g.hall, g.city, g.team_home, g.team_away,
+                  g.hall_address, g.hall_postal_code, g.referee_1, g.referee_2,
+                  g.referee_1_first_name, g.referee_1_last_name, g.referee_2_first_name, g.referee_2_last_name,
+                  g.date, g.time, g.match_type, g.championship_type, g.region
+             FROM public.svrz_games g
+            WHERE (lower(btrim(g.team_home)) = k.key OR lower(btrim(g.team_away)) = k.key) AND g.datetime >= $3
+            ORDER BY g.datetime, g.game_number
+            LIMIT 100) s
+        ORDER BY s.datetime, s.game_number`,
+      [teamList.map((t) => t.id), teamList.map((t) => key(t.name)), zurichDay(now)])
+    const nameOf = new Map(teamList.map((t) => [t.id, t.name]))
+    const list = rows
+      .filter((g) => GAME_RE.test(String(g.game_number || '')))
+      .map((g) => ({ g, teamId: g.team_id, side: sideOf(g, nameOf.get(g.team_id)), season: seasonOf(g.datetime) ?? seasonOf(now) }))
+    const rosters = await rostersFor(db, list.map((x) => ({ game_number: String(x.g.game_number), season: x.season, side: x.side })))
+    for (const { g, teamId, side, season } of list) out.get(teamId).push(scheduleGameOut(g, side, season, now, rosters))
+    return out
+  }
+
   /** GET /api/team/:teamId/games: the team's games from today, each with its side and roster summary. */
   async function games ({ teamId } = {}) {
     return guarded('games', async () => {
       const team = await teamRow(pool, teamId)
       if (!team) return notFound()
-      const now = clock()
-      const rows = await scheduleOf(pool, team.name, { fromDay: zurichDay(now) })
-      const list = rows
-        .filter((g) => GAME_RE.test(String(g.game_number || '')))
-        .map((g) => ({ g, side: sideOf(g, team.name), season: seasonOf(g.datetime) ?? seasonOf(now) }))
-      const rosters = await rostersFor(pool, list.map((x) => ({ game_number: String(x.g.game_number), season: x.season, side: x.side })))
-      return ok({
-        team,
-        games: list.map(({ g, side, season }) => ({
-          game_number: String(g.game_number),
-          datetime: g.datetime ?? null,
-          league: g.league ?? null,
-          hall: g.hall ?? null,
-          city: g.city ?? null,
-          // the game page's where and who (owner 2026-11-10: "at the top where,
-          // when, referees"); the referees' names only, as the public match
-          // assignments show them
-          hall_address: g.hall_address ?? null,
-          hall_postal_code: g.hall_postal_code ?? null,
-          referees: refereeNames(g),
-          team_home: g.team_home ?? null,
-          team_away: g.team_away ?? null,
-          // SVRZ's paper sheet (frontend domain/svrzMatchblatt.js): local date + time, type, region
-          date: g.date ?? null,
-          time: g.time ?? null,
-          gender: g.gender ?? null,
-          match_type: g.match_type ?? null,
-          championship_type: g.championship_type ?? null,
-          region: g.region ?? null,
-          side,
-          started: kickoffPassed(g.datetime, now),
-          roster: summaryOut(rosters.get(`${g.game_number}|${season}|${side}`))
-        }))
-      })
+      const list = (await gamesOfTeams(pool, [team])).get(team.id)
+      return ok({ team, games: list })
+    })
+  }
+
+  /**
+   * The games from today of some teams of one club, in one list: each game
+   * with its team_id, kick-off order (club API GET /games). `teamList`:
+   * [{ id, name }] at most 60 teams, as that route reads them.
+   */
+  async function gamesOfClubTeams ({ teamList } = {}) {
+    return guarded('club-games', async () => {
+      const byTeam = await gamesOfTeams(pool, (teamList || []).slice(0, 60))
+      const out = []
+      for (const [teamId, list] of byTeam) for (const g of list) out.push({ team_id: teamId, ...g })
+      return ok({ games: out })
     })
   }
 
@@ -901,7 +942,7 @@ export function createTeams ({ pool, audit, savedTeams, clubs, licences = null, 
 
   return {
     managedTeamsOf, mayManage, teamOfClub,
-    teamDetail, games, getRoster, putRoster, deleteRoster, squad, putSquad, ensureSquad,
+    teamDetail, games, gamesOfClubTeams, getRoster, putRoster, deleteRoster, squad, putSquad, ensureSquad,
     clubTeams, removeManager, scorerRosters, markUsed, sweep, startSweeps
   }
 }
