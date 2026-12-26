@@ -28,7 +28,7 @@ export function ErrorScreen({
   secondary, // { label, onClick }
 }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-stone-50 p-4">
+    <div className="min-h-[var(--ov-vh100)] flex items-center justify-center bg-stone-50 p-4">
       <div className="w-full max-w-sm bg-white rounded-2xl border border-stone-200 shadow-sm p-6 text-center">
         <AlertTriangle className="h-8 w-8 text-red-600 mx-auto" />
         <h1 className="text-base font-semibold text-stone-900 mt-3">{title}</h1>
@@ -124,7 +124,7 @@ export function UpdateNotice({ title = 'App-Update', message, onClose, inline, r
  */
 export function GateMessage({ icon: Icon = AlertTriangle, title, body, action, secondary }) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-stone-100 via-stone-50 to-stone-100 flex items-center justify-center p-4">
+    <div className="min-h-[var(--ov-vh100)] bg-gradient-to-br from-stone-100 via-stone-50 to-stone-100 flex items-center justify-center p-4">
       <div className="w-full max-w-sm rounded-3xl border border-stone-200/70 bg-white p-8 text-center shadow-card-lg">
         <Icon className="mx-auto h-8 w-8 text-red-600" />
         <p className="mt-3 text-base font-semibold text-stone-900">{title}</p>

@@ -53,7 +53,7 @@ export function AppPage({ bottomNav = false, fab = false, width, className, chil
   return (
     <div
       className={cn(
-        'min-h-screen bg-gradient-to-b from-stone-50 to-stone-100 py-6 sm:py-8 px-4 print:bg-white print:p-0',
+        'min-h-[var(--ov-vh100)] bg-gradient-to-b from-stone-50 to-stone-100 py-6 sm:py-8 px-4 print:bg-white print:p-0',
         fab && 'pb-24',
         bottomNav && (fab ? 'pb-44 lg:pb-24' : 'pb-28 lg:pb-8'),
         bottomNav && 'pt-3 sm:pt-6 lg:pl-[15rem]',

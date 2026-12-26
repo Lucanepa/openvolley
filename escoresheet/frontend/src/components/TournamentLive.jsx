@@ -39,7 +39,7 @@ export default function TournamentLive({ code, fetchImpl = (...a) => fetch(...a)
 
   const courts = page?.courts || []
   return (
-    <div className="ov-kit min-h-screen bg-stone-100 p-4 text-stone-900 sm:p-6" data-testid="tournament-live">
+    <div className="ov-kit min-h-[var(--ov-vh100)] bg-stone-100 p-4 text-stone-900 sm:p-6" data-testid="tournament-live">
       <header className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-semibold">{t('globalLive.page.title')}</h1>
         <div className="flex items-center gap-3 text-sm text-stone-500">

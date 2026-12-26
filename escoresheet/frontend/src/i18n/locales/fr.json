@@ -4921,7 +4921,7 @@
       "api": {
         "title": "API",
         "new": "Nouveau jeton d'API",
-        "intro": "Laisse ton propre site ou logiciel lire les matchs et les scores en direct de ton club, et envoyer des feuilles d'équipe. Un jeton vaut pour ce club seulement. Pour les scores en direct sur un site, aucun jeton n'est nécessaire : utilise le widget public.",
+        "intro": "Pour le site ou le logiciel de ton club.",
         "empty": "Aucun jeton d'API pour l'instant.",
         "revoke": "Révoquer",
         "revokeTitle": "Révoquer ce jeton ?",
@@ -4941,20 +4941,19 @@
         "example": "Essaie :",
         "create": "Créer le jeton",
         "label": "Libellé",
-        "labelHint": "Par exemple site web ou synchronisation des rosters",
+        "labelHint": "Par exemple : site du club",
         "scopes": "Ce qu'il peut faire",
         "scope": {
-          "read": "Lire le club, les équipes, les matchs et les rencontres (sans noms)",
-          "rosters:write": "Lire, envoyer et supprimer le roster d'un match",
-          "teams:write": "Lire et remplacer l'effectif d'une équipe",
-          "licences:write": "Lire et remplacer les listes de licences"
+          "read": "Lire les matchs et les scores",
+          "rosters:write": "Lire et envoyer les effectifs de match",
+          "teams:write": "Lire et modifier les effectifs de saison",
+          "licences:write": "Lire et modifier les listes de licences"
         },
         "team": "Équipe",
         "wholeClub": "Tout le club",
-        "days": "Valable (jours)",
-        "daysHint": "1 à 730, ou vide pour sans fin",
-        "password": "Ton mot de passe",
-        "passwordHint": "Un jeton qui peut écrire demande ton mot de passe."
+        "days": "Valable",
+        "valid": {"30": "30 jours", "365": "1 an", "730": "2 ans", "never": "Sans fin"},
+        "password": "Ton mot de passe"
       },
       "none": "Tu ne gères aucun club.",
       "pick": "Club",

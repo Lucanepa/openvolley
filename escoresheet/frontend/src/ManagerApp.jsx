@@ -579,7 +579,7 @@ function ManagerPages({ authLink = null }) {
 
   if (loading) {
     return (
-      <div className="ov-kit flex min-h-screen items-center justify-center bg-gradient-to-br from-stone-100 via-stone-50 to-stone-100 p-4">
+      <div className="ov-kit flex min-h-[var(--ov-vh100)] items-center justify-center bg-gradient-to-br from-stone-100 via-stone-50 to-stone-100 p-4">
         <AppSpinner size={72} label={t('managerSite.loadingAccount')} srLabel={t('managerSite.loadingAccount')} />
       </div>
     )

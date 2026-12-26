@@ -222,7 +222,7 @@ export default function ManageConsole({ tab, onTab, onClose, headerActions, phon
     : null
   if (!user || allowed.length === 0) {
     return (
-      <div className="ov-kit flex min-h-screen flex-col items-center justify-center gap-4 bg-stone-100 p-6 text-center">
+      <div className="ov-kit flex min-h-[var(--ov-vh100)] flex-col items-center justify-center gap-4 bg-stone-100 p-6 text-center">
         {user && access?.adminLocked
           ? <div className="w-full max-w-md text-left"><AdminPasskeyCard /></div>
           : <p className="text-sm text-stone-600">{t('manage.errors.forbidden')}</p>}

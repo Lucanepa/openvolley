@@ -250,7 +250,7 @@ export default function ServerConnectionScreen({ onConnected, skipIfAutoConnect 
   )
 
   return (
-    <div className="ov-kit relative min-h-screen bg-gradient-to-br from-stone-100 via-stone-50 to-stone-100 flex items-center justify-center p-4">
+    <div className="ov-kit relative min-h-[var(--ov-vh100)] bg-gradient-to-br from-stone-100 via-stone-50 to-stone-100 flex items-center justify-center p-4">
       {backToScorer && (
         <div className="absolute left-3 top-3">
           <button
