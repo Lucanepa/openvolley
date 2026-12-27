@@ -142,13 +142,20 @@ export function judge({ pr, files, runs, statuses, reviews, openThreads, mainRun
   return { no, wait, tests }
 }
 
-/** ok | bad | unknown | pending, of a commit on main: its tests and the web builds main had before. */
+/**
+ * ok | bad | unknown | pending, of a commit on main: its tests and the web
+ * builds main had before. A failed web build is `unknown`, not `bad`: that site
+ * goes on with its old version (27.12.2026: one of eight builds failed at
+ * Cloudflare, the same commit builds elsewhere), so a person looks, and it is
+ * undone only when the live pages do not work.
+ */
 export function judgeMain({ sha, runs, pagesBefore }) {
   const tests = REQUIRED.map((n) => checkState(runs, n, sha))
   const pages = pagesBefore.map((n) => runs.find((r) => r.name === n && r.app?.slug === PAGES_APP && r.head_sha === sha))
-  if (tests.includes('failed') || pages.some((r) => r?.status === 'completed' && r.conclusion !== 'success')) return 'bad'
+  if (tests.includes('failed')) return 'bad'
   if (!pagesBefore.length) return 'unknown'
-  return tests.every((s) => s === 'green') && pages.every((r) => r?.status === 'completed') ? 'ok' : 'pending'
+  if (!tests.every((s) => s === 'green') || !pages.every((r) => r?.status === 'completed')) return 'pending'
+  return pages.every((r) => r.conclusion === 'success') ? 'ok' : 'unknown'
 }
 export const pagesOf = (runs) => [...new Set(runs.filter((r) => r.app?.slug === PAGES_APP).map((r) => r.name))]
 

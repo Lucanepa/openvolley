@@ -87,7 +87,7 @@ An error only a crawler, an emulated browser or an extension can cause is worth 
 - The live pages work before the merge.
 - At most 2 merges in 24 hours.
 
-After the merge it waits for the tests of `main` and for every web build, then opens the live pages in a real browser. If something fails, it prepares a revert, runs all tests on it and makes it `main`. It then stops until someone removes the label `autofix-undone`. It comments on the pull request whatever came out, and a run that did not end well is red, so GitHub mails about it. A pull request that did not pass gets the label `autofix-held` and is not tried again.
+After the merge it waits for the tests of `main` and for every web build, then opens the live pages in a real browser. If a test or a page fails, it prepares a revert, runs all tests on it and makes it `main`. A failed web build is not undone, because that site keeps its old version: the owner is told. In both cases it then stops until someone removes the label `autofix-undone`. It comments on the pull request whatever came out, and a run that did not end well is red, so GitHub mails about it. A pull request that did not pass gets the label `autofix-held` and is not tried again.
 
 `node .github/scripts/autofix-gate.mjs explain <number>` prints the verdict on a pull request and changes nothing.
 

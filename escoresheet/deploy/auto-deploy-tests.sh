@@ -36,7 +36,7 @@ log() { printf '[auto-deploy-tests] %s\n' "$*"; }
 # the committed tree only; the container's user must be able to read it
 git -C "$SRC" archive --format=tar "$COMMIT" escoresheet | tar -x -C "$WORK"
 BOX=(--label openvolley.auto-deploy-tests=1 --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges
-  --memory 4g --memory-swap 4g --cpus 2 --pids-limit 1024 --tmpfs /tmp:exec,mode=1777 -e HOME=/tmp -e CI=1
+  --memory 4g --memory-swap 4g --cpus 2 --pids-limit 1024 --tmpfs '/tmp:exec,mode=1777' -e HOME=/tmp -e CI=1
   -v "$WORK/escoresheet:/w/escoresheet" -w /w/escoresheet/backend)
 
 # npm ci with the network and without scripts, so nothing of a package runs here

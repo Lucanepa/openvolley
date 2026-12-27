@@ -141,13 +141,13 @@ jobs:
           PAGES: ${{ needs.merge.outputs.pages }}
         run: node .github/scripts/autofix-gate.mjs watch
       - name: Install Playwright and Chromium
-        if: steps.main.outputs.result == 'ok'
+        if: steps.main.outputs.result != 'bad'
         run: |
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - name: The live pages work
         id: live
-        if: steps.main.outputs.result == 'ok'
+        if: steps.main.outputs.result != 'bad'
         continue-on-error: true
         working-directory: escoresheet/frontend
         run: PLAYWRIGHT_CORE="$RUNNER_TEMP/pw/node_modules/playwright" node e2e-ui/live-check.mjs
@@ -220,11 +220,11 @@ jobs:
           elif [[ "$RESULT" == ok ]]; then m="This fix is live: main's tests, the web builds and the live pages are fine."
           elif [[ "$RESULT" == bad ]]; then
             LABEL=autofix-undone
-            if [[ "$UNDO" == success ]]; then m="This fix was undone: after the merge a test, a web build or a live page failed. Automatic merges are stopped until you remove the label autofix-undone."
-            else m="URGENT: after this fix a test, a web build or a live page fails, and undoing it did not work. Roll back in Cloudflare Pages (Deployments, the previous one, Rollback). Automatic merges are stopped until you remove the label autofix-undone."; fi
+            if [[ "$UNDO" == success ]]; then m="This fix was undone: after the merge a test or a live page failed. Automatic merges are stopped until you remove the label autofix-undone."
+            else m="URGENT: after this fix a test or a live page fails, and undoing it did not work. Roll back in Cloudflare Pages (Deployments, the previous one, Rollback). Automatic merges are stopped until you remove the label autofix-undone."; fi
           else
             LABEL=autofix-undone
-            m="This fix is merged, but it could not be checked that it is live and works. Please look. Automatic merges are stopped until you remove the label autofix-undone."
+            m="This fix is merged and the live pages open, but a web build failed or did not finish, so it may not be live everywhere. Please look at the checks of main. Automatic merges are stopped until you remove the label autofix-undone."
           fi
           MESSAGE="$m Run: $RUN" LABEL="$LABEL" node .github/scripts/autofix-gate.mjs tell
           # red, so GitHub also mails about it

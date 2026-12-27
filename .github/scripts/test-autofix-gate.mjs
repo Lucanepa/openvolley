@@ -101,7 +101,8 @@ describe('main after a merge', () => {
     assert.equal(judged([...green(MAIN), page('P1')]), 'pending')
     assert.equal(judged([...green(MAIN), page('P1'), page('P2', null)]), 'pending')
     assert.equal(judged([...green(MAIN).slice(1), page('P1'), page('P2')]), 'pending')
-    assert.equal(judged([...green(MAIN), page('P1'), page('P2', 'failure')]), 'bad')
+    assert.equal(judged([...green(MAIN), page('P1'), page('P2', 'failure')]), 'unknown')
+    assert.equal(judged([...green(MAIN), page('P1', 'failure')]), 'pending')
     assert.equal(judged([run('test', 'failure', MAIN)]), 'bad')
     assert.equal(judged(green(MAIN), []), 'unknown')
     assert.deepEqual(pagesOf([page('P1'), page('P1'), run('test')]), ['P1'])
@@ -167,7 +168,8 @@ describe('the steps', () => {
   it('watch says what main became', () => {
     const w = (runs) => command('watch', { env: { MERGE_SHA: MAIN, PAGES: '["P1"]' }, answers: { [`GET commits/${MAIN}/check-runs`]: { check_runs: runs } } }).out
     assert.equal(w([...green(MAIN), page('P1')]), 'result=ok\n')
-    assert.equal(w([...green(MAIN), page('P1', 'failure')]), 'result=bad\n')
+    assert.equal(w([...green(MAIN), page('P1', 'failure')]), 'result=unknown\n')
+    assert.equal(w([run('test', 'failure', MAIN)]), 'result=bad\n')
   })
   it('the undo becomes main only with green tests, and never by force', () => {
     const env = { UNDO_SHA: HEAD, UNDO_BRANCH: `autofix-undo/${'d'.repeat(12)}` }
