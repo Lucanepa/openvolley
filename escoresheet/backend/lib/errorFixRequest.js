@@ -145,7 +145,6 @@ export function fixReport(a) {
     group_id: matching(g.id, UUID_RE),
     reason: a.reason,
     product: oneOf(g.product, PRODUCTS),
-    source: oneOf(g.source, ['client', 'server']),
     kind: oneOf(g.kind, [...CLIENT_KINDS, ...SERVER_KINDS]),
     title: safeMessage(g.title),
     count: Number(a.count) || 0,

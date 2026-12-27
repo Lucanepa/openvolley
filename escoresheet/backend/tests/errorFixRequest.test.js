@@ -116,7 +116,9 @@ describe('fix requests', () => {
     assert.equal(r.os, 'Windows 10')
     assert.equal(r.browser, 'Chrome 143')
     assert.equal(r.group_id, GROUP)
-    assert.deepEqual([r.product, r.source, r.kind, r.tools, r.versions, r.build], ['openvolley', 'client', 'react.crash', ['livescore'], ['26.12.14'], 'abc123'])
+    // a new field needs the privacy policy (section 5) and the data map first
+    assert.deepEqual(Object.keys(r).sort(), ['browser', 'build', 'count', 'devices', 'group_id', 'guests_only', 'kind', 'os', 'product', 'reason', 'runs_as', 'stack', 'title', 'tools', 'versions'])
+    assert.deepEqual([r.product, r.kind, r.tools, r.versions, r.build], ['openvolley', 'react.crash', ['livescore'], ['26.12.14'], 'abc123'])
   })
 
   it('only new errors and regressions of the program, a few at a time', async () => {
