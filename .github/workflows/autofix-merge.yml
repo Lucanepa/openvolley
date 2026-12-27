@@ -1,0 +1,231 @@
+name: Automatic error fixes
+
+# Merges an error fix Claude proposed (label `autofix`) without a person, when
+# the fixed rules of .github/scripts/autofix-gate.mjs hold, and undoes it when
+# the live apps do not work afterwards (escoresheet/docs/error-autofix.md, "The
+# merge gate"). OFF unless the repository variable AUTOFIX_MERGE is `on`.
+#   pick    one pull request the rules allow; nothing of it is run
+#   before  the live pages work now (else a fix could be blamed for an old fault)
+#   proof   its tests fail without the fix and pass with it: the only job that
+#           runs the pull request's code, with no write permission and no secret
+#   merge   the rules once more, then the merge of exactly the tested commit
+#   watch   main's tests and web builds, then the live pages in a real browser
+#   undo    a revert, tested before it becomes main
+#   tell    a comment for the owner, whatever came out
+# The scripts always come from main, never from the pull request.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autofix-merge
+  cancel-in-progress: false
+
+jobs:
+  pick:
+    if: vars.AUTOFIX_MERGE == 'on' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
+    outputs:
+      number: ${{ steps.pick.outputs.number }}
+      sha: ${{ steps.pick.outputs.sha }}
+      tests: ${{ steps.pick.outputs.tests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: pick
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/autofix-gate.mjs pick
+
+  before:
+    needs: pick
+    if: needs.pick.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Playwright and Chromium
+        working-directory: escoresheet/frontend/e2e-ui
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: The live pages work
+        working-directory: escoresheet/frontend
+        run: PLAYWRIGHT_CORE="$RUNNER_TEMP/pw/node_modules/playwright" node e2e-ui/live-check.mjs
+
+  proof:
+    needs: pick
+    if: needs.pick.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: The scripts, from main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: gate
+          persist-credentials: false
+      - name: The pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.pick.outputs.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Install frontend dependencies
+        working-directory: pr/escoresheet/frontend
+        run: npm ci
+      - name: The tests fail without the fix and pass with it
+        env:
+          TESTS: ${{ needs.pick.outputs.tests }}
+        run: gate/.github/scripts/autofix-proof.sh pr origin/main "$TESTS"
+
+  merge:
+    needs: [pick, before, proof]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
+      actions: write
+    outputs:
+      merge_sha: ${{ steps.merge.outputs.merge_sha }}
+      pages: ${{ steps.merge.outputs.pages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ needs.pick.outputs.number }}
+          HEAD_SHA: ${{ needs.pick.outputs.sha }}
+        run: node .github/scripts/autofix-gate.mjs merge
+
+  watch:
+    needs: merge
+    # also when the merge job failed after it had merged (the tests not started)
+    if: always() && needs.merge.outputs.merge_sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      result: ${{ steps.live.outcome == 'failure' && 'bad' || steps.main.outputs.result }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MERGE_SHA: ${{ needs.merge.outputs.merge_sha }}
+          PAGES: ${{ needs.merge.outputs.pages }}
+        run: node .github/scripts/autofix-gate.mjs watch
+      - name: Install Playwright and Chromium
+        if: steps.main.outputs.result == 'ok'
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: The live pages work
+        id: live
+        if: steps.main.outputs.result == 'ok'
+        continue-on-error: true
+        working-directory: escoresheet/frontend
+        run: PLAYWRIGHT_CORE="$RUNNER_TEMP/pw/node_modules/playwright" node e2e-ui/live-check.mjs
+
+  undo:
+    needs: [merge, watch]
+    if: always() && needs.watch.outputs.result == 'bad'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      checks: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The revert, on a branch of its own
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MERGE_SHA: ${{ needs.merge.outputs.merge_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$MERGE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --quiet origin main
+          git checkout --quiet --detach origin/main
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            revert --no-edit -m 1 "$MERGE_SHA"
+          branch="autofix-undo/${MERGE_SHA:0:12}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$branch"
+          { echo "UNDO_BRANCH=$branch"; echo "UNDO_SHA=$(git rev-parse HEAD)"; } >> "$GITHUB_ENV"
+      - name: Tested, then main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/autofix-gate.mjs finish-undo
+
+  tell:
+    needs: [pick, before, proof, merge, watch, undo]
+    if: always() && needs.pick.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: What came out
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ needs.pick.outputs.number }}
+          BEFORE: ${{ needs.before.result }}
+          PROOF: ${{ needs.proof.result }}
+          MERGED: ${{ needs.merge.outputs.merge_sha }}
+          RESULT: ${{ needs.watch.outputs.result }}
+          UNDO: ${{ needs.undo.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          LABEL=
+          if [[ -z "$MERGED" ]]; then
+            # the label goes on, so a pull request that failed here is not tried every quarter of an hour
+            LABEL=autofix-held
+            if [[ "$PROOF" != success ]]; then m="This fix was not merged: its tests do not prove it. It waits for you."
+            elif [[ "$BEFORE" != success ]]; then m="This fix was not merged: the live pages did not all work before it. It waits for you."
+            else m="This fix was not merged: something changed while it was tested. It waits for you."; fi
+          elif [[ "$RESULT" == ok ]]; then m="This fix is live: main's tests, the web builds and the live pages are fine."
+          elif [[ "$RESULT" == bad ]]; then
+            LABEL=autofix-undone
+            if [[ "$UNDO" == success ]]; then m="This fix was undone: after the merge a test, a web build or a live page failed. Automatic merges are stopped until you remove the label autofix-undone."
+            else m="URGENT: after this fix a test, a web build or a live page fails, and undoing it did not work. Roll back in Cloudflare Pages (Deployments, the previous one, Rollback). Automatic merges are stopped until you remove the label autofix-undone."; fi
+          else
+            LABEL=autofix-undone
+            m="This fix is merged, but it could not be checked that it is live and works. Please look. Automatic merges are stopped until you remove the label autofix-undone."
+          fi
+          MESSAGE="$m Run: $RUN" LABEL="$LABEL" node .github/scripts/autofix-gate.mjs tell
+          # red, so GitHub also mails about it
+          [[ "$RESULT" == ok ]]
