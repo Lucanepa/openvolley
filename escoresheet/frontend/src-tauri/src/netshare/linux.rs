@@ -22,8 +22,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 use tauri::{AppHandle, Runtime};
 use zbus::proxy::{Builder, CacheProperties};
-use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
-use zbus::{Connection, Proxy};
+use zbus::{Connection, ObjectPath, OwnedObjectPath, OwnedVariant as OwnedValue, Proxy, Variant as Value};
 
 const NM: &str = "org.freedesktop.NetworkManager";
 const NM_PATH: &str = "/org/freedesktop/NetworkManager";
@@ -138,9 +137,9 @@ fn dbus_err(code: &'static str, e: zbus::Error) -> NetError {
 
 async fn proxy(conn: &Connection, dest: &'static str, path: ObjectPath<'static>, iface: &'static str) -> zbus::Result<Proxy<'static>> {
     Builder::<Proxy<'static>>::new(conn)
-        .destination(dest)?
-        .path(path)?
-        .interface(iface)?
+        .destination(dest)
+        .path(path)
+        .interface(iface)
         .cache_properties(CacheProperties::No)
         .build()
         .await
