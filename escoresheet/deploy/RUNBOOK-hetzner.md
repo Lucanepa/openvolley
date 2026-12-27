@@ -398,6 +398,9 @@ build$ git pull && escoresheet/deploy/build-image.sh --ship ov-vps           # p
 ov-vps$ sudo /opt/openvolley/deploy.sh openvolley-backend:<NEW>
 ```
 
+`auto-deploy.sh` does these two steps from a timer once it is installed and switched on (README.md,
+Files). It tells you when a change waits for you; deploy that one as above.
+
 The image is built from the committed tree (`git archive HEAD`), never from files lying in the
 checkout; `--allow-dirty` test builds cannot be shipped.
 

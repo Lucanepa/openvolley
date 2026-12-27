@@ -1,0 +1,10 @@
+[Unit]
+Description=OpenVolley backend auto-deploy, every 10 minutes
+
+[Timer]
+OnBootSec=10min
+OnUnitInactiveSec=10min
+RandomizedDelaySec=1min
+
+[Install]
+WantedBy=timers.target
