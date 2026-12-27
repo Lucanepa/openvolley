@@ -1,0 +1,4 @@
+OpenVolley 26.12.15
+- Feuille de match : à lire et à enregistrer en PDF aussi en allemand, français ou italien
+- La feuille de match officielle reste en anglais
+- Téléphone : les pages s'adaptent mieux à l'écran, moins de défilement

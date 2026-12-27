@@ -1,0 +1,4 @@
+OpenVolley 26.12.15
+- Matchblatt: jetzt auch auf Deutsch, Französisch oder Italienisch ansehen und als PDF speichern
+- Das offizielle Matchblatt bleibt auf Englisch
+- Handy: Seiten passen besser auf den Bildschirm, weniger Scrollen

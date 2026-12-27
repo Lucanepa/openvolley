@@ -96,7 +96,8 @@ function syncMessage(match = makeMatch(), extra = {}) {
   }
 }
 
-const containsPin = (text) => Object.values(PINS).some((pin) => text.includes(pin))
+// A PIN on its own, not digits inside a longer number: the ms timestamp 1798402718280 holds 271828
+const containsPin = (text) => Object.values(PINS).some((pin) => new RegExp(`(?<!\\d)${pin}(?!\\d)`).test(text))
 
 // ---------------------------------------------------------------------------
 // Unit: the shared core with fake sockets
