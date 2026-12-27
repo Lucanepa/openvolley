@@ -5,8 +5,13 @@
  *
  * The words live here, not in the app's locale files: the sheet follows the
  * picker, never the app language. A word without an entry stays English.
- * Fixed codes stay as they are in every language (W P E D, T S W P, C AC1 AC2
- * P M, S / R, LFP), and so does whatever a person typed.
+ * The bench codes (C AC1 AC2 P M) are entries of the match and stay as they are,
+ * like S / R, LFP and whatever a person typed.
+ *
+ * The terms follow the federations' own paper forms, shortened where a box is
+ * narrow: DVV Spielberichtsbogen, FFVB feuille de match (scorer course, 2009),
+ * FIPAV referto di gara (Modena / UISP scorer manuals); the remarks follow the
+ * FIVB rules 2025-2028 in German and French.
  */
 import { createContext, useContext } from 'react';
 
@@ -29,29 +34,32 @@ export const SHEET_WORDS: Record<string, Words> = {
   'Other:': ['Andere:', 'Autre :', 'Altro:'],
   'Men': ['Herren', 'Hommes', 'Maschile'],
   'Women': ['Damen', 'Femmes', 'Femminile'],
-  'League': ['Liga', 'Ligue', 'Lega'],
-  'Match No': ['Spiel-Nr.', 'N° de match', 'N. gara'],
+  'League': ['Liga', 'Ligue', 'Serie'],
+  'Match No': ['Spiel-Nr.', 'N° de match', 'Gara N°'],
   'Teams': ['Teams', 'Équipes', 'Squadre'],
-  'City/Country': ['Ort/Land', 'Ville/Pays', 'Città/Paese'],
-  'Hall/Gym': ['Halle', 'Salle', 'Palestra'],
+  'City/Country': ['Ort/Land', 'Ville/Pays', 'Luogo/Paese'],
+  'Hall/Gym': ['Halle', 'Salle', 'Campo'],
   'Date': ['Datum', 'Date', 'Data'],
   'Time': ['Zeit', 'Heure', 'Ora'],
   // sets
   'SET': ['SATZ', 'SET', 'SET'],
-  'Rotation': ['Rotation', 'Rotation', 'Rotazione'],
-  'Starting line up': ['Startaufstellung', 'Formation de départ', 'Formazione iniziale'],
-  'Substitutions': ['Auswechslungen', 'Remplacements', 'Sostituzioni'],
-  'Player N.': ['Sp.-Nr.', 'Joueur', 'N. gioc.'],
+  'Rotation': ['Aufschlagfolge', 'Ordre de service', 'Ordine di servizio'],
+  'Starting line up': ['Startaufstellung', 'Formation de départ', 'Giocatori titolari'],
+  'Substitutions': ['Auswechslungen', 'Remplaçants', 'Sostituzioni'],
+  'Player N.': ['Sp.-Nr.', 'Joueur N°', 'Riserve'],
   'Score': ['Stand', 'Score', 'Punti'],
-  'Service Rounds': ['Servicerunden', 'Tours au service', 'Turni di servizio'],
+  'Service Rounds': ['Aufschlagrunden', 'Tours au service', 'Turno di servizio'],
   'Start:': ['Start:', 'Déb.:', 'Iniz.:'],
   'End:': ['Ende:', 'Fin :', 'Fine:'],
   'Points': ['Punkte', 'Points', 'Punti'],
-  'Points at change': ['Punkte beim Wechsel', 'Points au changement', 'Punti al cambio'],
-  'Court Change': ['Seitenwechsel', 'Changement de terrain', 'Cambio di campo'],
+  'Points at change': ['Punkte bei Seitenwechsel', 'Points au changement', 'Punti al cambio'],
+  'Court Change': ['Seitenwechsel', 'Changement de côté', 'Cambio campo'],
   // sanctions, remarks, result
   'SANCTIONS': ['SANKTIONEN', 'SANCTIONS', 'SANZIONI'],
-  'Improper Request': ['Nicht ordn. Anträge', 'Demande non fondée', 'Richiesta impropria'],
+  'Improper Request': ['Unberechtigter Antrag', 'Demande non fondée', 'Richieste improprie'],
+  // the column letters: W(arning) P E D, and T(ime-outs) S(ubstitutions) W(on) P(oints)
+  'W P E D': ['W P E D', 'A P E D', 'A P E S'],
+  'T S W P': ['T S W P', 'T R G P', 'T S V P'],
   'or': ['o.', 'ou', 'o'],
   'Set': ['Satz', 'Set', 'Set'],
   'REMARKS': ['BEMERKUNGEN', 'REMARQUES', 'OSSERVAZIONI'],
@@ -61,7 +69,7 @@ export const SHEET_WORDS: Record<string, Words> = {
   'Total': ['Total', 'Total', 'Tot.'],
   'Start': ['Start', 'Début', 'Inizio'],
   'End': ['Ende', 'Fin', 'Fine'],
-  'WINNER': ['SIEGER', 'VAINQUEUR', 'VINCITORE'],
+  'WINNER': ['SIEGER', 'VAINQUEUR', 'VINCE'],
   // approval
   'APPROVAL': ['BESTÄTIGUNG', 'APPROBATION', 'APPROVAZIONE'],
   'Official': ['Offizielle', 'Officiel', 'Ufficiale'],
@@ -73,16 +81,16 @@ export const SHEET_WORDS: Record<string, Words> = {
   '1st Referee': ['1. Schiedsrichter', '1er arbitre', '1° arbitro'],
   '2nd Referee': ['2. Schiedsrichter', '2e arbitre', '2° arbitro'],
   'Scorer': ['Schreiber', 'Marqueur', 'Segnapunti'],
-  'Assistant Scorer': ['Schreiberass.', 'Marqueur adjoint', 'Segnapunti ass.'],
+  'Assistant Scorer': ['Assist. Schreiber', 'Marqueur adjoint', 'Segnapunti ass.'],
   'Line Judges': ['Linienrichter', 'Juges de ligne', 'Giudici di linea'],
   'Captain': ['Kapitän', 'Capitaine', 'Capitano'],
-  'Coach': ['Trainer', 'Coach', 'Allenatore'],
+  'Coach': ['Trainer', 'Entraîneur', 'Allenatore'],
   // rosters
-  'No': ['Nr.', 'N°', 'N.'],
+  'No': ['Nr.', 'N°', 'N°'],
   'LIBERO': ['LIBERO', 'LIBÉRO', 'LIBERO'],
-  'BENCH OFFICIALS': ['BANKOFFIZIELLE', 'OFFICIELS DE BANC', 'UFFICIALI IN PANCHINA'],
+  'BENCH OFFICIALS': ['OFFIZIELLE', 'OFFICIELS', 'AMMESSI IN PANCHINA'],
   // libero control sheet
-  'LIBERO CONTROL SHEET': ['LIBERO-KONTROLLBLATT', 'FEUILLE DE CONTRÔLE DES LIBÉROS', 'FOGLIO DI CONTROLLO LIBERO'],
+  'LIBERO CONTROL SHEET': ['LIBERO-KONTROLLBLATT', 'FEUILLE DE CONTRÔLE DU LIBÉRO', 'FOGLIO DI CONTROLLO LIBERO'],
   'continued': ['Fortsetzung', 'suite', 'continua'],
   'Lib.': ['Lib.', 'Lib.', 'Lib.'],
   'Rep.': ['Ers.', 'Rem.', 'Sost.'],
@@ -137,7 +145,7 @@ const REASONS: Record<string, Words> = {
   'disqualification': ['Disqualifikation', 'disqualification', 'squalifica'],
   'did not show up': ['nicht erschienen', 'absente', 'non presentata'],
   'incomplete team': ['unvollständiges Team', 'équipe incomplète', 'squadra incompleta'],
-  'declared in default': ['Forfait', 'déclarée forfait', 'dichiarata rinunciataria'],
+  'declared in default': ['Forfait', 'déclarée forfait', 'dichiarata perdente per rinuncia'],
   'Warning': ['Verwarnung', 'Avertissement', 'Avvertimento'],
   'Penalty': ['Bestrafung', 'Pénalisation', 'Penalizzazione'],
   'Expulsion': ['Hinausstellung', 'Expulsion', 'Espulsione'],
@@ -151,9 +159,9 @@ type Rule = [en: RegExp, words: Words];
 const EVENT_RULES: Rule[] = [
   [/^#(\d+) substituted, cannot continue playing$/, ['#$1 ausgewechselt, kann nicht weiterspielen', '#$1 remplacé(e), ne peut pas continuer à jouer', '#$1 sostituito/a, non può continuare a giocare']],
   [/^#(\d+) exceptionally substituted by #(\d+)((?: \((?:expulsion|disqualification)\))?)$/, ['#$1 ausnahmsweise ausgewechselt durch #$2$3', '#$1 remplacé(e) exceptionnellement par #$2$3', '#$1 sostituito/a in via eccezionale da #$2$3']],
-  [/^Libero #(\d+) becomes unable to play$/, ['Libero #$1 kann nicht weiterspielen', 'Libéro #$1 devient inapte à jouer', 'Libero #$1 non può più giocare']],
-  [/^Libero #(\d+) declared unable to play$/, ['Libero #$1 als spielunfähig erklärt', 'Libéro #$1 déclaré(e) inapte à jouer', 'Libero #$1 dichiarato/a non in grado di giocare']],
-  [/^Libero #(\d+) able to play again$/, ['Libero #$1 kann wieder spielen', 'Libéro #$1 de nouveau apte à jouer', 'Libero #$1 può giocare di nuovo']],
+  [/^Libero #(\d+) becomes unable to play$/, ['Libero #$1 wird spielunfähig', 'Libéro #$1 devient incapable de jouer', 'Libero #$1 diventa inabile a giocare']],
+  [/^Libero #(\d+) declared unable to play$/, ['Libero #$1 für spielunfähig erklärt', 'Libéro #$1 déclaré(e) inapte au jeu', 'Libero #$1 dichiarato/a inabile a giocare']],
+  [/^Libero #(\d+) able to play again$/, ['Libero #$1 wieder spielfähig', 'Libéro #$1 de nouveau apte au jeu', 'Libero #$1 di nuovo abile a giocare']],
   [/^#(\d+) re-designated as Libero \(replacing #(\d+)\)$/, ['#$1 neu als Libero benannt (ersetzt #$2)', '#$1 redésigné(e) comme libéro (remplace #$2)', '#$1 ridesignato/a come libero (sostituisce #$2)']],
   [/^#(\d+) injured \(bench\)$/, ['#$1 verletzt (Bank)', '#$1 blessé(e) (banc)', '#$1 infortunato/a (panchina)']]
 ];

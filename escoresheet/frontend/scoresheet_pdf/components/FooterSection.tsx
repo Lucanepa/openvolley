@@ -27,6 +27,7 @@ const SanctionCode: React.FC<{ item?: SanctionRecord; type: SanctionRecord['type
 
 const SanctionsView: React.FC<SanctionsProps> = ({ items = [], improperRequests = { teamA: false, teamB: false } }) => {
     const w = useSheetWords();
+    const sanctionLetters = w('W P E D').split(' ');
     const rowCount = SANCTION_ROWS;
     const cell = 'border-r border-black flex items-center justify-center text-[10px] min-w-0';
 
@@ -62,10 +63,10 @@ const SanctionsView: React.FC<SanctionsProps> = ({ items = [], improperRequests 
                 sheet (owner 2026-11-15: "D", not "DQ"). A "D" in the W / P cells
                 is a delay sanction; the header's D is the column's name. */}
             <div className="grid grid-cols-7 text-[9px] font-bold text-center border-b border-black shrink-0" style={{ height: '0.7cm' }}>
-                <div className="border-r border-black flex items-center justify-center" title="Warning">W</div>
-                <div className="border-r border-black flex items-center justify-center" title="Penalty">P</div>
-                <div className="border-r border-black flex items-center justify-center" title="Expulsion">E</div>
-                <div className="border-r border-black flex items-center justify-center" title="Disqualification" data-testid="sanctions-head-disqualification">D</div>
+                <div className="border-r border-black flex items-center justify-center" title="Warning">{sanctionLetters[0]}</div>
+                <div className="border-r border-black flex items-center justify-center" title="Penalty">{sanctionLetters[1]}</div>
+                <div className="border-r border-black flex items-center justify-center" title="Expulsion">{sanctionLetters[2]}</div>
+                <div className="border-r border-black flex items-center justify-center" title="Disqualification" data-testid="sanctions-head-disqualification">{sanctionLetters[3]}</div>
                 <div className="border-r border-black flex items-center justify-center h-full">
                     {/* centred on the cap height (CircleLetter): HTML text sat high
                         in the PDF (owner 2026-11-16; 2026-10-21 it read low) */}
@@ -284,6 +285,7 @@ const ResultsView: React.FC<ResultsProps> = ({
   flush = false
 }) => {
     const w = useSheetWords();
+    const letters = w('T S W P').split(' ');
     // A set that no longer counts (played after a corrected set decided the match) is
     // left out like a set never played: no label, no grey row (owner 2026-12-18); the remark explains it
     const setResults = allSetResults.filter(r => r.notCounted !== true)
@@ -334,20 +336,20 @@ const ResultsView: React.FC<ResultsProps> = ({
 
                 {/* Column headings */}
                 <div className="grid grid-cols-4 text-[8px] leading-none text-center font-bold bg-white border-b border-black" data-testid="result-subhead" data-block="A">
-                    <div className="border-r border-black flex items-center justify-center">T</div>
-                    <div className="border-r border-black flex items-center justify-center">S</div>
-                    <div className="border-r border-black flex items-center justify-center">W</div>
-                    <div className="flex items-center justify-center">P</div>
+                    <div className="border-r border-black flex items-center justify-center">{letters[0]}</div>
+                    <div className="border-r border-black flex items-center justify-center">{letters[1]}</div>
+                    <div className="border-r border-black flex items-center justify-center">{letters[2]}</div>
+                    <div className="flex items-center justify-center">{letters[3]}</div>
                 </div>
                 <div className="grid text-[8px] leading-none text-center font-bold bg-white border-b border-black" style={{ gridTemplateColumns: '1fr 2fr' }} data-testid="result-subhead" data-block="C">
                     <span className="border-r border-black flex items-center justify-center">{w('Set')}</span>
                     <span className="flex items-center justify-center">{w('(Duration)')}</span>
                 </div>
                 <div className="grid grid-cols-4 text-[8px] leading-none text-center font-bold bg-white border-b border-black" data-testid="result-subhead" data-block="B">
-                    <div className="border-r border-black flex items-center justify-center">P</div>
-                    <div className="border-r border-black flex items-center justify-center">W</div>
-                    <div className="border-r border-black flex items-center justify-center">S</div>
-                    <div className="flex items-center justify-center">T</div>
+                    <div className="border-r border-black flex items-center justify-center">{letters[3]}</div>
+                    <div className="border-r border-black flex items-center justify-center">{letters[2]}</div>
+                    <div className="border-r border-black flex items-center justify-center">{letters[1]}</div>
+                    <div className="flex items-center justify-center">{letters[0]}</div>
                 </div>
 
                 {/* The set rows: A, centre and B of a row in the same grid row */}
