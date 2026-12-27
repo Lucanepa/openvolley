@@ -1,6 +1,6 @@
 # Privacy policy
 
-**OpenVolley and OpenBeach** · Version 1.40 · As of 27 December 2026
+**OpenVolley and OpenBeach** · Version 1.41 · As of 27 December 2026
 
 This policy is available in German, English, French and Italian. The English
 version is binding.
@@ -260,7 +260,8 @@ There are two ways, and they differ in what Anthropic receives:
 
 I have switched off in my account that Anthropic uses these contents to improve
 its models. Anthropic then deletes them after 30 days as a rule. If you switch
-error reports off (above), no reports from your device exist that could be passed on.
+error reports off (above), your device sends no new reports. Reports already sent
+stay until they expire, or I delete them on request.
 
 **Technical log (since December 2026).** To find and fix bugs,
 the OpenVolley app and the managers of OpenVolley and OpenBeach keep a technical log on the device: which

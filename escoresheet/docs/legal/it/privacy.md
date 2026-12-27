@@ -1,6 +1,6 @@
 # Informativa sulla protezione dei dati
 
-**OpenVolley e OpenBeach** · Versione 1.40 · Aggiornata al 27 dicembre 2026
+**OpenVolley e OpenBeach** · Versione 1.41 · Aggiornata al 27 dicembre 2026
 
 Questa informativa esiste in tedesco, inglese, francese e italiano. Fa fede
 la versione inglese.
@@ -283,8 +283,9 @@ di Anthropic (sezione 15). Ci sono due modi, e Anthropic riceve cose diverse:
 
 Nel mio account ho disattivato l'uso di questi contenuti da parte di Anthropic
 per migliorare i suoi modelli. Anthropic li cancella allora di regola dopo 30
-giorni. Se disattivi le segnalazioni di errore (sopra), non esistono
-segnalazioni del tuo dispositivo che possano essere trasmesse.
+giorni. Se disattivi le segnalazioni di errore (sopra), il tuo dispositivo
+non invia nuove segnalazioni. Quelle già inviate restano fino alla scadenza,
+oppure le cancello su richiesta.
 
 **Registro tecnico (da dicembre 2026).** Per trovare e correggere
 errori, l'app OpenVolley e i manager di OpenVolley e OpenBeach tengono un registro tecnico sul

@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-**OpenVolley und OpenBeach** · Version 1.40 · Stand: 27. Dezember 2026
+**OpenVolley und OpenBeach** · Version 1.41 · Stand: 27. Dezember 2026
 
 Diese Erklärung gibt es auf Deutsch, Englisch, Französisch und Italienisch.
 Massgebend ist die englische Fassung.
@@ -288,8 +288,9 @@ Unterschiedliches:
 
 In meinem Konto habe ich ausgeschaltet, dass Anthropic diese Inhalte zur
 Verbesserung seiner Modelle nutzt. Anthropic löscht sie dann in der Regel nach
-30 Tagen. Schaltest du die Fehlerberichte aus (oben), gibt es von deinem Gerät
-keine Berichte, die weitergegeben werden könnten.
+30 Tagen. Schaltest du die Fehlerberichte aus (oben), sendet dein Gerät keine
+neuen Berichte. Bereits gesendete bleiben, bis sie ablaufen, oder ich lösche sie
+auf Anfrage.
 
 **Technisches Protokoll (seit Dezember 2026).** Um Fehler zu
 finden und zu beheben, führen die OpenVolley-App und die Manager von OpenVolley und OpenBeach auf dem

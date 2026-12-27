@@ -1,6 +1,6 @@
 # Déclaration de protection des données
 
-**OpenVolley et OpenBeach** · Version 1.40 · État au 27 décembre 2026
+**OpenVolley et OpenBeach** · Version 1.41 · État au 27 décembre 2026
 
 Cette déclaration existe en allemand, anglais, français et italien. Seule la
 version anglaise fait foi.
@@ -303,8 +303,9 @@ chose :
 
 Dans mon compte, j'ai désactivé l'utilisation de ces contenus par Anthropic pour
 améliorer ses modèles. Anthropic les efface alors en règle générale après 30
-jours. Si tu désactives les rapports d'erreur (ci-dessus), il n'existe aucun
-rapport de ton appareil qui pourrait être transmis.
+jours. Si tu désactives les rapports d'erreur (ci-dessus), ton appareil
+n'envoie plus de nouveaux rapports. Ceux déjà envoyés restent jusqu'à leur
+expiration, ou je les efface sur demande.
 
 **Journal technique (depuis décembre 2026).** Pour trouver et
 corriger des bugs, l'application OpenVolley et les managers d'OpenVolley et d'OpenBeach tiennent un journal
