@@ -4725,6 +4725,7 @@
         "errors_update": "Erreur traitée",
         "errors_delete": "Rapports d'erreur supprimés",
         "errors_alert": "Résumé d'erreurs envoyé",
+        "errors_fix_request": "Correction demandée à Claude",
         "support_log_read": "Journal pour le support lu",
         "support_log_delete": "Journal pour le support supprimé",
         "account_request_ask": "Rôle demandé"

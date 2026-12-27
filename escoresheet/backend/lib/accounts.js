@@ -90,7 +90,7 @@ export const AUDIT_ACTIONS = Object.freeze([
   'activity.read', 'activity.export',
   // db/050: the error tracker (lib/errorTracker.js, lib/errorAlerts.js): a super
   // admin read events naming members, triaged a group, deleted on request; a digest went out
-  'errors.read', 'errors.update', 'errors.delete', 'errors.alert',
+  'errors.read', 'errors.update', 'errors.delete', 'errors.alert', 'errors.fix_request',
   // db/068: "Send to support" logs (lib/supportLogs.js): a super admin listed ones
   // naming accounts or downloaded one; deleted one
   'support_log.read', 'support_log.delete',

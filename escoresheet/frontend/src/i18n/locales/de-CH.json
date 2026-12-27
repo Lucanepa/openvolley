@@ -4826,6 +4826,7 @@
         "errors_update": "Fähler bearbeitet",
         "errors_delete": "Fehlerbricht glöscht",
         "errors_alert": "Fehlerübersicht verschickt",
+        "errors_fix_request": "Fehlerbehebung bei Claude angefragt",
         "support_log_read": "Support-Protokoll gläse",
         "support_log_delete": "Support-Protokoll glöscht",
         "account_request_ask": "Rolle angefragt"
