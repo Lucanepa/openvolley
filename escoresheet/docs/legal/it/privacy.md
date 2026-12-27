@@ -1,6 +1,6 @@
 # Informativa sulla protezione dei dati
 
-**OpenVolley e OpenBeach** · Versione 1.39 · Aggiornata al 22 dicembre 2026
+**OpenVolley e OpenBeach** · Versione 1.40 · Aggiornata al 27 dicembre 2026
 
 Questa informativa esiste in tedesco, inglese, francese e italiano. Fa fede
 la versione inglese.
@@ -125,8 +125,9 @@ entrambe le leggi.
   IndexedDB): i dati delle partite per l'uso offline, le squadre salvate, le
   tue impostazioni e, se hai effettuato l'accesso, un token di accesso.
 - **Nessun tracciamento, nessuna pubblicità, nessuna analisi.** Non ci sono
-  strumenti di analisi, invii di segnalazioni di errore a terzi (le segnalazioni di errore vanno
-  solo al mio server, sezione 5), pubblicità,
+  strumenti di analisi, invii di segnalazioni di errore a un servizio di analisi (le
+  segnalazioni di errore vanno al mio server; ciò che Claude Code di Anthropic riceve
+  per aiutarmi a correggere un errore è descritto nella sezione 5), pubblicità,
   profilazione né decisioni individuali automatizzate. Non vendo dati.
 - **Nessun contenuto di terzi.** Caratteri e codice dei programmi provengono
   dai nostri siti, non da server di terzi. Le eccezioni sono indicate
@@ -255,6 +256,35 @@ versione, sistema operativo e messaggio d'errore). Le segnalazioni restano
 feedback: «Invia automaticamente le segnalazioni di errore»); le
 segnalazioni già inviate restano fino alla scadenza, oppure le cancello su
 richiesta (indica l'identificativo del dispositivo mostrato lì).
+
+**Correggere gli errori con Claude Code (da dicembre 2026).** Per trovare e
+correggere gli errori uso Claude Code, uno strumento di programmazione con IA
+di Anthropic (sezione 15). Ci sono due modi, e Anthropic riceve cose diverse:
+
+- **Automaticamente, in forma anonima:** per un nuovo errore il mio server può
+  passare una breve descrizione a Claude Code, che propone una correzione. Il
+  mio server la rende prima anonima: contiene solo il tipo di errore, la
+  formulazione standard del browser, delle librerie del programma o della banca
+  dati (ogni altro messaggio d'errore viene omesso), il punto nel programma, l'app, lo strumento e la sua
+  versione, il nome e la versione principale del sistema operativo e del
+  browser, come funziona l'app, quante volte e su quanti dispositivi si è
+  verificato l'errore, se è nuovo, se lo hanno segnalato solo dispositivi senza
+  account e un numero casuale dell'errore. **Non vengono mai
+  trasmessi** il tuo account, i ruoli, le società, gli identificativi del
+  dispositivo o della visita, la partita, la pagina o i passi prima
+  dell'errore. La segnalazione stessa resta sul mio server in Svizzera.
+- **Quando esamino io stesso un errore:** posso mostrare a Claude Code ciò che
+  vedo al riguardo, per esempio il testo o una schermata di un'e-mail di errore
+  o un estratto di un registro. Questo non viene reso anonimo automaticamente e
+  può contenere dati delle segnalazioni e dei registri descritti in questa
+  sezione, come il messaggio d'errore completo, l'ora, l'identificativo del
+  dispositivo o i ruoli e le società di un account. Mostro solo ciò che serve
+  per l'errore.
+
+Nel mio account ho disattivato l'uso di questi contenuti da parte di Anthropic
+per migliorare i suoi modelli. Anthropic li cancella allora di regola dopo 30
+giorni. Se disattivi le segnalazioni di errore (sopra), non esistono
+segnalazioni del tuo dispositivo che possano essere trasmesse.
 
 **Registro tecnico (da dicembre 2026).** Per trovare e correggere
 errori, l'app OpenVolley e i manager di OpenVolley e OpenBeach tengono un registro tecnico sul
@@ -1105,7 +1135,9 @@ richieste, comprese le liste squadra. Cloudflare può usare i
 dati solo per fornire il proprio servizio.
 
 **Sono responsabili in modo indipendente:** GitHub, Inc. (USA) per i download e
-l'elenco delle versioni, F-Droid per il catalogo delle app, Swiss Volley per
+l'elenco delle versioni, Anthropic Ireland, Limited (Irlanda; i dati vengono
+trattati anche negli USA) per Claude Code, che mi aiuta a correggere gli errori
+(sezione 5), F-Droid per il catalogo delle app, Swiss Volley per
 i dati nel proprio sistema.
 
 **Le copie di sicurezza** sono conservate cifrate sul mio server presso
@@ -1286,8 +1318,8 @@ Se si applica il RGPD, mi baso su:
   squadre salvate ed elenchi delle società completati dalle liste delle
   partite ufficiali, invio del referto finale a ufficiali di gara e società, livescore per il
   pubblico, organizzazione di tornei, diagnosi dei problemi (anche le
-  segnalazioni di errore delle app, che puoi disattivare, e il registro
-  tecnico),
+  segnalazioni di errore delle app, che puoi disattivare, il registro
+  tecnico e l'aiuto di Claude Code, sezione 5),
   sicurezza e protezione dagli abusi, copie di sicurezza;
 - **consenso** (art. 6 par. 1 lett. a RGPD): ricerca di aggiornamenti
   dell'app Android installata direttamente;

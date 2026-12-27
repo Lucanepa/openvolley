@@ -77,7 +77,10 @@ all four languages); until then the pages show them highlighted.
     there is an agreement or if independence should be stated.
 12. OpenBeach is GPL-3.0-or-later like OpenVolley (its `escoresheet/LICENSE`
     is GPL-3.0; confirm "or later" in its README).
-13. `readvolley.openvolley.app` is a separate app with its own backend and is
+13. Claude Code (privacy 5 and 15, since 1.40): the owner uses a personal
+    plan with "Help improve our AI models" off (confirmed 2026-12-27). On a
+    Team, Enterprise or API contract Anthropic is a processor (table in 15).
+14. `readvolley.openvolley.app` is a separate app with its own backend and is
     **not covered** by these texts. Either add a section or give it its own
     notice.
 

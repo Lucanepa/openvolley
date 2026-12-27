@@ -1,6 +1,6 @@
 # Déclaration de protection des données
 
-**OpenVolley et OpenBeach** · Version 1.39 · État au 22 décembre 2026
+**OpenVolley et OpenBeach** · Version 1.40 · État au 27 décembre 2026
 
 Cette déclaration existe en allemand, anglais, français et italien. Seule la
 version anglaise fait foi.
@@ -134,8 +134,9 @@ Cette déclaration contient les informations exigées par les deux lois.
   réglages et, si tu es
   connecté, un jeton de connexion.
 - **Pas de suivi, pas de publicité, pas d'analyse.** Il n'y a ni outil
-  d'analyse, ni envoi de rapports d'erreur à des tiers (les rapports d'erreur vont
-  uniquement à mon propre serveur, section 5), ni publicité, ni
+  d'analyse, ni envoi de rapports d'erreur à un service d'analyse (les rapports
+  d'erreur vont à mon propre serveur ; ce que Claude Code d'Anthropic reçoit pour
+  m'aider à corriger une erreur figure à la section 5), ni publicité, ni
   profilage, ni décision individuelle automatisée. Je ne vends pas de données.
 - **Pas de contenus de tiers.** Les polices et le code des programmes
   viennent de nos propres sites, pas de serveurs tiers. Les exceptions sont
@@ -273,6 +274,37 @@ désactiver dans les options (Support et avis : « Envoyer automatiquement les
 rapports d'erreur ») ; les rapports déjà envoyés restent jusqu'à leur
 expiration, ou je les efface sur demande (indique l'identifiant de
 l'appareil affiché à cet endroit).
+
+**Corriger les erreurs avec Claude Code (depuis décembre 2026).** Pour trouver
+et corriger les erreurs, j'utilise Claude Code, un outil de programmation par IA
+d'Anthropic (section 15). Il y a deux voies, et Anthropic n'y reçoit pas la même
+chose :
+
+- **Automatiquement, de façon anonyme :** pour une nouvelle erreur, mon serveur
+  peut transmettre une courte description à Claude Code, qui propose une
+  correction. Mon serveur la rend d'abord anonyme : elle contient seulement le
+  type d'erreur, la formulation standard du navigateur, des bibliothèques du
+  programme ou de la base de données (tout autre message d'erreur est laissé de
+  côté), l'endroit dans le programme,
+  l'application, l'outil et sa version, le nom et la version principale du
+  système d'exploitation et du navigateur, la manière dont l'application
+  fonctionne, le nombre d'occurrences et d'appareils concernés, si elle est
+  nouvelle, si seuls des appareils sans compte l'ont signalée, et un numéro
+  aléatoire de l'erreur. **Ne sont jamais transmis** ton compte, les rôles, les
+  clubs, les identifiants de l'appareil ou de la visite, le match, la page ou les
+  étapes avant l'erreur. Le rapport lui-même reste sur mon serveur en Suisse.
+- **Quand j'examine moi-même une erreur :** je peux montrer à Claude Code ce que
+  je vois à son sujet, par exemple le texte ou une capture d'écran d'un e-mail
+  d'erreur ou un extrait d'un journal. Cela n'est pas anonymisé automatiquement
+  et peut contenir des indications des rapports et journaux décrits dans cette
+  section, comme le message d'erreur complet, l'heure, l'identifiant de
+  l'appareil ou les rôles et clubs d'un compte. Je ne montre que ce qui est
+  nécessaire pour l'erreur.
+
+Dans mon compte, j'ai désactivé l'utilisation de ces contenus par Anthropic pour
+améliorer ses modèles. Anthropic les efface alors en règle générale après 30
+jours. Si tu désactives les rapports d'erreur (ci-dessus), il n'existe aucun
+rapport de ton appareil qui pourrait être transmis.
 
 **Journal technique (depuis décembre 2026).** Pour trouver et
 corriger des bugs, l'application OpenVolley et les managers d'OpenVolley et d'OpenBeach tiennent un journal
@@ -1177,7 +1209,9 @@ compris les listes d'équipe. Cloudflare ne peut
 utiliser les données que pour fournir son service.
 
 **Sont responsables de manière indépendante :** GitHub, Inc. (États-Unis) pour
-les téléchargements et la liste des versions, F-Droid pour le catalogue
+les téléchargements et la liste des versions, Anthropic Ireland, Limited
+(Irlande ; des données sont aussi traitées aux États-Unis) pour Claude Code, qui
+m'aide à corriger les erreurs (section 5), F-Droid pour le catalogue
 d'applications, Swiss Volley pour les données de son propre système.
 
 **Les sauvegardes** sont conservées chiffrées sur mon serveur chez Infomaniak
@@ -1366,7 +1400,7 @@ Lorsque le RGPD s'applique, je me fonde sur :
   clubs complétées à partir des listes des matchs officiels, l'envoi de la
   feuille de match finale aux officiels et aux clubs, le livescore pour le public, l'organisation de tournois, le
   dépannage (y compris les rapports d'erreur des applications, que tu peux
-  désactiver, et le journal technique), la sécurité et la protection contre les abus, les sauvegardes ;
+  désactiver, le journal technique et l'aide de Claude Code, section 5), la sécurité et la protection contre les abus, les sauvegardes ;
 - **le consentement** (art. 6, par. 1, let. a RGPD) : recherche de mises à
   jour de l'application Android installée directement ;
 - **pour les données de santé** (une blessure ou une maladie consignée dans

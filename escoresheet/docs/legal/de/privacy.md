@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-**OpenVolley und OpenBeach** · Version 1.39 · Stand: 22. Dezember 2026
+**OpenVolley und OpenBeach** · Version 1.40 · Stand: 27. Dezember 2026
 
 Diese Erklärung gibt es auf Deutsch, Englisch, Französisch und Italienisch.
 Massgebend ist die englische Fassung.
@@ -131,8 +131,9 @@ Beachturnier, beachte ich zusätzlich die Datenschutz-Grundverordnung der EU
   gespeicherte Teams, deine Einstellungen und, wenn du angemeldet bist, ein
   Anmelde-Token.
 - **Kein Tracking, keine Werbung, keine Analyse.** Es gibt keine
-  Analyse-Werkzeuge, keine Fehlerberichte an Drittanbieter (Fehlerberichte gehen nur an
-  meinen eigenen Server, Abschnitt 5), keine
+  Analyse-Werkzeuge, keine Fehlerberichte an einen Analyse-Dienst (Fehlerberichte
+  gehen an meinen eigenen Server; was Claude Code von Anthropic erhält, um mir
+  beim Beheben eines Fehlers zu helfen, steht in Abschnitt 5), keine
   Werbung, kein Profiling und keine automatisierten Einzelentscheidungen.
   Ich verkaufe keine Daten.
 - **Keine fremden Inhalte.** Schriften und Programmcode kommen von den eigenen
@@ -261,6 +262,34 @@ Tage (Abschnitt 16). Du kannst sie in den Optionen ausschalten (Support und
 Feedback: «Fehlerberichte automatisch senden»); bereits gesendete Berichte
 bleiben, bis ihre Frist abläuft, oder ich lösche sie auf Anfrage (gib die
 dort angezeigte Gerätekennung an).
+
+**Fehler beheben mit Claude Code (seit Dezember 2026).** Um Fehler zu finden
+und zu beheben, nutze ich Claude Code, ein KI-Programmierwerkzeug von
+Anthropic (Abschnitt 15). Es gibt zwei Wege, und Anthropic erhält dabei
+Unterschiedliches:
+
+- **Automatisch, anonym:** Zu einem neuen Fehler kann mein Server eine kurze
+  Beschreibung an Claude Code geben, das eine Korrektur vorschlägt. Mein Server
+  macht sie vorher anonym: Sie enthält nur die Art des Fehlers, den
+  Standardwortlaut des Browsers, der Programmbibliotheken oder der Datenbank
+  (jede andere Fehlermeldung wird weggelassen), die Stelle im Programm, die App, das Werkzeug und seine Version, Name und
+  Hauptversion des Betriebssystems und des Browsers, wie die App läuft, wie oft
+  und auf wie vielen Geräten der Fehler auftrat, ob er neu ist, ob ihn nur Geräte
+  ohne Konto gemeldet haben, und eine zufällige Nummer des Fehlers. **Nie weitergegeben** werden dein Konto, Rollen, Vereine, Kennungen
+  des Geräts oder des Besuchs, das Spiel, die Seite oder die Schritte vor dem
+  Fehler. Der Bericht selbst bleibt auf meinem Server in der Schweiz.
+- **Wenn ich einem Fehler selbst nachgehe:** Ich kann Claude Code zeigen, was
+  ich dazu sehe, zum Beispiel den Text oder ein Bildschirmfoto einer
+  Fehler-E-Mail oder einen Auszug aus einem Protokoll. Das wird nicht
+  automatisch anonymisiert und kann Angaben aus den in diesem Abschnitt
+  beschriebenen Berichten und Protokollen enthalten, etwa die ganze
+  Fehlermeldung, die Zeit, die Gerätekennung oder Rollen und Vereine eines
+  Kontos. Ich zeige nur, was für den Fehler nötig ist.
+
+In meinem Konto habe ich ausgeschaltet, dass Anthropic diese Inhalte zur
+Verbesserung seiner Modelle nutzt. Anthropic löscht sie dann in der Regel nach
+30 Tagen. Schaltest du die Fehlerberichte aus (oben), gibt es von deinem Gerät
+keine Berichte, die weitergegeben werden könnten.
 
 **Technisches Protokoll (seit Dezember 2026).** Um Fehler zu
 finden und zu beheben, führen die OpenVolley-App und die Manager von OpenVolley und OpenBeach auf dem
@@ -1158,7 +1187,9 @@ Kaderlisten. Cloudflare darf die Daten nur für die
 Erbringung seines Dienstes verwenden.
 
 **Eigenständig verantwortlich** sind: GitHub, Inc. (USA) für Downloads und
-die Versionsliste, F-Droid für den App-Katalog, Swiss Volley für
+die Versionsliste, Anthropic Ireland, Limited (Irland; Daten werden auch in den
+USA bearbeitet) für Claude Code, das mir beim Beheben von Fehlern hilft
+(Abschnitt 5), F-Droid für den App-Katalog, Swiss Volley für
 die Daten in seinem eigenen System.
 
 **Datensicherungen** liegen verschlüsselt auf meinem Server bei Infomaniak und
@@ -1347,7 +1378,7 @@ Soweit die DSGVO gilt, stütze ich mich auf:
   Zustellung des fertigen Spielberichts an Offizielle und Vereine,
   Livescore für das Publikum, Organisation von Turnieren, Fehlersuche
   (auch die Fehlerberichte der Apps, die du ausschalten kannst, und das
-  technische Protokoll),
+  technische Protokoll und die Hilfe von Claude Code, Abschnitt 5),
   Sicherheit und Missbrauchsschutz, Datensicherungen.
 - **Einwilligung** (Art. 6 Abs. 1 lit. a DSGVO): Update-Prüfung der direkt
   installierten Android-App.

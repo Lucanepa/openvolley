@@ -1,6 +1,6 @@
 # Privacy policy
 
-**OpenVolley and OpenBeach** · Version 1.39 · As of 22 December 2026
+**OpenVolley and OpenBeach** · Version 1.40 · As of 27 December 2026
 
 This policy is available in German, English, French and Italian. The English
 version is binding.
@@ -114,8 +114,9 @@ information both laws require.
   match data for offline use, saved teams, your settings and, when you are
   signed in, a sign-in token.
 - **No tracking, no ads, no analytics.** There are no analytics tools, no
-  error reports to third parties (error reports go only to my own server,
-  section 5), no advertising, no profiling and no
+  error reports to an analytics service (error reports go to my own server;
+  what Anthropic's Claude Code gets to help me fix an error is in section 5),
+  no advertising, no profiling and no
   automated individual decisions. I do not sell data.
 - **No third-party content.** Fonts and program code come from our own sites,
   not from other servers. I name the exceptions explicitly (section 12, and
@@ -234,6 +235,32 @@ Reports are kept 90 days (section 16). You can switch them off in the
 options (Support & feedback: "Send error reports automatically"); reports
 already sent stay until they expire, or I delete them on request (give the
 device identifier shown there).
+
+**Fixing errors with Claude Code (since December 2026).** To find and fix
+errors I use Claude Code, an AI programming tool by Anthropic (section 15).
+There are two ways, and they differ in what Anthropic receives:
+
+- **Automatically, anonymous:** for a new error my server can pass a short
+  description to Claude Code, which proposes a correction. My server makes it
+  anonymous first: it contains only the kind of error, the
+  standard wording of the browser, the program's libraries or the database (any
+  other error message is left out), the place in the program, the app, the tool and its version, the name and main version of
+  the operating system and of the browser, how the app runs, how often the
+  error happened and on how many devices, whether it is new, whether only
+  devices without an account reported it, and a random number of the error.
+  **Never passed on** are your account, roles, clubs, identifiers of the device
+  or the visit, the match, the page or the steps before the error. The report
+  itself stays on my server in Switzerland.
+- **When I look into an error myself:** I may show Claude Code what I see about
+  it, for example the text or a screenshot of an error email or an excerpt of a
+  log. This is not made anonymous automatically and can contain details of the
+  reports and logs described in this section, such as the full error message, the
+  time, the device identifier, or the roles and clubs of an account. I show
+  only what the error needs.
+
+I have switched off in my account that Anthropic uses these contents to improve
+its models. Anthropic then deletes them after 30 days as a rule. If you switch
+error reports off (above), no reports from your device exist that could be passed on.
 
 **Technical log (since December 2026).** To find and fix bugs,
 the OpenVolley app and the managers of OpenVolley and OpenBeach keep a technical log on the device: which
@@ -1061,7 +1088,9 @@ therefore technically see the content of requests, including rosters.
 Cloudflare may use the data only to provide its service.
 
 **Independently responsible** are: GitHub, Inc. (USA) for downloads and the
-version list, F-Droid for the app catalogue, Swiss Volley for
+version list, Anthropic Ireland, Limited (Ireland; data is also processed in
+the USA) for Claude Code, which helps me fix errors (section 5), F-Droid for
+the app catalogue, Swiss Volley for
 the data in its own system.
 
 **Backups** are kept encrypted on my server at Infomaniak and on my own
@@ -1227,7 +1256,8 @@ Where the GDPR applies, I rely on:
   rosters, delivering the final scoresheet to officials and clubs,
   livescore for the public, running tournaments,
   troubleshooting (also the error reports of the apps,
-  which you can switch off, and the technical log), security and protection
+  which you can switch off, the technical log and the help of Claude Code,
+  section 5), security and protection
   against misuse, backups.
 - **Consent** (Art. 6(1)(a) GDPR): the update check of the directly installed
   Android app.
