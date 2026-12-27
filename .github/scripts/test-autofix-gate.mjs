@@ -65,6 +65,12 @@ describe('the files', () => {
 
 describe('the pull request', () => {
   it('goes when everything holds', () => assert.equal(verdict(), 'go'))
+  it('goes with a red or running cargo check, and only that one', () => {
+    for (const c of ['failure', null]) assert.equal(verdict({}, { runs: [...green(HEAD), run('cargo', c)] }), 'go')
+    for (const r of [run('cargo', 'failure', HEAD, { id: 999 }), run('cargo-x', 'failure'), run('npm (escoresheet/frontend)', 'failure')]) assert.equal(verdict({}, { runs: [...green(HEAD), run('cargo', 'failure'), r] }), 'no')
+    const rust = file('/escoresheet/frontend/src-tauri/Cargo.lock')
+    assert.equal(verdict({ changed_files: 3 }, { files: [FIX, TEST, rust], runs: [...green(HEAD), run('cargo', 'failure')] }), 'no')
+  })
   it('is left to a person', () => {
     for (const [pr, over] of [
       [{ labels: [] }], [{ labels: [{ name: LABEL }, { name: HELD }] }], [{ user: { login: 'someone' } }], [{ mergeable: false }], [{ changed_files: 3 }],
