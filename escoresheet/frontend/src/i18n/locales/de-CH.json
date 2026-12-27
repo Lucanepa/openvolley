@@ -2347,6 +2347,7 @@
     "testMailSent": "Matchblatt a {{to}} gschickt"
   },
   "scoresheetPdf": {
+    "sheetLanguage": "Sprach vom Matchblatt",
     "zoomOut": "Verchliinere",
     "zoomIn": "Vergröössere",
     "resetZoom": "Zoom zruggsetze (100%)",

@@ -6,6 +6,7 @@ import { PointsColumn } from './PointsColumn';
 import { FitText, useFitGroup } from './FitText';
 import { ServiceBox, SubstitutionCells } from './ServiceBox';
 import { propsEqual } from '../utils/propsEqual';
+import { useSheetWords } from '../utils/sheetLang';
 
 interface ServiceRound {
   position: number; // 0-5 for I-VI
@@ -213,6 +214,7 @@ const StandardSetView: React.FC<StandardSetProps> = ({
     }
   }
 
+  const w = useSheetWords();
   // Calculate max score for dynamic points column sizing
   const maxScore = Math.max(leftPoints || 0, rightPoints || 0);
   // both team names at one size, the one the longer name needs
@@ -224,7 +226,7 @@ const StandardSetView: React.FC<StandardSetProps> = ({
         <div className="flex bg-gray-100 shrink-0" style={{ height: '0.8cm', width: '150mm' }}>
              {/* Start Time */}
              <div className="flex items-center pr-2 gap-2 bg-white shrink-0 border-r border-black" style={{ width: '20mm', paddingLeft: '3px' }}>
-                <span className="font-bold text-[9px]">Start:</span>
+                <span className="font-bold text-[9px]">{w('Start:')}</span>
                 <div className="bg-transparent text-center font-mono text-xs">{startTime}</div>
              </div>
              {/* Team Left (A or B) - matches TeamServiceGrid (60mm) + PointsColumn (15mm) = 75mm.
@@ -239,7 +241,7 @@ const StandardSetView: React.FC<StandardSetProps> = ({
                      <FitText max={SET_TEAM_NAME_PX} min={5} cap={names.cap} onFit={names.fit[0]} multiline style={{ height: '0.7cm' }} className="w-full uppercase leading-none flex items-center justify-center text-center font-bold bg-white ml-1">{teamNameLeft}</FitText>
                  </div>
              </div>
-             <div className="flex items-center justify-between px-2 bg-white shrink-0 text-center text-[8px] border-l border-r border-black" style={{ width: '15mm' }}>Points</div>
+             <div className="flex items-center justify-between px-2 bg-white shrink-0 text-center text-[8px] border-l border-r border-black" style={{ width: '15mm' }}>{w('Points')}</div>
               {/* Team Right (B or A) - matches TeamServiceGrid (60mm) + PointsColumn (15mm) = 75mm */}
              <div className="flex items-center justify-between px-2 bg-white shrink-0 border-r border-black" style={{ width: '40mm' }}>
                  <div className="flex items-center gap-1 w-full justify-end">
@@ -252,10 +254,10 @@ const StandardSetView: React.FC<StandardSetProps> = ({
              </div>
               {/* End Time */}
              <div className="flex items-center pl-1 pr-1 gap-1 justify-start bg-white shrink-0" style={{ width: '20mm' }}>
-                <span className="font-bold text-[9px]">End:</span>
+                <span className="font-bold text-[9px]">{w('End:')}</span>
                 <div className="bg-transparent text-center font-mono text-xs">{endTime}</div>
              </div>
-             <div className="flex items-center justify-between px-2 bg-white shrink-0 text-center text-[8px] border-l border-black" style={{ width: '15mm' }}>Points</div>
+             <div className="flex items-center justify-between px-2 bg-white shrink-0 text-center text-[8px] border-l border-black" style={{ width: '15mm' }}>{w('Points')}</div>
         </div>
 
         {/* Main Body - Teams side by side with points on their right */}

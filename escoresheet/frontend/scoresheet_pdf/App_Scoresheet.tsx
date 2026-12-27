@@ -22,6 +22,7 @@ import { applyTextFont } from './utils/pdfFont';
 import { writeRemarksPages } from './utils/remarksPages';
 import { normalizeMatchData } from './utils/matchData';
 import { buildSheetModel } from './utils/sheetModel';
+import { readSheetLang, remarksIn, saveSheetLang, SHEET_LANG_NAMES, SHEET_LANGS, SheetLangContext, type SheetLang } from './utils/sheetLang';
 
 interface AppScoresheetProps {
   /** As any renderer hands it over: normalised first (utils/matchData), so lists may be missing or loose. */
@@ -93,6 +94,12 @@ class CaptureAbandoned extends Error {}
 
 const App: React.FC<AppScoresheetProps> = ({ matchData, autoAction, dataReady = true, matchMissing = false, readOnly = false, embedded = false, reservedTop = 0, extraRemarks, onBlob, onSheetInfo }) => {
   const { t } = useTranslation();
+  // The sheet's language (owner 2026-12-27): the official PDF (approval, Rebuild
+  // PDF, the server's) is always English; so is an automatic save. A sheet
+  // opened to look at has the picker and keeps the choice on this device.
+  const official = autoAction === 'getBlob' || !!onBlob || !!onSheetInfo;
+  const [pickedLang, setPickedLang] = useState<SheetLang>(() => (autoAction && autoAction !== 'preview' ? 'en' : readSheetLang()));
+  const sheetLang: SheetLang = official ? 'en' : pickedLang;
   // One shape whichever renderer drew the input (utils/matchData): a JSON
   // import or an older row may miss lists or hold null; sets by index, events
   // by seq, as this device's database reads them
@@ -406,7 +413,8 @@ const App: React.FC<AppScoresheetProps> = ({ matchData, autoAction, dataReady = 
     const stillShown = () => { if (!mountedRef.current) throw new CaptureAbandoned(); };
     try {
       const data = latestData.current;
-      const filename = buildScoresheetFilename(data);
+      // a translated copy says so in its name: never taken for the official (English) file
+      const filename = buildScoresheetFilename(data).replace(/\.pdf$/, sheetLang === 'en' ? '.pdf' : `_${sheetLang.toUpperCase()}.pdf`);
       const title = buildScoresheetTitle(data);
 
       // the sheet font's CSS for the capture, read while the view settles (utils/pdfCapture.ts)
@@ -548,10 +556,10 @@ const App: React.FC<AppScoresheetProps> = ({ matchData, autoAction, dataReady = 
         pdf.text(searchLine, SHEET_OFFSET_MM.x, 3, { renderingMode: 'invisible' } as any);
       } catch { /* text layer is optional */ }
       if (remarksClippedRef.current) {
-        const all = remarksText({ overflowSanctions, remarks, generated: autoRemarks });
+        const all = remarksIn(sheetLang, remarksText({ overflowSanctions, remarks, generated: autoRemarks }));
         await applyTextFont(pdf, `${title}\n${all}`);
         // as many pages as the text needs (utils/remarksPages)
-        writeRemarksPages(pdf, title, all);
+        writeRemarksPages(pdf, title, all, sheetLang);
       }
 
       stillShown();
@@ -702,6 +710,7 @@ const App: React.FC<AppScoresheetProps> = ({ matchData, autoAction, dataReady = 
   const Root = embedded ? 'div' : React.Fragment;
   const rootProps = embedded ? { className: 'relative flex h-full min-h-0 flex-col bg-gray-100', 'data-testid': 'scoresheet-embedded' } : {};
   return (
+    <SheetLangContext.Provider value={sheetLang}>
     <Root {...rootProps}>
       {/* PDF Generating overlay. Embedded, it covers this view only: the host's
           bar (Rebuild PDF's Cancel) stays usable while the PDF is made. */}
@@ -842,6 +851,27 @@ const App: React.FC<AppScoresheetProps> = ({ matchData, autoAction, dataReady = 
           >
             {isGeneratingPdf ? t('scoresheetPdf.generating', 'Generating...') : t('scoresheetPdf.savePdf', 'Save PDF')}
           </button>}
+
+          {/* The sheet's language: a copy to read; the official sheet stays English */}
+          {!official && (
+            <div role="group" aria-label={t('scoresheetPdf.sheetLanguage', 'Language of the scoresheet')} className="inline-flex overflow-hidden rounded shadow" data-testid="sheet-language">
+              {SHEET_LANGS.map(l => (
+                <button
+                  key={l}
+                  type="button"
+                  lang={l}
+                  onClick={() => { setPickedLang(l); saveSheetLang(l); }}
+                  disabled={isGeneratingPdf}
+                  aria-pressed={sheetLang === l}
+                  aria-label={SHEET_LANG_NAMES[l]}
+                  title={SHEET_LANG_NAMES[l]}
+                  className={`${sheetLang === l ? 'bg-gray-700 text-white' : 'bg-white text-gray-700 hover:bg-gray-200'} px-2.5 py-1 text-sm font-medium`}
+                >
+                  {l.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Libero Control Sheet toggle button - only shown when there is libero activity */}
           {hasLiberoActivity && (
@@ -1008,6 +1038,7 @@ const App: React.FC<AppScoresheetProps> = ({ matchData, autoAction, dataReady = 
       </div>
 
     </Root>
+    </SheetLangContext.Provider>
   );
 };
 

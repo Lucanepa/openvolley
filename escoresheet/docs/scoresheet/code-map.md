@@ -292,7 +292,9 @@ B left (`isSwapped`); set 5: `getSet5LeftTeamLabel(match)` (default B).
 | Time | local `HH:MM` | `formatTimeLocal(scheduledAt)` |
 
 Official Matchblatt (`sv-ref/img/hdr_left.png`, `hdr_right.png`): Swiss Volley logo
-left, FIVB logo right, trilingual labels. Our labels are English only.
+left, FIVB logo right, trilingual labels. Our labels are English on the official sheet
+(approval, mail, rebuild, server render); the viewer's EN / DE / FR / IT picker draws a
+copy in another language (`utils/sheetLang.ts`, file name `..._DE.pdf`).
 
 ### 4.2 Left info box (`components/LeftInfoBox.tsx`)
 

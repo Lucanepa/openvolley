@@ -2273,6 +2273,7 @@
     "testMailSent": "Scoresheet sent to {{to}}"
   },
   "scoresheetPdf": {
+    "sheetLanguage": "Language of the scoresheet",
     "zoomOut": "Zoom out",
     "zoomIn": "Zoom in",
     "resetZoom": "Reset zoom (100%)",

@@ -5,6 +5,7 @@
 // the next one starts with "REMARKS (continued)".
 
 import { A3_LANDSCAPE_MM } from './pdfOutput';
+import { sheetWord, type SheetLang } from './sheetLang';
 
 /** The part of jsPDF the remark pages use (the real jsPDF, or a test double). */
 export interface RemarksPdf {
@@ -46,7 +47,7 @@ export function remarksPageLines(lines: string[], lineHeightMm: number): string[
  * Add the REMARKS pages after the sheet; the caller has set the font
  * (pdfFont.applyTextFont). Returns the number of pages added.
  */
-export function writeRemarksPages(pdf: RemarksPdf, title: string, text: string): number {
+export function writeRemarksPages(pdf: RemarksPdf, title: string, text: string, lang: SheetLang = 'en'): number {
   const width = A3_LANDSCAPE_MM.width - 2 * REMARKS_PAGE.margin;
   pdf.setFontSize(REMARKS_PAGE.fontPt);
   const lines = pdf.splitTextToSize(text, width);
@@ -57,12 +58,13 @@ export function writeRemarksPages(pdf: RemarksPdf, title: string, text: string):
     const x = REMARKS_PAGE.margin;
     if (n === 0) {
       pdf.setFontSize(14);
-      pdf.text('REMARKS (continued from the scoresheet)', x, 20);
+      pdf.text(sheetWord(lang, 'REMARKS (continued from the scoresheet)'), x, 20);
       pdf.setFontSize(10);
       pdf.text(title, x, 27);
     } else {
       pdf.setFontSize(10);
-      pdf.text(`REMARKS (continued, page ${n + 1} of ${pages.length}) - ${title}`, x, 20);
+      const heading = sheetWord(lang, 'REMARKS (continued, page {n} of {total})').replace('{n}', String(n + 1)).replace('{total}', String(pages.length));
+      pdf.text(`${heading} - ${title}`, x, 20);
     }
     pdf.setFontSize(REMARKS_PAGE.fontPt);
     pdf.text(chunk, x, n === 0 ? REMARKS_PAGE.firstTop : REMARKS_PAGE.nextTop);

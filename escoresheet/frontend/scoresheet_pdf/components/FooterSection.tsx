@@ -1,9 +1,10 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CircleLetter } from './CircleLetter';
 import { SanctionRecord, Player } from '../types_scoresheet';
 import { FitText } from './FitText';
 import { findOfficial, formatDob, formatPersonName, idHeadingOf, roleLabelOf, type SheetOfficial } from '../utils/sheetFormat';
 import { propsEqual } from '../utils/propsEqual';
+import { SheetLangContext, remarksIn, useSheetWords } from '../utils/sheetLang';
 
 /** Sanction rows in the box; further sanctions continue in REMARKS (field-spec 7.2). */
 export const SANCTION_ROWS = 9;
@@ -25,20 +26,22 @@ const SanctionCode: React.FC<{ item?: SanctionRecord; type: SanctionRecord['type
 };
 
 const SanctionsView: React.FC<SanctionsProps> = ({ items = [], improperRequests = { teamA: false, teamB: false } }) => {
+    const w = useSheetWords();
+    const sanctionLetters = w('W P E D').split(' ');
     const rowCount = SANCTION_ROWS;
     const cell = 'border-r border-black flex items-center justify-center text-[10px] min-w-0';
 
     return (
         <div className="border border-black bg-white flex flex-col h-full relative group overflow-hidden">
             <div className="bg-gray-200 border-b border-black text-center font-bold text-[10px] py-0.5 relative shrink-0">
-                SANCTIONS
+                {w('SANCTIONS')}
             </div>
 
             {/* Improper Request Row - Static */}
             {/* One line, never wrapped (owner 2026-11-16: it wrapped into the W P E D
                 header): 8px, smaller still when the box is narrow */}
             <div className="flex items-center justify-between gap-1 px-2 py-0.5 border-b border-black shrink-0">
-                <FitText max={8} min={5} className="font-bold uppercase flex-1 min-w-0 leading-tight" data-testid="sanctions-improper-label">Improper Request</FitText>
+                <FitText max={8} min={5} className="font-bold uppercase flex-1 min-w-0 leading-tight" data-testid="sanctions-improper-label">{w('Improper Request')}</FitText>
                 <div className="flex items-center gap-3 shrink-0">
                     {/* Team A */}
                     <CircleLetter letter="A" size={20} fontPx={12}>
@@ -60,10 +63,10 @@ const SanctionsView: React.FC<SanctionsProps> = ({ items = [], improperRequests 
                 sheet (owner 2026-11-15: "D", not "DQ"). A "D" in the W / P cells
                 is a delay sanction; the header's D is the column's name. */}
             <div className="grid grid-cols-7 text-[9px] font-bold text-center border-b border-black shrink-0" style={{ height: '0.7cm' }}>
-                <div className="border-r border-black flex items-center justify-center" title="Warning">W</div>
-                <div className="border-r border-black flex items-center justify-center" title="Penalty">P</div>
-                <div className="border-r border-black flex items-center justify-center" title="Expulsion">E</div>
-                <div className="border-r border-black flex items-center justify-center" title="Disqualification" data-testid="sanctions-head-disqualification">D</div>
+                <div className="border-r border-black flex items-center justify-center" title="Warning">{sanctionLetters[0]}</div>
+                <div className="border-r border-black flex items-center justify-center" title="Penalty">{sanctionLetters[1]}</div>
+                <div className="border-r border-black flex items-center justify-center" title="Expulsion">{sanctionLetters[2]}</div>
+                <div className="border-r border-black flex items-center justify-center" title="Disqualification" data-testid="sanctions-head-disqualification">{sanctionLetters[3]}</div>
                 <div className="border-r border-black flex items-center justify-center h-full">
                     {/* centred on the cap height (CircleLetter): HTML text sat high
                         in the PDF (owner 2026-11-16; 2026-10-21 it read low) */}
@@ -72,11 +75,11 @@ const SanctionsView: React.FC<SanctionsProps> = ({ items = [], improperRequests 
                         <CircleLetter letter="B" size={10} fontPx={7} />
                     </div>
                     <div className="flex flex-col items-center justify-center h-full ml-1">
-                        <span className="text-[8px] font-normal text-gray-700" style={{ lineHeight: '100%' }}>or</span>
+                        <span className="text-[8px] font-normal text-gray-700" style={{ lineHeight: '100%' }}>{w('or')}</span>
                     </div>
                 </div>
-                <div className="border-r border-black flex items-center justify-center">Set</div>
-                <div className="flex items-center justify-center text-[7.5px] min-w-0" data-testid="sanctions-head-score">Score</div>
+                <div className="border-r border-black flex items-center justify-center">{w('Set')}</div>
+                <div className="flex items-center justify-center text-[7.5px] min-w-0" data-testid="sanctions-head-score">{w('Score')}</div>
             </div>
             {/* Ruled rows and columns, as the Matchblatt: a referee can still add an entry by hand */}
             <div className="flex-1 flex flex-col min-h-0">
@@ -163,11 +166,13 @@ const RemarksView: React.FC<RemarksProps> = ({ overflowSanctions = [], remarks =
     // One text (remarksText). It wraps and shrinks to fit the box: never a
     // scrollbar in the PDF. Still too long at the smallest size, it starts with
     // REMARKS_CONTINUED and the PDF prints the whole text on a second page.
-    const full = remarksText({ overflowSanctions, remarks, generated });
+    const w = useSheetWords();
+    const lang = useContext(SheetLangContext);
+    const full = remarksIn(lang, remarksText({ overflowSanctions, remarks, generated }));
     // the text found too long (with the notice shown, it stays so until the text changes)
     const [clippedText, setClippedText] = useState<string | null>(null);
     const clipped = !!full && clippedText === full;
-    const text = clipped ? `${REMARKS_CONTINUED}\n${full}` : full;
+    const text = clipped ? `${remarksIn(lang, REMARKS_CONTINUED)}\n${full}` : full;
     const reportClipped = (c: boolean) => { if (c && !clipped) setClippedText(full); };
     useEffect(() => { onClipped?.(clipped); }, [clipped, onClipped]);
 
@@ -195,7 +200,7 @@ const RemarksView: React.FC<RemarksProps> = ({ overflowSanctions = [], remarks =
     return (
         // a box of its own, apart from SANCTIONS and RESULT (owner 2026-10-13)
         <div className="border border-black bg-white flex flex-col h-full overflow-clip">
-            <div className="bg-gray-200 border-b border-black text-center font-bold text-[10px] py-0.5 shrink-0">REMARKS</div>
+            <div className="bg-gray-200 border-b border-black text-center font-bold text-[10px] py-0.5 shrink-0">{w('REMARKS')}</div>
             <div className="flex-1 flex min-h-0">
                 <div ref={boxRef} className="px-1 flex-1 min-w-0 flex flex-col overflow-hidden min-h-0 relative">
                     {ruled && [1, 2, 3].map(k => (
@@ -279,6 +284,8 @@ const ResultsView: React.FC<ResultsProps> = ({
 ,
   flush = false
 }) => {
+    const w = useSheetWords();
+    const letters = w('T S W P').split(' ');
     // A set that no longer counts (played after a corrected set decided the match) is
     // left out like a set never played: no label, no grey row (owner 2026-12-18); the remark explains it
     const setResults = allSetResults.filter(r => r.notCounted !== true)
@@ -306,7 +313,7 @@ const ResultsView: React.FC<ResultsProps> = ({
     };
     return (
         <div className={`border border-black bg-white flex flex-col h-full overflow-clip ${flush ? '' : 'mr-1'}`}>
-            <div className="bg-gray-200 border-b border-black text-center font-bold text-[10px] py-0.5 shrink-0">RESULT</div>
+            <div className="bg-gray-200 border-b border-black text-center font-bold text-[10px] py-0.5 shrink-0">{w('RESULT')}</div>
             {/* One grid for the whole table: team A, the centre (Set, Duration) and
                 team B share the same row tracks, so every row's top and bottom line
                 is at the same height across the three blocks (owner 2026-11-15: the
@@ -329,20 +336,20 @@ const ResultsView: React.FC<ResultsProps> = ({
 
                 {/* Column headings */}
                 <div className="grid grid-cols-4 text-[8px] leading-none text-center font-bold bg-white border-b border-black" data-testid="result-subhead" data-block="A">
-                    <div className="border-r border-black flex items-center justify-center">T</div>
-                    <div className="border-r border-black flex items-center justify-center">S</div>
-                    <div className="border-r border-black flex items-center justify-center">W</div>
-                    <div className="flex items-center justify-center">P</div>
+                    <div className="border-r border-black flex items-center justify-center">{letters[0]}</div>
+                    <div className="border-r border-black flex items-center justify-center">{letters[1]}</div>
+                    <div className="border-r border-black flex items-center justify-center">{letters[2]}</div>
+                    <div className="flex items-center justify-center">{letters[3]}</div>
                 </div>
                 <div className="grid text-[8px] leading-none text-center font-bold bg-white border-b border-black" style={{ gridTemplateColumns: '1fr 2fr' }} data-testid="result-subhead" data-block="C">
-                    <span className="border-r border-black flex items-center justify-center">Set</span>
-                    <span className="flex items-center justify-center">(Duration)</span>
+                    <span className="border-r border-black flex items-center justify-center">{w('Set')}</span>
+                    <span className="flex items-center justify-center">{w('(Duration)')}</span>
                 </div>
                 <div className="grid grid-cols-4 text-[8px] leading-none text-center font-bold bg-white border-b border-black" data-testid="result-subhead" data-block="B">
-                    <div className="border-r border-black flex items-center justify-center">P</div>
-                    <div className="border-r border-black flex items-center justify-center">W</div>
-                    <div className="border-r border-black flex items-center justify-center">S</div>
-                    <div className="flex items-center justify-center">T</div>
+                    <div className="border-r border-black flex items-center justify-center">{letters[3]}</div>
+                    <div className="border-r border-black flex items-center justify-center">{letters[2]}</div>
+                    <div className="border-r border-black flex items-center justify-center">{letters[1]}</div>
+                    <div className="flex items-center justify-center">{letters[0]}</div>
                 </div>
 
                 {/* The set rows: A, centre and B of a row in the same grid row */}
@@ -394,7 +401,7 @@ const ResultsView: React.FC<ResultsProps> = ({
                                 <div className={cell}>{sum('teamAPoints')}</div>
                             </div>
                             <div className="grid bg-white border-t border-black min-h-0" style={{ gridTemplateColumns: '1fr 2fr' }} data-testid="result-total" data-block="C">
-                                <div className={`border-r border-black ${cell}`}>Total</div>
+                                <div className={`border-r border-black ${cell}`}>{w('Total')}</div>
                                 <div className={cell}>{totalMinutes > 0 ? `${totalMinutes}'` : ''}</div>
                             </div>
                             <div className="grid grid-cols-4 bg-gray-50 border-t border-black min-h-0" data-testid="result-total" data-block="B">
@@ -413,19 +420,19 @@ const ResultsView: React.FC<ResultsProps> = ({
                 End under Set, Duration under P W */}
             <div className="border-t border-black grid gap-px bg-black shrink-0" style={{ height: '0.6cm', gridTemplateColumns: '1fr 80px 1fr' }}>
                 <div className="bg-white grid grid-cols-4 min-w-0">
-                    <div className="border-r border-black text-[8px] font-bold flex items-center justify-center">Start</div>
+                    <div className="border-r border-black text-[8px] font-bold flex items-center justify-center">{w('Start')}</div>
                     <div className="col-span-3 flex items-center justify-center min-w-0">
                         <FitText max={8} min={5} className="w-full text-center font-bold">{matchStart}</FitText>
                     </div>
                 </div>
                 <div className="bg-white grid min-w-0" style={{ gridTemplateColumns: '1fr 2fr' }}>
-                    <div className="border-r border-black text-[8px] font-bold flex items-center justify-center">End</div>
+                    <div className="border-r border-black text-[8px] font-bold flex items-center justify-center">{w('End')}</div>
                     <div className="flex items-center justify-center min-w-0">
                         <FitText max={8} min={5} className="w-full text-center font-bold">{matchEnd}</FitText>
                     </div>
                 </div>
                 <div className="bg-white grid grid-cols-4 min-w-0">
-                    <div className="col-span-2 border-r border-black text-[8px] font-bold flex items-center justify-center">Duration</div>
+                    <div className="col-span-2 border-r border-black text-[8px] font-bold flex items-center justify-center">{w('Duration')}</div>
                     <div className="col-span-2 flex items-center justify-center min-w-0">
                         <FitText max={8} min={5} className="w-full text-center font-bold">{matchDuration}</FitText>
                     </div>
@@ -437,7 +444,7 @@ const ResultsView: React.FC<ResultsProps> = ({
                 unshrunk name (3 lines at 18px), so FitText measured no overflow */}
             <div className="p-1 grid grid-cols-[3fr_1fr] grid-rows-[minmax(0,1fr)] gap-1 border-t border-black h-14 shrink-0">
                  <div className="relative min-h-0">
-                     <span className="text-[12px] leading-none absolute top-0 left-0 text-gray-500">WINNER</span>
+                     <span className="text-[12px] leading-none absolute top-0 left-0 text-gray-500">{w('WINNER')}</span>
                      {/* the full name (field-spec 9): shrinks to fit, never cut or overflowing the box */}
                      {/* the name and the result are centred in the same band under their
                          labels, so they stand on one line (owner 2026-10-13) */}
@@ -446,7 +453,7 @@ const ResultsView: React.FC<ResultsProps> = ({
                      </div>
                  </div>
                  <div className="relative" >
-                     <span className="text-[12px] leading-none absolute top-0 left-0 right-0 text-center text-gray-500">RESULT</span>
+                     <span className="text-[12px] leading-none absolute top-0 left-0 right-0 text-center text-gray-500">{w('RESULT')}</span>
                      <div className="w-full h-full font-black text-lg flex items-center justify-center pb-0.5 pt-[14px] leading-none" data-testid="results-score">
                          {(() => {
                              // `result` ("3-1", or "3:1" from MatchEntry) is only set once the match
@@ -498,6 +505,7 @@ const APPROVAL_COL = {
 const APPROVAL_RULES_PX = [88, 208, 280, 352];
 
 const ApprovalsView: React.FC<ApprovalsProps> = ({ officials = [], match, teamAKey = 'home', lineJudges = [] }) => {
+    const w = useSheetWords();
     const roles = ["1st Referee", "2nd Referee", "Scorer", "Assistant Scorer"];
 
     // Line judges are stored as one name, as typed: printed as entered (splitting it
@@ -533,7 +541,7 @@ const ApprovalsView: React.FC<ApprovalsProps> = ({ officials = [], match, teamAK
         // a box of its own, as REMARKS; as tall as its slot, so it ends on the
         // bottom line of SANCTIONS, RESULT and the rosters (owner 2026-10-13)
         <div className="border border-black bg-white flex flex-col w-full h-full overflow-clip">
-            <div className="bg-gray-200 border-b border-black text-center font-bold text-[10px] py-0.5 shrink-0">APPROVAL</div>
+            <div className="bg-gray-200 border-b border-black text-center font-bold text-[10px] py-0.5 shrink-0">{w('APPROVAL')}</div>
 
             {/* Column headers and the officials' rows share one grid (owner 2026-10-13:
                 entries centred vertically; names left with a small margin, country,
@@ -545,12 +553,12 @@ const ApprovalsView: React.FC<ApprovalsProps> = ({ officials = [], match, teamAK
                 stopped short of a row's bottom line. */}
             <div className="relative flex flex-col flex-1 min-h-0">
             <div className="flex items-stretch border-b border-black text-[9px] font-bold h-5 shrink-0">
-                 <div className={`${APPROVAL_COL.official} pl-2 flex items-center`}>Official</div>
-                 <div className={`${APPROVAL_COL.name} pl-2 flex items-center`}>Name</div>
-                 <div className={`${APPROVAL_COL.country} flex items-center justify-center`}>Country</div>
+                 <div className={`${APPROVAL_COL.official} pl-2 flex items-center`}>{w('Official')}</div>
+                 <div className={`${APPROVAL_COL.name} pl-2 flex items-center`}>{w('Name')}</div>
+                 <div className={`${APPROVAL_COL.country} flex items-center justify-center`}>{w('Country')}</div>
                  {/* the paper's "Lizenz-Nr." column: the licence, or a date of birth (idHeadingOf) */}
-                 <div className={`${APPROVAL_COL.dob} flex items-center justify-center`}>{idHeadingOf(match)}</div>
-                 <div className="flex-1 flex items-center justify-center">Signature</div>
+                 <div className={`${APPROVAL_COL.dob} flex items-center justify-center`}>{w(idHeadingOf(match))}</div>
+                 <div className="flex-1 flex items-center justify-center">{w('Signature')}</div>
             </div>
 
             {/* Officials List */}
@@ -562,7 +570,7 @@ const ApprovalsView: React.FC<ApprovalsProps> = ({ officials = [], match, teamAK
 
                     return (
                     <div key={idx} className="flex items-stretch border-b border-black flex-1 min-h-5 overflow-clip">
-                        <div className={`${APPROVAL_COL.official} pl-2 font-bold text-[9px] flex items-center whitespace-nowrap`}>{role}</div>
+                        <div className={`${APPROVAL_COL.official} pl-2 font-bold text-[9px] flex items-center whitespace-nowrap`}>{w(role)}</div>
 
                         <div className={`${APPROVAL_COL.name} flex items-center pl-2 pr-1 min-w-0`} data-testid={`approval-name-${idx}`}>
                             <FitText max={9} min={5} className="w-full text-left leading-tight" title={fullName}>{fullName}</FitText>
@@ -600,7 +608,7 @@ const ApprovalsView: React.FC<ApprovalsProps> = ({ officials = [], match, teamAK
             <div className="flex border-b border-black shrink-0" style={{ height: '42px' }}>
                 {/* Line Judges label - spans both rows */}
                 <div className=" font-bold text-[9px] shrink-0 flex items-center px-2 border-r border-black" style={{ width: '88px' }}>
-                    Line Judges
+                    {w('Line Judges')}
                 </div>
                 {/* Line Judges 1-4 in 2 rows x 2 columns */}
                 <div className="flex-1 flex flex-col">
@@ -632,7 +640,7 @@ const ApprovalsView: React.FC<ApprovalsProps> = ({ officials = [], match, teamAK
             {/* Captains - Central Layout */}
             <div className="flex justify-center items-center gap-2 pl-2 pr-4 py-2 h-7 shrink-0">
                 {/* Left: Captain Signature label, in line with the officials' labels */}
-                <span className="text-[7px] uppercase shrink-0 leading-tight">Captain<br />Signature</span>
+                <span className="text-[7px] uppercase shrink-0 leading-tight">{w('Captain')}<br />{w('Signature')}</span>
 
                 {/* Captain A Signature */}
                 <div className="flex-1 flex flex-col">
@@ -703,6 +711,7 @@ interface RosterProps {
 }
 
 const RosterView: React.FC<RosterProps> = ({ team, side, players = [], benchStaff = [], preGameCaptainSignature, preGameCoachSignature, coinTossConfirmed, isHome = true, noLeftRule = false, liberos: liberoList, idHeading = 'Licence' }) => {
+    const w = useSheetWords();
     // bench_home / bench_away may be null or an object in older rows
     const staff: any[] = Array.isArray(benchStaff) ? benchStaff : [];
 
@@ -753,9 +762,9 @@ const RosterView: React.FC<RosterProps> = ({ team, side, players = [], benchStaf
             </div>
             {/* Header */}
             <div className={`border-b border-r border-black ${gridClass} text-[11px] font-bold h-4 items-center shrink-0`}>
-                <div className="border-r border-black text-center h-full flex items-center justify-center">{idHeading}</div>
-                <div className="border-r border-black text-center h-full flex items-center justify-center">No</div>
-                <div className="pl-1 h-full flex items-center">Name</div>
+                <div className="border-r border-black text-center h-full flex items-center justify-center">{w(idHeading)}</div>
+                <div className="border-r border-black text-center h-full flex items-center justify-center">{w('No')}</div>
+                <div className="pl-1 h-full flex items-center">{w('Name')}</div>
             </div>
 
             {/* Players List - 14 players */}
@@ -787,7 +796,7 @@ const RosterView: React.FC<RosterProps> = ({ team, side, players = [], benchStaf
 
             {/* Liberos - 2 players */}
             <div className="border-t border-r border-black shrink-0 overflow-clip">
-                <div className="bg-gray-200 text-[12px] font-bold border-b border-black h-4 flex items-center justify-center">LIBERO</div>
+                <div className="bg-gray-200 text-[12px] font-bold border-b border-black h-4 flex items-center justify-center">{w('LIBERO')}</div>
                 {Array.from({ length: 2 }).map((_, i) => {
                     const libero = liberos[i];
                     const liberoName = libero?.name || '';
@@ -809,7 +818,7 @@ const RosterView: React.FC<RosterProps> = ({ team, side, players = [], benchStaf
 
             {/* Officials */}
              <div className="border-t border-r border-black shrink-0 overflow-clip">
-                 <div className="bg-gray-200 text-[12px] font-bold h-4 border-b border-black text-center flex items-center justify-center">BENCH OFFICIALS</div>
+                 <div className="bg-gray-200 text-[12px] font-bold h-4 border-b border-black text-center flex items-center justify-center">{w('BENCH OFFICIALS')}</div>
                  {['C', 'AC1', 'AC2', 'P', 'M'].map((roleLabel, roleIdx) => {
                      const roleMap: { [key: string]: string } = {
                          'C': 'Coach',
@@ -843,7 +852,7 @@ const RosterView: React.FC<RosterProps> = ({ team, side, players = [], benchStaf
                  <div className="flex flex-col gap-1">
                     {/* Captain Signature */}
                     <div className="flex items-center gap-1">
-                        <span className="text-[6px] uppercase text-center font-bold w-12 shrink-0">Captain</span>
+                        <span className="text-[6px] uppercase text-center font-bold w-12 shrink-0">{w('Captain')}</span>
                         <div className="flex-1 relative min-h-[20px] cursor-default">
                             {captainSignature ? (
                                 <img
@@ -860,7 +869,7 @@ const RosterView: React.FC<RosterProps> = ({ team, side, players = [], benchStaf
                     </div>
                     {/* Coach Signature */}
                     <div className="flex items-center gap-1">
-                        <span className="text-[6px] uppercase text-center font-bold w-12 shrink-0">Coach</span>
+                        <span className="text-[6px] uppercase text-center font-bold w-12 shrink-0">{w('Coach')}</span>
                         <div className="flex-1 relative min-h-[20px] cursor-default">
                             {coachSignature ? (
                                 <img

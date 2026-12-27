@@ -58,7 +58,8 @@ const fetchArchiveMatches = async () => {
 }
 
 // The page's words are in the app's language (i18n: the browser's, or the one
-// chosen before on this site); the sheet itself stays as printed (English).
+// chosen before on this site); the sheet itself has its own picker, English first
+// (scoresheet_pdf/utils/sheetLang).
 // `lang` on the page's own parts (the language chosen), never on the sheet
 const langOf = (i18n) => i18n?.language || 'en'
 

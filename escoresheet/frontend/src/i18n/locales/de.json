@@ -3937,6 +3937,7 @@
     "testMailSent": "Matchblatt an {{to}} gesendet"
   },
   "scoresheetPdf": {
+    "sheetLanguage": "Sprache des Matchblatts",
     "backToScoresheet": "Zurück zum eScoresheet",
     "lcs": "Libero-Kontrollblatt",
     "lcsTooltip": "Libero-Kontrollblatt anzeigen",

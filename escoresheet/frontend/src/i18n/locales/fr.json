@@ -2271,6 +2271,7 @@
     "testMailSent": "Feuille de match envoyée à {{to}}"
   },
   "scoresheetPdf": {
+    "sheetLanguage": "Langue de la feuille de match",
     "zoomOut": "Réduire",
     "zoomIn": "Agrandir",
     "resetZoom": "Réinitialiser le zoom (100%)",
