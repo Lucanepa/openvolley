@@ -4732,6 +4732,7 @@
         "errors_update": "Error triaged",
         "errors_delete": "Error reports deleted",
         "errors_alert": "Error digest sent",
+        "errors_fix_request": "Error fix requested",
         "support_log_read": "Support log read",
         "support_log_delete": "Support log deleted",
         "account_request_ask": "Asked for a role"

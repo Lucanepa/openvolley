@@ -161,19 +161,28 @@ describe('role sockets: who may hold the relay\'s slots (cloud)', () => {
   })
 
   it('under load an idle socket that proved nothing is closed after the idle time; one in a room and a proved one stay', async () => {
-    const idle = []
-    for (let i = 0; i < 160; i++) idle.push(await connect(`2001:db8:79:${(0x1000 + i).toString(16)}::1`))
     const scorer = await connect('198.51.100.80')
     scorer.send(scorerSync('seed-idle'))
     await until(scorer, (m) => m.type === 'display-presence', 'the scorer proved the match')
-    const viewer = await connect('198.51.100.81')
-    viewer.send({ type: 'subscribe-match', matchId: 'seed-idle', role: 'subscriber' })
+    // the load is sockets that stay (more than half of the 300): were it the
+    // idle ones, the first to be closed would end it before the last is due
+    // whenever opening them takes longer than a sweep
+    const viewers = []
+    for (let i = 0; i < 155; i++) {
+      const v = await connect(`2001:db8:80:${(0x1000 + i).toString(16)}::1`)
+      v.send({ type: 'subscribe-match', matchId: 'seed-idle', role: 'subscriber' })
+      viewers.push(v)
+    }
+    const viewer = viewers.at(-1)
     await until(viewer, (m) => m.type === 'match-full-data', 'the viewer\'s summary')
+    const idle = []
+    for (let i = 0; i < 40; i++) idle.push(await connect(`2001:db8:79:${(0x1000 + i).toString(16)}::1`))
     await waitUntil(() => idle.every((s) => s.closed), { timeoutMs: 8000, what: 'the idle sockets closed' })
     assert.equal(idle[0].closed.code, 1013)
     assert.equal(isOpen(scorer), true)
-    assert.equal(isOpen(viewer), true)
-    // not under load (2 sockets): an idle socket stays
+    assert.equal(viewers.every(isOpen), true)
+    // not under load any more: an idle socket stays
+    for (const v of viewers.splice(1)) v.ws.terminate()
     const quiet = await connect('198.51.100.82')
     await sleep(3500)
     assert.equal(isOpen(quiet), true, 'an idle socket of a relay that is not under load stays')

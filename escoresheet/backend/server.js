@@ -787,8 +787,9 @@ function getDataLayer() {
     import('./lib/errorAlerts.js'),
     import('./lib/sourceMaps.js'),
     import('./lib/regionAdmins.js'),
-    import('./lib/supportLogs.js')
-  ]).then(([pgq, mr, au, st, ph, ac, acc, svt, mg, og, ml, bt, evr, act, ss, cl, sd, fm, tms, lic, arq, sn, pub, ret, cla, dta, sqw, rsb, ert, era, smp, rga, slg]) => {
+    import('./lib/supportLogs.js'),
+    import('./lib/errorFixRequest.js')
+  ]).then(([pgq, mr, au, st, ph, ac, acc, svt, mg, og, ml, bt, evr, act, ss, cl, sd, fm, tms, lic, arq, sn, pub, ret, cla, dta, sqw, rsb, ert, era, smp, rga, slg, efr]) => {
     const poolMax = Number(process.env.PG_POOL_MAX) > 0 ? Math.floor(Number(process.env.PG_POOL_MAX)) : undefined
     const db = pgq.createPgQuery({
       connectionString: DATABASE_URL,
@@ -942,7 +943,10 @@ function getDataLayer() {
       // the ceiling of what the error tables hold (default 512 MB; 0: none): past it reports are counted, not stored
       ...(Number(process.env.OV_ERRORS_MAX_BYTES) >= 0 && process.env.OV_ERRORS_MAX_BYTES ? { maxStoreBytes: Number(process.env.OV_ERRORS_MAX_BYTES) } : {})
     })
+    // new errors to Claude Code for a fix (docs/error-autofix.md); both empty: off
+    const errorFix = efr.createErrorFixRequest({ url: process.env.ERROR_FIX_URL || '', token: process.env.ERROR_FIX_TOKEN || '', pool: db.pool, audit: accounts.audit })
     const errorAlerts = era.createErrorAlerts({
+      requestFix: errorFix.enabled ? errorFix.request : null,
       tracker: errors,
       pool: db.pool,
       mailer,

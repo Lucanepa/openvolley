@@ -4710,6 +4710,7 @@
         "errors_update": "Fehler bearbeitet",
         "errors_delete": "Fehlerberichte gelöscht",
         "errors_alert": "Fehlerübersicht verschickt",
+        "errors_fix_request": "Fehlerbehebung bei Claude angefragt",
         "support_log_read": "Support-Protokoll gelesen",
         "support_log_delete": "Support-Protokoll gelöscht",
         "account_request_ask": "Rolle angefragt"

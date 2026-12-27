@@ -27,7 +27,9 @@
  *     5. the push to ntfy (best effort, logged when it fails);
  *     6. one bell notice per super admin and group (db/028 kind 'error',
  *        page errors/<id>), brought back unread when the group alerts again;
- *     7. the groups marked alerted; an errors.alert audit entry (counts only).
+ *     7. the groups marked alerted; an errors.alert audit entry (counts only);
+ *     8. the batch handed to Claude Code for a fix, when that is set up
+ *        (lib/errorFixRequest.js, off by default).
  *   suppressed (TEST_MODE=1): nothing is sent; the log says what would have
  *   been, and the groups are marked as if it had.
  *
@@ -263,9 +265,10 @@ export function postVia(address, url, { method = 'POST', body = '', headers = {}
  * @param {string} [deps.managerUrl]
  * @param {{ url?: string, topic?: string, token?: string, address?: string }} [deps.ntfy]
  * @param {Function} [deps.audit]      accounts.audit
+ * @param {Function} [deps.requestFix] lib/errorFixRequest.js request (never throws)
  * @param {boolean} [deps.suppressed]  TEST_MODE: log only
  */
-export function createErrorAlerts({ tracker, pool, mailer = null, to = '', managerUrl = 'https://manager.openvolley.app', ntfy = {}, audit = null, log = console, now = Date.now, suppressed = false, cooldownMs = COOLDOWN_MS, maxPerHour = MAX_PER_HOUR, anonymousPerMail = ANONYMOUS_PER_MAIL, anonymousReserve = ANONYMOUS_RESERVE, fetchImpl = globalThis.fetch } = {}) {
+export function createErrorAlerts({ tracker, pool, mailer = null, to = '', managerUrl = 'https://manager.openvolley.app', ntfy = {}, audit = null, requestFix = null, log = console, now = Date.now, suppressed = false, cooldownMs = COOLDOWN_MS, maxPerHour = MAX_PER_HOUR, anonymousPerMail = ANONYMOUS_PER_MAIL, anonymousReserve = ANONYMOUS_RESERVE, fetchImpl = globalThis.fetch } = {}) {
   const recipient = typeof to === 'string' && to.includes('@') ? to.trim() : ''
   const pushUrl = ntfy?.url && ntfy?.topic ? `${String(ntfy.url).replace(/\/+$/, '')}/${encodeURIComponent(String(ntfy.topic))}` : ''
   // NTFY_ADDRESS: connect there, keep the name (a tailnet name public DNS does not resolve to the tailnet)
@@ -401,6 +404,7 @@ export function createErrorAlerts({ tracker, pool, mailer = null, to = '', manag
           log.warn?.(`[errors] alert audit failed: ${err?.code || err?.message}`)
         }
       }
+      if (requestFix) await requestFix(batch)
       log.log?.(`[errors] digest: ${batch.length} kind(s), mail ${mailed ? 'sent' : 'no'}, push ${pushed ? 'sent' : 'no'}, bell ${rung}`)
       return { due: due.length, sent: batch.length, mailed, pushed, bell: rung }
     } catch (err) {

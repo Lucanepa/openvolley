@@ -1,0 +1,32 @@
+# lenovoserver only (builds the image and reaches ov-vps by ssh). Deploys a
+# merged backend change (auto-deploy.sh says what and when). Not installed and
+# off by default. The script runs from its own checkout, moved by hand, so a
+# merge never changes the rules it is deployed by; the code it builds is in a
+# second clone. Install:
+#   git -C ~/repos/openvolley worktree add --detach ~/ov-ops/auto-deploy-kit origin/main
+#   git clone https://github.com/Lucanepa/openvolley.git ~/ov-ops/auto-deploy-src
+#   ~/ov-ops/auto-deploy-kit/escoresheet/deploy/auto-deploy.sh --check    # what a run would do; changes nothing
+#   sudo install -m 644 openvolley-auto-deploy.service openvolley-auto-deploy.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now openvolley-auto-deploy.timer
+# Switch on: AD_ENABLED=1 in ~/.config/openvolley/auto-deploy.env (mode 600).
+# Off: AD_ENABLED=0, or sudo systemctl disable --now openvolley-auto-deploy.timer
+# Move the script to a newer main only after reading what changed in escoresheet/deploy/:
+#   git -C ~/ov-ops/auto-deploy-kit checkout --detach origin/main
+# The ssh alias ov-vps must work for User= without a prompt, with sudo there;
+# User= needs docker here, and restore-test.sh must work for it
+# (openvolley-restore-test.service: the NAS alias, the backup key's passphrase). Adjust User= and the paths if they differ.
+[Unit]
+Description=OpenVolley backend: deploy what was merged to main (checks green, no live match)
+Wants=network-online.target
+After=docker.service network-online.target tailscaled.service
+
+[Service]
+Type=oneshot
+User=lucanepa
+# The owner's alerts on this host (as ov-backup-pull); auto-deploy.env may override it
+Environment=AD_NTFY_URL=http://127.0.0.1:8445/homelab
+# For restore-test.sh, which each new image has to pass before it is shipped
+LoadCredential=gpg-pass:/home/lucanepa/.config/openvolley/gpg-passphrase
+ExecStart=/home/lucanepa/ov-ops/auto-deploy-kit/escoresheet/deploy/auto-deploy.sh
+TimeoutStartSec=90min
+Nice=10

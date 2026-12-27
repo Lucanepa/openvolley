@@ -4731,6 +4731,7 @@
         "errors_update": "Errore gestito",
         "errors_delete": "Segnalazioni di errore eliminate",
         "errors_alert": "Riepilogo errori inviato",
+        "errors_fix_request": "Correzione richiesta a Claude",
         "support_log_read": "Registro per il supporto letto",
         "support_log_delete": "Registro per il supporto eliminato",
         "account_request_ask": "Ruolo richiesto"
