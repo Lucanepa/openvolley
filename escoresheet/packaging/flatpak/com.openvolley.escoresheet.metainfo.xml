@@ -71,6 +71,16 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.15" date="2026-12-27">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.15</url>
+      <description>
+        <ul>
+          <li>Scoresheet: read it and save it as a PDF in German, French or Italian too</li>
+          <li>The official scoresheet stays in English</li>
+          <li>Phones: pages fit the screen better, less scrolling</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.14" date="2026-12-24">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.14</url>
       <description>
