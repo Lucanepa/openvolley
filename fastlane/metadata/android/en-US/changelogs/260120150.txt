@@ -1,0 +1,4 @@
+OpenVolley 26.12.15
+- Scoresheet: read it and save it as a PDF in German, French or Italian too
+- The official scoresheet stays in English
+- Phones: pages fit the screen better, less scrolling

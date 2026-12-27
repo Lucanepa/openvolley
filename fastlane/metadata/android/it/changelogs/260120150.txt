@@ -1,0 +1,4 @@
+OpenVolley 26.12.15
+- Referto: ora si può leggere e salvare in PDF anche in tedesco, francese o italiano
+- Il referto ufficiale resta in inglese
+- Telefono: le pagine si adattano meglio allo schermo, meno scorrimento
