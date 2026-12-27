@@ -2,6 +2,7 @@ import React from 'react';
 import { LCSData, LiberoReplacement, LiberoRedesignation } from '../types_scoresheet';
 import { Header } from './Header';
 import { displaySetNumber } from '../utils/scoresheetModel';
+import { useSheetWords } from '../utils/sheetLang';
 
 interface LiberoControlSheetProps {
   match?: any;
@@ -37,13 +38,16 @@ const renderRows = (reps: LiberoReplacement[], count: number) => {
   });
 };
 
-const renderColumnHeaders = () => (
+const ColumnHeaders: React.FC = () => {
+  const w = useSheetWords();
+  return (
   <div className="grid grid-cols-3 border-b border-black bg-gray-100">
-    <div className="border-r border-black text-center text-[8px] font-bold py-[1px]">Lib.</div>
-    <div className="border-r border-black text-center text-[8px] font-bold py-[1px]">Rep.</div>
-    <div className="text-center text-[8px] font-bold py-[1px]">Score</div>
+    <div className="border-r border-black text-center text-[8px] font-bold py-[1px]">{w('Lib.')}</div>
+    <div className="border-r border-black text-center text-[8px] font-bold py-[1px]">{w('Rep.')}</div>
+    <div className="text-center text-[8px] font-bold py-[1px]">{w('Score')}</div>
   </div>
-);
+  );
+};
 
 const LiberoHeader: React.FC<{
   liberos: { number: number }[];
@@ -51,6 +55,7 @@ const LiberoHeader: React.FC<{
   colSpan?: number;
   compact?: boolean;
 }> = ({ liberos, teamLetter, colSpan = 1, compact }) => {
+  const w = useSheetWords();
   const circleSize = compact ? 'w-3.5 h-3.5 text-[7px] leading-[12px]' : 'w-4 h-4 text-[8px] leading-[14px]';
   const numSize = compact ? 'text-[8px]' : 'text-[9px]';
   return (
@@ -58,10 +63,10 @@ const LiberoHeader: React.FC<{
       className="flex items-center justify-center gap-2 border-b border-black py-[1px] bg-gray-50"
       style={colSpan > 1 ? { gridColumn: `span ${colSpan}` } : undefined}
     >
-      <span className="text-[8px]">No:</span>
+      <span className="text-[8px]">{w('No:')}</span>
       <span className={`${numSize} font-bold`}>{liberos[0]?.number || '__'}</span>
       <div className={`${circleSize} rounded-full border border-black text-center font-bold`}>{teamLetter}</div>
-      <span className="text-[8px]">No:</span>
+      <span className="text-[8px]">{w('No:')}</span>
       <span className={`${numSize} font-bold`}>{liberos[1]?.number || '__'}</span>
     </div>
   );
@@ -75,10 +80,11 @@ const SetSection: React.FC<{
   teamBReps: LiberoReplacement[];
   rowsPerColumn: number;
 }> = ({ setNumber, teamALiberos, teamBLiberos, teamAReps, teamBReps, rowsPerColumn }) => {
+  const w = useSheetWords();
   return (
     <div className="border-t border-black">
       <div className="bg-gray-200 text-center font-bold text-[10px] border-b border-black py-[1px]">
-        SET {setNumber}
+        {w('SET')} {setNumber}
       </div>
       {/* 4-column grid: Team A (2 cols) | Team B (2 cols) */}
       <div className="grid grid-cols-4">
@@ -87,19 +93,19 @@ const SetSection: React.FC<{
       </div>
       <div className="grid grid-cols-4">
         <div className="border-r border-black">
-          {renderColumnHeaders()}
+          <ColumnHeaders />
           {renderRows(teamAReps.slice(0, rowsPerColumn), rowsPerColumn)}
         </div>
         <div className="border-r border-black">
-          {renderColumnHeaders()}
+          <ColumnHeaders />
           {renderRows(teamAReps.slice(rowsPerColumn), Math.max(rowsPerColumn, teamAReps.length - rowsPerColumn))}
         </div>
         <div className="border-r border-black">
-          {renderColumnHeaders()}
+          <ColumnHeaders />
           {renderRows(teamBReps.slice(0, rowsPerColumn), rowsPerColumn)}
         </div>
         <div>
-          {renderColumnHeaders()}
+          <ColumnHeaders />
           {renderRows(teamBReps.slice(rowsPerColumn), Math.max(rowsPerColumn, teamBReps.length - rowsPerColumn))}
         </div>
       </div>
@@ -117,6 +123,7 @@ const Set5Section: React.FC<{
   teamBReps_After: LiberoReplacement[];
   rowsPerColumn: number;
 }> = ({ label, teamALiberos, teamBLiberos, teamAReps, teamBReps, teamAReps_After, teamBReps_After, rowsPerColumn }) => {
+  const w = useSheetWords();
   // Combine before + after for each team, then split into 2 columns
   const allTeamA = [...teamAReps, ...teamAReps_After];
   const allTeamB = [...teamBReps, ...teamBReps_After];
@@ -124,7 +131,7 @@ const Set5Section: React.FC<{
   return (
     <div className="border-t border-black">
       <div className="bg-gray-200 text-center font-bold text-[10px] border-b border-black py-[1px]">
-        SET {label}
+        {w('SET')} {label}
       </div>
       <div className="grid grid-cols-4">
         <LiberoHeader liberos={teamALiberos} teamLetter="A" colSpan={2} compact />
@@ -132,19 +139,19 @@ const Set5Section: React.FC<{
       </div>
       <div className="grid grid-cols-4">
         <div className="border-r border-black">
-          {renderColumnHeaders()}
+          <ColumnHeaders />
           {renderRows(allTeamA.slice(0, rowsPerColumn), rowsPerColumn)}
         </div>
         <div className="border-r border-black">
-          {renderColumnHeaders()}
+          <ColumnHeaders />
           {renderRows(allTeamA.slice(rowsPerColumn), Math.max(rowsPerColumn, allTeamA.length - rowsPerColumn))}
         </div>
         <div className="border-r border-black">
-          {renderColumnHeaders()}
+          <ColumnHeaders />
           {renderRows(allTeamB.slice(0, rowsPerColumn), rowsPerColumn)}
         </div>
         <div>
-          {renderColumnHeaders()}
+          <ColumnHeaders />
           {renderRows(allTeamB.slice(rowsPerColumn), Math.max(rowsPerColumn, allTeamB.length - rowsPerColumn))}
         </div>
       </div>
@@ -155,54 +162,56 @@ const Set5Section: React.FC<{
 // Printed set number for a redesignation (best-of-3 deciding set is index 5 but set 3)
 type PrintedRedesignation = LiberoRedesignation & { setLabel: number };
 
-const formatRedesignation = (r: PrintedRedesignation): string =>
-  `Re-designation team ${r.team}: ${r.outNumber}/${r.inNumber}, Set ${r.setLabel}, Points ${r.score.replace(':', ' : ')}`;
+const formatRedesignation = (w: (en: string) => string, r: PrintedRedesignation): string =>
+  `${w('Re-designation team')} ${r.team}: ${r.outNumber}/${r.inNumber}, ${w('Set')} ${r.setLabel}, ${w('Points')} ${r.score.replace(':', ' : ')}`;
 
 const Footer: React.FC<{
   redesignationA?: PrintedRedesignation;
   redesignationB?: PrintedRedesignation;
   extraRedesignations?: PrintedRedesignation[];
-}> = ({ redesignationA, redesignationB, extraRedesignations = [] }) => (
+}> = ({ redesignationA, redesignationB, extraRedesignations = [] }) => {
+  const w = useSheetWords();
+  return (
   <div className="border border-black border-t-0">
     <div className="grid grid-cols-2 border-b border-black">
       <div className="border-r border-black px-2 py-[2px] flex items-center gap-2">
-        <span className="text-[8px] font-bold">Re-designation team A:</span>
-        <span className="text-[8px]">No:(OUT/IN)</span>
+        <span className="text-[8px] font-bold">{w('Re-designation team')} A:</span>
+        <span className="text-[8px]">{w('No:(OUT/IN)')}</span>
         <span className="text-[9px] font-bold underline min-w-[20px]">
           {redesignationA ? `${redesignationA.outNumber}/${redesignationA.inNumber}` : '__/__'}
         </span>
-        <span className="text-[8px]">Set:</span>
+        <span className="text-[8px]">{w('Set:')}</span>
         <span className="text-[9px] font-bold underline min-w-[12px]">
           {redesignationA?.setLabel || '____'}
         </span>
-        <span className="text-[8px]">Points:</span>
+        <span className="text-[8px]">{w('Points:')}</span>
         <span className="text-[9px] font-bold underline min-w-[20px]">
           {redesignationA?.score ? redesignationA.score.replace(':', ' : ') : '____:____'}
         </span>
       </div>
       <div className="px-2 py-[2px] flex items-center gap-2">
-        <span className="text-[8px] font-bold">Re-designation team B:</span>
-        <span className="text-[8px]">No:(OUT/IN)</span>
+        <span className="text-[8px] font-bold">{w('Re-designation team')} B:</span>
+        <span className="text-[8px]">{w('No:(OUT/IN)')}</span>
         <span className="text-[9px] font-bold underline min-w-[20px]">
           {redesignationB ? `${redesignationB.outNumber}/${redesignationB.inNumber}` : '__/__'}
         </span>
-        <span className="text-[8px]">Set:</span>
+        <span className="text-[8px]">{w('Set:')}</span>
         <span className="text-[9px] font-bold underline min-w-[12px]">
           {redesignationB?.setLabel || '____'}
         </span>
-        <span className="text-[8px]">Points:</span>
+        <span className="text-[8px]">{w('Points:')}</span>
         <span className="text-[9px] font-bold underline min-w-[20px]">
           {redesignationB?.score ? redesignationB.score.replace(':', ' : ') : '____:____'}
         </span>
       </div>
     </div>
     <div className="border-b border-black px-2 py-[2px] whitespace-normal break-words leading-tight">
-      <span className="text-[8px] font-bold">Remark(s): </span>
+      <span className="text-[8px] font-bold">{w('Remark(s):')} </span>
       {/* One slot per team above; any further re-designation of the same team goes here,
           one line each so several redesignations wrap instead of clipping */}
       {extraRedesignations.length > 0 ? (
         extraRedesignations.map((r, i) => (
-          <div key={i} className="text-[8px]">{formatRedesignation(r)}</div>
+          <div key={i} className="text-[8px]">{formatRedesignation(w, r)}</div>
         ))
       ) : (
         <span className="text-[8px]">{'_'.repeat(80)}</span>
@@ -210,16 +219,17 @@ const Footer: React.FC<{
     </div>
     <div className="grid grid-cols-2 px-2 py-[3px]">
       <div className="flex items-center gap-1">
-        <span className="text-[8px] font-bold">Name of the Assistant scorer:</span>
+        <span className="text-[8px] font-bold">{w('Name of the Assistant scorer:')}</span>
         <span className="text-[8px]">{'_'.repeat(30)}</span>
       </div>
       <div className="flex items-center gap-1">
-        <span className="text-[8px] font-bold">Signature:</span>
+        <span className="text-[8px] font-bold">{w('Signature:')}</span>
         <span className="text-[8px]">{'_'.repeat(40)}</span>
       </div>
     </div>
   </div>
-);
+  );
+};
 
 // Calculate how many rows each set needs (max of its two teams, considering 2-col split)
 function calcSetRowsNeeded(teamAReps: LiberoReplacement[], teamBReps: LiberoReplacement[], minPerCol: number): number {
@@ -257,6 +267,7 @@ export const LiberoControlSheet: React.FC<LiberoControlSheetProps> = ({
   coinTossConfirmed,
   bestOf = 5,
 }) => {
+  const w = useSheetWords();
   // Every redesignation is printed: the first per team in its slot, later ones in the remarks line
   const printedRedesignations: PrintedRedesignation[] = lcsData.redesignations.map(r => ({
     ...r,
@@ -303,7 +314,7 @@ export const LiberoControlSheet: React.FC<LiberoControlSheetProps> = ({
     return (
       <div className="flex flex-col bg-white shadow-xl" style={{ width: '210mm', height: '297mm', padding: '4mm 5mm 4mm 5mm', fontFamily: 'Arial, Helvetica, sans-serif', boxSizing: 'border-box' }}>
         <div className="text-center font-bold text-[14px] tracking-wide py-1 border border-black mb-1 bg-gray-100">
-          LIBERO CONTROL SHEET
+          {w('LIBERO CONTROL SHEET')}
         </div>
         <div className="mb-1" style={{ transform: 'scale(0.52)', transformOrigin: 'top left', width: '192.3%' }}>
           <Header
@@ -404,7 +415,7 @@ export const LiberoControlSheet: React.FC<LiberoControlSheetProps> = ({
           {page.includeHeader && (
             <>
               <div className="text-center font-bold text-[14px] tracking-wide py-1 border border-black mb-1 bg-gray-100">
-                LIBERO CONTROL SHEET
+                {w('LIBERO CONTROL SHEET')}
               </div>
               <div className="mb-1" style={{ transform: 'scale(0.52)', transformOrigin: 'top left', width: '192.3%' }}>
                 <Header
@@ -420,7 +431,7 @@ export const LiberoControlSheet: React.FC<LiberoControlSheetProps> = ({
           )}
           {!page.includeHeader && (
             <div className="text-center font-bold text-[10px] tracking-wide py-1 border border-black mb-1 bg-gray-100">
-              LIBERO CONTROL SHEET (continued)
+              {w('LIBERO CONTROL SHEET')} ({w('continued')})
             </div>
           )}
           <div className="border border-black flex-1 flex flex-col">

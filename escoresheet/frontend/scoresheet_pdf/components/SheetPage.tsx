@@ -6,6 +6,7 @@ import { Sanctions, Results, Approvals, Roster, Remarks } from './FooterSection'
 import { LEGEND_WIDTH, LeftInfoBox } from './LeftInfoBox';
 import { asArray } from '../utils/sheetFormat';
 import { BRAND } from '../../src/brand.js';
+import { useSheetWords } from '../utils/sheetLang';
 import type { SheetModel } from '../utils/sheetModel';
 
 // The space between the boxes below set 5 and between the rosters (owner
@@ -35,6 +36,7 @@ export const SheetPage = React.memo(function SheetPage({ model, readOnly, onRema
     setResults, matchStart, matchEndFinal, matchDuration, winner, result,
     homeRows, awayRows, homeLiberos, awayLiberos, lineJudges, idHeading
   } = model;
+  const w = useSheetWords();
   return (
     <div className="h-full" style={{ padding: '4mm 7mm 6mm 5mm' }}>
       <div>
@@ -60,9 +62,7 @@ export const SheetPage = React.memo(function SheetPage({ model, readOnly, onRema
           <div className="flex flex-1">
             <div className="flex flex-col items-center justify-center w-[30px] shrink-0 border-l border-t border-b border-black p-1 bg-gray-300">
               <div className="flex flex-col items-center font-black text-sm uppercase tracking-widest leading-tight">
-                <span>S</span>
-                <span>E</span>
-                <span>T</span>
+                {[...w('SET')].map((l, i) => <span key={i}>{l}</span>)}
               </div>
               <div className="font-black text-sm mt-1">1</div>
             </div>
@@ -80,9 +80,7 @@ export const SheetPage = React.memo(function SheetPage({ model, readOnly, onRema
           <div className="flex flex-1">
             <div className="flex flex-col items-center justify-center w-[30px] shrink-0 border-l border-t border-b border-black p-1 bg-gray-300">
               <div className="flex flex-col items-center font-black text-sm uppercase tracking-widest leading-tight">
-                <span>S</span>
-                <span>E</span>
-                <span>T</span>
+                {[...w('SET')].map((l, i) => <span key={i}>{l}</span>)}
               </div>
               <div className="font-black text-sm mt-1">2</div>
             </div>
@@ -132,9 +130,7 @@ export const SheetPage = React.memo(function SheetPage({ model, readOnly, onRema
           <div className="flex flex-1">
             <div className="flex flex-col items-center justify-center w-[30px] shrink-0 border-l border-t border-b border-black p-1 bg-gray-300">
               <div className="flex flex-col items-center font-black text-sm uppercase tracking-widest leading-tight">
-                <span>S</span>
-                <span>E</span>
-                <span>T</span>
+                {[...w('SET')].map((l, i) => <span key={i}>{l}</span>)}
               </div>
               <div className="font-black text-sm mt-1">{isBestOf3 && !bestOf3ExtraSets ? '' : '3'}</div>
             </div>
@@ -152,9 +148,7 @@ export const SheetPage = React.memo(function SheetPage({ model, readOnly, onRema
           <div className="flex flex-1">
             <div className="flex flex-col items-center justify-center w-[30px] shrink-0 border-l border-t border-b border-black p-1 bg-gray-300">
               <div className="flex flex-col items-center font-black text-sm uppercase tracking-widest leading-tight">
-                <span>S</span>
-                <span>E</span>
-                <span>T</span>
+                {[...w('SET')].map((l, i) => <span key={i}>{l}</span>)}
               </div>
               <div className="font-black text-sm mt-1">{isBestOf3 && !bestOf3ExtraSets ? '' : '4'}</div>
             </div>
@@ -219,9 +213,7 @@ export const SheetPage = React.memo(function SheetPage({ model, readOnly, onRema
             </div>
             <div className="flex flex-col items-center justify-center w-[30px] shrink-0 border-l border-t border-b border-black p-1 bg-gray-300">
               <div className="flex flex-col items-center font-black text-sm uppercase tracking-widest leading-tight">
-                <span>S</span>
-                <span>E</span>
-                <span>T</span>
+                {[...w('SET')].map((l, i) => <span key={i}>{l}</span>)}
               </div>
               <div className="font-black text-sm mt-1">{isBestOf3 && !bestOf3ExtraSets ? '3' : '5'}</div>
             </div>

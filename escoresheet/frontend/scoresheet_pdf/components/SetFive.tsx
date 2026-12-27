@@ -6,6 +6,7 @@ import { FitText, useFitGroup } from './FitText';
 import { ServiceBox, SubstitutionCells } from './ServiceBox';
 import { LINEUP_NUMBER_PT, MARK_STROKE, SET_TEAM_NAME_PX } from './Marks';
 import { propsEqual } from '../utils/propsEqual';
+import { useSheetWords } from '../utils/sheetLang';
 
 interface ServiceRound {
   position: number; // 0-5 for I-VI
@@ -209,6 +210,7 @@ const SetFiveView: React.FC<SetFiveProps> = ({
   const maxScore = Math.max(finalScoreB, finalScoreA);
   // the three team names (panel 3 repeats A's) at one size, the one the longest needs
   const names = useFitGroup(3);
+  const w = useSheetWords();
 
   return (
     // The set-5 box sits on the set grid above (owner 2026-10-13: lines aligned up
@@ -226,7 +228,7 @@ const SetFiveView: React.FC<SetFiveProps> = ({
            <div className="flex shrink-0" style={{ width: '150mm' }}>
            {/* Start Time */}
            <div className="border-r border-black flex items-center pr-2 gap-2 bg-white shrink-0" style={{ width: '20mm', paddingLeft: '3px' }}>
-                <span className="font-bold text-[9px]">Start:</span>
+                <span className="font-bold text-[9px]">{w('Start:')}</span>
                 <div className="bg-transparent text-center font-mono text-xs">{startTime}</div>
            </div>
 
@@ -240,7 +242,7 @@ const SetFiveView: React.FC<SetFiveProps> = ({
                     <FitText max={SET_TEAM_NAME_PX} min={5} cap={names.cap} onFit={names.fit[0]} multiline style={{ height: '0.7cm' }} className="w-full uppercase leading-none flex items-center justify-center text-center font-bold bg-white ml-1">{teamNameA || ''}</FitText>
                 </div>
            </div>
-           <div className="border-l border-r border-black flex items-center justify-between px-2 bg-white shrink-0 text-center text-[8px]" style={{ width: '15mm' }}>Points</div>
+           <div className="border-l border-r border-black flex items-center justify-between px-2 bg-white shrink-0 text-center text-[8px]" style={{ width: '15mm' }}>{w('Points')}</div>
 
            {/* Panel 2 Header: Team RIGHT */}
            <div className="border-r border-black flex items-center justify-between px-2 bg-white shrink-0" style={{ width: '40mm' }}>
@@ -254,10 +256,10 @@ const SetFiveView: React.FC<SetFiveProps> = ({
            </div>
            {/* End Time */}
            <div className="flex items-center pl-1 pr-1 gap-1 justify-start bg-white shrink-0" style={{ width: '20mm' }}>
-                <span className="font-bold text-[9px]">End:</span>
+                <span className="font-bold text-[9px]">{w('End:')}</span>
                 <div className="bg-transparent text-center font-mono text-xs">{endTime}</div>
            </div>
-           <div className="border-l border-black flex items-center justify-between px-2 bg-white shrink-0 text-center text-[8px]" style={{ width: '15mm' }}>Points</div>
+           <div className="border-l border-black flex items-center justify-between px-2 bg-white shrink-0 text-center text-[8px]" style={{ width: '15mm' }}>{w('Points')}</div>
            </div>
            <div className="flex shrink-0" style={{ width: '75mm', marginLeft: COURT_CHANGE_W }}>
            {/* Panel 3 Header: Team LEFT (Swapped), over positions I-III */}
@@ -276,16 +278,16 @@ const SetFiveView: React.FC<SetFiveProps> = ({
                 <div className="h-6 border border-black flex items-center justify-center bg-white font-bold text-sm relative shrink-0" style={{ width: '35px' }} data-testid="set5-points-at-change">
                     {pointsAtChangeA !== null && pointsAtChangeA !== undefined ? pointsAtChangeA : ''}
                 </div>
-                <span className="text-[8px] font-bold leading-none text-center">Points at change</span>
+                <span className="text-[8px] font-bold leading-none text-center">{w('Points at change')}</span>
            </div>
-           <div className="border-l border-r border-black flex items-center justify-between px-2 bg-white shrink-0 text-center text-[8px]" style={{ width: '15mm' }}>Points</div>
+           <div className="border-l border-r border-black flex items-center justify-between px-2 bg-white shrink-0 text-center text-[8px]" style={{ width: '15mm' }}>{w('Points')}</div>
            </div>
        </div>
 
        {/* Court Change Box - spans full height of Set 5 (positioned at container level) */}
        <div className="absolute flex items-center justify-center border-l border-r border-black bg-gray-100 z-10" style={{ width: COURT_CHANGE_W, top: 0, bottom: 0, left: '150mm' }}>
             <div className="transform -rotate-90 text-[7px] font-bold uppercase tracking-wider whitespace-nowrap">
-                Court Change
+                {w('Court Change')}
             </div>
        </div>
 

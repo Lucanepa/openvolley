@@ -1,6 +1,7 @@
 import React from 'react';
 import { SubRecord } from '../types_scoresheet';
 import { propsEqual } from '../utils/propsEqual';
+import { useSheetWords } from '../utils/sheetLang';
 
 interface ServiceRound {
   position: number;
@@ -31,6 +32,7 @@ const LeftInfoBoxView: React.FC<LeftInfoBoxProps> = ({
   serviceRounds = [],
   isSet5 = false
 }) => {
+  const w = useSheetWords();
   return (
     <div
       className="border border-black bg-white flex flex-col mr-2 shrink-0"
@@ -45,12 +47,12 @@ const LeftInfoBoxView: React.FC<LeftInfoBoxProps> = ({
         </div>
       {/* Rotation Header */}
       <div className="border-b border-black text-right pr-1 font-bold text-[10px] py-0.5 shrink-0" style={{height:'0.5cm'}}>
-        Rotation
+        {w('Rotation')}
       </div>
 
       {/* Starting line up Header */}
       <div className="border-b border-black text-right pr-1 font-bold text-[10px] py-0.5 shrink-0" style={{height:'0.5cm'}}>
-        Starting line up
+        {w('Starting line up')}
       </div>
 
       {/* Substitutions and Player Number Table */}
@@ -58,25 +60,25 @@ const LeftInfoBoxView: React.FC<LeftInfoBoxProps> = ({
         {/* Substitutions Column */}
         <div className="border-r border-black flex flex-col" style={{ width: '25mm' }}>
           <div className="border-b border-black p-1 font-bold text-[9px] py-0.5 shrink-0" style={{height:'1.5cm'}}>
-            Substitutions
+            {w('Substitutions')}
           </div>
         </div>
 
         {/* N.of the player Column */}
         <div className="flex flex-col flex-1">
           <div className="border-b border-black p-1 font-bold text-[9px] py-0.5 shrink-0" style={{height:'0.5cm'}}>
-            Player N.
+            {w('Player N.')}
           </div>
           {/* Score sub-header */}
           <div className="border-b border-black p-1 font-bold text-[9px] py-0.5 shrink-0" style={{height:'1cm'}}>
-            Score
+            {w('Score')}
           </div>
         </div>
       </div>
       <div className="flex shrink-0" style={{height: isSet5 ? '1.5cm' : '2cm'}}>
         {/* Service Rounds Header - 2cm tall */}
         <div className="border-r border-black text-center font-bold text-[10px] py-0.5 shrink-0 flex items-center justify-center" style={{width: '25mm', height: isSet5 ? '1.5cm' : '2cm'}}>
-          Service Rounds
+          {w('Service Rounds')}
         </div>
 
         {/* Service Rounds Grid - Split into 2 columns */}

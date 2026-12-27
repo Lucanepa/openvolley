@@ -5,6 +5,7 @@ import { formatTimeLocal } from '../../src/utils/timeUtils';
 import { formatSheetDate, gameNumberOf } from '../utils/sheetFormat';
 import { FitText } from './FitText';
 import { propsEqual } from '../utils/propsEqual';
+import { useSheetWords } from '../utils/sheetLang';
 
 // The scoresheet window also loads the scorer app's styles.css, whose global
 // (unlayered) `input { background: #0f172a; border-radius; padding; color }`
@@ -48,9 +49,11 @@ const OtherField: React.FC<{
   value: string;
   ariaLabel: string;
   onChange?: (value: string) => void;
-}> = ({ value, ariaLabel, onChange }) => (
+}> = ({ value, ariaLabel, onChange }) => {
+  const w = useSheetWords();
+  return (
   <div className="flex items-center gap-0.5 min-w-0 flex-1">
-    <span className="text-[8px] shrink-0">Other:</span>
+    <span className="text-[8px] shrink-0">{w('Other:')}</span>
     <input
       type="text"
       className="text-[8px] px-0.5 py-0.5 bg-white w-full min-w-0"
@@ -61,7 +64,8 @@ const OtherField: React.FC<{
       aria-label={ariaLabel}
     />
   </div>
-);
+  );
+};
 
 /**
  * The sheet's header (field-spec 2): the OpenVolley logo at the top left (no
@@ -84,6 +88,7 @@ const LEVEL_BOXES = ['U23', 'U19', 'U17'];
 const HEADER_TIME_WIDTH = 'calc(16px + 93px)';
 
 const HeaderView: React.FC<HeaderProps> = ({ match, homeTeam, awayTeam, coinTossConfirmed }) => {
+  const w = useSheetWords();
   // Determine if home team is "A" based on coin toss result
   const homeIsA = (match?.coinTossTeamA || 'home') === 'home';
 
@@ -119,19 +124,19 @@ const HeaderView: React.FC<HeaderProps> = ({ match, homeTeam, awayTeam, coinToss
           {/* Competition */}
           <div className="border-r border-black p-1 min-w-0 overflow-hidden">
             <div className="grid grid-cols-2 gap-x-0.5 gap-y-0.5">
-              <CategoryBox checked={matchType === 'championship'} label="Championship" />
-              <CategoryBox checked={matchType === 'cup'} label="Cup" />
-              <CategoryBox checked={matchType === 'friendly'} label="Friendly" />
-              <CategoryBox checked={matchType === 'tournament'} label="Tournament" />
+              <CategoryBox checked={matchType === 'championship'} label={w('Championship')} />
+              <CategoryBox checked={matchType === 'cup'} label={w('Cup')} />
+              <CategoryBox checked={matchType === 'friendly'} label={w('Friendly')} />
+              <CategoryBox checked={matchType === 'tournament'} label={w('Tournament')} />
             </div>
           </div>
 
           {/* Level */}
           <div className="border-r border-black p-1 min-w-0 overflow-hidden">
             <div className="grid grid-cols-2 gap-x-0.5 gap-y-0.5">
-              <CategoryBox checked={match?.championshipType === 'regional'} label="Regional" />
-              <CategoryBox checked={match?.championshipType === 'national'} label="National" />
-              <CategoryBox checked={match?.championshipType === 'international'} label="International" />
+              <CategoryBox checked={match?.championshipType === 'regional'} label={w('Regional')} />
+              <CategoryBox checked={match?.championshipType === 'national'} label={w('National')} />
+              <CategoryBox checked={match?.championshipType === 'international'} label={w('International')} />
               <CategoryBox
                 checked={isOtherChampionship}
                 label={<OtherField value={match?.championshipTypeOther || ''} ariaLabel="Other championship type" onChange={setChampionshipOther} />}
@@ -142,10 +147,10 @@ const HeaderView: React.FC<HeaderProps> = ({ match, homeTeam, awayTeam, coinToss
           {/* Gender / age */}
           <div className="border-r border-black p-1 min-w-0 overflow-hidden">
             <div className="grid grid-cols-3 gap-x-0.5 gap-y-0.5">
-              <CategoryBox checked={gender === 'men' || gender === 'mixed'} label="Men" />
+              <CategoryBox checked={gender === 'men' || gender === 'mixed'} label={w('Men')} />
               <CategoryBox checked={level === 'U23'} label="U23" />
               <CategoryBox checked={level === 'U17'} label="U17" />
-              <CategoryBox checked={gender === 'women' || gender === 'mixed'} label="Women" />
+              <CategoryBox checked={gender === 'women' || gender === 'mixed'} label={w('Women')} />
               <CategoryBox checked={level === 'U19'} label="U19" />
               <CategoryBox
                 checked={isOtherLevel}
@@ -159,13 +164,13 @@ const HeaderView: React.FC<HeaderProps> = ({ match, homeTeam, awayTeam, coinToss
             rule lines up with Date's below and with the sets' "End:" box. */}
         <div className="shrink-0 flex flex-col justify-center px-2 gap-0.5 min-w-0" style={{ width: `calc(${HEADER_DATE_WIDTH} + ${HEADER_TIME_WIDTH})` }} data-testid="header-identity">
           <div className="flex items-baseline gap-1 min-w-0">
-            <span className="text-[9px] text-gray-500 shrink-0">League</span>
+            <span className="text-[9px] text-gray-500 shrink-0">{w('League')}</span>
             <FitText max={12} min={6} className="flex-1 font-bold uppercase text-right" title={match?.league || ''}>
               {match?.league || ''}
             </FitText>
           </div>
           <div className="flex items-baseline gap-1 min-w-0">
-            <span className="text-[9px] text-gray-500 shrink-0">Match No</span>
+            <span className="text-[9px] text-gray-500 shrink-0">{w('Match No')}</span>
             <FitText max={14} min={6} className="flex-1 font-bold text-right" data-testid="header-match-no">
               {gameNumberOf(match)}
             </FitText>
@@ -183,7 +188,7 @@ const HeaderView: React.FC<HeaderProps> = ({ match, homeTeam, awayTeam, coinToss
               {homeTeam?.name || ''}
             </FitText>
             <div className="flex flex-col items-center px-2">
-              <span className="text-[11px] leading-tight uppercase font-bold text-gray-500 tracking-wide">Teams</span>
+              <span className="text-[11px] leading-tight uppercase font-bold text-gray-500 tracking-wide">{w('Teams')}</span>
               <span className="text-base font-bold text-gray-500 italic leading-none">VS</span>
             </div>
             <FitText max={18} min={7} className="font-bold uppercase text-center bg-white" title={awayTeam?.name || ''} data-testid="header-away">
@@ -198,21 +203,21 @@ const HeaderView: React.FC<HeaderProps> = ({ match, homeTeam, awayTeam, coinToss
         <div className="col-span-6 flex flex-col min-w-0 min-h-0 overflow-hidden">
           <div className="flex w-full min-w-0 h-full items-stretch" data-testid="header-venue">
             <div className="flex flex-col justify-center flex-[2] min-w-0 px-2">
-              <span className="text-[11px] leading-tight text-gray-500">City/Country</span>
+              <span className="text-[11px] leading-tight text-gray-500">{w('City/Country')}</span>
               <FitText max={12} min={6} className="w-full bg-white pb-0.5 font-bold">{match?.city || ''}</FitText>
             </div>
             <div className="flex flex-col justify-center flex-[4] min-w-0 px-1.5 border-l border-black">
-              <span className="text-[11px] leading-tight text-gray-500">Hall/Gym</span>
+              <span className="text-[11px] leading-tight text-gray-500">{w('Hall/Gym')}</span>
               <FitText max={12} min={6} className="w-full bg-white pb-0.5 font-bold">{match?.hall || ''}</FitText>
             </div>
             {/* 1px wider than Date's column below: its left rule (border-l) then lands on
                 the pixel of the League box's (a border-r) and of the "End:" box's */}
             <div className="flex flex-col justify-center shrink-0 min-w-0 px-1.5 border-l border-black" style={{ width: `calc(${HEADER_DATE_WIDTH} + 1px)` }}>
-              <span className="text-[11px] leading-tight text-gray-500">Date</span>
+              <span className="text-[11px] leading-tight text-gray-500">{w('Date')}</span>
               <div className="w-full bg-white text-[12px] pb-0.5 font-bold whitespace-nowrap" data-testid="header-date">{dateStr}</div>
             </div>
             <div className="flex flex-col justify-center shrink-0 min-w-0 px-1.5 border-l border-black" style={{ width: HEADER_TIME_WIDTH }}>
-              <span className="text-[11px] leading-tight text-gray-500">Time</span>
+              <span className="text-[11px] leading-tight text-gray-500">{w('Time')}</span>
               <div className="w-full bg-white text-[12px] pb-0.5 font-bold whitespace-nowrap">{timeStr}</div>
             </div>
           </div>

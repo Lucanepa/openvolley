@@ -2272,6 +2272,7 @@
     "testMailSent": "Referto inviato a {{to}}"
   },
   "scoresheetPdf": {
+    "sheetLanguage": "Lingua del referto",
     "zoomOut": "Riduci",
     "zoomIn": "Ingrandisci",
     "resetZoom": "Reimposta zoom (100%)",
