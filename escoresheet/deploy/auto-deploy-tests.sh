@@ -10,7 +10,7 @@
 # directory, and a throwaway Postgres. Nothing else: no other folder of this
 # machine, no docker socket, no variable of the caller, and no network but the
 # one between the two (the packages are fetched before, without running any of
-# their scripts). Capped at 2 CPUs and 4 GB, so the services of this machine go on.
+# their scripts). Capped at 3 processors and 4 GB, so the services of this machine go on.
 #
 # Settings: ADT_NODE_IMAGE, ADT_PG_IMAGE, ADT_TIMEOUT (1200 s)
 set -euo pipefail
@@ -33,10 +33,15 @@ trap cleanup EXIT
 trap 'exit 143' TERM INT HUP
 log() { printf '[auto-deploy-tests] %s\n' "$*"; }
 
+# Named processors, not a share of all (--cpus): the test runner starts as many
+# files at once as it sees processors, so it should see what it may use.
+n=$(nproc)
+CPUS="0-$(( n > 3 ? 2 : n - 1 ))"
+
 # the committed tree only; the container's user must be able to read it
 git -C "$SRC" archive --format=tar "$COMMIT" escoresheet | tar -x -C "$WORK"
 BOX=(--label openvolley.auto-deploy-tests=1 --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges
-  --memory 4g --memory-swap 4g --cpus 2 --pids-limit 1024 --tmpfs '/tmp:exec,mode=1777' -e HOME=/tmp -e CI=1
+  --memory 4g --memory-swap 4g --cpuset-cpus "$CPUS" --pids-limit 1024 --tmpfs '/tmp:exec,mode=1777' -e HOME=/tmp -e CI=1
   -v "$WORK/escoresheet:/w/escoresheet" -w /w/escoresheet/backend)
 
 # npm ci with the network and without scripts, so nothing of a package runs here
@@ -46,7 +51,7 @@ docker run --rm --name "$ID-npm" "${BOX[@]}" "$ADT_NODE_IMAGE" npm ci --ignore-s
 
 docker network create --internal --label openvolley.auto-deploy-tests=1 "$ID" >/dev/null
 docker run -d --name "$ID-pg" --network "$ID" --network-alias pg --label openvolley.auto-deploy-tests=1 \
-  --memory 1g --memory-swap 1g --cpus 2 --pids-limit 256 --tmpfs /var/lib/postgresql/data:size=700m \
+  --memory 1g --memory-swap 1g --cpus 1 --pids-limit 256 --tmpfs /var/lib/postgresql/data:size=700m \
   -e POSTGRES_PASSWORD=test "$ADT_PG_IMAGE" >/dev/null
 # over TCP: the first start of the image listens on its socket only
 for _ in $(seq 1 60); do docker exec "$ID-pg" pg_isready -q -h 127.0.0.1 -U postgres && break; sleep 1; done
