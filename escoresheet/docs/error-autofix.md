@@ -83,7 +83,7 @@ An error only a crawler, an emulated browser or an extension can cause is worth 
 - Nothing that keeps matches, people or accounts safe: scoring, sync, storage, scoresheet, signatures, rosters, sign-in, manager, backup. Those wait for the owner.
 - No added network call, stored data, address, dynamic code, raw HTML, package, or hidden or encoded text.
 - At least one new test, no test changed or removed. The new tests **fail without the fix and pass with it**; this runs on a machine without any key.
-- Every check is green, on the pull request and on `main` itself.
+- Every check is green, on the pull request and on `main` itself. One is left out: `cargo`, the notices about the desktop app's Rust components (owner, 27.12.2026). A fix the gate lets through cannot touch them, and such a notice can stay red until a new release of the component. The `npm` checks still count.
 - The live pages work before the merge.
 - At most 2 merges in 24 hours.
 

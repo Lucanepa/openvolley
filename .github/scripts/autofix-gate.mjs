@@ -21,6 +21,10 @@ export const UNDONE = 'autofix-undone'
 export const HELD = 'autofix-held'
 export const OWNER = 'Lucanepa'
 export const REQUIRED = ['scan', 'test', 'backend']
+// The desktop app's Rust components. A fix this gate lets through cannot touch
+// them (judgeFiles), and a notice without a release that fixes it can stay red
+// for weeks (owner, 27.12.2026).
+export const IGNORED = 'cargo'
 const WORKFLOWS = ['leak-scan.yml', 'frontend-tests.yml', 'backend-tests.yml']
 const ACTIONS_APP = 15368
 const PAGES_APP = 'cloudflare-workers-and-pages'
@@ -119,6 +123,7 @@ export function judge({ pr, files, runs, statuses, reviews, openThreads, mainRun
   }
   for (const r of runs) {
     if (REQUIRED.includes(r.name)) continue
+    if (r.name === IGNORED && r.app?.id === ACTIONS_APP) continue
     if (r.status !== 'completed') wait.push(`check ${r.name} is running`)
     else if (!['success', 'skipped', 'neutral'].includes(r.conclusion)) no.push(`check ${r.name} is not green`)
   }
