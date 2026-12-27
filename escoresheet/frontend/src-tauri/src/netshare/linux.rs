@@ -22,8 +22,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 use tauri::{AppHandle, Runtime};
 use zbus::proxy::{Builder, CacheProperties};
-use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
-use zbus::{Connection, Proxy};
+use zbus::{Connection, ObjectPath, OwnedObjectPath, OwnedVariant as OwnedValue, Proxy, Variant as Value};
 
 const NM: &str = "org.freedesktop.NetworkManager";
 const NM_PATH: &str = "/org/freedesktop/NetworkManager";
@@ -138,9 +137,9 @@ fn dbus_err(code: &'static str, e: zbus::Error) -> NetError {
 
 async fn proxy(conn: &Connection, dest: &'static str, path: ObjectPath<'static>, iface: &'static str) -> zbus::Result<Proxy<'static>> {
     Builder::<Proxy<'static>>::new(conn)
-        .destination(dest)?
-        .path(path)?
-        .interface(iface)?
+        .destination(dest)
+        .path(path)
+        .interface(iface)
         .cache_properties(CacheProperties::No)
         .build()
         .await
@@ -306,7 +305,7 @@ async fn add_and_activate(
         nm.call("AddAndActivateConnection2", &(&dict, &device, &root, &options)).await;
     let (active, delete_settings) = match modern {
         Ok((_, active, _)) => (active, None),
-        Err(zbus::Error::MethodError(name, _, _)) if name.as_str() == "org.freedesktop.DBus.Error.UnknownMethod" => {
+        Err(e) if unknown_method(&e) => {
             let (settings_path, active): (OwnedObjectPath, OwnedObjectPath) = nm
                 .call("AddAndActivateConnection", &(&dict, &device, &root))
                 .await
@@ -337,6 +336,12 @@ async fn add_and_activate(
         }
         tokio::time::sleep(Duration::from_millis(300)).await;
     }
+}
+
+/// An old NetworkManager without the method. zbus gives the bus's standard
+/// errors as FDO, only the others as MethodError.
+fn unknown_method(e: &zbus::Error) -> bool {
+    matches!(e, zbus::Error::FDO(e) if matches!(**e, zbus::fdo::Error::UnknownMethod(_)))
 }
 
 fn start_error(code: &'static str, e: zbus::Error) -> NetError {
@@ -636,6 +641,13 @@ pub fn recover_now() {}
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn an_old_networkmanager_is_recognised() {
+        let e = |e| zbus::Error::FDO(Box::new(e));
+        assert!(super::unknown_method(&e(zbus::fdo::Error::UnknownMethod("no such method".into()))));
+        assert!(!super::unknown_method(&e(zbus::fdo::Error::AccessDenied("no".into()))));
+    }
+
     /// Read-only probe of this machine (no network is started):
     /// `cargo test -- --ignored --nocapture probe_this_machine`
     #[test]
