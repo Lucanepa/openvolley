@@ -10,6 +10,16 @@ import i18next from 'i18next'
 const CACHE_BUST_PARAM = 'cache_bust'
 
 /**
+ * The browser's ServiceWorkerContainer, or null when it cannot be used. An
+ * emulated or patched browser may have the object without its methods
+ * (24.12.2026, Chrome 143: "getRegistration is not a function" crashed the
+ * livescore page): the page then works as in a browser without service workers.
+ */
+function usableServiceWorker(sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : null) {
+  return typeof sw?.getRegistration === 'function' ? sw : null
+}
+
+/**
  * URL to reload the current page with: keeps the path, every query param
  * (?match=&team=&server= attach referee/bench/livescore tablets to the live
  * match) and the hash, and only adds/replaces cache_bust.
@@ -231,7 +241,7 @@ export async function applyServiceWorkerUpdate({ clearIndexedDB = false, checkFo
     reloadWithReason(clearIndexedDB ? 'sw-update-clear-db' : 'sw-update', { how: 'replace', url: buildReloadUrl() })
   }
   try {
-    const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : null
+    const sw = usableServiceWorker()
     const reg = sw ? await sw.getRegistration() : null
     // Options > "Update": the new worker may not even be downloaded yet. A plain
     // reload would keep the old active worker (skipWaiting is off) and serve the
@@ -379,7 +389,7 @@ export function applyUpdateAtStart({
   allowed = () => autoApplyAllowed(),
   note = () => noteAutoApply()
 } = {}) {
-  if (!sw) return
+  if (!usableServiceWorker(sw)) return
   let open = true
   const close = () => {
     open = false
@@ -468,7 +478,7 @@ export async function checkVersionAtStart({
   checkMs = VERSION_CHECK_MS,
   installMs = INSTALL_WAIT_MS
 } = {}) {
-  if (!sw) return setStartVersion('current', THIS_VERSION)
+  if (!usableServiceWorker(sw)) return setStartVersion('current', THIS_VERSION)
   setStartVersion('checking', THIS_VERSION)
   let worked = false
   const onInput = (e) => { if (!e?.target?.closest?.('[data-startup-check]')) worked = true }
@@ -566,9 +576,8 @@ export function useServiceWorker() {
 
   useEffect(() => {
     // Check if service worker is supported
-    if (!('serviceWorker' in navigator)) {
-      return
-    }
+    const sw = usableServiceWorker()
+    if (!sw) return
 
     let cancelled = false
     let registration = null
@@ -583,7 +592,7 @@ export function useServiceWorker() {
       worker.addEventListener('statechange', () => {
         if (cancelled) return
         if (worker.state === 'installed') {
-          if (navigator.serviceWorker.controller) {
+          if (sw.controller) {
             // New update available
             setNeedRefresh(true)
           } else {
@@ -601,7 +610,7 @@ export function useServiceWorker() {
     }
 
     // Check for existing registration
-    navigator.serviceWorker.getRegistration().then((reg) => {
+    sw.getRegistration().then((reg) => {
       if (!reg || cancelled) return
       registration = reg
 
@@ -620,7 +629,7 @@ export function useServiceWorker() {
 
     // Check for updates periodically (every 5 minutes)
     const intervalId = setInterval(() => {
-      navigator.serviceWorker.getRegistration().then((reg) => {
+      sw.getRegistration().then((reg) => {
         if (reg) {
           reg.update().catch(() => {}) // offline: nothing to do
         }
