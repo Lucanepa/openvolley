@@ -13,7 +13,8 @@
 # Move the script to a newer main only after reading what changed in escoresheet/deploy/:
 #   git -C ~/ov-ops/auto-deploy-kit checkout --detach origin/main
 # The ssh alias ov-vps must work for User= without a prompt, with sudo there;
-# User= needs docker here. Adjust User= and the paths if they differ.
+# User= needs docker here, and restore-test.sh must work for it
+# (openvolley-restore-test.service: the NAS alias, the backup key's passphrase). Adjust User= and the paths if they differ.
 [Unit]
 Description=OpenVolley backend: deploy what was merged to main (checks green, no live match)
 Wants=network-online.target
@@ -24,6 +25,8 @@ Type=oneshot
 User=lucanepa
 # The owner's alerts on this host (as ov-backup-pull); auto-deploy.env may override it
 Environment=AD_NTFY_URL=http://127.0.0.1:8445/homelab
+# For restore-test.sh, which each new image has to pass before it is shipped
+LoadCredential=gpg-pass:/home/lucanepa/.config/openvolley/gpg-passphrase
 ExecStart=/home/lucanepa/ov-ops/auto-deploy-kit/escoresheet/deploy/auto-deploy.sh
-TimeoutStartSec=45min
+TimeoutStartSec=90min
 Nice=10

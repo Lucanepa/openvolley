@@ -20,12 +20,22 @@
 #      RUNBOOK-hetzner.md); then the comparison starts from there.
 #   4. the checks of that very commit on main are green (AD_CHECKS, from
 #      GitHub Actions only); still running: the next run looks again
-#   5. build-image.sh --ship, then deploy.sh on the host: it refuses while a
+#   5. on this machine, before anything reaches the host:
+#        - the backend's own tests again, in throwaway containers (auto-deploy-tests.sh)
+#        - the image is built, and restore-test.sh boots it on the newest
+#          backup: a restored copy of production
+#   6. build-image.sh --ship, then deploy.sh on the host: it refuses while a
 #      live match is connected (the next run tries again; --any-time is never
 #      used), takes a dump first, and puts the previous image back when the
 #      new one is not healthy
-#   A deploy that fails stops all further ones until `auto-deploy.sh --resume`.
+#   7. the public address answers healthy for AD_WATCH_MIN minutes
+#   A deploy that fails, or an address that does not answer after one, stops
+#   all further deploys until `auto-deploy.sh --resume`.
 #   What it cannot see: a backend that is healthy but wrong.
+#
+# Only code that is merged ever runs here. This machine holds the signing
+# keys, the backup key and the way into production, so the tests of a pull
+# request nobody merged stay on GitHub's machines, which are thrown away.
 #
 # Options:
 #   --check    says what a run would do and changes nothing (works while off)
@@ -38,6 +48,8 @@
 #   AD_REPO         Lucanepa/openvolley
 #   AD_CHECKS       "scan test backend": each must be there and green
 #   AD_CHECKS_IF_RUN  "workflow-hygiene deploy-tests": green when they ran
+#   AD_HEALTH_URL   https://backend.openvolley.app/health
+#   AD_WATCH_MIN    5
 #   AD_STATE        ~/ov-ops/auto-deploy (the stop mark, the last alert)
 #   AD_NTFY_URL     optional ntfy topic URL: deploys, holds and failures
 #   AD_KUMA_PUSH_URL  optional Uptime Kuma push URL (heartbeat about 1 hour)
@@ -55,10 +67,13 @@ AD_SRC=${AD_SRC:-$HOME/ov-ops/auto-deploy-src}
 AD_REPO=${AD_REPO:-Lucanepa/openvolley}
 AD_CHECKS=${AD_CHECKS:-scan test backend}
 AD_CHECKS_IF_RUN=${AD_CHECKS_IF_RUN:-workflow-hygiene deploy-tests}
+AD_HEALTH_URL=${AD_HEALTH_URL:-https://backend.openvolley.app/health}
+AD_WATCH_MIN=${AD_WATCH_MIN:-5}
 AD_STATE=${AD_STATE:-$HOME/ov-ops/auto-deploy}
 AD_NTFY_URL=${AD_NTFY_URL:-}
 AD_KUMA_PUSH_URL=${AD_KUMA_PUSH_URL:-}
 
+KIT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 CHECK=0
 RESUME=0
 case "${1:-}" in
@@ -107,7 +122,7 @@ if [[ -e "$AD_STATE/stopped" ]]; then
   log "stopped since a failed deploy: $(cat "$AD_STATE/stopped"). After looking into it: auto-deploy.sh --resume"
   (( CHECK )) || exit 0
 fi
-for c in git curl jq ssh; do command -v "$c" >/dev/null || fail "$c is not installed"; done
+for c in git curl jq ssh docker; do command -v "$c" >/dev/null || fail "$c is not installed"; done
 [[ "$AD_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "$AD_HOST" =~ ^[A-Za-z0-9_.@-]+$ && "$AD_HOST" != -* ]] || fail "AD_REPO or AD_HOST is not a plain name"
 
 g() { git -C "$AD_SRC" "$@"; }
@@ -169,13 +184,27 @@ done
 
 if (( CHECK )); then log "would deploy ${TAG}"; exit 0; fi
 
-# --- 5. build, ship, deploy --------------------------------------------------------------
+# --- 5. the checks on this machine -------------------------------------------------------
+# the kit is the one production was deployed with (step 3 holds any change of it)
+KIT="$AD_SRC/escoresheet/deploy"
+if [[ "$(cat "$AD_STATE/checked" 2>/dev/null)" != "$TAG" ]]; then  # a match was live last time: not all of it again
+  g checkout --quiet --detach "$TARGET"
+  log "the backend's tests, here"
+  "$KIT_DIR/auto-deploy-tests.sh" "$AD_SRC" "$TARGET" 8>&- || fail "the backend's tests of ${SHORT} fail on this machine; production is unchanged"
+  "$KIT/build-image.sh" 8>&- || fail "building ${TAG}; production is unchanged"
+  log "a restored backup, with the new image"
+  RT_BACKEND_IMAGE="$TAG" "$KIT/restore-test.sh" 8>&- >"$AD_STATE/restore-test.log" 2>&1 || { tail -n 20 "$AD_STATE/restore-test.log"; fail "${TAG} does not start on a restored backup (restore-test.sh); production is unchanged"; }
+  # restore-test.env may name another image, which would prove nothing
+  grep -qF "backend image ${TAG}," "$AD_STATE/restore-test.log" || fail "restore-test.sh tested another image than ${TAG} (RT_BACKEND_IMAGE in restore-test.env); production is unchanged"
+  printf '%s\n' "$TAG" >"$AD_STATE/checked"
+fi
+
+# --- 6. ship, deploy -----------------------------------------------------------------------
 if "${SSH[@]}" "sudo -n docker image inspect ${TAG} >/dev/null 2>&1"; then
   log "${TAG} is on ${AD_HOST} already"
 else
   g checkout --quiet --detach "$TARGET"
-  # the kit is the one production was deployed with (step 3 holds any change of it)
-  "$AD_SRC/escoresheet/deploy/build-image.sh" --ship "$AD_HOST" 8>&- || fail "building or shipping ${TAG}; production is unchanged"
+  "$KIT/build-image.sh" --ship "$AD_HOST" 8>&- || fail "building or shipping ${TAG}; production is unchanged"
 fi
 
 # As a unit of its own on the host: a dropped ssh connection must not stop
@@ -187,8 +216,16 @@ rc=0
 "${SSH[@]}" "sudo -n systemd-run --quiet --wait --collect --unit=openvolley-auto-deploy-run -p Environment=HOME=/root -p StandardOutput=truncate:${LOG} -p StandardError=append:${LOG} /opt/openvolley/deploy.sh ${TAG}" || rc=$?
 out=$("${SSH[@]}" "sudo -n cat ${LOG}" 2>&1) || true
 printf '%s\n' "$out"
+stop() { printf '%s %s (%s)\n' "$(date -u +%FT%TZ)" "$TAG" "$1" >"$AD_STATE/stopped"; }
 if (( rc == 0 )); then
   rm -f -- "$AD_STATE/alerted"
+  # --- 7. through the internet, as the apps reach it: down when 3 looks in a row fail
+  down=0
+  for (( i = 0; i < AD_WATCH_MIN * 4; i++ )); do
+    if curl -fsS -m 10 "$AD_HEALTH_URL" 2>/dev/null | jq -e '.status == "healthy" or .status == "ok"' >/dev/null 2>&1; then down=0; else down=$((down + 1)); fi
+    (( down < 3 )) || { stop "public address"; fail "${TAG} is deployed, but ${AD_HEALTH_URL} does not answer healthy. If it is the backend: sudo /opt/openvolley/deploy.sh ${image} on ${AD_HOST}. No further automatic deploys until auto-deploy.sh --resume"; }
+    sleep "${AD_WATCH_SLEEP:-15}"
+  done
   log "deployed ${TAG}"
   post "OpenVolley backend deployed" default white_check_mark "${TAG} is live (before: ${image})"
   kuma "deployed ${SHORT}"
@@ -198,5 +235,5 @@ fi
 if (( rc != 255 )) && grep -qE '^\[deploy\] FATAL: [0-9]+ live relay room\(s\) in the running backend' <<<"$out"; then
   finish "a match is live: ${TAG} waits"
 fi
-printf '%s %s (exit %s)\n' "$(date -u +%FT%TZ)" "$TAG" "$rc" >"$AD_STATE/stopped"
+stop "exit ${rc}"
 fail "deploy of ${TAG} (exit ${rc}): $(grep -F '[deploy] FATAL' <<<"$out" | tail -n1 | cut -c1-300). No further automatic deploys until auto-deploy.sh --resume; log on ${AD_HOST}: ${LOG}"

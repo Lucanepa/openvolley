@@ -35,9 +35,16 @@ cat >"$T/bin/curl" <<'STUB'
 url=${*: -1}
 case "$url" in
   https://api.github.com/*) sha=${url#*/commits/}; sed "s/HEAD_SHA/${sha%%/*}/g" "$FAKE/checks.json" ;;
+  https://health.example.invalid/*) [[ -z "${FAKE_PUBLIC_DOWN:-}" ]] && echo '{"status":"ok"}' ;;
   https://ntfy.example.invalid/*) while (( $# )); do [[ "$1" != -d ]] || echo "ntfy $2" >>"$CALLS"; shift; done ;;
   *) echo "unexpected curl: $url" >>"$CALLS"; exit 1 ;;
 esac
+STUB
+# the backend's tests in containers: only that they ran, on which commit
+cat >"$T/bin/docker" <<'STUB'
+#!/usr/bin/env bash
+[[ "$*" != *"npm test"* ]] || { echo tests >>"$CALLS"; echo "ℹ pass ${FAKE_TESTS_PASS:-2800}"; exit "${FAKE_TESTS_RC:-0}"; }
+[[ "$*" != *"/collect.sh"* ]] || { for a in "$@"; do [[ "$a" != *:/out ]] || touch "${a%:/out}/ld-stub"; done; }
 STUB
 chmod +x "$T/bin/"*
 export PATH="$T/bin:$PATH"
@@ -53,7 +60,13 @@ cat >"$W/escoresheet/deploy/build-image.sh" <<'STUB'
 echo "build $* $(git -C "$(dirname "$0")" rev-parse --short=12 HEAD)" >>"$CALLS"
 exit "${FAKE_BUILD_RC:-0}"
 STUB
-chmod +x "$W/escoresheet/deploy/build-image.sh"
+cat >"$W/escoresheet/deploy/restore-test.sh" <<'STUB'
+#!/usr/bin/env bash
+echo "restore ${RT_BACKEND_IMAGE}" >>"$CALLS"
+echo "[restore-test] backend image ${FAKE_RT_IMAGE:-$RT_BACKEND_IMAGE}, postgres image x"
+exit "${FAKE_RESTORE_RC:-0}"
+STUB
+chmod +x "$W/escoresheet/deploy/"{build-image,restore-test}.sh
 merge escoresheet/backend/server.js escoresheet/backend/lib/a.js escoresheet/backend/db/001.sql escoresheet/frontend/src/a.js
 git clone -q "$T/origin.git" "$T/src"
 
@@ -73,9 +86,9 @@ start() {  # production runs main as it is now; no state, checks green
   echo "openvolley-backend:$(head12)" >"$T/image"
   rm -rf "$HOME/ov-ops"; : >"$CALLS"; checks "${GREEN[@]}"
 }
-run() { env AD_ENABLED=1 AD_SRC="$T/src" AD_NTFY_URL=https://ntfy.example.invalid/ov "$@" "$KIT/auto-deploy.sh" >"$T/out" 2>&1; }
+run() { env AD_ENABLED=1 AD_SRC="$T/src" AD_NTFY_URL=https://ntfy.example.invalid/ov AD_HEALTH_URL=https://health.example.invalid/ AD_WATCH_MIN=1 AD_WATCH_SLEEP=0 "$@" "$KIT/auto-deploy.sh" >"$T/out" 2>&1; }
 says() { grep -qF -- "$1" "$T/out" || bad "expected \"$1\""; }
-quiet() { ! grep -qE '^(build|deploy|unexpected)' "$CALLS" || bad "$1: built or deployed"; }
+quiet() { ! grep -qE '^(tests|build|restore|deploy|unexpected)' "$CALLS" || bad "$1: built or deployed"; }
 
 # 1. off
 start; merge escoresheet/backend/lib/a.js
@@ -92,13 +105,16 @@ ok "no deploy without a change in the image (web app, tests, docs)"
 # 3. a backend change, all green
 merge escoresheet/backend/lib/a.js
 run || bad "deploy"
-[[ "$(cat "$CALLS")" == "build --ship ov-vps $(head12)
+[[ "$(cat "$CALLS")" == "tests
+build  $(head12)
+restore openvolley-backend:$(head12)
+build --ship ov-vps $(head12)
 deploy openvolley-backend:$(head12)
 ntfy openvolley-backend:$(head12) is live (before: $(cat "$T/image"))" ]] || bad "steps"
-ok "a green backend change: built from that commit, shipped, deployed, told; web merges before it do not matter"
+ok "a green backend change: tested here, built from that commit, tried on a restored backup, shipped, deployed, told; web merges before it do not matter"
 start; merge escoresheet/backend/lib/a.js
-run FAKE_SHIPPED=1 || bad "shipped"; ! grep -q '^build' "$CALLS" || bad "built again"
-ok "an image already on the host is not built again"
+run FAKE_SHIPPED=1 || bad "shipped"; ! grep -q '^build --ship' "$CALLS" || bad "built again"
+ok "an image already on the host is not shipped again"
 
 # 4. --check changes nothing, also while off
 start; merge escoresheet/backend/lib/a.js
@@ -152,6 +168,7 @@ run FAKE_DEPLOY_RC=1 FAKE_DEPLOY_OUT='[deploy] FATAL: 2 live relay room(s) in th
 says "a match is live"; [[ ! -e "$HOME/ov-ops/auto-deploy/stopped" ]] || bad "stopped by a live match"
 ! grep -q 'ntfy\|ANYTIME' "$CALLS" || bad "live match: alert or --any-time"
 run || bad "after the match"; says "deployed openvolley-backend:$(head12)"
+[[ "$(grep -c '^tests' "$CALLS")" == 1 && "$(grep -c '^restore' "$CALLS")" == 1 ]] || bad "tested again after the match"
 ok "a live match: waits without an alert, never --any-time, deploys on a later run"
 
 # 8. a failed deploy stops everything until --resume
@@ -177,5 +194,19 @@ for i in openvolley-backend:local-dirty "openvolley-backend:abcdef123456" ""; do
 done
 start; merge escoresheet/backend/lib/a.js; ! run FAKE_SSH_DOWN=1 || bad "no ssh must fail"; quiet "no ssh"
 ok "a failed build, an unknown running image or no connection: production untouched, told once"
+
+# 10. the checks on this machine, and the public address afterwards
+for c in FAKE_TESTS_RC=1 FAKE_TESTS_PASS=0 FAKE_RESTORE_RC=1 FAKE_RT_IMAGE=openvolley-backend:other; do
+  start; merge escoresheet/backend/lib/a.js
+  ! run "$c" || bad "$c must fail"; says "production is unchanged"
+  ! grep -qE '^(build --ship|deploy)' "$CALLS" || bad "$c: shipped or deployed"
+  [[ "$(grep -c '^ntfy' "$CALLS")" == 1 ]] || bad "$c: not told"
+done
+ok "red tests here, no test results, a backup it does not start on, or a check of another image: nothing leaves this machine"
+start; merge escoresheet/backend/lib/a.js
+! run FAKE_PUBLIC_DOWN=1 || bad "a silent public address must fail"
+grep -q "^ntfy .*does not answer healthy.*deploy.sh $(cat "$T/image")" "$CALLS" || bad "public address: not told how to go back"
+[[ -e "$HOME/ov-ops/auto-deploy/stopped" ]] || bad "public address: not stopped"
+ok "a public address that does not answer after a deploy: told with the way back, and stopped"
 
 echo "auto-deploy.test.sh: ${PASS} passed"
