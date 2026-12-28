@@ -1129,7 +1129,6 @@
     "sentOffOnCourt": "#{{number}} isch hinausgestellt oder disqualifiziert und no uf em Fäld: zersch d Auswechslung erfasse.",
     "storageLow": "De Speicher vo däm Grät isch fascht voll: no {{mb}} MB für OpenVolley. Jetzt Platz freimache (alti Downloads oder anderi Dateie lösche): Wänn er voll isch, cha nüüt meh erfasst werde.",
     "timeoutRequest": {
-      "title": "Auszeit: {{team}}",
       "count": "{{to}} {{n}} vo 2",
       "notRecorded": "D Auszeit isch nöd erfasst worde. Bitte nomal probiere."
     },

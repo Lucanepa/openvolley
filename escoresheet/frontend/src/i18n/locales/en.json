@@ -1126,7 +1126,6 @@
     "sentOffOnCourt": "#{{number}} is expelled or disqualified and still on court: record the substitution first.",
     "storageLow": "This device's storage is almost full: {{mb}} MB left for OpenVolley. Free up space now (delete old downloads or other files): once it is full, nothing more can be recorded.",
     "timeoutRequest": {
-      "title": "Time-out: {{team}}",
       "count": "{{to}} {{n}} of 2",
       "notRecorded": "The time-out was not recorded. Try again."
     },

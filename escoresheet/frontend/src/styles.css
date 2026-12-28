@@ -2513,32 +2513,58 @@ button:disabled {
   }
 }
 
-/* One side of the row above the court (Scoreboard renderServeSide): the
-   SERVE indicator, whose number box fills the side from the score row down to
-   the court, and that side's Game captain button, which stays in the outer
-   bottom corner. With the button, the box stands beside it where the side
-   leaves the box at least ~70 px next to the longest label ("Capitano in
-   gioco", ~145 px), else above it, in the score row's height. */
+/* The row above the court: SERVE, the score, 1R. It takes the height the
+   column has left (toolbars folded away, a tall screen) and the score and the
+   SERVE box grow with it (owner 28.12.2026: they kept their size and the space
+   stayed empty). The court has its full size before anything is left. */
+.score-row {
+  flex: 1 0 auto;
+  height: calc(12vh + var(--tall-extra, 0px));
+  min-height: 72px;
+  max-height: 24vh;
+  width: 100%;
+  container: score-row / size;
+}
+
+.score-row__grid {
+  /* the digits: the row's height less the 1R line, and never so wide that
+     the sides have no room for SERVE and the game captain */
+  --score-size: calc(min(14cqw, 100cqh - 20px) * var(--cqf, 1));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  row-gap: 2px;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+/* One side of that row (Scoreboard renderServeSide): the SERVE box in the
+   outer corner, always at the same place, and the game captain (C #7) between
+   it and the score (owner 28.12.2026: the button pushed SERVE to the score). */
 .serve-side {
-  container: serve-side / inline-size;
   display: grid;
   min-width: 0;
   min-height: 0;
-  row-gap: inherit;
 }
 
 .serve-side__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  row-gap: inherit;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
   column-gap: 8px;
+  align-items: center;
   min-height: 0;
+}
+
+.serve-side__grid[data-side='right'] {
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .serve-side__indicator {
   grid-column: 1;
-  grid-row: 1 / 3;
+  grid-row: 1;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -2547,45 +2573,25 @@ button:disabled {
   pointer-events: none;
 }
 
-.serve-side__grid--chip .serve-side__indicator {
+.serve-side__chip {
+  grid-column: 2;
   grid-row: 1;
 }
 
-.serve-side__chip {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.serve-side__grid[data-side='left'] .serve-side__chip {
-  justify-self: start;
+.serve-side__grid[data-side='right'] .serve-side__indicator {
+  grid-column: 2;
 }
 
 .serve-side__grid[data-side='right'] .serve-side__chip {
-  justify-self: end;
+  grid-column: 1;
 }
 
-@container serve-side (min-width: 225px) {
-  .serve-side__grid--chip[data-side='left'] {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .serve-side__grid--chip[data-side='left'] .serve-side__indicator {
-    grid-column: 2;
-    grid-row: 1 / 3;
-  }
-
-  .serve-side__grid--chip[data-side='right'] {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .serve-side__grid--chip[data-side='right'] .serve-side__indicator {
-    grid-column: 1;
-    grid-row: 1 / 3;
-  }
-
-  .serve-side__grid--chip[data-side='right'] .serve-side__chip {
-    grid-column: 2;
-  }
+/* The referees' names beside the court: small, they matter least here */
+.court-referee {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .set-summary {

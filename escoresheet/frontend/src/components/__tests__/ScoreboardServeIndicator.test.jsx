@@ -99,11 +99,11 @@ describe('Scoreboard: the SERVE indicator', () => {
     // the away side's Game captain button is in the away cell, next to the
     // (hidden) indicator, and stays usable
     const grid = right.querySelector('.serve-side__grid')
-    expect(grid.classList.contains('serve-side__grid--chip')).toBe(true)
     expect(grid.dataset.side).toBe('right')
     expect(left.querySelector('.serve-side__chip')).toBeNull()
     const chip = grid.querySelector('.serve-side__chip')
-    expect(chip.textContent).toBe('Game captain')
+    expect(chip.textContent).toBe('C ?')
+    expect(chip.getAttribute('aria-label')).toBe('Game captain')
     fireEvent.click(chip)
     await waitFor(() => expect([...document.querySelectorAll('[role=dialog]')].some(d => d.textContent.includes('Game captain'))).toBe(true))
     cleanup()

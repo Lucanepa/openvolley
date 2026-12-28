@@ -1118,7 +1118,6 @@
     "sentOffOnCourt": "#{{number}} ist hinausgestellt oder disqualifiziert und noch auf dem Feld: zuerst die Auswechslung erfassen.",
     "storageLow": "Der Speicher dieses Geräts ist fast voll: noch {{mb}} MB für OpenVolley. Jetzt Platz freigeben (alte Downloads oder andere Dateien löschen): Ist er voll, kann nichts mehr erfasst werden.",
     "timeoutRequest": {
-      "title": "Auszeit - {{team}}",
       "count": "{{to}} {{n}} von 2",
       "notRecorded": "Die Auszeit wurde nicht erfasst. Bitte erneut versuchen."
     },

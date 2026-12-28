@@ -128,34 +128,35 @@
                     <span>
                       "AC1"
       <section class="court-wrapper">
-        <div>
-          <div class="serve-side">
-            <div class="serve-side__grid" data-side="left">
-              <div class="serve-side__indicator">
-                <div data-serve-area="left">
-                  <div data-serve-indicator="left">
-                    <div>
-                      "Serve"
-                    <div data-serve-number-box="left">
-                      <span>
-                        "1"
-          <div>
-            <span data-testid="score-left">
-              "3"
-            <span>
-              ":"
-            <span data-testid="score-right">
-              "2"
-          <div class="serve-side">
-            <div class="serve-side__grid" data-side="right">
-              <div class="serve-side__indicator">
-                <div data-serve-area="right">
-                  <div data-serve-indicator="right">
-                    <div>
-                      "Serve"
-                    <div data-serve-number-box="right">
-                      <span>
-                        "1"
+        <div class="score-row">
+          <div class="score-row__grid">
+            <div class="serve-side">
+              <div class="serve-side__grid" data-side="left">
+                <div class="serve-side__indicator">
+                  <div data-serve-area="left">
+                    <div data-serve-indicator="left">
+                      <div>
+                        "Serve"
+                      <div data-serve-number-box="left">
+                        <span>
+                          "1"
+            <div>
+              <span data-testid="score-left">
+                "3"
+              <span>
+                ":"
+              <span data-testid="score-right">
+                "2"
+            <div class="serve-side">
+              <div class="serve-side__grid" data-side="right">
+                <div class="serve-side__indicator">
+                  <div data-serve-area="right">
+                    <div data-serve-indicator="right">
+                      <div>
+                        "Serve"
+                      <div data-serve-number-box="right">
+                        <span>
+                          "1"
         <div class="court-slot">
           <div class="court">
             <div class="court-attack-line court-attack-left">

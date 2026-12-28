@@ -157,7 +157,7 @@ import { DateTimeField } from '../ui/DateField.jsx'
 import { askConfirm } from '../utils/askConfirm.js'
 import { freeStorageBytes, isStorageFullError, LOW_STORAGE_BYTES } from '../utils/storageSpace'
 import { backdropDismiss } from '../ui/backdropDismiss.js'
-import { ArrowUpDown, ChevronDown, Cross, LayoutDashboard, Pin, Pointer, RotateCcw } from 'lucide-react'
+import { ArrowUpDown, ChevronDown, Cross, LayoutDashboard, Pointer, RotateCcw } from 'lucide-react'
 import { LiberoMoveBoxes, LiberoMoveTitle } from './scoreboard/LiberoMove.jsx'
 import { useDiagCommits } from '../diagnostics/commits'
 import { preload, usePreloaded } from '../utils/preload'
@@ -5882,18 +5882,19 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     right: gameCaptainChipOf(rightTeamLineupSet, leftIsHome ? 'away' : 'home')
   }
 
+  // The chip shows only "C #7" / "C ?"; the words are for screen readers and
+  // the tooltip.
+  const gameCaptainChipLabel = (chip, teamKey) => chip === 'kept'
+    ? `${t('scoreboard.captainOnCourt.keep', 'Keep as game captain')}: #${keptGameCaptain(data?.match, teamKey)}`
+    : t('scoreboard.captainOnCourt.designate', 'Game captain')
+
   // One side of the row above the court: the SERVE indicator (its label and
-  // the server's number box) and that side's Game captain button. The box
-  // runs from the top of the score row down to the court (owner, 2026-11-08:
-  // it was a small box in the corner), next to the score and as wide as its
-  // content: the number, two digits wide whatever it is (#1 -> #12 moves
-  // nothing), with its padding (owner, 3.0.16: "auto width is fine"; it
-  // filled the side before). The number scales with the side (container
-  // units of the indicator's area). The Game captain button keeps its place in the outer bottom
-  // corner: the box stands beside it where the side is wide enough, above it
-  // where not (styles.css .serve-side). The indicator is rendered on both
-  // sides, hidden on the one not serving, so nothing moves when the serve
-  // changes sides.
+  // the server's number box) in the outer corner, always there, and that
+  // side's game captain chip between it and the score (styles.css
+  // .serve-side). The box is as wide as two digits with their padding
+  // (#1 -> #12 moves nothing) and the number scales with the side (container
+  // units of the indicator's area). The indicator is rendered on both sides,
+  // hidden on the one not serving, so nothing moves when the serve changes.
   const renderServeSide = (side) => {
     const serving = side === 'left' ? leftServing : rightServing
     const servingPlayer = sideCovered(side) ? null : (side === 'left' ? leftTeam : rightTeam).playersOnCourt.find(p => p.position === 'I')
@@ -5905,7 +5906,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         gridRow: showRefereeRow ? '1 / 3' : 1,
         alignSelf: 'stretch'
       }}>
-        <div className={`serve-side__grid${chip ? ' serve-side__grid--chip' : ''}`} data-side={side}>
+        <div className="serve-side__grid" data-side={side}>
           {/* kept off the score digits by vmin(2). Hidden during the
               deciding set's setup: the serve shows beside its buttons there */}
           <div className="serve-side__indicator" style={{
@@ -5987,15 +5988,11 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               className="serve-side__chip"
               data-game-captain-chip={chip}
               onClick={() => setCaptainOnCourtModal({ team: teamKey })}
-              aria-label={chip === 'kept' ? `${t('scoreboard.captainOnCourt.keep', 'Keep as game captain')}: #${keptGameCaptain(data?.match, teamKey)}` : undefined}
+              aria-label={gameCaptainChipLabel(chip, teamKey)}
+              title={gameCaptainChipLabel(chip, teamKey)}
               style={chip === 'kept' ? GAME_CAPTAIN_CHIP_KEPT : GAME_CAPTAIN_CHIP}
             >
-              {chip === 'kept' ? (
-                <>
-                  <Pin size={14} aria-hidden="true" style={{ flex: 'none' }} />
-                  {t('scoreboard.captainOnCourt.keptChip', { n: keptGameCaptain(data?.match, teamKey), defaultValue: 'Game captain #{{n}}' })}
-                </>
-              ) : t('scoreboard.captainOnCourt.designate', 'Game captain')}
+              {chip === 'kept' ? `C #${keptGameCaptain(data?.match, teamKey)}` : 'C ?'}
             </button>
           )}
         </div>
@@ -15001,6 +14998,17 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   const leftTeamKeyNow = leftIsHome ? 'home' : 'away'
   const rightTeamKeyNow = leftIsHome ? 'away' : 'home'
   const teamTitleOf = (teamKey) => teamKey === leftTeamKeyNow ? `${teamALabel} · ${courtLeftName}` : `${teamBLabel} · ${courtRightName}`
+  // The same in the team's colour: the heading of its dialogs (time-out,
+  // substitution, libero, sanction)
+  const teamHeading = (teamKey) => (
+    <span
+      data-testid="dialog-team"
+      className="inline-block min-w-0 max-w-full break-words rounded-lg px-3 py-1 text-[17px] font-bold leading-snug"
+      style={teamBoxStyle((teamKey === leftTeamKeyNow ? leftTeam : rightTeam).color || (teamKey === 'home' ? '#ef4444' : '#3b82f6'))}
+    >
+      {teamTitleOf(teamKey)}
+    </span>
+  )
 
   // Help content function - deprecated, interactive help system replaces this
   const getHelpContent = () => {
@@ -17442,27 +17450,12 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           </ScoreboardTeamColumn>
 
           <ScoreboardCourtColumn>
-            {/* The score with the SERVE indicators beside it, then 1R and the
-                Game captain buttons: one grid, so a SERVE box can run down
-                beside 1R to the court (renderServeSide). Three columns,
-                the outer two equal, so the score and the 1R name sit over the
-                net whatever is beside them. The score and the SERVE label are
-                a quarter smaller than they were (score min(11vw, 11vh)): the
-                court below takes the height (Point Hub board at 1280 x 800,
-                2026-11-08). */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
-              // the 1R row is as tall as a Game captain button whenever one shows,
-              // so a SERVE box above that button keeps the score row's height
-              gridTemplateRows: showRefereeRow
-                ? `minmax(${vmin(9)}px, auto) minmax(${gameCaptainChip.left || gameCaptainChip.right ? GAME_CAPTAIN_CHIP.minHeight : '0px'}, auto)`
-                : `minmax(${vmin(9)}px, auto)`,
-              // the centre column's own gap between its rows
-              rowGap: 'inherit',
-              alignItems: 'center',
-              width: '100%'
-            }}>
+            {/* The score with the SERVE indicators beside it, then 1R: one
+                grid as high as the space the court leaves (styles.css
+                .score-row). Three columns, the outer two equal, so the score
+                and the 1R name sit over the net whatever is beside them. */}
+            <div className="score-row">
+            <div className="score-row__grid">
               {renderServeSide('left')}
 
               {/* Score display */}
@@ -17478,7 +17471,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 alignItems: 'center',
                 justifyItems: 'center',
                 justifySelf: 'center',
-                fontSize: 'min(8vw, calc(8vh + var(--tall-extra, 0px) * 0.9))',
+                fontSize: 'var(--score-size)',
                 pointerEvents: 'none'
               }}>
                 {/* Left Score */}
@@ -17486,7 +17479,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   justifySelf: 'end',
                   fontFamily: getScoreFont(),
                   fontVariantNumeric: 'tabular-nums',
-                  fontSize: 'min(8vw, calc(8vh + var(--tall-extra, 0px) * 0.9))',
+                  fontSize: 'var(--score-size)',
                   fontWeight: 500,
                   lineHeight: 1,
                   textAlign: 'center'
@@ -17495,7 +17488,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 {/* Colon */}
                 <span style={{
                   fontFamily: getScoreFont(),
-                  fontSize: 'min(8vw, calc(8vh + var(--tall-extra, 0px) * 0.9))',
+                  fontSize: 'var(--score-size)',
                   fontWeight: 700,
                   lineHeight: 1,
                   color: '#22c55e',
@@ -17508,7 +17501,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   justifySelf: 'start',
                   fontFamily: getScoreFont(),
                   fontVariantNumeric: 'tabular-nums',
-                  fontSize: 'min(8vw, calc(8vh + var(--tall-extra, 0px) * 0.9))',
+                  fontSize: 'var(--score-size)',
                   fontWeight: 500,
                   lineHeight: 1,
                   textAlign: 'center'
@@ -17524,18 +17517,12 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 const ref1Name = ref1 ? `${ref1.firstName || ''} ${ref1.lastName || ''}`.trim() : null
                 if (!ref1Name) return null
                 return (
-                  <span style={{
-                    gridColumn: 2,
-                    gridRow: 2,
-                    justifySelf: 'center',
-                    fontSize: isLaptopMode ? '13px' : '16px',
-                    color: 'var(--muted)',
-                    whiteSpace: 'nowrap'
-                  }}>
+                  <span className="court-referee" style={{ gridColumn: 2, gridRow: 2, justifySelf: 'center' }}>
                     1R: {ref1Name}
                   </span>
                 )
               })()}
+            </div>
             </div>
 
             {/* Hide court area during Set 5 setup until confirmation */}
@@ -18926,11 +18913,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                       height: ref2Name ? 'auto' : '12px'
                     }}>
                       {ref2Name && (
-                        <span style={{
-                          fontSize: isLaptopMode ? '13px' : '16px',
-                          color: 'var(--muted)',
-                          whiteSpace: 'nowrap'
-                        }}>
+                        <span className="court-referee">
                           2R: {ref2Name}
                         </span>
                       )}
@@ -21615,7 +21598,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           opened; never from the live time-out count (it changes on confirm). */}
       {timeoutModal && !timeoutModal.started && (
         <Modal
-          title={t('scoreboard.timeoutRequest.title', { team: timeoutModal.team === 'home' ? (data?.homeTeam?.name || t('common.homeTeam')) : (data?.awayTeam?.name || t('common.awayTeam')) })}
+          title={teamHeading(timeoutModal.team)}
           open={true}
           position={dialogSide(timeoutModal.team)}
           onClose={cancelTimeout}
@@ -23281,25 +23264,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       )}
 
       {sanctionConfirmModal && (() => {
-        const teamData = sanctionConfirmModal.team === 'home' ? data?.homeTeam : data?.awayTeam
-        const teamColor = teamData?.color || (sanctionConfirmModal.team === 'home' ? '#ef4444' : '#3b82f6')
-        const teamLabel = sanctionConfirmModal.team === teamAKey ? 'A' : 'B'
-        const teamName = teamData?.name || (sanctionConfirmModal.team === 'home' ? t('common.homeTeam') : t('common.awayTeam'))
-
         return (
           <Modal
-            title={
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <span>{teamName}</span>
-                <span style={{
-                  padding: '4px 12px',
-                  borderRadius: '6px',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  ...teamBoxStyle(teamColor)
-                }}>{teamLabel}</span>
-              </div>
-            }
+            title={teamHeading(sanctionConfirmModal.team)}
             open={true}
             position={dialogSide(sanctionConfirmModal.team)}
             onClose={cancelSanctionConfirm}
@@ -23361,29 +23328,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
 
       {/* not for the SUB box dialog's pairs: its Confirm was the confirmation */}
       {substitutionConfirm && !substitutionConfirm.viaDialog && (() => {
-        const teamData = substitutionConfirm.team === 'home' ? data?.homeTeam : data?.awayTeam
-        const teamColor = teamData?.color || (substitutionConfirm.team === 'home' ? '#ef4444' : '#3b82f6')
-        const teamLabel = substitutionConfirm.team === teamAKey ? 'A' : 'B'
-        const teamName = teamData?.name || (substitutionConfirm.team === 'home' ? t('common.homeTeam') : t('common.awayTeam'))
-
         return (
           <Modal
-            title={
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                <span style={{ fontSize: '19px' }}>{teamName}</span>
-                <span
-                  style={{
-                    padding: '5px 14px',
-                    borderRadius: '7px',
-                    fontSize: '17px',
-                    fontWeight: 700,
-                    ...teamBoxStyle(teamColor)
-                  }}
-                >
-                  {teamLabel}
-                </span>
-              </div>
-            }
+            title={teamHeading(substitutionConfirm.team)}
             open={true}
             position={dialogSide(substitutionConfirm.team)}
             onClose={cancelSubstitutionConfirm}
@@ -23469,11 +23416,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       })()}
 
       {liberoConfirm && (() => {
-        const teamData = liberoConfirm.team === 'home' ? data?.homeTeam : data?.awayTeam
-        const teamColor = teamData?.color || (liberoConfirm.team === 'home' ? '#ef4444' : '#3b82f6')
-        const teamLabel = liberoConfirm.team === teamAKey ? 'A' : 'B'
-        const teamName = teamData?.name || (liberoConfirm.team === 'home' ? t('common.homeTeam') : t('common.awayTeam'))
-
         // Get libero number from players list
         const teamPlayers = liberoConfirm.team === 'home' ? data?.homePlayers : data?.awayPlayers
         const liberoPlayer = teamPlayers?.find(p => p.libero === liberoConfirm.liberoIn)
@@ -23517,14 +23459,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 paddingBottom: '16px',
                 borderBottom: '2px solid #e5e7eb'
               }}>
-                <span style={{ fontSize: '18px', fontWeight: 600, color: '#1f2937' }}>{teamName}</span>
-                <span style={{
-                  padding: '4px 12px',
-                  borderRadius: '6px',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  ...teamBoxStyle(teamColor)
-                }}>{teamLabel}</span>
+                {teamHeading(liberoConfirm.team)}
               </div>
 
               <LiberoMoveTitle testId="libero-confirm-title">
@@ -25403,27 +25338,26 @@ function ScoreboardToolbar({ children, collapsed, onToggle, clock }) {
   )
 }
 
-// 'Game captain' chip above the court (no captain on court): amber-800 on
-// amber-100, 13 px, 44 px tall (was #fbbf24 on a pale tint, 10 px, 21 px).
+// Game captain chip above the court ("C ?" while no captain is on court):
+// amber-800 on amber-100, 44 px tall.
 const GAME_CAPTAIN_CHIP = {
-  padding: '6px 12px',
+  padding: '4px 8px',
+  minWidth: '44px',
   minHeight: '44px',
-  fontSize: '13px',
-  fontWeight: 600,
+  fontSize: '16px',
+  fontWeight: 700,
   lineHeight: 1.15,
+  whiteSpace: 'nowrap',
   background: '#fef3c7',
   color: '#92400e',
   border: '1px solid #f59e0b',
   borderRadius: '8px',
   cursor: 'pointer'
 }
-// "Keep as game captain" on: the same button, quiet (white, a pin and the
-// kept player's number), a status rather than a question
+// "Keep as game captain" on: the same button, quiet (white, the kept
+// player's number), a status rather than a question
 const GAME_CAPTAIN_CHIP_KEPT = {
   ...GAME_CAPTAIN_CHIP,
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '5px',
   background: '#ffffff',
   color: '#92400e',
   border: '1px solid #fcd34d'
