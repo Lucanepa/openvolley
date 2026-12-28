@@ -616,6 +616,18 @@ describe('ConnectTabletsModal', () => {
     expect(screen.queryByTestId('firewall-step')).toBeNull()
   })
 
+  it('Linux with ufw on: the command that lets the tablets in, narrow on the laptop\'s own Wi-Fi', async () => {
+    const win = tauri({
+      firewall_status: () => ({ platform: 'linux', supported: false, ready: false, reason: 'ufw', detail: '5173,8080' }),
+      hotspot_status: () => ({ supported: true, active: true, platform: 'linux', ssid: 'OpenVolley-AB12', password: 'example-Pq2m', gatewayIp: '10.42.0.1' }),
+      bluetooth_status: () => ({ supported: false, reason: 'no-adapter', platform: 'linux' })
+    })
+    renderModal({ match: MATCH, fetchImpl: okFetch(), win })
+    await waitFor(() => expect(screen.getByTestId('firewall-step')).toHaveTextContent('sudo ufw allow proto tcp from 10.42.0.0/16 to any port 5173,8080'))
+    choose('Hall Wi-Fi')
+    await waitFor(() => expect(screen.getByTestId('firewall-step')).toHaveTextContent('sudo ufw allow proto tcp from any to any port 5173,8080'))
+  })
+
   it('create Wi-Fi: cancelling the "leave the hall Wi-Fi" question starts nothing', async () => {
     relayTablets.value = { connections: { dashboardClients: 3 }, watchers: 3, referee: 1, benchHome: 1, benchAway: 0 }
     const win = tauri({

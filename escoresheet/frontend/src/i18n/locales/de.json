@@ -2890,6 +2890,8 @@
     "networkPassword": "Passwort",
     "newPassword": "Neues Passwort",
     "hotspotExternal": "Der Hotspot dieses Computers wurde in den Systemeinstellungen eingeschaltet. Tablets darin können die Codes scannen; ausschalten dort.",
+    "ufwFirewall": "Tablets sind im WLAN, aber die Seite lädt nicht? Die Firewall dieses Computers (ufw) ist an und blockiert sie vielleicht. Führe das einmal in einem Terminal aus:",
+    "copyCommand": "Befehl kopieren",
     "windowsFirewall": "Tablets sind im WLAN, aber die Seite lädt nicht? Windows-Sicherheit › Firewall- & Netzwerkschutz › App durch Firewall zulassen › OpenVolley › «Öffentlich» ankreuzen.",
     "btExternal": "Dieses Bluetooth-Netz wurde nicht von dieser App-Sitzung gestartet. Stoppe es in den Netzwerkeinstellungen des Systems.",
     "confirm": {

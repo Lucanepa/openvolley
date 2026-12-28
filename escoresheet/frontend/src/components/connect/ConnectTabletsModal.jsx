@@ -18,7 +18,7 @@ import {
   LAN_UNAVAILABLE_ROLES, TABLET_ROLES, cloudRoleUrl, firstOfKind, hallInterfaces, lanRoleUrl, roleAccess, wifiQrString
 } from '../../utils/tabletLinks'
 import {
-  bluetoothNetwork, displayedWifi, firewall, hotspot, isTabletNetworkAvailable, needsFirewallStep, netError, renewWifiPassword
+  bluetoothNetwork, displayedWifi, firewall, hotspot, isTabletNetworkAvailable, needsFirewallStep, netError, renewWifiPassword, ufwCommand
 } from '../../utils/tabletNetwork'
 import { BluetoothPanel, HallPanel, HotspotPanel, ServerPanel } from './NetworkPanels'
 import { TransportPicker } from './TransportPicker'
@@ -110,7 +110,7 @@ export default function ConnectTabletsModal({ open, onClose, match = null, fetch
   const [relay, setRelay] = useState({ loading: served, status: null })
   const [hs, setHs] = useState({ loading: desktop, status: null, busy: false, error: null })
   const [bt, setBt] = useState({ loading: desktop, status: null, busy: false, error: null })
-  // Windows: is the installer's firewall rule for the tablets there?
+  // Windows: is the installer's firewall rule for the tablets there? Linux: is ufw on?
   // undefined = not answered yet (no step meanwhile), null = the check failed
   const [fw, setFw] = useState(undefined)
   const [showLogin, setShowLogin] = useState(false)
@@ -148,7 +148,7 @@ export default function ConnectTabletsModal({ open, onClose, match = null, fetch
     return () => { cancelled = true }
   }, [open, desktop, win])
 
-  // -- the firewall (Windows desktop app): read once per opening --
+  // -- the firewall (desktop app): read once per opening --
   useEffect(() => {
     if (!open || !desktop) return undefined
     let cancelled = false
@@ -457,6 +457,7 @@ export default function ConnectTabletsModal({ open, onClose, match = null, fetch
                   selectedIp={hallAddress}
                   onSelectIp={setHallIp}
                   firewallStep={firewallStep}
+                  firewallCommand={ufwCommand(fw, false)}
                   network={hs.status?.leavesNetwork || null}
                   laptopOffered={options.some(o => o.id === 'laptop')}
                 />
@@ -471,6 +472,7 @@ export default function ConnectTabletsModal({ open, onClose, match = null, fetch
                   wifi={wifi}
                   wifiQr={wifiQr}
                   firewallStep={firewallStep}
+                  firewallCommand={ufwCommand(fw, true)}
                   onStart={startHotspot}
                   onStop={stopHotspot}
                   onNewPassword={newPassword}
@@ -494,6 +496,7 @@ export default function ConnectTabletsModal({ open, onClose, match = null, fetch
                   busy={bt.busy}
                   error={bt.error}
                   ip={btIp}
+                  firewallCommand={ufwCommand(fw, true)}
                   onStart={() => act(setBt, () => bluetoothNetwork.start(win))}
                   onStop={stopBluetooth}
                 />

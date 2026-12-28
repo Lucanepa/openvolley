@@ -22,8 +22,12 @@
 //! input from the page at all. The scoretable window only (build.rs app
 //! manifest + capabilities/netshare.json).
 //!
-//! Elsewhere (Linux, macOS) `firewall_status` answers "unsupported-os"; the
-//! rule logic stays compiled for its tests.
+//! Linux: ufw (Ubuntu, Debian) shuts the tablets out without a word. Only root
+//! may read its rules, so `firewall_status` says no more than that it is on
+//! (reason "ufw", detail = the ports) and the dialog shows the command that
+//! opens them. firewalld is asked in netshare/linux.rs. Elsewhere (macOS)
+//! `firewall_status` answers "unsupported-os"; the rule logic stays compiled
+//! for its tests.
 #![cfg_attr(not(windows), allow(dead_code))]
 
 use serde::Serialize;
@@ -47,7 +51,7 @@ pub struct FirewallStatus {
     pub ready: bool,
     /// Why not: blocked-by-rule (another rule blocks this program),
     /// rule-missing, rule-disabled, rule-blocks, rule-outbound,
-    /// other-program, protocol, profiles, check-failed, unsupported-os.
+    /// other-program, protocol, profiles, check-failed, ufw, unsupported-os.
     pub reason: Option<&'static str>,
     pub detail: Option<String>,
 }
@@ -265,6 +269,11 @@ fn check() -> FirewallStatus {
     }
 }
 
+/// Is ufw switched on? `conf` is /etc/ufw/ufw.conf, which every user may read.
+fn ufw_enabled(conf: &str) -> bool {
+    conf.lines().filter_map(|l| l.trim().strip_prefix("ENABLED=")).last().is_some_and(|v| v.trim_matches(['"', '\'']).eq_ignore_ascii_case("yes"))
+}
+
 /// The scoretable's question: will the tablets get through the firewall?
 #[tauri::command]
 pub async fn firewall_status() -> FirewallStatus {
@@ -276,6 +285,9 @@ pub async fn firewall_status() -> FirewallStatus {
     }
     #[cfg(not(windows))]
     {
+        if cfg!(target_os = "linux") && std::fs::read_to_string("/etc/ufw/ufw.conf").is_ok_and(|c| ufw_enabled(&c)) {
+            return status(Err("ufw"), Some(format!("{},{}", crate::http_port(), crate::ws_port())));
+        }
         status(Err("unsupported-os"), None)
     }
 }
@@ -465,7 +477,17 @@ mod tests {
     #[test]
     fn nothing_to_check_off_windows() {
         let s = tauri::async_runtime::block_on(firewall_status());
-        assert!(!s.supported && !s.ready);
-        assert_eq!(s.reason, Some("unsupported-os"));
+        assert!(!s.ready);
+        // "ufw" on a machine that has it on
+        assert!(matches!(s.reason, Some("unsupported-os" | "ufw")), "{:?}", s.reason);
+    }
+
+    #[test]
+    fn ufw_is_on_only_when_its_file_says_so() {
+        assert!(ufw_enabled("# /etc/ufw/ufw.conf\n#\n\n# Set to yes to start on boot.\nENABLED=yes\nLOGLEVEL=low\n"));
+        assert!(ufw_enabled("ENABLED=\"YES\"\n"));
+        assert!(!ufw_enabled("ENABLED=no\n"));
+        assert!(!ufw_enabled("# ENABLED=yes\n"));
+        assert!(!ufw_enabled(""));
     }
 }

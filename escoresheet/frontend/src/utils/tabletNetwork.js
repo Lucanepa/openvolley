@@ -106,7 +106,7 @@ export const hotspot = {
 
 /**
  * Windows: the firewall rule the installer adds for the tablets
- * (src-tauri/src/firewall.rs). `{ platform, supported, ready, reason }`.
+ * (src-tauri/src/firewall.rs); Linux: is ufw on? `{ platform, supported, ready, reason, detail }`.
  */
 export const firewall = {
   status: (win) => call('firewall_status', {}, win)
@@ -126,6 +126,18 @@ export function needsFirewallStep(fw, hotspotStatus) {
   if (fw === undefined) return false
   const platform = fw?.platform || hotspotStatus?.platform
   return platform === 'windows' && fw?.ready !== true
+}
+
+/**
+ * Linux with ufw on: the command that lets the tablets in, '' without ufw.
+ * Its rules are root's to read, so the step also shows once it has been run.
+ * @param {{ reason?: string, detail?: string }|null|undefined} fw firewall_status (detail: the app's ports)
+ * @param {boolean} ownNetwork this computer's own Wi-Fi / Bluetooth network (NetworkManager
+ *   shares 10.42.x.0/24): only that one is opened, not the ports on every network
+ */
+export function ufwCommand(fw, ownNetwork) {
+  if (fw?.reason !== 'ufw' || !/^\d+,\d+$/.test(fw.detail || '')) return ''
+  return `sudo ufw allow proto tcp from ${ownNetwork ? '10.42.0.0/16' : 'any'} to any port ${fw.detail}`
 }
 
 export const bluetoothNetwork = {

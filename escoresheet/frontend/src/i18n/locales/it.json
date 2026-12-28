@@ -3188,6 +3188,8 @@
     "networkPassword": "Password",
     "newPassword": "Nuova password",
     "hotspotExternal": "L’hotspot di questo computer è stato attivato nelle impostazioni di sistema. I tablet collegati possono scansionare i codici; disattivalo da lì.",
+    "ufwFirewall": "I tablet entrano nel Wi-Fi ma la pagina non si carica? Il firewall di questo computer (ufw) è attivo e forse li blocca. Esegui questo una volta in un terminale:",
+    "copyCommand": "Copia comando",
     "windowsFirewall": "I tablet entrano nel Wi-Fi ma la pagina non si carica? Sicurezza di Windows › Firewall e protezione della rete › Consenti app attraverso il firewall › OpenVolley › spunta «Pubblica».",
     "btExternal": "Questa rete Bluetooth non è stata avviata da questa sessione dell’app. Fermala nelle impostazioni di rete del sistema.",
     "confirm": {

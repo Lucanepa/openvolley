@@ -3266,6 +3266,8 @@
     "networkPassword": "Passwort",
     "newPassword": "Neus Passwort",
     "hotspotExternal": "De Hotspot vo däm Computer isch i de Systemiistellige iigschaltet worde. Tablets drin chönd d Codes scanne; schalt en det us.",
+    "ufwFirewall": "Tablets sind im WLAN, aber d Siite ladet nöd? D Firewall vo dem Computer (ufw) isch aa und blockiert si villicht. Füehr das eimal imne Terminal uus:",
+    "copyCommand": "Befehl kopiere",
     "windowsFirewall": "Tablets sind im WLAN, aber d Siite ladet nöd? Windows-Sicherheit › Firewall- & Netzwerkschutz › App durch Firewall zulassen › OpenVolley › «Öffentlich» aachrüüzle.",
     "btExternal": "Das Bluetooth-Netz isch nöd vo dere App-Sitzig gstartet worde. Stopp es i de Netzwerkiistellige vom System.",
     "confirm": {

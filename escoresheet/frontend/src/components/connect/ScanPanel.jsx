@@ -11,7 +11,7 @@ const QR_PX = 168
 const PLACEHOLDER = 'flex h-[186px] w-[186px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-stone-300 px-4 text-center text-xs text-stone-500'
 
 /** Copy a link, with "Copied" for two seconds. */
-export function CopyLinkButton({ url, className }) {
+export function CopyLinkButton({ url, label, className }) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   const copy = async () => {
@@ -23,7 +23,7 @@ export function CopyLinkButton({ url, className }) {
   }
   return (
     <Button variant="ghost" size="sm" icon={copied ? Check : Copy} disabled={!url} onClick={copy} className={className}>
-      {copied ? t('connectTablets.copied', 'Copied') : t('connectTablets.copyLink', 'Copy link')}
+      {copied ? t('connectTablets.copied', 'Copied') : label || t('connectTablets.copyLink', 'Copy link')}
     </Button>
   )
 }

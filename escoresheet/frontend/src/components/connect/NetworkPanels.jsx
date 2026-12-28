@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { Bluetooth, KeyRound, Loader2, LogIn, Power, Router, Shield, Users, Wifi } from 'lucide-react'
 import { Button, Notice, Select, StatusPill } from '../../ui'
 import { Disclosure } from './parts'
+import { CopyLinkButton } from './ScanPanel'
 
 // Inner block (kit Block recipe): no shadow, one radius down from the dialog.
 const BLOCK = 'rounded-xl border border-stone-200/70 bg-stone-50/60 p-3'
@@ -94,9 +95,24 @@ function TravelRouterTip() {
 // The manual step while the installer's firewall rule is missing (Windows)
 const firewallText = (t) => t('connectTablets.windowsFirewall', 'Tablets join but the page does not load? Windows Security › Firewall & network protection › Allow an app through firewall › OpenVolley › tick “Public”.')
 
-/** Windows without the installer's firewall rule: the manual step. */
-export function FirewallTip() {
+/**
+ * Windows without the installer's firewall rule: the manual step. Linux with
+ * ufw on: the `command` that opens the app's ports (utils/tabletNetwork ufwCommand).
+ */
+export function FirewallTip({ command = '' }) {
   const { t } = useTranslation()
+  if (command) {
+    return (
+      <div className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-stone-600" data-testid="firewall-step">
+        <Shield size={14} className="mt-0.5 shrink-0 text-stone-400" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p>{t('connectTablets.ufwFirewall', 'Tablets join but the page does not load? This computer’s firewall (ufw) is on and may block them. Run this once in a terminal:')}</p>
+          <code className="mt-1 block select-all break-words rounded-md border border-stone-200 bg-white px-2 py-1 font-mono text-[11px] text-stone-900">{command}</code>
+          <CopyLinkButton url={command} label={t('connectTablets.copyCommand', 'Copy command')} className="mt-1" />
+        </div>
+      </div>
+    )
+  }
   return (
     <p className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-stone-600" data-testid="firewall-step">
       <Shield size={14} className="mt-0.5 shrink-0 text-stone-400" aria-hidden="true" />
@@ -125,7 +141,7 @@ export function useKindLabel() {
  * Hall Wi-Fi: which Wi-Fi the tablets join (its name where the system says
  * it) and this computer's address on it.
  */
-export function HallPanel({ served, loading, interfaces, selectedIp, onSelectIp, firewallStep = false, network = null, laptopOffered = true }) {
+export function HallPanel({ served, loading, interfaces, selectedIp, onSelectIp, firewallStep = false, firewallCommand = '', network = null, laptopOffered = true }) {
   const { t } = useTranslation()
   const kindLabel = useKindLabel()
 
@@ -181,13 +197,13 @@ export function HallPanel({ served, loading, interfaces, selectedIp, onSelectIp,
           // a phone has no Wi-Fi of its own to offer (connectView offeredHere)
           : t('connectTablets.isolationTipInternet', 'Page does not load on the tablet? Some hall Wi-Fis keep devices apart: choose Internet instead.')}
       </Tip>
-      {firewallStep && <FirewallTip />}
+      {(firewallStep || firewallCommand) && <FirewallTip command={firewallCommand} />}
     </div>
   )
 }
 
 /** Wi-Fi from this computer (desktop app): start / stop, name, password and the code to join it. */
-export function HotspotPanel({ desktop, status, loading, busy, error, wifi, wifiQr = null, firewallStep = false, onStart, onStop, onNewPassword }) {
+export function HotspotPanel({ desktop, status, loading, busy, error, wifi, wifiQr = null, firewallStep = false, firewallCommand = '', onStart, onStop, onNewPassword }) {
   const { t } = useTranslation()
   const errorText = useNetErrorText()
 
@@ -279,7 +295,7 @@ export function HotspotPanel({ desktop, status, loading, busy, error, wifi, wifi
           <Detail text={error.detail} />
         </div>
       )}
-      {active && firewallStep && <FirewallTip />}
+      {active && (firewallStep || firewallCommand) && <FirewallTip command={firewallCommand} />}
       {active && (
         <Disclosure label={t('connectTablets.howToJoin', 'How to join')} className="mt-2">
           <Steps items={[
@@ -360,7 +376,7 @@ export function ServerPanel({ user, onSignIn, syncStatus, cloudBlocked, gameNumb
 }
 
 /** Bluetooth: guided set-up where the system can serve a Bluetooth network. */
-export function BluetoothPanel({ desktop, status, loading, busy, error, ip, onStart, onStop }) {
+export function BluetoothPanel({ desktop, status, loading, busy, error, ip, firewallCommand = '', onStart, onStop }) {
   const { t } = useTranslation()
   const errorText = useNetErrorText()
   const name = status?.adapterName || t('connectTablets.thisComputer', 'this computer')
@@ -416,6 +432,7 @@ export function BluetoothPanel({ desktop, status, loading, busy, error, ip, onSt
           <Detail text={error.detail} />
         </div>
       )}
+      {active && firewallCommand && <FirewallTip command={firewallCommand} />}
       <Disclosure label={t('connectTablets.howToPair', 'How to pair')} className="mt-2">
         <Steps items={[
           t('connectTablets.btAndroid', 'Android: Settings › Bluetooth › pair with “{{name}}”, tap ⚙ next to it and switch on “Internet access”. If it does not connect, switch the tablet’s Wi-Fi off.', { name }),
