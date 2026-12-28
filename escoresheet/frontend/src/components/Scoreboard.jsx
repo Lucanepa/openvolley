@@ -7,7 +7,7 @@ import { db } from '../db/db'
 import { queueMatchUpdate, toCloudPlayers, toCloudBench, matchInfoFromLocal } from '../db/matchRepository'
 import { matchLfpTracking } from '../domain/sheetInputs'
 import { withActivityContext, currentActivityContext, maxVoidedSeq, rememberSeedKey } from '../db/eventHistory'
-import Modal from './Modal'
+import Modal, { halfOverlay } from './Modal'
 import RostersPanel, { oneLine } from './rosters/RostersPanel'
 import ReopenRosterModal from './rosters/ReopenRosterModal'
 import { useScaledLayout } from '../hooks/useScaledLayout'
@@ -132,7 +132,7 @@ import { useLook } from '../utils/lookSettings'
 import PhoneScoreboard from './scoreboard/PhoneScoreboard.jsx'
 import SubstitutionDialog from './scoreboard/SubstitutionPicker.jsx'
 import SubstitutionList from './scoreboard/SubstitutionList.jsx'
-import { PHONE_RECENT_MAX_LINES, detectDisplayMode, dialogsCentred, isPhoneDevice, isPhoneScreen, isTouchDevice, officialsAsRoles, recentActions, scorerScreenLayout } from './scoreboard/phoneLayout'
+import { PHONE_RECENT_MAX_LINES, detectDisplayMode, dialogsCentred, isPhoneDevice, isPhoneScreen, isTouchDevice, officialsAsRoles, recentActions, scorerScreenLayout, teamDialogSide } from './scoreboard/phoneLayout'
 import { setSummaryFit } from './scoreboard/setSummaryFit'
 import { BENCH_FIT_BOX, BENCH_FIT_GRID, watchBenchFit } from './scoreboard/benchFit'
 import { dragPointer } from './scoreboard/dragPointer'
@@ -3427,6 +3427,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     const sideA = getSideAForSet(data.set.index, data.match)
     return sideA === 'left' ? teamAKey === 'home' : teamAKey !== 'home'
   }, [data?.set, data?.match, teamAKey])
+  // A dialog about one team opens over its half of the court (scoreboard/phoneLayout teamDialogSide)
+  const dialogSide = (team) => teamDialogSide({ onLeft: (team === 'home') === leftIsHome, centred: centreDialogs, width: viewportWidth })
 
   // Calculate sets won by each team
   const setsWon = useMemo(() => {
@@ -21615,6 +21617,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         <Modal
           title={t('scoreboard.timeoutRequest.title', { team: timeoutModal.team === 'home' ? (data?.homeTeam?.name || t('common.homeTeam')) : (data?.awayTeam?.name || t('common.awayTeam')) })}
           open={true}
+          position={dialogSide(timeoutModal.team)}
           onClose={cancelTimeout}
           width={400}
         >
@@ -23031,7 +23034,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           }
         })
         const visibleSets = Array.from(setsByIndex.values()).sort((a, b) => a.index - b.index)
-        const isLeftTeam = (teamKey === 'home' && leftIsHome) || (teamKey === 'away' && !leftIsHome)
+        const side = dialogSide(teamKey)
 
         return (
           <>
@@ -23044,7 +23047,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 zIndex: 2000,
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
+                ...halfOverlay(side)
               }}
             >
               <div
@@ -23055,7 +23059,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   borderRadius: '12px',
                   padding: '24px',
                   fontSize: '16px',
-                  minWidth: '300px',
+                  // drawn at twice its size: inside its half, a long team name wraps
+                  ...(side === 'center' ? { minWidth: '300px' } : { boxSizing: 'border-box', minWidth: 'min(300px, calc(25vw - 16px))', maxWidth: 'calc(25vw - 16px)' }),
                   boxShadow: '0 16px 48px rgba(0, 0, 0, 0.5)',
                   transform: 'scale(2)',
                   transformOrigin: 'center center'
@@ -23292,6 +23297,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               </div>
             }
             open={true}
+            position={dialogSide(sanctionConfirmModal.team)}
             onClose={cancelSanctionConfirm}
             width={240}
             hideCloseButton={true}
@@ -23375,6 +23381,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               </div>
             }
             open={true}
+            position={dialogSide(substitutionConfirm.team)}
             onClose={cancelSubstitutionConfirm}
             width="auto"
             hideCloseButton={true}
@@ -23481,7 +23488,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              zIndex: 9999
+              zIndex: 9999,
+              ...halfOverlay(dialogSide(liberoConfirm.team))
             }}
             {...backdropDismiss(cancelLiberoConfirm)}
           >
@@ -24359,6 +24367,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         <Modal
           title={t('scoreboard.modals.confirmSanction')}
           open={true}
+          position={dialogSide(sanctionConfirm.team)}
           onClose={() => setSanctionConfirm(null)}
           width={400}
           hideCloseButton={true}

@@ -21,6 +21,9 @@ import { DialogHelpButton } from './help/HelpButton.jsx'
 const OVERLAY = 'no-print fixed inset-0 bg-stone-900/50 backdrop-blur-sm'
 const PANEL = 'bg-white rounded-2xl shadow-2xl p-5 max-h-[85vh] overflow-auto text-stone-800'
 
+/** The overlay's padding that centres its panel in the left or right half. */
+export const halfOverlay = (side) => (side === 'left' ? { paddingRight: '50vw' } : side === 'right' ? { paddingLeft: '50vw' } : null)
+
 // Open modals, oldest first. Escape answers for the topmost one only, and
 // only where that one asks for it (closeOnEscape): a decision dialog on top
 // of an Options dialog is not closed by Escape, and neither is the one below.
@@ -98,15 +101,15 @@ export default function Modal({ title, open, onClose, children, width = 800, hid
     )
   }
 
-  // Regular positioning
-  const overlayClass = position === 'left' || position === 'right'
-    ? `${OVERLAY} flex items-center px-5 ${position === 'left' ? 'justify-start' : 'justify-end'}`
-    : `${OVERLAY} flex items-center justify-center`
+  // Regular positioning; 'left' / 'right': in the middle of that half of the
+  // screen (a team's own side of the court)
+  const half = position === 'left' || position === 'right'
+  const halfPanel = half ? { maxWidth: 'calc(50vw - 24px)' } : null
 
   return (
     <div
-      className={overlayClass}
-      style={{ zIndex }}
+      className={`${OVERLAY} flex items-center justify-center`}
+      style={{ zIndex, ...halfOverlay(position) }}
       onClick={handleBackdropClick}
       onTouchStart={handleBackdropClick}
     >
@@ -114,7 +117,7 @@ export default function Modal({ title, open, onClose, children, width = 800, hid
         role="dialog"
         aria-modal="true"
         className={PANEL}
-        style={panelStyle ? { width: modalWidth, ...panelStyle } : { width: modalWidth }}
+        style={{ width: modalWidth, ...halfPanel, ...panelStyle }}
         onClick={(e) => e.stopPropagation()}
       >
         {header}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { COURT_CELLS, clockTime, PHONE_COURT_MIN_PX, PHONE_SQUARE_MIN_PX, PHONE_SQUARE_RESERVE_PX, POSITIONS, PHONE_COUNTER_HEIGHT_PX, PHONE_RECENT_HEIGHT_PX, PHONE_RECENT_MAX_LINES, detectDisplayMode, dialogsCentred, OFFICIAL_NAMES_MIN_WIDTH, officialsAsRoles, recentLinesFor, isPhoneScreen, officialRoleShort, phoneHeldSideways, phoneLayoutActive, phoneLayoutKept, recentActions, tintOf, isPhoneDevice, scorerScreenLayout } from '../phoneLayout'
+import { COURT_CELLS, clockTime, PHONE_COURT_MIN_PX, PHONE_SQUARE_MIN_PX, PHONE_SQUARE_RESERVE_PX, POSITIONS, PHONE_COUNTER_HEIGHT_PX, PHONE_RECENT_HEIGHT_PX, PHONE_RECENT_MAX_LINES, detectDisplayMode, dialogsCentred, teamDialogSide, OFFICIAL_NAMES_MIN_WIDTH, officialsAsRoles, recentLinesFor, isPhoneScreen, officialRoleShort, phoneHeldSideways, phoneLayoutActive, phoneLayoutKept, recentActions, tintOf, isPhoneDevice, scorerScreenLayout } from '../phoneLayout'
 
 describe('detectDisplayMode (the automatic display mode)', () => {
   it.each([[390, 844], [360, 740], [412, 915], [599, 1000]])('a %ix%i portrait phone gets the phone layout', (w, h) => {
@@ -17,6 +17,15 @@ describe('detectDisplayMode (the automatic display mode)', () => {
 
   it.each([[1280, 800], [1920, 1080], [1024, 768]])('a %ix%i screen without touch stays desktop', (w, h) => {
     expect(detectDisplayMode({ width: w, height: h, hasTouch: false })).toBe('desktop')
+  })
+})
+
+describe('teamDialogSide (a dialog about one team)', () => {
+  it('over the team’s half on a big screen, in the middle on a small or narrow one', () => {
+    expect(teamDialogSide({ onLeft: true, centred: false, width: 1280 })).toBe('left')
+    expect(teamDialogSide({ onLeft: false, centred: false, width: 1280 })).toBe('right')
+    expect(teamDialogSide({ onLeft: true, centred: true, width: 1280 })).toBe('center')
+    expect(teamDialogSide({ onLeft: false, centred: false, width: 800 })).toBe('center')
   })
 })
 
