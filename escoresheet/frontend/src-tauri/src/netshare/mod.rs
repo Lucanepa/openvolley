@@ -34,7 +34,9 @@ mod win;
 #[cfg(windows)]
 use win as platform;
 
-#[cfg(not(any(target_os = "linux", windows)))]
+// in every test build too: the tests cannot be built on macOS (tauri embeds Info.plist twice)
+#[cfg(any(test, not(any(target_os = "linux", windows))))]
+#[cfg_attr(any(target_os = "linux", windows), allow(dead_code))]
 mod other;
 #[cfg(not(any(target_os = "linux", windows)))]
 use other as platform;
