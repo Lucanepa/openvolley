@@ -616,6 +616,24 @@ describe('ConnectTabletsModal', () => {
     expect(screen.queryByTestId('firewall-step')).toBeNull()
   })
 
+  it('Mac: the steps to Internet Sharing and a button to its settings; once it is on, its address', async () => {
+    let on = false
+    const status = () => ({ supported: true, active: on, external: true, platform: 'macos', method: 'internet-sharing', ssid: '', password: '', gatewayIp: on ? '192.168.2.1' : null })
+    const win = tauri({
+      firewall_status: () => ({ platform: 'macos', supported: false, ready: false, reason: 'unsupported-os' }),
+      hotspot_status: status,
+      hotspot_start: () => { on = true; return status() },
+      bluetooth_status: () => ({ supported: false, reason: 'unsupported-os', platform: 'macos' })
+    })
+    renderModal({ match: MATCH, fetchImpl: okFetch(), win })
+    choose('Wi-Fi from this computer')
+    fireEvent.click(await screen.findByRole('button', { name: 'Open sharing settings' }))
+    await waitFor(() => expect(win.invoke).toHaveBeenCalledWith('hotspot_start', expect.anything()))
+    await waitFor(() => expect(qrUrl()).toBe(`http://192.168.2.1:5173/referee?match=${SEED}`))
+    // macOS does not tell the name and the password: none shown, not this run's
+    expect(screen.queryByTestId('network-ssid')).toBeNull()
+  })
+
   it('Linux with ufw on: the command that lets the tablets in, narrow on the laptop\'s own Wi-Fi', async () => {
     const win = tauri({
       firewall_status: () => ({ platform: 'linux', supported: false, ready: false, reason: 'ufw', detail: '5173,8080' }),

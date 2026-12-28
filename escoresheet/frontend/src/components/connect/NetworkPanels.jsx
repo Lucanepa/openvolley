@@ -59,6 +59,7 @@ export function useNetErrorText() {
       // (SEC-53); the detail below has the command (netshare nm_settings.rs)
       'firewall-zone-missing': t('connectTablets.err.firewallZone', 'This computer\'s firewall (firewalld) does not know the tablets\' network yet. Add it once with the command below, as administrator, then try again.'),
       'firewall-zone-ports': t('connectTablets.err.firewallPorts', 'This computer\'s firewall (firewalld) does not open the app\'s ports to the tablets. Open them with the command below, as administrator, then try again.'),
+      'settings-not-opened': t('connectTablets.err.settingsNotOpened', 'The settings did not open. Open System Settings › General › Sharing yourself.'),
       'hotspot-failed': t('connectTablets.err.hotspotFailed', 'The Wi-Fi for the tablets could not be started.'),
       'invalid-credentials': t('connectTablets.err.invalidCredentials', 'The network name or password is not valid.'),
       'unsupported-os': t('connectTablets.err.unsupportedOs', 'The app cannot create networks on this system.'),
@@ -227,6 +228,31 @@ export function HotspotPanel({ desktop, status, loading, busy, error, wifi, wifi
     )
   }
 
+  // macOS: apps cannot create a Wi-Fi, the scorer switches Internet Sharing on
+  if (status?.method === 'internet-sharing' && !status.active) {
+    return (
+      <div className={BLOCK} data-testid="hotspot-panel">
+        <p className="text-sm text-stone-700">{t('connectTablets.macShareIntro', 'On a Mac you switch the Wi-Fi on yourself, in the system settings.')}</p>
+        <Steps items={[
+          t('connectTablets.macShareOpen', 'Open the Sharing settings and find Internet Sharing. Click ⓘ next to it.'),
+          t('connectTablets.macShareSet', 'Share from the network cable, to computers using Wi-Fi. Set a name and a password under Wi-Fi Options.'),
+          t('connectTablets.macShareOn', 'Switch Internet Sharing on. The codes for the tablets then appear here.')
+        ]} />
+        <Button icon={Wifi} loading={busy} onClick={onStart} className="mt-2">
+          {t('connectTablets.macShareButton', 'Open sharing settings')}
+        </Button>
+        <Notice tone="info" className="mt-2">{t('connectTablets.macShareCable', 'The Mac needs another connection to share, such as a network cable.')}</Notice>
+        {error && (
+          <div className="mt-2">
+            <Notice tone="error">{errorText(error.code)}</Notice>
+            <Detail text={error.detail} />
+          </div>
+        )}
+        <TravelRouterTip />
+      </div>
+    )
+  }
+
   const active = !!status?.active
   // On, but switched on outside the app (system settings): the app did not
   // start it and cannot stop it.
@@ -252,7 +278,7 @@ export function HotspotPanel({ desktop, status, loading, busy, error, wifi, wifi
             {credentials}
           </div>
         </div>
-      ) : credentials}
+      ) : !(external && !wifi?.ssid) && credentials}
 
       {active ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-stone-500">
@@ -296,7 +322,7 @@ export function HotspotPanel({ desktop, status, loading, busy, error, wifi, wifi
         </div>
       )}
       {active && (firewallStep || firewallCommand) && <FirewallTip command={firewallCommand} />}
-      {active && (
+      {active && !(external && !wifi?.ssid) && (
         <Disclosure label={t('connectTablets.howToJoin', 'How to join')} className="mt-2">
           <Steps items={[
             t('connectTablets.joinIpad', 'iPad: open the Camera, point it at the Wi-Fi code, tap “Join”.'),

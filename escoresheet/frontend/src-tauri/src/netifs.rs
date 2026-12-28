@@ -15,8 +15,8 @@ use std::net::{IpAddr, Ipv4Addr};
 #[serde(rename_all = "lowercase")]
 pub enum IfKind {
     /// The laptop's own access point: NetworkManager shared mode
-    /// (10.42.N.1 on a Wi-Fi card) or the Windows Mobile Hotspot / Wi-Fi
-    /// Direct group (192.168.137.x).
+    /// (10.42.N.1 on a Wi-Fi card), the Windows Mobile Hotspot / Wi-Fi
+    /// Direct group (192.168.137.x) or macOS Internet Sharing (bridge100).
     Hotspot,
     Wifi,
     Ethernet,
@@ -76,6 +76,11 @@ pub fn classify(name: &str, ip: Ipv4Addr) -> Option<IfKind> {
     // another laptop's hotspot gets .2 and up)
     if o[0] == 10 && o[1] == 42 && o[3] == 1 {
         return Some(IfKind::Hotspot);
+    }
+    // macOS Internet Sharing: bridge100 and up, 192.168.2.1 (.3.1 ... when
+    // taken). Virtual machines get such a bridge too, from 192.168.64.1 on.
+    if lower.strip_prefix("bridge1").is_some_and(|n| n.len() == 2 && n.bytes().all(|b| b.is_ascii_digit())) {
+        return (o[0] == 192 && o[1] == 168 && (2..64).contains(&o[2]) && o[3] == 1).then_some(IfKind::Hotspot);
     }
     let wifi = lower.starts_with("wl") || lower.starts_with("ath") || lower.contains("wi-fi") || lower.contains("wifi") || lower.contains("wlan") || lower.contains("wireless");
     if wifi {
@@ -151,6 +156,16 @@ mod tests {
 
     fn ip(s: &str) -> Ipv4Addr {
         s.parse().unwrap()
+    }
+
+    #[test]
+    fn macos_internet_sharing_is_a_hotspot_a_virtual_machine_bridge_is_not() {
+        let k = |name: &str, ip: &str| classify(name, ip.parse().unwrap());
+        assert_eq!(k("bridge100", "192.168.2.1"), Some(IfKind::Hotspot));
+        assert_eq!(k("bridge101", "192.168.3.1"), Some(IfKind::Hotspot));
+        assert_eq!(k("bridge100", "192.168.64.1"), None);
+        // the Thunderbolt bridge is no shared network
+        assert_eq!(k("bridge0", "192.168.2.1"), Some(IfKind::Other));
     }
 
     #[test]

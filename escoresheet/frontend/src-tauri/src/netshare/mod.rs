@@ -78,7 +78,8 @@ pub struct HotspotStatus {
     pub reason: Option<&'static str>,
     pub detail: Option<String>,
     pub platform: &'static str,
-    /// networkmanager | mobile-hotspot | wifi-direct
+    /// networkmanager | mobile-hotspot | wifi-direct | internet-sharing (macOS:
+    /// "start" opens the system's settings, the scorer switches it on there)
     pub method: Option<&'static str>,
     /// The system will ask for an administrator password (polkit "auth").
     pub needs_admin: bool,

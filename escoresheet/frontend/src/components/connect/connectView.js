@@ -133,9 +133,9 @@ export function transportOptions({
  *   phone / tablet (Android, iOS, the app): Internet; the hall Wi-Fi only on a
  *     page a venue box serves; Bluetooth only when such a box has one.
  *   computer: the hall Wi-Fi always (desktop app or venue box); a Wi-Fi of its
- *     own with the desktop app on Windows or Linux (offered, dimmed, in their
- *     browsers: the app can do it); Bluetooth on Linux only (Windows cannot
- *     serve one, macOS has no desktop network support).
+ *     own with the desktop app (offered, dimmed, in Windows' and Linux'
+ *     browsers: the app can do it; on macOS the app guides to Internet
+ *     Sharing); Bluetooth on Linux only (Windows and macOS cannot serve one).
  */
 export function offeredHere({ served, desktop, bluetoothFound = false, platform = null, device = null }) {
   if (!device) return { hall: true, laptop: true, server: true, bluetooth: true }
@@ -144,7 +144,7 @@ export function offeredHere({ served, desktop, bluetoothFound = false, platform 
   const noNetworks = os === 'macos' || os === 'chromeos'
   return {
     hall: true,
-    laptop: desktop ? os !== 'macos' : !noNetworks,
+    laptop: desktop || !noNetworks,
     server: true,
     bluetooth: !!bluetoothFound || (os !== 'windows' && !noNetworks)
   }
