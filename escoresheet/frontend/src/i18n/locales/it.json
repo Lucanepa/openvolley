@@ -651,6 +651,7 @@
     "rosterSplit_other": "({{players}} + {{count}} liberi)"
   },
   "scoreboard": {
+    "resultsWon": "Vinto",
     "playerOfficials": {
       "onCourtAs": "In campo come #{{number}}",
       "onBenchAs": "In panchina come {{role}}",

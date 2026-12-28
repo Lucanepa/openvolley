@@ -650,6 +650,7 @@
     "rosterSplit_other": "({{players}} + {{count}} libéros)"
   },
   "scoreboard": {
+    "resultsWon": "Gagné",
     "playerOfficials": {
       "onCourtAs": "Sur le terrain comme #{{number}}",
       "onBenchAs": "Sur le banc comme {{role}}",

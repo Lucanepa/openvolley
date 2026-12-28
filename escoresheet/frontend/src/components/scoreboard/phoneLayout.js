@@ -306,3 +306,18 @@ export function isTouchDevice(win = typeof window !== 'undefined' ? window : und
     return (win?.navigator?.maxTouchPoints || 0) > 0
   } catch { return false }
 }
+
+/** Narrower than this (CSS px), half the screen is too small for a dialog. An 8" tablet held sideways has 893 to 1005. */
+const TEAM_SIDE_MIN_WIDTH = 880
+
+/**
+ * Where a dialog about one team opens: over that team's half of the court, so
+ * the scorer sees whose it is (a tester's feedback, 28.12.2026); in the middle
+ * in the phone layout and on a screen too narrow for it.
+ * @param {{ onLeft: boolean, phoneView?: boolean, width: number }} opts
+ * @returns {'left'|'right'|'center'} Modal's `position`
+ */
+export function teamDialogSide({ onLeft, phoneView = false, width }) {
+  if (phoneView || !(Number(width) >= TEAM_SIDE_MIN_WIDTH)) return 'center'
+  return onLeft ? 'left' : 'right'
+}
