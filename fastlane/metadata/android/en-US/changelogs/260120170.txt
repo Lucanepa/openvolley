@@ -1,4 +1,4 @@
-OpenVolley 26.12.16
+OpenVolley 26.12.17
 - Scoring screen: SERVE stays in the corner, bigger score when the toolbars are folded away
 - Windows about one team open on its side, with its name in its colour
 - Computer hotspot: clearer help on Linux and Mac

@@ -5953,7 +5953,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 // which also gives the box its width.
                 '--serve-label': `max(${vmin(2.25)}px, calc(min(15cqh, 13cqw) * var(--cqf, 1)))`,
                 '--serve-fit': 'calc(100cqh * var(--cqf, 1) - var(--serve-label) * 1.2 - 10px)',
-                '--serve-two': 'min(calc(var(--serve-fit) * 0.94), calc(56cqw * var(--cqf, 1)))',
+                '--serve-two': 'min(calc(var(--serve-fit) * 0.94), calc(53cqw * var(--cqf, 1)))',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'stretch',
@@ -5996,7 +5996,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     color: 'var(--accent)',
                     fontVariantNumeric: 'tabular-nums',
                     // one digit fills the same box: larger, as high as it allows
-                    ...(String(servingPlayer.number).length === 1 && { fontSize: 'min(var(--serve-fit), calc(var(--serve-two) * 1.75))' }),
+                    ...(String(servingPlayer.number).length === 1 && { fontSize: 'min(calc(var(--serve-fit) * 0.95), calc(var(--serve-two) * 1.75))' }),
                     textAlign: 'center'
                   }}>
                     {servingPlayer.number}
@@ -17524,7 +17524,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   fontSize: 'var(--score-size)',
                   fontWeight: 700,
                   lineHeight: 1,
-                  color: '#22c55e',
                   transform: 'translateY(-0.06em)',
                   padding: '0 0.3em'
                 }}>:</span>

@@ -1,4 +1,4 @@
-OpenVolley 26.12.16
+OpenVolley 26.12.17
 - Matchbildschirm: AUFSCHLAG bleibt in der Ecke, grösserer Spielstand bei eingeklappten Leisten
 - Fenster zu einem Team öffnen auf seiner Seite, mit dem Namen in der Teamfarbe
 - Hotspot am Computer: klarere Hilfe für Linux und Mac
