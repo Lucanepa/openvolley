@@ -3189,6 +3189,8 @@
     "networkPassword": "Password",
     "newPassword": "New password",
     "hotspotExternal": "This computer’s hotspot was switched on in the system settings. Tablets on it can scan the codes; switch it off there.",
+    "ufwFirewall": "Tablets join but the page does not load? This computer’s firewall (ufw) is on and may block them. Run this once in a terminal:",
+    "copyCommand": "Copy command",
     "windowsFirewall": "Tablets join but the page does not load? Windows Security › Firewall & network protection › Allow an app through firewall › OpenVolley › tick “Public”.",
     "btExternal": "This Bluetooth network was not started by this app run. Stop it in the system’s network settings.",
     "confirm": {

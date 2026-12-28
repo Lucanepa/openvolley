@@ -9,7 +9,7 @@ import { availableTransports, rememberTransport, rememberedTransport } from '../
 import { db } from '../../db/db'
 import { usesKeyStore } from '../../domain/matchKind'
 import { wifiQrString } from '../../utils/tabletLinks'
-import { displayedWifi, firewall, hotspot, isTabletNetworkAvailable, needsFirewallStep } from '../../utils/tabletNetwork'
+import { displayedWifi, firewall, hotspot, isTabletNetworkAvailable, needsFirewallStep, ufwCommand } from '../../utils/tabletNetwork'
 import { copyToClipboard } from '../../utils/networkInfo'
 import * as defaultApi from '../../lib/phoneSignApi'
 import { phoneSignatureDataUrl, validateStrokes } from '../../domain/phoneSignature'
@@ -93,6 +93,7 @@ export function usePhoneSignTransports(active, { fetchImpl = typeof fetch === 'f
       t.lan.wifi = wifi?.ssid && wifi?.password ? wifi : null
     }
     t.lan.firewallStep = desktop && needsFirewallStep(fw, hs)
+    t.lan.firewallCommand = desktop ? ufwCommand(fw, !!t.lan.wifiStep) : ''
     return t
   }, [online, auth?.user, auth?.access, statusUrl, relay.status, hs, fw, desktop, hallIp, localOnly])
 
@@ -397,7 +398,7 @@ export default function PhoneSignPanel({ transports, slot, matchKey = null, cont
                     {copyState === 'copied' ? t('phoneSign.linkCopied') : t('phoneSign.copyFailedUseQr')}
                   </p>
                 )}
-                {transport === 'lan' && current?.firewallStep && <FirewallTip />}
+                {transport === 'lan' && (current?.firewallStep || current?.firewallCommand) && <FirewallTip command={current.firewallCommand} />}
                 {lanHint && (
                   <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-snug text-amber-800" data-testid="phone-sign-hall-hint">
                     {t('phoneSign.hallBlocked')}
