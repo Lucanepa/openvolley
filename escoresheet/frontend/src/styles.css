@@ -2556,6 +2556,18 @@ button:disabled {
   pointer-events: none;
 }
 
+/* The small Game captain pill in the team column: 22 px to see, 42 px to tap
+   (more below, where the column is empty, than above, next to the sanctions) */
+.game-captain-chip {
+  position: relative;
+}
+
+.game-captain-chip::after {
+  content: '';
+  position: absolute;
+  inset: -4px -12px -16px;
+}
+
 /* The referees' names beside the court: small, they matter least here */
 .court-referee {
   font-size: 11px;

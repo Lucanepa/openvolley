@@ -5892,12 +5892,13 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     return (
       <button
         type="button"
+        className="game-captain-chip"
         data-game-captain-chip={chip}
         onClick={() => setCaptainOnCourtModal({ team: teamKey })}
         aria-label={chip === 'kept' ? `${t('scoreboard.captainOnCourt.keep', 'Keep as game captain')}: #${kept}` : undefined}
         style={chip === 'kept' ? GAME_CAPTAIN_CHIP_KEPT : GAME_CAPTAIN_CHIP}
       >
-        {chip === 'kept' && <Pin size={14} aria-hidden="true" style={{ flex: 'none' }} />}
+        {chip === 'kept' && <Pin size={11} aria-hidden="true" style={{ flex: 'none' }} />}
         {chip === 'kept'
           ? t('scoreboard.captainOnCourt.keptChip', { n: kept, defaultValue: 'Game captain #{{n}}' })
           : t('scoreboard.captainOnCourt.designate', 'Game captain')}
@@ -16288,10 +16289,10 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 style={{ marginBottom: '2.5cqw', fontSize: (isCompactMode || isShortHeight) ? 'calc(4.4cqw * var(--cqf, 1))' : 'max(12px, calc(5.6cqw * var(--cqf, 1)))' }}
               />
             )}
-            {/* Time-out and substitution boxes: the substitution box as wide as its label on one
-                line when that fits, the time-out box the rest; with a large system font the
-                substitution label breaks at its soft hyphen instead of leaving the panel */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(min-content, 1fr) minmax(min-content, max-content)', gap: '1.25cqw', marginBottom: '2.5cqw' }}>
+            {/* Time-out and substitution boxes: the same size and look, green while a tap calls
+                one (owner 28.12.2026); with a large system font the substitution label breaks
+                at its soft hyphen instead of leaving the panel */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(min-content, 1fr))', gap: '1.25cqw', marginBottom: '2.5cqw' }}>
               <div
                 data-help-id="scoreboard-timeout-left"
                 onClick={() => {
@@ -16310,7 +16311,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                       ? 'var(--panel-2)'
                       : 'rgba(34, 197, 94, 0.2)'),
                   borderRadius: (isCompactMode || isShortHeight) ? '1.25cqw' : '2.5cqw',
-                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw',
+                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw 1.25cqw',
                   textAlign: 'center',
                   border: getTimeoutsUsed('left') >= 2
                     ? '1px solid rgba(239, 68, 68, 0.4)'
@@ -16361,7 +16362,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     setToSubDetailsModal({ type: 'substitution', side: 'left' })
                   }
                 }}
-                data-tap-hint={subBoxOpensDialog('left') || getSubstitutionDetails('left').length > 0 ? '' : undefined}
+                data-tap-hint={!subBoxOpensDialog('left') && getSubstitutionDetails('left').length > 0 ? '' : undefined}
                 className="to-sub-counter"
                 style={{
                   flex: 1,
@@ -16369,22 +16370,44 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     ? 'rgba(239, 68, 68, 0.2)'
                     : getSubstitutionsUsed('left') >= 5
                       ? 'rgba(234, 179, 8, 0.2)'
-                      : 'var(--panel-2)',
+                      : subBoxOpensDialog('left')
+                        ? 'rgba(34, 197, 94, 0.2)'
+                        : 'var(--panel-2)',
                   borderRadius: (isCompactMode || isShortHeight) ? '1.25cqw' : '2.5cqw',
-                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw',
+                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw 1.25cqw',
                   textAlign: 'center',
                   border: getSubstitutionsUsed('left') >= 6
                     ? '1px solid rgba(239, 68, 68, 0.4)'
                     : getSubstitutionsUsed('left') >= 5
                       ? '1px solid rgba(234, 179, 8, 0.4)'
-                      : '1px solid var(--border)',
-                  cursor: subBoxOpensDialog('left') || getSubstitutionDetails('left').length > 0 ? 'pointer' : 'default'
+                      : subBoxOpensDialog('left')
+                        ? '1px solid rgba(34, 197, 94, 0.4)'
+                        : '1px solid var(--border)',
+                  cursor: subBoxOpensDialog('left') || getSubstitutionDetails('left').length > 0 ? 'pointer' : 'default',
+                  position: 'relative'
                 }}
               >
+                {subBoxOpensDialog('left') && (
+                  <Pointer
+                    aria-hidden="true"
+                    data-testid="sub-tap-hint-left"
+                    data-tap-hint-icon=""
+                    style={{
+                      position: 'absolute',
+                      top: (isCompactMode || isShortHeight) ? '1cqw' : '2.5cqw',
+                      right: (isCompactMode || isShortHeight) ? '1cqw' : '2.5cqw',
+                      width: (isCompactMode || isShortHeight) ? '4.5cqw' : 'max(14px, 7cqw)',
+                      height: (isCompactMode || isShortHeight) ? '4.5cqw' : 'max(14px, 7cqw)',
+                      color: '#16a34a',
+                      opacity: 0.85,
+                      pointerEvents: 'none'
+                    }}
+                  />
+                )}
                 <div className="to-sub-value" style={{
                   fontSize: (isCompactMode || isShortHeight) ? 'calc(6.6cqw * var(--cqf, 1))' : 'calc(11.25cqw * var(--cqf, 1))',
                   fontWeight: 700,
-                  color: getSubstitutionsUsed('left') >= 6 ? '#ef4444' : getSubstitutionsUsed('left') >= 5 ? '#eab308' : 'inherit'
+                  color: getSubstitutionsUsed('left') >= 6 ? '#ef4444' : getSubstitutionsUsed('left') >= 5 ? '#eab308' : subBoxOpensDialog('left') ? '#22c55e' : 'inherit'
                 }}>{getSubstitutionsShown('left')}</div>
                 <div className="to-sub-label" style={{ fontSize: (isCompactMode || isShortHeight) ? 'calc(3.75cqw * var(--cqf, 1))' : 'max(11px, calc(5.1cqw * var(--cqf, 1)))', color: 'var(--muted)', marginTop: (isCompactMode || isShortHeight) ? '0.3cqw' : '1.25cqw' }}>{t('scoreboard.labels.substitutionFull')}</div>
               </div>
@@ -19769,10 +19792,10 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 style={{ marginBottom: '2.5cqw', fontSize: (isCompactMode || isShortHeight) ? 'calc(4.4cqw * var(--cqf, 1))' : 'max(12px, calc(5.6cqw * var(--cqf, 1)))' }}
               />
             )}
-            {/* Time-out and substitution boxes: the substitution box as wide as its label on one
-                line when that fits, the time-out box the rest; with a large system font the
-                substitution label breaks at its soft hyphen instead of leaving the panel */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(min-content, 1fr) minmax(min-content, max-content)', gap: '1.25cqw', marginBottom: (isCompactMode || isShortHeight) ? '1.25cqw' : '2.5cqw' }}>
+            {/* Time-out and substitution boxes: the same size and look, green while a tap calls
+                one (owner 28.12.2026); with a large system font the substitution label breaks
+                at its soft hyphen instead of leaving the panel */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(min-content, 1fr))', gap: '1.25cqw', marginBottom: (isCompactMode || isShortHeight) ? '1.25cqw' : '2.5cqw' }}>
               <div
                 data-help-id="scoreboard-timeout-right"
                 onClick={() => {
@@ -19791,7 +19814,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                       ? 'var(--panel-2)'
                       : 'rgba(34, 197, 94, 0.2)'),
                   borderRadius: (isCompactMode || isShortHeight) ? '1.25cqw' : '2.5cqw',
-                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw',
+                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw 1.25cqw',
                   textAlign: 'center',
                   border: getTimeoutsUsed('right') >= 2
                     ? '1px solid rgba(239, 68, 68, 0.4)'
@@ -19842,7 +19865,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     setToSubDetailsModal({ type: 'substitution', side: 'right' })
                   }
                 }}
-                data-tap-hint={subBoxOpensDialog('right') || getSubstitutionDetails('right').length > 0 ? '' : undefined}
+                data-tap-hint={!subBoxOpensDialog('right') && getSubstitutionDetails('right').length > 0 ? '' : undefined}
                 className="to-sub-counter"
                 style={{
                   flex: 1,
@@ -19850,22 +19873,44 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     ? 'rgba(239, 68, 68, 0.2)'
                     : getSubstitutionsUsed('right') >= 5
                       ? 'rgba(234, 179, 8, 0.2)'
-                      : 'var(--panel-2)',
+                      : subBoxOpensDialog('right')
+                        ? 'rgba(34, 197, 94, 0.2)'
+                        : 'var(--panel-2)',
                   borderRadius: (isCompactMode || isShortHeight) ? '1.25cqw' : '2.5cqw',
-                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw',
+                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw 1.25cqw',
                   textAlign: 'center',
                   border: getSubstitutionsUsed('right') >= 6
                     ? '1px solid rgba(239, 68, 68, 0.4)'
                     : getSubstitutionsUsed('right') >= 5
                       ? '1px solid rgba(234, 179, 8, 0.4)'
-                      : '1px solid var(--border)',
-                  cursor: subBoxOpensDialog('right') || getSubstitutionDetails('right').length > 0 ? 'pointer' : 'default'
+                      : subBoxOpensDialog('right')
+                        ? '1px solid rgba(34, 197, 94, 0.4)'
+                        : '1px solid var(--border)',
+                  cursor: subBoxOpensDialog('right') || getSubstitutionDetails('right').length > 0 ? 'pointer' : 'default',
+                  position: 'relative'
                 }}
               >
+                {subBoxOpensDialog('right') && (
+                  <Pointer
+                    aria-hidden="true"
+                    data-testid="sub-tap-hint-right"
+                    data-tap-hint-icon=""
+                    style={{
+                      position: 'absolute',
+                      top: (isCompactMode || isShortHeight) ? '1cqw' : '2.5cqw',
+                      right: (isCompactMode || isShortHeight) ? '1cqw' : '2.5cqw',
+                      width: (isCompactMode || isShortHeight) ? '4.5cqw' : 'max(14px, 7cqw)',
+                      height: (isCompactMode || isShortHeight) ? '4.5cqw' : 'max(14px, 7cqw)',
+                      color: '#16a34a',
+                      opacity: 0.85,
+                      pointerEvents: 'none'
+                    }}
+                  />
+                )}
                 <div className="to-sub-value" style={{
                   fontSize: (isCompactMode || isShortHeight) ? 'calc(6.6cqw * var(--cqf, 1))' : 'calc(11.25cqw * var(--cqf, 1))',
                   fontWeight: 700,
-                  color: getSubstitutionsUsed('right') >= 6 ? '#ef4444' : getSubstitutionsUsed('right') >= 5 ? '#eab308' : 'inherit'
+                  color: getSubstitutionsUsed('right') >= 6 ? '#ef4444' : getSubstitutionsUsed('right') >= 5 ? '#eab308' : subBoxOpensDialog('right') ? '#22c55e' : 'inherit'
                 }}>{getSubstitutionsShown('right')}</div>
                 <div className="to-sub-label" style={{ fontSize: (isCompactMode || isShortHeight) ? 'calc(3.75cqw * var(--cqf, 1))' : 'max(11px, calc(5.1cqw * var(--cqf, 1)))', color: 'var(--muted)', marginTop: (isCompactMode || isShortHeight) ? '0.3cqw' : '1.25cqw' }}>{t('scoreboard.labels.substitutionFull')}</div>
               </div>
@@ -25340,23 +25385,22 @@ function ScoreboardToolbar({ children, collapsed, onToggle, clock }) {
 }
 
 // 'Game captain' button in the team's side column (no captain on court):
-// amber-800 on amber-100, 44 px tall, as wide as the column.
+// amber-800 on amber-100, a small pill (owner 28.12.2026); its tap area is
+// larger (styles.css .game-captain-chip).
 const GAME_CAPTAIN_CHIP = {
   display: 'flex',
   alignItems: 'center',
-  justifyContent: 'center',
-  gap: '5px',
-  width: '100%',
-  marginTop: '2.5cqw',
-  padding: '4px 8px',
-  minHeight: '44px',
-  fontSize: 'max(12px, calc(5.6cqw * var(--cqf, 1)))',
+  gap: '4px',
+  margin: '6px auto 0',
+  padding: '3px 10px',
+  fontSize: '11px',
   fontWeight: 600,
-  lineHeight: 1.15,
+  lineHeight: 1.3,
+  whiteSpace: 'nowrap',
   background: '#fef3c7',
   color: '#92400e',
   border: '1px solid #f59e0b',
-  borderRadius: '8px',
+  borderRadius: '999px',
   cursor: 'pointer'
 }
 // "Keep as game captain" on: the same button, quiet (white, a pin and the

@@ -165,7 +165,7 @@ async function openScreen(matchId, courtNumber = 4) {
 }
 
 async function openDialog() {
-  expect(subBox().hasAttribute('data-tap-hint')).toBe(true)
+  expect(subBox().querySelector('[data-testid^="sub-tap-hint"]')).toBeTruthy()
   fireEvent.click(subBox())
   await waitFor(() => expect(dialog()).toBeTruthy(), { timeout: 3000 })
 }
@@ -389,7 +389,7 @@ describe('the SUB box dialog: when it opens (owner 23.11.2026)', () => {
     await settle()
     // set 2: home on the right
     const box = await waitFor(() => {
-      const b = [document.querySelector('[data-testid="sub-box-left"]'), document.querySelector('[data-testid="sub-box-right"]')].find(x => x?.hasAttribute('data-tap-hint'))
+      const b = [document.querySelector('[data-testid="sub-box-left"]'), document.querySelector('[data-testid="sub-box-right"]')].find(x => x?.querySelector('[data-testid^="sub-tap-hint"]'))
       expect(b).toBeTruthy()
       return b
     })
