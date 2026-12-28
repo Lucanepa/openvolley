@@ -1,4 +1,4 @@
-OpenVolley 26.12.16
+OpenVolley 26.12.17
 - Écran de match : SERVICE reste dans le coin, score plus grand quand les barres sont repliées
 - Les fenêtres d'une équipe s'ouvrent de son côté, avec son nom dans sa couleur
 - Partage Wi-Fi de l'ordinateur : aide plus claire sous Linux et Mac

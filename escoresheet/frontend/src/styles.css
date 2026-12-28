@@ -2529,7 +2529,7 @@ button:disabled {
 .score-row__grid {
   /* the digits: the row's height less the 1R line, and never so wide that
      the sides have no room for SERVE */
-  --score-size: calc(min(16cqw, 100cqh - 20px) * var(--cqf, 1));
+  --score-size: calc(min(15.2cqw, 100cqh - 20px) * var(--cqf, 1));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
