@@ -250,7 +250,8 @@ describe('connectView: the ways this device can use', () => {
     const device = { os: null, mobile: false }
     expect(ids(transportOptions({ served: true, desktop: true, platform: 'linux', device }))).toEqual(['hall', 'laptop', 'server', 'bluetooth'])
     expect(ids(transportOptions({ served: true, desktop: true, platform: 'windows', device }))).toEqual(['hall', 'laptop', 'server'])
-    expect(ids(transportOptions({ served: true, desktop: true, platform: 'macos', device }))).toEqual(['hall', 'server'])
+    // the app guides to Internet Sharing
+    expect(ids(transportOptions({ served: true, desktop: true, platform: 'macos', device }))).toEqual(['hall', 'laptop', 'server'])
   })
 
   it('a saved way this device cannot use opens on the recommendation', () => {

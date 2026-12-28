@@ -34,7 +34,9 @@ mod win;
 #[cfg(windows)]
 use win as platform;
 
-#[cfg(not(any(target_os = "linux", windows)))]
+// in every test build too: the tests cannot be built on macOS (tauri embeds Info.plist twice)
+#[cfg(any(test, not(any(target_os = "linux", windows))))]
+#[cfg_attr(any(target_os = "linux", windows), allow(dead_code))]
 mod other;
 #[cfg(not(any(target_os = "linux", windows)))]
 use other as platform;
@@ -78,7 +80,8 @@ pub struct HotspotStatus {
     pub reason: Option<&'static str>,
     pub detail: Option<String>,
     pub platform: &'static str,
-    /// networkmanager | mobile-hotspot | wifi-direct
+    /// networkmanager | mobile-hotspot | wifi-direct | internet-sharing (macOS:
+    /// "start" opens the system's settings, the scorer switches it on there)
     pub method: Option<&'static str>,
     /// The system will ask for an administrator password (polkit "auth").
     pub needs_admin: bool,
