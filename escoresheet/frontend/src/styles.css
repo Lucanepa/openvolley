@@ -2528,8 +2528,8 @@ button:disabled {
 
 .score-row__grid {
   /* the digits: the row's height less the 1R line, and never so wide that
-     the sides have no room for SERVE and the game captain */
-  --score-size: calc(min(14cqw, 100cqh - 20px) * var(--cqf, 1));
+     the sides have no room for SERVE */
+  --score-size: calc(min(16cqw, 100cqh - 20px) * var(--cqf, 1));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
@@ -2540,50 +2540,20 @@ button:disabled {
 }
 
 /* One side of that row (Scoreboard renderServeSide): the SERVE box in the
-   outer corner, always at the same place, and the game captain (C #7) between
-   it and the score (owner 28.12.2026: the button pushed SERVE to the score). */
+   outer corner, always at the same place. */
 .serve-side {
   display: grid;
   min-width: 0;
   min-height: 0;
 }
 
-.serve-side__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: minmax(0, 1fr);
-  column-gap: 8px;
-  align-items: center;
-  min-height: 0;
-}
-
-.serve-side__grid[data-side='right'] {
-  grid-template-columns: auto minmax(0, 1fr);
-}
-
 .serve-side__indicator {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
   min-height: 0;
   pointer-events: none;
-}
-
-.serve-side__chip {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.serve-side__grid[data-side='right'] .serve-side__indicator {
-  grid-column: 2;
-}
-
-.serve-side__grid[data-side='right'] .serve-side__chip {
-  grid-column: 1;
 }
 
 /* The referees' names beside the court: small, they matter least here */

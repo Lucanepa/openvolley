@@ -145,9 +145,8 @@
         <div class="score-row">
           <div class="score-row__grid">
             <div class="serve-side">
-              <div class="serve-side__grid" data-side="left">
-                <div class="serve-side__indicator">
-                  <img alt="Serving team" src="/src/ball_fallback.png">
+              <div class="serve-side__indicator">
+                <img alt="Serving team" src="/src/ball_fallback.png">
             <div>
               <span data-testid="score-left">
                 "0"
@@ -156,9 +155,8 @@
               <span data-testid="score-right">
                 "0"
             <div class="serve-side">
-              <div class="serve-side__grid" data-side="right">
-                <div class="serve-side__indicator">
-                  <img alt="Serving team" src="/src/ball_fallback.png">
+              <div class="serve-side__indicator">
+                <img alt="Serving team" src="/src/ball_fallback.png">
         <div class="court-slot">
           <div class="court">
             <div class="court-attack-line court-attack-left">

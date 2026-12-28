@@ -157,7 +157,7 @@ import { DateTimeField } from '../ui/DateField.jsx'
 import { askConfirm } from '../utils/askConfirm.js'
 import { freeStorageBytes, isStorageFullError, LOW_STORAGE_BYTES } from '../utils/storageSpace'
 import { backdropDismiss } from '../ui/backdropDismiss.js'
-import { ArrowUpDown, ChevronDown, Cross, LayoutDashboard, Pointer, RotateCcw } from 'lucide-react'
+import { ArrowUpDown, ChevronDown, Cross, LayoutDashboard, Pin, Pointer, RotateCcw } from 'lucide-react'
 import { LiberoMoveBoxes, LiberoMoveTitle } from './scoreboard/LiberoMove.jsx'
 import { useDiagCommits } from '../diagnostics/commits'
 import { preload, usePreloaded } from '../utils/preload'
@@ -5882,118 +5882,117 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     right: gameCaptainChipOf(rightTeamLineupSet, leftIsHome ? 'away' : 'home')
   }
 
-  // The chip shows only "C #7" / "C ?"; the words are for screen readers and
-  // the tooltip.
-  const gameCaptainChipLabel = (chip, teamKey) => chip === 'kept'
-    ? `${t('scoreboard.captainOnCourt.keep', 'Keep as game captain')}: #${keptGameCaptain(data?.match, teamKey)}`
-    : t('scoreboard.captainOnCourt.designate', 'Game captain')
+  // That button, in the team's side column under the sanctions (owner
+  // 28.12.2026: not beside the score, where it pushed the SERVE box)
+  const renderGameCaptainButton = (side) => {
+    const chip = showRefereeRow && gameCaptainChip[side]
+    if (!chip) return null
+    const teamKey = (side === 'left') === leftIsHome ? 'home' : 'away'
+    const kept = chip === 'kept' ? keptGameCaptain(data?.match, teamKey) : null
+    return (
+      <button
+        type="button"
+        data-game-captain-chip={chip}
+        onClick={() => setCaptainOnCourtModal({ team: teamKey })}
+        aria-label={chip === 'kept' ? `${t('scoreboard.captainOnCourt.keep', 'Keep as game captain')}: #${kept}` : undefined}
+        style={chip === 'kept' ? GAME_CAPTAIN_CHIP_KEPT : GAME_CAPTAIN_CHIP}
+      >
+        {chip === 'kept' && <Pin size={14} aria-hidden="true" style={{ flex: 'none' }} />}
+        {chip === 'kept'
+          ? t('scoreboard.captainOnCourt.keptChip', { n: kept, defaultValue: 'Game captain #{{n}}' })
+          : t('scoreboard.captainOnCourt.designate', 'Game captain')}
+      </button>
+    )
+  }
 
   // One side of the row above the court: the SERVE indicator (its label and
-  // the server's number box) in the outer corner, always there, and that
-  // side's game captain chip between it and the score (styles.css
-  // .serve-side). The box is as wide as two digits with their padding
+  // the server's number box), always in the outer corner. The box is as wide as two digits with their padding
   // (#1 -> #12 moves nothing) and the number scales with the side (container
   // units of the indicator's area). The indicator is rendered on both sides,
   // hidden on the one not serving, so nothing moves when the serve changes.
   const renderServeSide = (side) => {
     const serving = side === 'left' ? leftServing : rightServing
     const servingPlayer = sideCovered(side) ? null : (side === 'left' ? leftTeam : rightTeam).playersOnCourt.find(p => p.position === 'I')
-    const chip = showRefereeRow && gameCaptainChip[side]
-    const teamKey = side === 'left' ? (leftIsHome ? 'home' : 'away') : (leftIsHome ? 'away' : 'home')
     return (
       <div className="serve-side" style={{
         gridColumn: side === 'left' ? 1 : 3,
         gridRow: showRefereeRow ? '1 / 3' : 1,
         alignSelf: 'stretch'
       }}>
-        <div className="serve-side__grid" data-side={side}>
-          {/* kept off the score digits by vmin(2). Hidden during the
-              deciding set's setup: the serve shows beside its buttons there */}
-          <div className="serve-side__indicator" style={{
-            visibility: serving && showRefereeRow ? 'visible' : 'hidden',
-            [side === 'left' ? 'paddingRight' : 'paddingLeft']: vmin(2)
-          }}>
-            {!servingPlayer || !servingPlayer.number ? (
-              // Line-up not set: just the ball
-              <img
-                src={ballImage} onError={(e) => e.target.src = ballFallback}
-                alt={t('common.servingTeam')}
-                style={{ ...serveBallBaseStyle, width: vmin(6), height: vmin(6), alignSelf: side === 'left' ? 'flex-start' : 'flex-end' }}
-              />
-            ) : (
-              // the indicator's whole area is the container (its units size
-              // the number); the label and the box inside it are as wide as
-              // their content, on the score's side
-              <div data-serve-area={side} style={{
-                flex: '1 1 0',
-                minHeight: 0,
-                containerType: 'size',
+        {/* kept off the score digits by vmin(2). Hidden during the
+            deciding set's setup: the serve shows beside its buttons there */}
+        <div className="serve-side__indicator" style={{
+          visibility: serving && showRefereeRow ? 'visible' : 'hidden',
+          [side === 'left' ? 'paddingRight' : 'paddingLeft']: vmin(2)
+        }}>
+          {!servingPlayer || !servingPlayer.number ? (
+            // Line-up not set: just the ball
+            <img
+              src={ballImage} onError={(e) => e.target.src = ballFallback}
+              alt={t('common.servingTeam')}
+              style={{ ...serveBallBaseStyle, width: vmin(6), height: vmin(6), alignSelf: side === 'left' ? 'flex-start' : 'flex-end' }}
+            />
+          ) : (
+            // the indicator's whole area is the container (its units size
+            // the number); the label and the box inside it are as wide as
+            // their content, on the score's side
+            <div data-serve-area={side} style={{
+              flex: '1 1 0',
+              minHeight: 0,
+              containerType: 'size',
+              display: 'flex',
+              // in the outer corner of its side (owner, 15.11: "much more on
+              // the corner"; it stood next to the score since 08.11)
+              justifyContent: side === 'left' ? 'flex-start' : 'flex-end'
+            }}>
+              <div data-serve-indicator={side} style={{
                 display: 'flex',
-                // in the outer corner of its side (owner, 15.11: "much more on
-                // the corner"; it stood next to the score since 08.11)
-                justifyContent: side === 'left' ? 'flex-start' : 'flex-end'
+                flexDirection: 'column',
+                alignItems: 'stretch',
+                gap: '4px',
+                height: '100%',
+                maxWidth: '100%'
               }}>
-                <div data-serve-indicator={side} style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'stretch',
-                  gap: '4px',
-                  height: '100%',
-                  maxWidth: '100%'
+                <div style={{
+                  fontSize: vmin(2.25),
+                  lineHeight: 1.2,
+                  fontWeight: 700,
+                  color: 'var(--accent)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '2px',
+                  textAlign: 'center'
                 }}>
-                  <div style={{
-                    fontSize: vmin(2.25),
-                    lineHeight: 1.2,
+                  {t('scoreboard.serveLabel', 'Serve')}
+                </div>
+                <div data-serve-number-box={side} style={{
+                  flex: '1 1 0',
+                  minHeight: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  // the number's size: the area's height less the label,
+                  // the gap and the border; two digits and the padding
+                  // within its width. The padding is in the number's em.
+                  fontSize: `min(calc((calc(100cqh * var(--cqf, 1)) - ${vmin(2.25) * 1.2 + 4 + 6}px) * 0.94), calc(60cqw * var(--cqf, 1)))`,
+                  padding: `0 ${SERVE_NUMBER_PAD_EM}em`,
+                  background: 'rgba(34, 197, 94, 0.1)',
+                  border: '3px solid var(--accent)',
+                  borderRadius: '10px'
+                }}>
+                  <span style={{
+                    lineHeight: 1,
                     fontWeight: 700,
                     color: 'var(--accent)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '2px',
+                    fontVariantNumeric: 'tabular-nums',
+                    // two digits wide for any number
+                    minWidth: '2ch',
                     textAlign: 'center'
                   }}>
-                    {t('scoreboard.serveLabel', 'Serve')}
-                  </div>
-                  <div data-serve-number-box={side} style={{
-                    flex: '1 1 0',
-                    minHeight: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    // the number's size: the area's height less the label,
-                    // the gap and the border; two digits and the padding
-                    // within its width. The padding is in the number's em.
-                    fontSize: `min(calc((calc(100cqh * var(--cqf, 1)) - ${vmin(2.25) * 1.2 + 4 + 6}px) * 0.94), calc(60cqw * var(--cqf, 1)))`,
-                    padding: `0 ${SERVE_NUMBER_PAD_EM}em`,
-                    background: 'rgba(34, 197, 94, 0.1)',
-                    border: '3px solid var(--accent)',
-                    borderRadius: '10px'
-                  }}>
-                    <span style={{
-                      lineHeight: 1,
-                      fontWeight: 700,
-                      color: 'var(--accent)',
-                      fontVariantNumeric: 'tabular-nums',
-                      // two digits wide for any number
-                      minWidth: '2ch',
-                      textAlign: 'center'
-                    }}>
-                      {servingPlayer.number}
-                    </span>
-                  </div>
+                    {servingPlayer.number}
+                  </span>
                 </div>
               </div>
-            )}
-          </div>
-          {chip && (
-            <button
-              className="serve-side__chip"
-              data-game-captain-chip={chip}
-              onClick={() => setCaptainOnCourtModal({ team: teamKey })}
-              aria-label={gameCaptainChipLabel(chip, teamKey)}
-              title={gameCaptainChipLabel(chip, teamKey)}
-              style={chip === 'kept' ? GAME_CAPTAIN_CHIP_KEPT : GAME_CAPTAIN_CHIP}
-            >
-              {chip === 'kept' ? `C #${keptGameCaptain(data?.match, teamKey)}` : 'C ?'}
-            </button>
+            </div>
           )}
         </div>
       </div>
@@ -16539,6 +16538,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               </div>
             )}
 
+            {renderGameCaptainButton('left')}
             {/* Status boxes for team sanctions */}
             <div style={{ marginTop: '2.5cqw', display: 'flex', flexDirection: 'column', gap: '1.25cqw' }}>
               {data?.match?.sanctions?.[leftIsHome ? 'improperRequestHome' : 'improperRequestAway'] && (
@@ -20019,6 +20019,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               </div>
             )}
 
+            {renderGameCaptainButton('right')}
             {/* Status boxes for team sanctions */}
             <div style={{ marginTop: '2.5cqw', display: 'flex', flexDirection: 'column', gap: '1.25cqw' }}>
               {data?.match?.sanctions?.[leftIsHome ? 'improperRequestAway' : 'improperRequestHome'] && (
@@ -25338,28 +25339,31 @@ function ScoreboardToolbar({ children, collapsed, onToggle, clock }) {
   )
 }
 
-// Game captain chip above the court ("C ?" while no captain is on court):
-// amber-800 on amber-100, 44 px tall.
+// 'Game captain' button in the team's side column (no captain on court):
+// amber-800 on amber-100, 44 px tall, as wide as the column.
 const GAME_CAPTAIN_CHIP = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '5px',
+  width: '100%',
+  marginTop: '2.5cqw',
   padding: '4px 8px',
-  minWidth: '44px',
   minHeight: '44px',
-  fontSize: '16px',
-  fontWeight: 700,
+  fontSize: 'max(12px, calc(5.6cqw * var(--cqf, 1)))',
+  fontWeight: 600,
   lineHeight: 1.15,
-  whiteSpace: 'nowrap',
   background: '#fef3c7',
   color: '#92400e',
   border: '1px solid #f59e0b',
   borderRadius: '8px',
   cursor: 'pointer'
 }
-// "Keep as game captain" on: the same button, quiet (white, the kept
-// player's number), a status rather than a question
+// "Keep as game captain" on: the same button, quiet (white, a pin and the
+// kept player's number), a status rather than a question
 const GAME_CAPTAIN_CHIP_KEPT = {
   ...GAME_CAPTAIN_CHIP,
   background: '#ffffff',
-  color: '#92400e',
   border: '1px solid #fcd34d'
 }
 
