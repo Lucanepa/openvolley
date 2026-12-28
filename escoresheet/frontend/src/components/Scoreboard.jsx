@@ -5947,6 +5947,13 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               justifyContent: side === 'left' ? 'flex-start' : 'flex-end'
             }}>
               <div data-serve-indicator={side} style={{
+                // The label and the number grow with the side: the label up to
+                // what the longest one (Aufschlag) has room for, the number to
+                // the height below it. --serve-two is its size with two digits,
+                // which also gives the box its width.
+                '--serve-label': `max(${vmin(2.25)}px, calc(min(15cqh, 13cqw) * var(--cqf, 1)))`,
+                '--serve-fit': 'calc(100cqh * var(--cqf, 1) - var(--serve-label) * 1.2 - 10px)',
+                '--serve-two': 'min(calc(var(--serve-fit) * 0.94), calc(56cqw * var(--cqf, 1)))',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'stretch',
@@ -5955,7 +5962,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 maxWidth: '100%'
               }}>
                 <div style={{
-                  fontSize: vmin(2.25),
+                  fontSize: 'var(--serve-label)',
                   lineHeight: 1.2,
                   fontWeight: 700,
                   color: 'var(--accent)',
@@ -5971,11 +5978,14 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  // the number's size: the area's height less the label,
-                  // the gap and the border; two digits and the padding
-                  // within its width. The padding is in the number's em.
-                  fontSize: `min(calc((calc(100cqh * var(--cqf, 1)) - ${vmin(2.25) * 1.2 + 4 + 6}px) * 0.94), calc(60cqw * var(--cqf, 1)))`,
+                  fontSize: 'var(--serve-two)',
+                  // the padding is in the number's em
                   padding: `0 ${SERVE_NUMBER_PAD_EM}em`,
+                  // two digits wide for any number
+                  minWidth: `calc(2ch + ${2 * SERVE_NUMBER_PAD_EM}em + 6px)`,
+                  boxSizing: 'border-box',
+                  fontWeight: 700,
+                  fontVariantNumeric: 'tabular-nums',
                   background: 'rgba(34, 197, 94, 0.1)',
                   border: '3px solid var(--accent)',
                   borderRadius: '10px'
@@ -5985,8 +5995,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     fontWeight: 700,
                     color: 'var(--accent)',
                     fontVariantNumeric: 'tabular-nums',
-                    // two digits wide for any number
-                    minWidth: '2ch',
+                    // one digit fills the same box: larger, as high as it allows
+                    ...(String(servingPlayer.number).length === 1 && { fontSize: 'min(var(--serve-fit), calc(var(--serve-two) * 1.75))' }),
                     textAlign: 'center'
                   }}>
                     {servingPlayer.number}

@@ -1,0 +1,4 @@
+OpenVolley 26.12.16
+- Schermata di gara: SERVIZIO resta nell'angolo, punteggio più grande con le barre chiuse
+- Le finestre di una squadra si aprono dal suo lato, con il nome nel suo colore
+- Hotspot del computer: aiuto più chiaro su Linux e Mac
