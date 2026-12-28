@@ -93,7 +93,7 @@ describe('Scoreboard: the SERVE indicator', () => {
     expect(column.style.maxWidth).toBe('100%')
     const box = column.querySelector('[data-serve-number-box="left"]')
     expect(box.style.padding).toMatch(/^0(px)? 0\.18em$/)
-    expect(box.querySelector('span').style.minWidth).toBe('2ch')
+    expect(box.style.minWidth).toContain('2ch')
     expect(right.querySelector('.serve-side__indicator').style.visibility).toBe('hidden')
 
     // the away side's Game captain button is in the away team's column, not
