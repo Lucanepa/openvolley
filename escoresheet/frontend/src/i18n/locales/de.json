@@ -644,6 +644,7 @@
     "rosterSplit_other": "({{players}} + {{count}} Liberos)"
   },
   "scoreboard": {
+    "resultsWon": "Gewonnen",
     "playerOfficials": {
       "onCourtAs": "Auf dem Feld als #{{number}}",
       "onBenchAs": "Auf der Bank als {{role}}",

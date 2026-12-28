@@ -3428,7 +3428,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     return sideA === 'left' ? teamAKey === 'home' : teamAKey !== 'home'
   }, [data?.set, data?.match, teamAKey])
   // A dialog about one team opens over its half of the court (scoreboard/phoneLayout teamDialogSide)
-  const dialogSide = (team) => teamDialogSide({ onLeft: (team === 'home') === leftIsHome, centred: centreDialogs, width: viewportWidth })
+  const dialogSide = (team) => teamDialogSide({ onLeft: (team === 'home') === leftIsHome, phoneView: isPhoneView, width: viewportWidth })
 
   // Calculate sets won by each team
   const setsWon = useMemo(() => {
@@ -21642,7 +21642,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     ...teamBoxStyle(requestingTeamColor)
                   }}>{requestingTeamLabel}</span>
                   <span>{requestingTeamScore}</span>
-                  <span>:</span>
+                  <span style={{ transform: 'translateY(-0.08em)' }}>:</span>
                   <span>{otherTeamScore}</span>
                   <span style={{
                     fontSize: '16px',
@@ -23035,6 +23035,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         })
         const visibleSets = Array.from(setsByIndex.values()).sort((a, b) => a.index - b.index)
         const side = dialogSide(teamKey)
+        // up to twice its size, inside the screen or its half
+        const zoom = Math.min(2, ((side === 'center' ? viewportWidth : viewportWidth / 2) - 32) / 370)
 
         return (
           <>
@@ -23059,10 +23061,11 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   borderRadius: '12px',
                   padding: '24px',
                   fontSize: '16px',
-                  // drawn at twice its size: inside its half, a long team name wraps
-                  ...(side === 'center' ? { minWidth: '300px' } : { boxSizing: 'border-box', minWidth: 'min(300px, calc(25vw - 16px))', maxWidth: 'calc(25vw - 16px)' }),
+                  boxSizing: 'border-box',
+                  width: '370px',
+                  flexShrink: 0,
                   boxShadow: '0 16px 48px rgba(0, 0, 0, 0.5)',
-                  transform: 'scale(2)',
+                  transform: `scale(${zoom})`,
                   transformOrigin: 'center center'
                 }}
               >
@@ -23079,11 +23082,12 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                   <thead>
                     <tr style={{ borderBottom: '2px solid var(--border)' }}>
-                      <th style={{ padding: '6px 4px', textAlign: 'center', fontWeight: 600, fontSize: '12px' }}>Set</th>
-                      <th style={{ padding: '6px 4px', textAlign: 'center', fontWeight: 600, fontSize: '12px' }}>P</th>
-                      <th style={{ padding: '6px 4px', textAlign: 'center', fontWeight: 600, fontSize: '12px' }}>W</th>
-                      <th style={{ padding: '6px 4px', textAlign: 'center', fontWeight: 600, fontSize: '12px' }}>S</th>
-                      <th style={{ padding: '6px 4px', textAlign: 'center', fontWeight: 600, fontSize: '12px' }}>T</th>
+                      {[
+                        t('scoreboard.set'), t('correctionBoard.typeScoreLabel'), t('scoreboard.resultsWon', 'Won'),
+                        t('board.subs'), t('board.timeouts')
+                      ].map(label => (
+                        <th key={label} style={{ padding: '6px 4px', textAlign: 'center', fontWeight: 600, fontSize: '11px' }}>{label}</th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
@@ -23415,7 +23419,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                         ...teamBoxStyle(requestingTeamColor)
                       }}>{requestingTeamLabel}</span>
                       <span>{requestingTeamScore}</span>
-                      <span>:</span>
+                      <span style={{ transform: 'translateY(-0.08em)' }}>:</span>
                       <span>{otherTeamScore}</span>
                       <span style={{
                         fontSize: '16px',

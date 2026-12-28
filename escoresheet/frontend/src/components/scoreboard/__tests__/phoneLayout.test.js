@@ -21,11 +21,11 @@ describe('detectDisplayMode (the automatic display mode)', () => {
 })
 
 describe('teamDialogSide (a dialog about one team)', () => {
-  it('over the team’s half on a big screen, in the middle on a small or narrow one', () => {
-    expect(teamDialogSide({ onLeft: true, centred: false, width: 1280 })).toBe('left')
-    expect(teamDialogSide({ onLeft: false, centred: false, width: 1280 })).toBe('right')
-    expect(teamDialogSide({ onLeft: true, centred: true, width: 1280 })).toBe('center')
-    expect(teamDialogSide({ onLeft: false, centred: false, width: 800 })).toBe('center')
+  it('over the team’s half, in the middle on a phone or a narrow screen', () => {
+    expect(teamDialogSide({ onLeft: true, width: 1280 })).toBe('left')
+    expect(teamDialogSide({ onLeft: false, width: 962 })).toBe('right')
+    expect(teamDialogSide({ onLeft: true, phoneView: true, width: 932 })).toBe('center')
+    expect(teamDialogSide({ onLeft: false, width: 800 })).toBe('center')
   })
 })
 

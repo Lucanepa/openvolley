@@ -652,6 +652,7 @@
     "rosterSplit_other": "({{players}} + {{count}} liberos)"
   },
   "scoreboard": {
+    "resultsWon": "Won",
     "playerOfficials": {
       "onCourtAs": "On court as #{{number}}",
       "onBenchAs": "On the bench as {{role}}",

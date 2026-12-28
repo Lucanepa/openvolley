@@ -655,6 +655,7 @@
     "rosterSplit_other": "({{players}} + {{count}} Liberos)"
   },
   "scoreboard": {
+    "resultsWon": "Gwunne",
     "playerOfficials": {
       "onCourtAs": "Uf em Fäld als #{{number}}",
       "onBenchAs": "Uf de Bank als {{role}}",
