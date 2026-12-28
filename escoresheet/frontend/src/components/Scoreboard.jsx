@@ -5882,121 +5882,118 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     right: gameCaptainChipOf(rightTeamLineupSet, leftIsHome ? 'away' : 'home')
   }
 
+  // That button, in the team's side column under the sanctions (owner
+  // 28.12.2026: not beside the score, where it pushed the SERVE box)
+  const renderGameCaptainButton = (side) => {
+    const chip = showRefereeRow && gameCaptainChip[side]
+    if (!chip) return null
+    const teamKey = (side === 'left') === leftIsHome ? 'home' : 'away'
+    const kept = chip === 'kept' ? keptGameCaptain(data?.match, teamKey) : null
+    return (
+      <button
+        type="button"
+        className="game-captain-chip"
+        data-game-captain-chip={chip}
+        onClick={() => setCaptainOnCourtModal({ team: teamKey })}
+        aria-label={chip === 'kept' ? `${t('scoreboard.captainOnCourt.keep', 'Keep as game captain')}: #${kept}` : undefined}
+        style={chip === 'kept' ? GAME_CAPTAIN_CHIP_KEPT : GAME_CAPTAIN_CHIP}
+      >
+        {chip === 'kept' && <Pin size={11} aria-hidden="true" style={{ flex: 'none' }} />}
+        {chip === 'kept'
+          ? t('scoreboard.captainOnCourt.keptChip', { n: kept, defaultValue: 'Game captain #{{n}}' })
+          : t('scoreboard.captainOnCourt.designate', 'Game captain')}
+      </button>
+    )
+  }
+
   // One side of the row above the court: the SERVE indicator (its label and
-  // the server's number box) and that side's Game captain button. The box
-  // runs from the top of the score row down to the court (owner, 2026-11-08:
-  // it was a small box in the corner), next to the score and as wide as its
-  // content: the number, two digits wide whatever it is (#1 -> #12 moves
-  // nothing), with its padding (owner, 3.0.16: "auto width is fine"; it
-  // filled the side before). The number scales with the side (container
-  // units of the indicator's area). The Game captain button keeps its place in the outer bottom
-  // corner: the box stands beside it where the side is wide enough, above it
-  // where not (styles.css .serve-side). The indicator is rendered on both
-  // sides, hidden on the one not serving, so nothing moves when the serve
-  // changes sides.
+  // the server's number box), always in the outer corner. The box is as wide as two digits with their padding
+  // (#1 -> #12 moves nothing) and the number scales with the side (container
+  // units of the indicator's area). The indicator is rendered on both sides,
+  // hidden on the one not serving, so nothing moves when the serve changes.
   const renderServeSide = (side) => {
     const serving = side === 'left' ? leftServing : rightServing
     const servingPlayer = sideCovered(side) ? null : (side === 'left' ? leftTeam : rightTeam).playersOnCourt.find(p => p.position === 'I')
-    const chip = showRefereeRow && gameCaptainChip[side]
-    const teamKey = side === 'left' ? (leftIsHome ? 'home' : 'away') : (leftIsHome ? 'away' : 'home')
     return (
       <div className="serve-side" style={{
         gridColumn: side === 'left' ? 1 : 3,
         gridRow: showRefereeRow ? '1 / 3' : 1,
         alignSelf: 'stretch'
       }}>
-        <div className={`serve-side__grid${chip ? ' serve-side__grid--chip' : ''}`} data-side={side}>
-          {/* kept off the score digits by vmin(2). Hidden during the
-              deciding set's setup: the serve shows beside its buttons there */}
-          <div className="serve-side__indicator" style={{
-            visibility: serving && showRefereeRow ? 'visible' : 'hidden',
-            [side === 'left' ? 'paddingRight' : 'paddingLeft']: vmin(2)
-          }}>
-            {!servingPlayer || !servingPlayer.number ? (
-              // Line-up not set: just the ball
-              <img
-                src={ballImage} onError={(e) => e.target.src = ballFallback}
-                alt={t('common.servingTeam')}
-                style={{ ...serveBallBaseStyle, width: vmin(6), height: vmin(6), alignSelf: side === 'left' ? 'flex-start' : 'flex-end' }}
-              />
-            ) : (
-              // the indicator's whole area is the container (its units size
-              // the number); the label and the box inside it are as wide as
-              // their content, on the score's side
-              <div data-serve-area={side} style={{
-                flex: '1 1 0',
-                minHeight: 0,
-                containerType: 'size',
+        {/* kept off the score digits by vmin(2). Hidden during the
+            deciding set's setup: the serve shows beside its buttons there */}
+        <div className="serve-side__indicator" style={{
+          visibility: serving && showRefereeRow ? 'visible' : 'hidden',
+          [side === 'left' ? 'paddingRight' : 'paddingLeft']: vmin(2)
+        }}>
+          {!servingPlayer || !servingPlayer.number ? (
+            // Line-up not set: just the ball
+            <img
+              src={ballImage} onError={(e) => e.target.src = ballFallback}
+              alt={t('common.servingTeam')}
+              style={{ ...serveBallBaseStyle, width: vmin(6), height: vmin(6), alignSelf: side === 'left' ? 'flex-start' : 'flex-end' }}
+            />
+          ) : (
+            // the indicator's whole area is the container (its units size
+            // the number); the label and the box inside it are as wide as
+            // their content, on the score's side
+            <div data-serve-area={side} style={{
+              flex: '1 1 0',
+              minHeight: 0,
+              containerType: 'size',
+              display: 'flex',
+              // in the outer corner of its side (owner, 15.11: "much more on
+              // the corner"; it stood next to the score since 08.11)
+              justifyContent: side === 'left' ? 'flex-start' : 'flex-end'
+            }}>
+              <div data-serve-indicator={side} style={{
                 display: 'flex',
-                // in the outer corner of its side (owner, 15.11: "much more on
-                // the corner"; it stood next to the score since 08.11)
-                justifyContent: side === 'left' ? 'flex-start' : 'flex-end'
+                flexDirection: 'column',
+                alignItems: 'stretch',
+                gap: '4px',
+                height: '100%',
+                maxWidth: '100%'
               }}>
-                <div data-serve-indicator={side} style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'stretch',
-                  gap: '4px',
-                  height: '100%',
-                  maxWidth: '100%'
+                <div style={{
+                  fontSize: vmin(2.25),
+                  lineHeight: 1.2,
+                  fontWeight: 700,
+                  color: 'var(--accent)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '2px',
+                  textAlign: 'center'
                 }}>
-                  <div style={{
-                    fontSize: vmin(2.25),
-                    lineHeight: 1.2,
+                  {t('scoreboard.serveLabel', 'Serve')}
+                </div>
+                <div data-serve-number-box={side} style={{
+                  flex: '1 1 0',
+                  minHeight: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  // the number's size: the area's height less the label,
+                  // the gap and the border; two digits and the padding
+                  // within its width. The padding is in the number's em.
+                  fontSize: `min(calc((calc(100cqh * var(--cqf, 1)) - ${vmin(2.25) * 1.2 + 4 + 6}px) * 0.94), calc(60cqw * var(--cqf, 1)))`,
+                  padding: `0 ${SERVE_NUMBER_PAD_EM}em`,
+                  background: 'rgba(34, 197, 94, 0.1)',
+                  border: '3px solid var(--accent)',
+                  borderRadius: '10px'
+                }}>
+                  <span style={{
+                    lineHeight: 1,
                     fontWeight: 700,
                     color: 'var(--accent)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '2px',
+                    fontVariantNumeric: 'tabular-nums',
+                    // two digits wide for any number
+                    minWidth: '2ch',
                     textAlign: 'center'
                   }}>
-                    {t('scoreboard.serveLabel', 'Serve')}
-                  </div>
-                  <div data-serve-number-box={side} style={{
-                    flex: '1 1 0',
-                    minHeight: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    // the number's size: the area's height less the label,
-                    // the gap and the border; two digits and the padding
-                    // within its width. The padding is in the number's em.
-                    fontSize: `min(calc((calc(100cqh * var(--cqf, 1)) - ${vmin(2.25) * 1.2 + 4 + 6}px) * 0.94), calc(60cqw * var(--cqf, 1)))`,
-                    padding: `0 ${SERVE_NUMBER_PAD_EM}em`,
-                    background: 'rgba(34, 197, 94, 0.1)',
-                    border: '3px solid var(--accent)',
-                    borderRadius: '10px'
-                  }}>
-                    <span style={{
-                      lineHeight: 1,
-                      fontWeight: 700,
-                      color: 'var(--accent)',
-                      fontVariantNumeric: 'tabular-nums',
-                      // two digits wide for any number
-                      minWidth: '2ch',
-                      textAlign: 'center'
-                    }}>
-                      {servingPlayer.number}
-                    </span>
-                  </div>
+                    {servingPlayer.number}
+                  </span>
                 </div>
               </div>
-            )}
-          </div>
-          {chip && (
-            <button
-              className="serve-side__chip"
-              data-game-captain-chip={chip}
-              onClick={() => setCaptainOnCourtModal({ team: teamKey })}
-              aria-label={chip === 'kept' ? `${t('scoreboard.captainOnCourt.keep', 'Keep as game captain')}: #${keptGameCaptain(data?.match, teamKey)}` : undefined}
-              style={chip === 'kept' ? GAME_CAPTAIN_CHIP_KEPT : GAME_CAPTAIN_CHIP}
-            >
-              {chip === 'kept' ? (
-                <>
-                  <Pin size={14} aria-hidden="true" style={{ flex: 'none' }} />
-                  {t('scoreboard.captainOnCourt.keptChip', { n: keptGameCaptain(data?.match, teamKey), defaultValue: 'Game captain #{{n}}' })}
-                </>
-              ) : t('scoreboard.captainOnCourt.designate', 'Game captain')}
-            </button>
+            </div>
           )}
         </div>
       </div>
@@ -15001,6 +14998,17 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   const leftTeamKeyNow = leftIsHome ? 'home' : 'away'
   const rightTeamKeyNow = leftIsHome ? 'away' : 'home'
   const teamTitleOf = (teamKey) => teamKey === leftTeamKeyNow ? `${teamALabel} · ${courtLeftName}` : `${teamBLabel} · ${courtRightName}`
+  // The same in the team's colour: the heading of its dialogs (time-out,
+  // substitution, libero, sanction)
+  const teamHeading = (teamKey) => (
+    <span
+      data-testid="dialog-team"
+      className="inline-block min-w-0 max-w-full break-words rounded-lg px-3 py-1 text-[17px] font-bold leading-snug"
+      style={teamBoxStyle((teamKey === leftTeamKeyNow ? leftTeam : rightTeam).color || (teamKey === 'home' ? '#ef4444' : '#3b82f6'))}
+    >
+      {teamTitleOf(teamKey)}
+    </span>
+  )
 
   // Help content function - deprecated, interactive help system replaces this
   const getHelpContent = () => {
@@ -16281,10 +16289,10 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 style={{ marginBottom: '2.5cqw', fontSize: (isCompactMode || isShortHeight) ? 'calc(4.4cqw * var(--cqf, 1))' : 'max(12px, calc(5.6cqw * var(--cqf, 1)))' }}
               />
             )}
-            {/* Time-out and substitution boxes: the substitution box as wide as its label on one
-                line when that fits, the time-out box the rest; with a large system font the
-                substitution label breaks at its soft hyphen instead of leaving the panel */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(min-content, 1fr) minmax(min-content, max-content)', gap: '1.25cqw', marginBottom: '2.5cqw' }}>
+            {/* Time-out and substitution boxes: the same size and look, green while a tap calls
+                one (owner 28.12.2026); with a large system font the substitution label breaks
+                at its soft hyphen instead of leaving the panel */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(min-content, 1fr))', gap: '1.25cqw', marginBottom: '2.5cqw' }}>
               <div
                 data-help-id="scoreboard-timeout-left"
                 onClick={() => {
@@ -16303,7 +16311,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                       ? 'var(--panel-2)'
                       : 'rgba(34, 197, 94, 0.2)'),
                   borderRadius: (isCompactMode || isShortHeight) ? '1.25cqw' : '2.5cqw',
-                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw',
+                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw 1.25cqw',
                   textAlign: 'center',
                   border: getTimeoutsUsed('left') >= 2
                     ? '1px solid rgba(239, 68, 68, 0.4)'
@@ -16354,7 +16362,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     setToSubDetailsModal({ type: 'substitution', side: 'left' })
                   }
                 }}
-                data-tap-hint={subBoxOpensDialog('left') || getSubstitutionDetails('left').length > 0 ? '' : undefined}
+                data-tap-hint={!subBoxOpensDialog('left') && getSubstitutionDetails('left').length > 0 ? '' : undefined}
                 className="to-sub-counter"
                 style={{
                   flex: 1,
@@ -16362,22 +16370,44 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     ? 'rgba(239, 68, 68, 0.2)'
                     : getSubstitutionsUsed('left') >= 5
                       ? 'rgba(234, 179, 8, 0.2)'
-                      : 'var(--panel-2)',
+                      : subBoxOpensDialog('left')
+                        ? 'rgba(34, 197, 94, 0.2)'
+                        : 'var(--panel-2)',
                   borderRadius: (isCompactMode || isShortHeight) ? '1.25cqw' : '2.5cqw',
-                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw',
+                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw 1.25cqw',
                   textAlign: 'center',
                   border: getSubstitutionsUsed('left') >= 6
                     ? '1px solid rgba(239, 68, 68, 0.4)'
                     : getSubstitutionsUsed('left') >= 5
                       ? '1px solid rgba(234, 179, 8, 0.4)'
-                      : '1px solid var(--border)',
-                  cursor: subBoxOpensDialog('left') || getSubstitutionDetails('left').length > 0 ? 'pointer' : 'default'
+                      : subBoxOpensDialog('left')
+                        ? '1px solid rgba(34, 197, 94, 0.4)'
+                        : '1px solid var(--border)',
+                  cursor: subBoxOpensDialog('left') || getSubstitutionDetails('left').length > 0 ? 'pointer' : 'default',
+                  position: 'relative'
                 }}
               >
+                {subBoxOpensDialog('left') && (
+                  <Pointer
+                    aria-hidden="true"
+                    data-testid="sub-tap-hint-left"
+                    data-tap-hint-icon=""
+                    style={{
+                      position: 'absolute',
+                      top: (isCompactMode || isShortHeight) ? '1cqw' : '2.5cqw',
+                      right: (isCompactMode || isShortHeight) ? '1cqw' : '2.5cqw',
+                      width: (isCompactMode || isShortHeight) ? '4.5cqw' : 'max(14px, 7cqw)',
+                      height: (isCompactMode || isShortHeight) ? '4.5cqw' : 'max(14px, 7cqw)',
+                      color: '#16a34a',
+                      opacity: 0.85,
+                      pointerEvents: 'none'
+                    }}
+                  />
+                )}
                 <div className="to-sub-value" style={{
                   fontSize: (isCompactMode || isShortHeight) ? 'calc(6.6cqw * var(--cqf, 1))' : 'calc(11.25cqw * var(--cqf, 1))',
                   fontWeight: 700,
-                  color: getSubstitutionsUsed('left') >= 6 ? '#ef4444' : getSubstitutionsUsed('left') >= 5 ? '#eab308' : 'inherit'
+                  color: getSubstitutionsUsed('left') >= 6 ? '#ef4444' : getSubstitutionsUsed('left') >= 5 ? '#eab308' : subBoxOpensDialog('left') ? '#22c55e' : 'inherit'
                 }}>{getSubstitutionsShown('left')}</div>
                 <div className="to-sub-label" style={{ fontSize: (isCompactMode || isShortHeight) ? 'calc(3.75cqw * var(--cqf, 1))' : 'max(11px, calc(5.1cqw * var(--cqf, 1)))', color: 'var(--muted)', marginTop: (isCompactMode || isShortHeight) ? '0.3cqw' : '1.25cqw' }}>{t('scoreboard.labels.substitutionFull')}</div>
               </div>
@@ -16531,6 +16561,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               </div>
             )}
 
+            {renderGameCaptainButton('left')}
             {/* Status boxes for team sanctions */}
             <div style={{ marginTop: '2.5cqw', display: 'flex', flexDirection: 'column', gap: '1.25cqw' }}>
               {data?.match?.sanctions?.[leftIsHome ? 'improperRequestHome' : 'improperRequestAway'] && (
@@ -17442,27 +17473,12 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           </ScoreboardTeamColumn>
 
           <ScoreboardCourtColumn>
-            {/* The score with the SERVE indicators beside it, then 1R and the
-                Game captain buttons: one grid, so a SERVE box can run down
-                beside 1R to the court (renderServeSide). Three columns,
-                the outer two equal, so the score and the 1R name sit over the
-                net whatever is beside them. The score and the SERVE label are
-                a quarter smaller than they were (score min(11vw, 11vh)): the
-                court below takes the height (Point Hub board at 1280 x 800,
-                2026-11-08). */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
-              // the 1R row is as tall as a Game captain button whenever one shows,
-              // so a SERVE box above that button keeps the score row's height
-              gridTemplateRows: showRefereeRow
-                ? `minmax(${vmin(9)}px, auto) minmax(${gameCaptainChip.left || gameCaptainChip.right ? GAME_CAPTAIN_CHIP.minHeight : '0px'}, auto)`
-                : `minmax(${vmin(9)}px, auto)`,
-              // the centre column's own gap between its rows
-              rowGap: 'inherit',
-              alignItems: 'center',
-              width: '100%'
-            }}>
+            {/* The score with the SERVE indicators beside it, then 1R: one
+                grid as high as the space the court leaves (styles.css
+                .score-row). Three columns, the outer two equal, so the score
+                and the 1R name sit over the net whatever is beside them. */}
+            <div className="score-row">
+            <div className="score-row__grid">
               {renderServeSide('left')}
 
               {/* Score display */}
@@ -17478,7 +17494,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 alignItems: 'center',
                 justifyItems: 'center',
                 justifySelf: 'center',
-                fontSize: 'min(8vw, calc(8vh + var(--tall-extra, 0px) * 0.9))',
+                fontSize: 'var(--score-size)',
                 pointerEvents: 'none'
               }}>
                 {/* Left Score */}
@@ -17486,7 +17502,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   justifySelf: 'end',
                   fontFamily: getScoreFont(),
                   fontVariantNumeric: 'tabular-nums',
-                  fontSize: 'min(8vw, calc(8vh + var(--tall-extra, 0px) * 0.9))',
+                  fontSize: 'var(--score-size)',
                   fontWeight: 500,
                   lineHeight: 1,
                   textAlign: 'center'
@@ -17495,7 +17511,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 {/* Colon */}
                 <span style={{
                   fontFamily: getScoreFont(),
-                  fontSize: 'min(8vw, calc(8vh + var(--tall-extra, 0px) * 0.9))',
+                  fontSize: 'var(--score-size)',
                   fontWeight: 700,
                   lineHeight: 1,
                   color: '#22c55e',
@@ -17508,7 +17524,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   justifySelf: 'start',
                   fontFamily: getScoreFont(),
                   fontVariantNumeric: 'tabular-nums',
-                  fontSize: 'min(8vw, calc(8vh + var(--tall-extra, 0px) * 0.9))',
+                  fontSize: 'var(--score-size)',
                   fontWeight: 500,
                   lineHeight: 1,
                   textAlign: 'center'
@@ -17524,18 +17540,12 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 const ref1Name = ref1 ? `${ref1.firstName || ''} ${ref1.lastName || ''}`.trim() : null
                 if (!ref1Name) return null
                 return (
-                  <span style={{
-                    gridColumn: 2,
-                    gridRow: 2,
-                    justifySelf: 'center',
-                    fontSize: isLaptopMode ? '13px' : '16px',
-                    color: 'var(--muted)',
-                    whiteSpace: 'nowrap'
-                  }}>
+                  <span className="court-referee" style={{ gridColumn: 2, gridRow: 2, justifySelf: 'center' }}>
                     1R: {ref1Name}
                   </span>
                 )
               })()}
+            </div>
             </div>
 
             {/* Hide court area during Set 5 setup until confirmation */}
@@ -18926,11 +18936,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                       height: ref2Name ? 'auto' : '12px'
                     }}>
                       {ref2Name && (
-                        <span style={{
-                          fontSize: isLaptopMode ? '13px' : '16px',
-                          color: 'var(--muted)',
-                          whiteSpace: 'nowrap'
-                        }}>
+                        <span className="court-referee">
                           2R: {ref2Name}
                         </span>
                       )}
@@ -19786,10 +19792,10 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 style={{ marginBottom: '2.5cqw', fontSize: (isCompactMode || isShortHeight) ? 'calc(4.4cqw * var(--cqf, 1))' : 'max(12px, calc(5.6cqw * var(--cqf, 1)))' }}
               />
             )}
-            {/* Time-out and substitution boxes: the substitution box as wide as its label on one
-                line when that fits, the time-out box the rest; with a large system font the
-                substitution label breaks at its soft hyphen instead of leaving the panel */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(min-content, 1fr) minmax(min-content, max-content)', gap: '1.25cqw', marginBottom: (isCompactMode || isShortHeight) ? '1.25cqw' : '2.5cqw' }}>
+            {/* Time-out and substitution boxes: the same size and look, green while a tap calls
+                one (owner 28.12.2026); with a large system font the substitution label breaks
+                at its soft hyphen instead of leaving the panel */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(min-content, 1fr))', gap: '1.25cqw', marginBottom: (isCompactMode || isShortHeight) ? '1.25cqw' : '2.5cqw' }}>
               <div
                 data-help-id="scoreboard-timeout-right"
                 onClick={() => {
@@ -19808,7 +19814,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                       ? 'var(--panel-2)'
                       : 'rgba(34, 197, 94, 0.2)'),
                   borderRadius: (isCompactMode || isShortHeight) ? '1.25cqw' : '2.5cqw',
-                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw',
+                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw 1.25cqw',
                   textAlign: 'center',
                   border: getTimeoutsUsed('right') >= 2
                     ? '1px solid rgba(239, 68, 68, 0.4)'
@@ -19859,7 +19865,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     setToSubDetailsModal({ type: 'substitution', side: 'right' })
                   }
                 }}
-                data-tap-hint={subBoxOpensDialog('right') || getSubstitutionDetails('right').length > 0 ? '' : undefined}
+                data-tap-hint={!subBoxOpensDialog('right') && getSubstitutionDetails('right').length > 0 ? '' : undefined}
                 className="to-sub-counter"
                 style={{
                   flex: 1,
@@ -19867,22 +19873,44 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     ? 'rgba(239, 68, 68, 0.2)'
                     : getSubstitutionsUsed('right') >= 5
                       ? 'rgba(234, 179, 8, 0.2)'
-                      : 'var(--panel-2)',
+                      : subBoxOpensDialog('right')
+                        ? 'rgba(34, 197, 94, 0.2)'
+                        : 'var(--panel-2)',
                   borderRadius: (isCompactMode || isShortHeight) ? '1.25cqw' : '2.5cqw',
-                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw',
+                  padding: (isCompactMode || isShortHeight) ? '1.25cqw' : '3.75cqw 1.25cqw',
                   textAlign: 'center',
                   border: getSubstitutionsUsed('right') >= 6
                     ? '1px solid rgba(239, 68, 68, 0.4)'
                     : getSubstitutionsUsed('right') >= 5
                       ? '1px solid rgba(234, 179, 8, 0.4)'
-                      : '1px solid var(--border)',
-                  cursor: subBoxOpensDialog('right') || getSubstitutionDetails('right').length > 0 ? 'pointer' : 'default'
+                      : subBoxOpensDialog('right')
+                        ? '1px solid rgba(34, 197, 94, 0.4)'
+                        : '1px solid var(--border)',
+                  cursor: subBoxOpensDialog('right') || getSubstitutionDetails('right').length > 0 ? 'pointer' : 'default',
+                  position: 'relative'
                 }}
               >
+                {subBoxOpensDialog('right') && (
+                  <Pointer
+                    aria-hidden="true"
+                    data-testid="sub-tap-hint-right"
+                    data-tap-hint-icon=""
+                    style={{
+                      position: 'absolute',
+                      top: (isCompactMode || isShortHeight) ? '1cqw' : '2.5cqw',
+                      right: (isCompactMode || isShortHeight) ? '1cqw' : '2.5cqw',
+                      width: (isCompactMode || isShortHeight) ? '4.5cqw' : 'max(14px, 7cqw)',
+                      height: (isCompactMode || isShortHeight) ? '4.5cqw' : 'max(14px, 7cqw)',
+                      color: '#16a34a',
+                      opacity: 0.85,
+                      pointerEvents: 'none'
+                    }}
+                  />
+                )}
                 <div className="to-sub-value" style={{
                   fontSize: (isCompactMode || isShortHeight) ? 'calc(6.6cqw * var(--cqf, 1))' : 'calc(11.25cqw * var(--cqf, 1))',
                   fontWeight: 700,
-                  color: getSubstitutionsUsed('right') >= 6 ? '#ef4444' : getSubstitutionsUsed('right') >= 5 ? '#eab308' : 'inherit'
+                  color: getSubstitutionsUsed('right') >= 6 ? '#ef4444' : getSubstitutionsUsed('right') >= 5 ? '#eab308' : subBoxOpensDialog('right') ? '#22c55e' : 'inherit'
                 }}>{getSubstitutionsShown('right')}</div>
                 <div className="to-sub-label" style={{ fontSize: (isCompactMode || isShortHeight) ? 'calc(3.75cqw * var(--cqf, 1))' : 'max(11px, calc(5.1cqw * var(--cqf, 1)))', color: 'var(--muted)', marginTop: (isCompactMode || isShortHeight) ? '0.3cqw' : '1.25cqw' }}>{t('scoreboard.labels.substitutionFull')}</div>
               </div>
@@ -20036,6 +20064,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               </div>
             )}
 
+            {renderGameCaptainButton('right')}
             {/* Status boxes for team sanctions */}
             <div style={{ marginTop: '2.5cqw', display: 'flex', flexDirection: 'column', gap: '1.25cqw' }}>
               {data?.match?.sanctions?.[leftIsHome ? 'improperRequestAway' : 'improperRequestHome'] && (
@@ -21615,7 +21644,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           opened; never from the live time-out count (it changes on confirm). */}
       {timeoutModal && !timeoutModal.started && (
         <Modal
-          title={t('scoreboard.timeoutRequest.title', { team: timeoutModal.team === 'home' ? (data?.homeTeam?.name || t('common.homeTeam')) : (data?.awayTeam?.name || t('common.awayTeam')) })}
+          title={teamHeading(timeoutModal.team)}
           open={true}
           position={dialogSide(timeoutModal.team)}
           onClose={cancelTimeout}
@@ -23281,25 +23310,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       )}
 
       {sanctionConfirmModal && (() => {
-        const teamData = sanctionConfirmModal.team === 'home' ? data?.homeTeam : data?.awayTeam
-        const teamColor = teamData?.color || (sanctionConfirmModal.team === 'home' ? '#ef4444' : '#3b82f6')
-        const teamLabel = sanctionConfirmModal.team === teamAKey ? 'A' : 'B'
-        const teamName = teamData?.name || (sanctionConfirmModal.team === 'home' ? t('common.homeTeam') : t('common.awayTeam'))
-
         return (
           <Modal
-            title={
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <span>{teamName}</span>
-                <span style={{
-                  padding: '4px 12px',
-                  borderRadius: '6px',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  ...teamBoxStyle(teamColor)
-                }}>{teamLabel}</span>
-              </div>
-            }
+            title={teamHeading(sanctionConfirmModal.team)}
             open={true}
             position={dialogSide(sanctionConfirmModal.team)}
             onClose={cancelSanctionConfirm}
@@ -23361,29 +23374,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
 
       {/* not for the SUB box dialog's pairs: its Confirm was the confirmation */}
       {substitutionConfirm && !substitutionConfirm.viaDialog && (() => {
-        const teamData = substitutionConfirm.team === 'home' ? data?.homeTeam : data?.awayTeam
-        const teamColor = teamData?.color || (substitutionConfirm.team === 'home' ? '#ef4444' : '#3b82f6')
-        const teamLabel = substitutionConfirm.team === teamAKey ? 'A' : 'B'
-        const teamName = teamData?.name || (substitutionConfirm.team === 'home' ? t('common.homeTeam') : t('common.awayTeam'))
-
         return (
           <Modal
-            title={
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                <span style={{ fontSize: '19px' }}>{teamName}</span>
-                <span
-                  style={{
-                    padding: '5px 14px',
-                    borderRadius: '7px',
-                    fontSize: '17px',
-                    fontWeight: 700,
-                    ...teamBoxStyle(teamColor)
-                  }}
-                >
-                  {teamLabel}
-                </span>
-              </div>
-            }
+            title={teamHeading(substitutionConfirm.team)}
             open={true}
             position={dialogSide(substitutionConfirm.team)}
             onClose={cancelSubstitutionConfirm}
@@ -23469,11 +23462,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       })()}
 
       {liberoConfirm && (() => {
-        const teamData = liberoConfirm.team === 'home' ? data?.homeTeam : data?.awayTeam
-        const teamColor = teamData?.color || (liberoConfirm.team === 'home' ? '#ef4444' : '#3b82f6')
-        const teamLabel = liberoConfirm.team === teamAKey ? 'A' : 'B'
-        const teamName = teamData?.name || (liberoConfirm.team === 'home' ? t('common.homeTeam') : t('common.awayTeam'))
-
         // Get libero number from players list
         const teamPlayers = liberoConfirm.team === 'home' ? data?.homePlayers : data?.awayPlayers
         const liberoPlayer = teamPlayers?.find(p => p.libero === liberoConfirm.liberoIn)
@@ -23517,14 +23505,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 paddingBottom: '16px',
                 borderBottom: '2px solid #e5e7eb'
               }}>
-                <span style={{ fontSize: '18px', fontWeight: 600, color: '#1f2937' }}>{teamName}</span>
-                <span style={{
-                  padding: '4px 12px',
-                  borderRadius: '6px',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  ...teamBoxStyle(teamColor)
-                }}>{teamLabel}</span>
+                {teamHeading(liberoConfirm.team)}
               </div>
 
               <LiberoMoveTitle testId="libero-confirm-title">
@@ -25403,29 +25384,30 @@ function ScoreboardToolbar({ children, collapsed, onToggle, clock }) {
   )
 }
 
-// 'Game captain' chip above the court (no captain on court): amber-800 on
-// amber-100, 13 px, 44 px tall (was #fbbf24 on a pale tint, 10 px, 21 px).
+// 'Game captain' button in the team's side column (no captain on court):
+// amber-800 on amber-100, a small pill (owner 28.12.2026); its tap area is
+// larger (styles.css .game-captain-chip).
 const GAME_CAPTAIN_CHIP = {
-  padding: '6px 12px',
-  minHeight: '44px',
-  fontSize: '13px',
+  display: 'flex',
+  alignItems: 'center',
+  gap: '4px',
+  margin: '6px auto 0',
+  padding: '3px 10px',
+  fontSize: '11px',
   fontWeight: 600,
-  lineHeight: 1.15,
+  lineHeight: 1.3,
+  whiteSpace: 'nowrap',
   background: '#fef3c7',
   color: '#92400e',
   border: '1px solid #f59e0b',
-  borderRadius: '8px',
+  borderRadius: '999px',
   cursor: 'pointer'
 }
 // "Keep as game captain" on: the same button, quiet (white, a pin and the
 // kept player's number), a status rather than a question
 const GAME_CAPTAIN_CHIP_KEPT = {
   ...GAME_CAPTAIN_CHIP,
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '5px',
   background: '#ffffff',
-  color: '#92400e',
   border: '1px solid #fcd34d'
 }
 

@@ -194,7 +194,7 @@ describe('time-out request (owner report: "this set?" and the 1st/2nd flash)', (
 describe('time-out and team-sanction texts', () => {
   const LOCALES = { en, de, 'de-CH': deCH, fr, it: it_ }
   const KEYS = [
-    'timeoutRequest.title', 'timeoutRequest.count', 'timeoutRequest.notRecorded', 'confirmFailed',
+    'timeoutRequest.count', 'timeoutRequest.notRecorded', 'confirmFailed',
     'teamSanctionConfirm.thirdTimeout', 'teamSanctionConfirm.applyImproperRequest',
     'teamSanctionConfirm.applyDelayWarning', 'teamSanctionConfirm.applyDelayPenalty',
     'teamSanctionConfirm.repeatedImproperRequest', 'teamSanctionConfirm.repeatedDelay',

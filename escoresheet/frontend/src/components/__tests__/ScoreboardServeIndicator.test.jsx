@@ -42,7 +42,7 @@ afterAll(() => {
 })
 
 describe('Scoreboard: the SERVE indicator', () => {
-  it('fills its side down to the court, beside that side\'s Game captain button', async () => {
+  it('fills its side down to the court, the Game captain button in the team column', async () => {
     const home = await db.teams.add({ name: 'Home' })
     const away = await db.teams.add({ name: 'Away' })
     // the away captain (#7) is not in the line-up: the away side shows a Game captain button
@@ -68,7 +68,7 @@ describe('Scoreboard: the SERVE indicator', () => {
     render(<ScaleProvider><AlertProvider><LoggingProvider><Scoreboard matchId={matchId} /></LoggingProvider></AlertProvider></ScaleProvider>)
     const sides = () => [...document.querySelectorAll('.serve-side')]
     await waitFor(() => expect(sides()).toHaveLength(2))
-    await waitFor(() => expect(document.querySelector('.serve-side__chip')).toBeTruthy())
+    await waitFor(() => expect(document.querySelector('[data-game-captain-chip]')).toBeTruthy())
     const [left, right] = sides()
 
     // both cells run from the score row down through the 1R row
@@ -96,13 +96,13 @@ describe('Scoreboard: the SERVE indicator', () => {
     expect(box.querySelector('span').style.minWidth).toBe('2ch')
     expect(right.querySelector('.serve-side__indicator').style.visibility).toBe('hidden')
 
-    // the away side's Game captain button is in the away cell, next to the
-    // (hidden) indicator, and stays usable
-    const grid = right.querySelector('.serve-side__grid')
-    expect(grid.classList.contains('serve-side__grid--chip')).toBe(true)
-    expect(grid.dataset.side).toBe('right')
-    expect(left.querySelector('.serve-side__chip')).toBeNull()
-    const chip = grid.querySelector('.serve-side__chip')
+    // the away side's Game captain button is in the away team's column, not
+    // beside the score (it pushed the SERVE box, owner 28.12.2026)
+    expect(document.querySelector('.score-row [data-game-captain-chip]')).toBeNull()
+    const chips = document.querySelectorAll('[data-game-captain-chip]')
+    expect(chips).toHaveLength(1)
+    const chip = chips[0]
+    expect(chip.closest('aside').querySelector('[data-testid="column-team-right"]')).toBeTruthy()
     expect(chip.textContent).toBe('Game captain')
     fireEvent.click(chip)
     await waitFor(() => expect([...document.querySelectorAll('[role=dialog]')].some(d => d.textContent.includes('Game captain'))).toBe(true))
@@ -146,7 +146,7 @@ describe('Scoreboard: the Game captain button', () => {
     // the score shows, the line-ups are read: still no button
     await waitFor(() => expect(document.querySelector('.serve-side__indicator')?.textContent).toBe('Serve1'))
     await new Promise(r => setTimeout(r, 300))
-    expect(document.querySelector('.serve-side__chip')).toBeNull()
+    expect(document.querySelector('[data-game-captain-chip]')).toBeNull()
     cleanup()
   })
 
@@ -154,7 +154,7 @@ describe('Scoreboard: the Game captain button', () => {
     // #4 was game captain before the team captain came back (and left again)
     await seedMatch({ awayCourtCaptain: null, awayRememberedCourtCaptain: 4 })
     const chip = await waitFor(() => {
-      const c = document.querySelector('.serve-side__chip')
+      const c = document.querySelector('[data-game-captain-chip]')
       expect(c).toBeTruthy()
       return c
     })

@@ -1124,7 +1124,6 @@
     "sentOffOnCourt": "Le n° {{number}} est expulsé ou disqualifié et encore sur le terrain : enregistre d'abord le remplacement.",
     "storageLow": "Le stockage de cet appareil est presque plein : il reste {{mb}} Mo pour OpenVolley. Libère de l'espace maintenant (supprime d'anciens téléchargements ou d'autres fichiers) : une fois plein, plus rien ne pourra être enregistré.",
     "timeoutRequest": {
-      "title": "Temps-mort : {{team}}",
       "count": "{{to}} {{n}} sur 2",
       "notRecorded": "Le temps-mort n'a pas été enregistré. Réessaie."
     },

@@ -1125,7 +1125,6 @@
     "sentOffOnCourt": "Il n. {{number}} è espulso o squalificato ed è ancora in campo: registra prima la sostituzione.",
     "storageLow": "La memoria di questo dispositivo è quasi piena: restano {{mb}} MB per OpenVolley. Libera spazio ora (elimina vecchi download o altri file): quando è piena, non si può registrare più nulla.",
     "timeoutRequest": {
-      "title": "Timeout: {{team}}",
       "count": "{{to}} {{n}} di 2",
       "notRecorded": "Il timeout non è stato registrato. Riprova."
     },
