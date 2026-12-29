@@ -541,7 +541,7 @@
       "nightTime": "Quest’ora è in piena notte. Controlla.",
       "numberNotWhole": "«{{value}}» non è un numero di maglia. Solo numeri interi da 1 a 99.",
       "numberRange": "I numeri di maglia vanno da 1 a 99. «{{value}}» non esiste.",
-      "numberDuplicate": "Il numero {{value}} è già usato da un altro giocatore della rosa. Ogni numero una sola volta.",
+      "numberDuplicate": "Errore: numero doppio",
       "missingNumbers": "Questi giocatori non hanno un numero di maglia: {{names}}. Assegna un numero a ciascuno o rimuovi il giocatore.",
       "playersWithoutNumbers": "{{count}} giocatore(i) senza numero",
       "fixIssues": "Correggere i seguenti problemi:\n\n• {{issues}}",

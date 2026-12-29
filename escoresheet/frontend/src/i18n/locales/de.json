@@ -534,7 +534,7 @@
       "nightTime": "Diese Uhrzeit ist mitten in der Nacht. Bitte prüfen.",
       "numberNotWhole": "«{{value}}» ist keine Trikotnummer. Nur ganze Zahlen von 1 bis 99, ohne Komma oder Minus.",
       "numberRange": "Trikotnummern gehen von 1 bis 99. «{{value}}» gibt es nicht.",
-      "numberDuplicate": "Die Nummer {{value}} hat im Kader schon ein anderer Spieler. Jede Nummer nur einmal.",
+      "numberDuplicate": "Fehler: Nummer doppelt",
       "missingNumbers": "Diese Spieler haben keine Trikotnummer: {{names}}. Gib jedem eine Nummer oder entferne den Spieler.",
       "playersWithoutNumbers": "{{count}} Spieler ohne Trikotnummer",
       "fixIssues": "Bitte folgende Probleme beheben:\n\n• {{issues}}",

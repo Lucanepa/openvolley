@@ -1481,6 +1481,45 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
     return <div className="setup"><p>{t('common.loading')}</p></div>
   }
 
+  // Top right in landscape, so the confirm button stands in the middle (owner
+  // 29.12.2026); on a phone above that button
+  const scoresheetMenu = (
+    <MenuList
+      buttonLabel={<span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><FileTextIcon size={14} />{!isCompact && t('header.scoresheet')}</span>}
+      buttonTitle={isCompact ? t('header.scoresheet') : ''}
+      buttonClassName={TOOLBAR_TRIGGER}
+      showArrow={true}
+      // phone: above "Confirm the coin toss", so it opens upward
+      position={phone ? 'center' : 'right'}
+      vertical={phone ? 'top' : 'bottom'}
+      items={[
+        {
+          key: 'scoresheet-preview',
+          icon: <SearchIcon />,
+          label: t('header.preview'),
+          onClick: async () => {
+            try {
+              if (!match) {
+                showAlert(t('coinToss.noMatchData'), 'error')
+                return
+              }
+
+              // the page reads the match from this device's database (?matchId=)
+              const opened = openAppWindow(`/scoresheet/?matchId=${matchId}`, { features: 'width=1200,height=900', title: t('header.scoresheet') })
+
+              if (!opened.ok) {
+                showAlert(t(openFailedMessageKey(opened, 'coinToss.allowPopups')), 'warning')
+              }
+            } catch (error) {
+              console.error('Error opening scoresheet:', error)
+              showAlert(t('coinToss.failedToOpenScoresheet', { error: error.message || 'Unknown error' }), 'error')
+            }
+          }
+        }
+      ]}
+    />
+  )
+
   return (
     <div className="setup" style={{
       // 95vw, but never past the padding of the panel and its container
@@ -1511,7 +1550,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
         : { display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 12, marginBottom: Math.round(8 * vhScale), flexShrink: 0 }}>
         <Button variant="toolbar" size="xl" icon={ArrowLeft} className="shrink-0 justify-self-start font-medium" onClick={onBack}>{t('common.back')}</Button>
         <h1 className="min-w-0 text-2xl sm:text-3xl font-bold tracking-tight text-stone-900" style={{ margin: 0, textAlign: phone ? 'left' : 'center' }}>{t('coinToss.title')}</h1>
-        {!phone && <div />}
+        {!phone && <div className="justify-self-end">{scoresheetMenu}</div>}
       </div>
 
       {/* Switch buttons row */}
@@ -1761,50 +1800,10 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
 
       {/* Bottom buttons */}
 
-      {/* Landscape: the Scoresheet menu and the confirm button share one row.
-          On their own rows they ran past the bottom of a tablet held sideways
-          with its system bars showing (962x539, the button cut off, tablet
-          check 16.11.2026). A phone keeps them stacked (contents). */}
       <div style={phone
         ? { display: 'contents' }
-        : { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: isCompact ? 8 : Math.round(12 * vhScale), paddingBottom: isCompact ? 12 : Math.round(20 * vhScale), flexShrink: 0 }}>
-      <div style={{ display: 'flex', justifyContent: 'center', flexShrink: 0 }}>
-        <MenuList
-          buttonLabel={<span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><FileTextIcon size={14} />{!isCompact && t('header.scoresheet')}</span>}
-          buttonTitle={isCompact ? t('header.scoresheet') : ''}
-          buttonClassName={TOOLBAR_TRIGGER}
-          showArrow={true}
-          position="center"
-          // upward: on a phone "Confirm the coin toss" sits right under this
-          // menu; in landscape the row is at the bottom of the screen
-          vertical="top"
-          items={[
-            {
-              key: 'scoresheet-preview',
-              icon: <SearchIcon />,
-              label: t('header.preview'),
-              onClick: async () => {
-                try {
-                  if (!match) {
-                    showAlert(t('coinToss.noMatchData'), 'error')
-                    return
-                  }
-
-                  // the page reads the match from this device's database (?matchId=)
-                  const opened = openAppWindow(`/scoresheet/?matchId=${matchId}`, { features: 'width=1200,height=900', title: t('header.scoresheet') })
-
-                  if (!opened.ok) {
-                    showAlert(t(openFailedMessageKey(opened, 'coinToss.allowPopups')), 'warning')
-                  }
-                } catch (error) {
-                  console.error('Error opening scoresheet:', error)
-                  showAlert(t('coinToss.failedToOpenScoresheet', { error: error.message || 'Unknown error' }), 'error')
-                }
-              }
-            }
-          ]}
-        />
-      </div>
+        : { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '4px 12px', marginTop: isCompact ? 8 : Math.round(12 * vhScale), paddingBottom: isCompact ? 12 : Math.round(20 * vhScale), flexShrink: 0 }}>
+      {phone && <div style={{ display: 'flex', justifyContent: 'center', flexShrink: 0 }}>{scoresheetMenu}</div>}
       {/* The page's commit: emerald confirm (saves the toss); once confirmed,
           going back to the match is the neutral dark action. */}
       <div className="ov-kit" data-help-id="cointoss-confirm-button" style={{ display: 'flex', justifyContent: 'center', flexShrink: 0 }}>
@@ -1819,7 +1818,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
         )}
       </div>
       {/* what the confirm still refuses, in words under it (all at once) */}
-      <MissingNote id="confirm-coin-toss-missing" className="text-center" items={isCoinTossConfirmed ? [] : coinTossBlockers()} />
+      <MissingNote id="confirm-coin-toss-missing" className={`text-center ${phone ? '' : 'basis-full'}`} items={isCoinTossConfirmed ? [] : coinTossBlockers()} />
       </div>
 
       {/* Roster Modal */}
@@ -1925,7 +1924,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                       const numberProblem = shirtNumberProblem(p.number)
                       const numberNote = numberProblem
                         ? t(numberProblem === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(p.number).trim() })
-                        : isDuplicate ? t('matchSetup.validation.numberDuplicate', { value: p.number }) : null
+                        : isDuplicate ? t('matchSetup.validation.numberDuplicate') : null
                       const toggleCaptain = () => {
                         setRoster(roster.map((player, idx) => ({
                           ...player,

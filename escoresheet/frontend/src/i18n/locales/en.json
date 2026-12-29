@@ -542,7 +542,7 @@
       "nightTime": "This time is in the middle of the night. Please check.",
       "numberNotWhole": "“{{value}}” is not a shirt number. Whole numbers from 1 to 99 only, no decimals or minus.",
       "numberRange": "Shirt numbers run from 1 to 99. “{{value}}” does not exist.",
-      "numberDuplicate": "Number {{value}} is already used by another player in this roster. Each number once.",
+      "numberDuplicate": "Error: duplicate number",
       "missingNumbers": "These players have no shirt number: {{names}}. Give each one a number or remove the player.",
       "playersWithoutNumbers": "{{count}} player(s) without jersey numbers",
       "fixIssues": "Please fix the following issues:\n\n• {{issues}}",

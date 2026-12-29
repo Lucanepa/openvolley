@@ -540,7 +540,7 @@
       "nightTime": "Cette heure est en pleine nuit. Vérifie-la.",
       "numberNotWhole": "« {{value}} » n’est pas un numéro de maillot. Nombres entiers de 1 à 99 uniquement.",
       "numberRange": "Les numéros de maillot vont de 1 à 99. « {{value}} » n’existe pas.",
-      "numberDuplicate": "Le numéro {{value}} est déjà pris par un autre joueur de l’effectif. Un seul joueur par numéro.",
+      "numberDuplicate": "Erreur : numéro en double",
       "missingNumbers": "Ces joueurs n'ont pas de numéro de maillot : {{names}}. Donne un numéro à chacun ou retire le joueur.",
       "playersWithoutNumbers": "{{count}} joueur(s) sans numéro de maillot",
       "fixIssues": "Corrige d'abord ces points :\n\n• {{issues}}",

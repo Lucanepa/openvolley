@@ -541,7 +541,7 @@
       "nightTime": "D Ziit isch mitts i dr Nacht. Bitte prüefe.",
       "numberNotWhole": "«{{value}}» isch kei Trikotnummere. Nur ganzi Zahle vo 1 bis 99, ohni Komma oder Minus.",
       "numberRange": "Trikotnummere gönd vo 1 bis 99. «{{value}}» gits nöd.",
-      "numberDuplicate": "D Nummere {{value}} hät im Kader scho en anderer Spiiler. Jedi Nummere nur eis Mal.",
+      "numberDuplicate": "Fehler: Nummere dopplet",
       "missingNumbers": "Die Spieler händ kei Trikotnummere: {{names}}. Gib jedem e Nummere oder lösch de Spieler.",
       "playersWithoutNumbers": "{{count}} Spieler ohni Trikotnummere",
       "fixIssues": "Bitte die folgende Problem behebe:\n\n• {{issues}}",

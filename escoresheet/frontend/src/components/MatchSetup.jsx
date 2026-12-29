@@ -5500,7 +5500,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             const numberProblem = shirtNumberProblem(p.number)
             const numberNote = numberProblem
               ? t(numberProblem === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(p.number).trim() })
-              : isDuplicate ? t('matchSetup.validation.numberDuplicate', { value: p.number }) : null
+              : isDuplicate ? t('matchSetup.validation.numberDuplicate') : null
 
             // Determine border style based on captain/libero status
             const isCaptain = p.isCaptain || false
@@ -6416,7 +6416,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             const numberProblem = shirtNumberProblem(p.number)
             const numberNote = numberProblem
               ? t(numberProblem === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(p.number).trim() })
-              : isDuplicate ? t('matchSetup.validation.numberDuplicate', { value: p.number }) : null
+              : isDuplicate ? t('matchSetup.validation.numberDuplicate') : null
 
             const isCaptain = p.isCaptain || false
             const isLibero = !!p.libero
