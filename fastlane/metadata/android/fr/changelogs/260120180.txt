@@ -1,0 +1,6 @@
+OpenVolley 26.12.18
+- Photo de la liste avec ton téléphone : scanne le code QR, prends la photo, envoie-la
+- Échange des libéros directement sur le terrain, nouveau bouton Remarques
+- Corrections : une sanction supprimée peut emporter son point et son remplacement
+- Tirage au sort et effectif : les numéros manquants sont bien visibles
+- Termes officiels des règles dans toutes les langues

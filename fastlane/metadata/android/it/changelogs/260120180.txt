@@ -1,0 +1,6 @@
+OpenVolley 26.12.18
+- Foto della lista con il telefono: scansiona il codice QR, scatta la foto, inviala
+- Scambio dei libero direttamente sul campo, nuovo pulsante Osservazioni
+- Correzioni: una sanzione tolta può portare via il suo punto e la sostituzione
+- Sorteggio e rosa: i numeri mancanti si vedono bene
+- Termini ufficiali del regolamento in tutte le lingue
