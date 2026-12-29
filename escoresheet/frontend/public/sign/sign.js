@@ -58,7 +58,7 @@
     },
     it: {
       title: 'Firma come {role}', captainOf: 'capitano di {team}', coachOf: 'allenatore di {team}', scorer: 'segnapunti',
-      asstScorer: 'segnapunti assistente', ref1: '1° arbitro', ref2: '2° arbitro', team: 'squadra {l}', match: 'Partita n. {n}',
+      asstScorer: 'assistente segnapunti', ref1: '1° arbitro', ref2: '2° arbitro', team: 'squadra {l}', match: 'Gara n. {n}',
       hint: 'Firma qui', clear: 'Cancella', done: 'Fatto', pad: 'Area firma', loading: 'Apertura…', sending: 'Invio…',
       sent: 'Firma inviata. Puoi chiudere questa pagina.', sendFailed: 'Invio non riuscito. Controlla la connessione e tocca di nuovo Fatto.',
       openFailed: 'Dispositivo del segnapunti non raggiungibile. Controlla la connessione; nuovo tentativo…',

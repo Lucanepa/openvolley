@@ -142,7 +142,7 @@ describe('the real-match view preparation', () => {
     globalThis.fetch = async () => ({ ok: true, json: async () => s401089 })
     render(<WatchMatch lang="en" />)
     // 401089: team A is the away team and serves first in set 1
-    expect(await screen.findByText(`Coin toss: ${s401089.away} is team A. The scoresheet does not record the toss, so take team A as its winner. ${s401089.away} serves first in set 1.`)).toBeTruthy()
+    expect(await screen.findByText(`Toss: ${s401089.away} is team A. The scoresheet does not record the toss, so take team A as its winner. ${s401089.away} serves first in set 1.`)).toBeTruthy()
   })
 })
 

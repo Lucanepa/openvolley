@@ -31,19 +31,19 @@ describe('App: confirming the coin toss', () => {
     mountApp()
     await waitFor(() => expect(button('Continue match')).toBeTruthy())
     fireEvent.click(button('Continue match'))
-    await waitFor(() => expect(button('Confirm coin toss result')).toBeTruthy())
+    await waitFor(() => expect(button('Confirm toss result')).toBeTruthy())
 
     const { states, stop } = track(() => {
       const text = document.body.textContent
       return {
-        confirm: !!button('Confirm coin toss result') || !![...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Confirm coin toss result'),
+        confirm: !!button('Confirm toss result') || !![...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Confirm toss result'),
         returnToMatch: !![...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Return to match'),
         progress: [...document.querySelectorAll('[role=dialog]')].map(d => d.textContent).find(x => /initiali[sz]|checks|Syncing/i.test(x))?.slice(0, 40) || null,
         loading: /Loading\.\.\./.test(text),
         scoreboard: !![...document.querySelectorAll('button')].find(b => /^Line-?up/.test(b.textContent.trim()))
       }
     })
-    fireEvent.click(button('Confirm coin toss result'))
+    fireEvent.click(button('Confirm toss result'))
     // its check (teams, sides, first serve): Confirm
     fireEvent.click(await screen.findByTestId('confirm-accept'))
     // offline, the connection checks fail: the scorer goes on

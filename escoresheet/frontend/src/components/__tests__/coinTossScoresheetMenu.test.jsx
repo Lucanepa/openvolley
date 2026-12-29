@@ -1,4 +1,4 @@
-// Coin toss: the Scoresheet menu sat right above "Confirm the coin toss" and
+// Coin toss: the Scoresheet menu sat right above "Confirm the toss" and
 // opened downward, over it (parity with OpenBeach 838946a, video 2026-10-08).
 // It opens upward now, as the Scoresheet menu of the match end does.
 import fs from 'node:fs'

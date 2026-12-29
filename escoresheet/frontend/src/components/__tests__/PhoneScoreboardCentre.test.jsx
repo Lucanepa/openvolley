@@ -55,7 +55,7 @@ describe('PhoneScoreboard: the centre between rallies', () => {
     render(<PhoneScoreboard {...props({ centre: { kind: 'timeout', teamName: 'A team', countdown: 24, countdownText: '24', total: 30 } })} />)
     inRow(centreOf())
     expect(centreOf().textContent).toContain('24')
-    expect(centreOf().textContent).toContain('Stop timeout')
+    expect(centreOf().textContent).toContain('Stop time-out')
   })
 
   it('the set interval (countdown, End set interval) sits in that row', () => {
@@ -68,7 +68,7 @@ describe('PhoneScoreboard: the centre between rallies', () => {
     render(<PhoneScoreboard {...props({ setNumber: 5, centre: { kind: 'set5', confirmLabel: 'Confirm set 5 setup', countdown: 158, countdownText: '2:38', total: 180 } })} />)
     inRow(centreOf())
     const sides = screen.getByRole('button', { name: /Switch sides/ })
-    const serve = screen.getByRole('button', { name: 'Switch serve' })
+    const serve = screen.getByRole('button', { name: 'Switch service' })
     // one row of two: the setup fits the point buttons' height at 360x780
     expect(sides.parentElement).toBe(serve.parentElement)
     expect(sides.parentElement.style.gridTemplateColumns).toBe(cssValue('grid-template-columns', 'repeat(2, minmax(0, 1fr))'))

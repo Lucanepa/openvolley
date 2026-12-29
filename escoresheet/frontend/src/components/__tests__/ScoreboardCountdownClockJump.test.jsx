@@ -97,7 +97,7 @@ describe('Scoreboard: its countdowns with the device clock set back', () => {
       const shown = timeoutCountdown()
       expect(shown).toBeLessThanOrEqual(29)
       expect(shown).toBeGreaterThanOrEqual(28)
-      expect(button('Stop timeout')).toBeTruthy()
+      expect(button('Stop time-out')).toBeTruthy()
     } finally {
       clock.mockRestore()
     }

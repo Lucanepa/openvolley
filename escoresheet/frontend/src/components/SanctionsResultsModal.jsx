@@ -234,7 +234,7 @@ export default function SanctionsResultsModal({ open, onClose, data, teamAKey, l
   )
   const legend = (
     <p style={{ margin: '0.6em 0 0', fontSize: '0.8em', color: 'var(--ov-text-muted, #78716c)' }}>
-      {t('scoreboard.sanctionsResults.legend', 'T timeouts · S substitutions · W sets won · P points · Dur set duration')}
+      {t('scoreboard.sanctionsResults.legend', 'T time-outs · S substitutions · W sets won · P points · Dur set duration')}
     </p>
   )
 

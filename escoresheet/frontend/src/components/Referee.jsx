@@ -2328,12 +2328,12 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
             {/* Awaiting Coin Toss Message */}
             <div className="flex justify-center">
               <StatusPill tone="todo" className="px-3 py-1 text-xs">
-                {t('refereeDashboard.awaitingCoinToss', 'Awaiting coin toss')}
+                {t('refereeDashboard.awaitingCoinToss', 'Awaiting toss')}
               </StatusPill>
             </div>
 
             <p className="mx-auto mt-4 max-w-sm text-sm text-stone-600">
-              {t('refereeDashboard.awaitingCoinTossDesc', 'The match will begin once the coin toss has been confirmed on the scoresheet.')}
+              {t('refereeDashboard.awaitingCoinTossDesc', 'The match will begin once the toss has been confirmed on the scoresheet.')}
             </p>
 
             {/* Loading indicator */}

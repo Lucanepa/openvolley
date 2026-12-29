@@ -1,7 +1,7 @@
 // The coin toss page, owner 2026-11-15 (live match, 3.2.5/3.2.6):
 //  - "the warning for bday 1.1.xxxx should be in the roster only, not at coin
 //    toss": dates of birth on 1 January (01.01.1900 too) no longer ask
-//    "Confirm birthdates" nor hold "Confirm coin toss result";
+//    "Confirm birthdates" nor hold "Confirm toss result";
 //  - "I said go back and it did not save the coin toss result": Team A and
 //    the first serve chosen here stay after Back and coming back, without
 //    the toss being confirmed.
@@ -88,7 +88,7 @@ describe('coin toss: Back keeps the choices', () => {
     await loaded()
     fireEvent.click(await button('Switch sides'))
     await waitFor(async () => expect((await row(id)).coinTossDraft).toEqual({ teamA: 'away', serveA: true }))
-    fireEvent.click(await button('Switch serve'))
+    fireEvent.click(await button('Switch service'))
     await waitFor(async () => expect((await row(id)).coinTossDraft).toEqual({ teamA: 'away', serveA: false }))
     fireEvent.click(await button('Back'))
     expect(onBack).toHaveBeenCalled()
@@ -109,7 +109,7 @@ describe('coin toss: Back keeps the choices', () => {
     await loaded()
     fireEvent.click(await button('Switch sides'))
     await waitFor(async () => expect((await row(id)).coinTossDraft).toEqual({ teamA: 'home', serveA: false }))
-    fireEvent.click(await button('Switch serve'))
+    fireEvent.click(await button('Switch service'))
     await waitFor(async () => expect((await row(id)).coinTossDraft).toEqual({ teamA: 'home', serveA: true }))
   })
 })
@@ -120,7 +120,7 @@ describe('coin toss: dates of birth on 1 January', () => {
     const onConfirm = vi.fn()
     render(<Page matchId={id} onConfirm={onConfirm} />)
     await loaded()
-    fireEvent.click(await button('Confirm coin toss result'))
+    fireEvent.click(await button('Confirm toss result'))
     // its check (teams, sides, first serve): Confirm
     fireEvent.click(await screen.findByTestId('confirm-accept'))
     await waitFor(async () => expect((await row(id)).coinTossConfirmed).toBe(true))

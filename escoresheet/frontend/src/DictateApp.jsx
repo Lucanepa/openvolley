@@ -52,7 +52,7 @@ const TEXT = {
     how: [
       'Open OpenVolley and start a test match from Home.',
       'Home team: VBC MUSTERAU (MUS); away team: VC BEISPIELSTADT (BSP). The test rosters and benches already match the dictation.',
-      'Coin toss: BEISPIELSTADT is Team A and starts on the left, MUSTERAU serves first.',
+      'Toss: BEISPIELSTADT is Team A and starts on the left, MUSTERAU serves first.',
       'Pause the video whenever you need more time. Each step shows the score to check.'
     ],
     openApp: 'Open OpenVolley',

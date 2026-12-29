@@ -76,7 +76,7 @@ describe('walkthrough: its coin toss starts unsigned', () => {
     await waitFor(async () => expect((await signA()).textContent).toMatch(/\(0\/2\)/))
     expect((await screen.findByTestId('cointoss-sign-b')).textContent).toMatch(/\(0\/2\)/)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirm coin toss result' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm toss result' }))
     // its check (teams, sides, first serve): Confirm
     fireEvent.click(await screen.findByTestId('confirm-accept'))
     await waitFor(async () => expect((await db.matches.get(id)).coinTossConfirmed).toBe(true))

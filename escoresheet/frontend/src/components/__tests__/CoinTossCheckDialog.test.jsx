@@ -1,4 +1,4 @@
-// The coin toss's check (owner 08.12.2026): a scorer put the teams on the
+// The toss's check (owner 08.12.2026): a scorer put the teams on the
 // wrong sides at the coin toss and saw it only at the first serve. "Confirm
 // coin toss result" now asks first, with Team A and Team B, the side each is
 // on (Team A left, as the page shows them) and who serves first. Cancel
@@ -72,8 +72,8 @@ const loaded = () => waitFor(() => {
   expect(screen.getAllByText('VBC Nord').length).toBeGreaterThan(0)
   expect(screen.getAllByText('VBC Süd').length).toBeGreaterThan(0)
 })
-const confirmToss = async () => fireEvent.click(await screen.findByRole('button', { name: 'Confirm coin toss result' }))
-const dialog = () => screen.findByRole('dialog', { name: 'Is the coin toss right?' })
+const confirmToss = async () => fireEvent.click(await screen.findByRole('button', { name: 'Confirm toss result' }))
+const dialog = () => screen.findByRole('dialog', { name: 'Is the toss right?' })
 
 // The away team won the toss and took the left (Team A), the home team serves
 const AWAY_LEFT_HOME_SERVES = { coinTossDraft: { teamA: 'away', serveA: false } }
@@ -88,7 +88,7 @@ describe('coin toss: the check before it is confirmed', () => {
     const d = await dialog()
     expect(within(d).getByTestId('coin-toss-check-left').textContent).toBe('LeftTeam AVBC Süd')
     expect(within(d).getByTestId('coin-toss-check-right').textContent).toBe('RightTeam BVBC Nord')
-    expect(within(d).getByTestId('coin-toss-check-serve').textContent).toBe('First serve: Team B · VBC Nord')
+    expect(within(d).getByTestId('coin-toss-check-serve').textContent).toBe('First service: Team B · VBC Nord')
     // the arrow points to that team's side
     expect(within(within(d).getByTestId('coin-toss-check-serve')).getByRole('img').getAttribute('aria-label')).toBe('Right')
     expect(within(d).getByText("Seen from the scorer's table.")).toBeTruthy()
@@ -99,18 +99,18 @@ describe('coin toss: the check before it is confirmed', () => {
     expect((await db.matches.get(id)).coinTossConfirmed).toBe(false)
   })
 
-  it('follows Switch sides and Switch serve', async () => {
+  it('follows Switch sides and Switch service', async () => {
     const id = await storeMatch()
     render(<Page matchId={id} />)
     await loaded()
     fireEvent.click(await screen.findByRole('button', { name: 'Switch sides' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Switch serve' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch service' }))
     await confirmToss()
 
     const d = await dialog()
     expect(within(d).getByTestId('coin-toss-check-left').textContent).toContain('VBC Süd')
     expect(within(d).getByTestId('coin-toss-check-right').textContent).toContain('VBC Nord')
-    expect(within(d).getByTestId('coin-toss-check-serve').textContent).toBe('First serve: Team B · VBC Nord')
+    expect(within(d).getByTestId('coin-toss-check-serve').textContent).toBe('First service: Team B · VBC Nord')
   })
 
   it('Cancel (and Escape) leaves the coin toss page as it was', async () => {
@@ -134,7 +134,7 @@ describe('coin toss: the check before it is confirmed', () => {
     expect(await db.sets.count()).toBe(0)
     expect(onConfirm).not.toHaveBeenCalled()
     // still the coin toss, its buttons as before
-    expect(screen.getByRole('button', { name: 'Confirm coin toss result' }).disabled).toBe(false)
+    expect(screen.getByRole('button', { name: 'Confirm toss result' }).disabled).toBe(false)
     expect(screen.getByRole('button', { name: 'Switch sides' }).disabled).toBe(false)
   })
 

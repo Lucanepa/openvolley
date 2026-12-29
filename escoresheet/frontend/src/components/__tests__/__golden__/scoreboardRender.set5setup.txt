@@ -187,7 +187,7 @@
                   "Switch sides"
                 <button>
                   <img alt="" src="/src/ball_fallback.png">
-                  "Switch serve"
+                  "Switch service"
                 <button>
                   "Confirm set 5 setup"
             <div>

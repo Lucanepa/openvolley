@@ -29,7 +29,7 @@ describe('matchInfoMail', () => {
   })
 
   it('writes each language with its own words, and falls back to English', () => {
-    const words = { de: ['Spielinformationen', 'Heim', 'Halle', 'Spiel 991501 eScoresheet'], fr: ['Informations du match', 'Domicile', 'Salle', 'Match 991501 eScoresheet'], it: ['Informazioni sulla partita', 'Casa', 'Palestra', 'Partita 991501 eScoresheet'] }
+    const words = { de: ['Spielinformationen', 'Heim', 'Halle', 'Spiel 991501 eScoresheet'], fr: ['Informations du match', 'Domicile', 'Salle', 'Match 991501 eScoresheet'], it: ['Informazioni sulla gara', 'Casa', 'Palestra', 'Gara 991501 eScoresheet'] }
     for (const [lang, ws] of Object.entries(words)) {
       const { subject, text, html } = info(match, when, lang)
       assert.ok(html.includes(`<html lang="${lang}"`))
@@ -72,7 +72,7 @@ describe('matchInfoMail', () => {
   it('states the game PIN in both parts, in every language', () => {
     for (const lang of ['en', 'de', 'de-CH', 'fr', 'it']) {
       const { text, html } = info(match, when, lang)
-      assert.ok(new RegExp(`^(Game PIN|Spiel-PIN|PIN du match|PIN della partita): 654321$`, 'm').test(text), `text ${lang}`)
+      assert.ok(new RegExp(`^(Game PIN|Spiel-PIN|PIN du match|PIN della gara): 654321$`, 'm').test(text), `text ${lang}`)
       assert.ok(html.includes('654321'), `html ${lang}`)
     }
     assert.match(info(match, when, 'de').text, /^Spiel-PIN: 654321$/m)

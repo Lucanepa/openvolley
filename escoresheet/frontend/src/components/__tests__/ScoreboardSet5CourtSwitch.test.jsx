@@ -79,8 +79,8 @@ const ofType = async (type) => (await events()).filter(e => e.type === type)
 const set5 = async () => (await db.sets.toArray()).find(s => s.index === 5)
 const score = async () => { const s = await set5(); return [s.homePoints, s.awayPoints] }
 const switched = async (matchId) => !!(await db.matches.get(matchId)).set5CourtSwitched
-const switchOpen = () => !!button('Switch courts')
-const switchBackOpen = () => !!button('Switch courts back')
+const switchOpen = () => !!button('Change courts')
+const switchBackOpen = () => !!button('Change courts back')
 const setEndOpen = () => document.body.textContent.includes('Set 5 end') || document.body.textContent.includes('Match end')
 const decisionOpen = () => document.body.textContent.includes('Replay the rally')
 // Team A (home) is on the left before the change of courts, on the right
@@ -150,7 +150,7 @@ async function point(label) {
 }
 async function switchCourts(matchId) {
   await waitFor(() => expect(switchOpen()).toBe(true))
-  fireEvent.click(button('Switch courts'))
+  fireEvent.click(button('Change courts'))
   await waitFor(async () => expect(await switched(matchId)).toBe(true))
   await waitFor(() => expect(switchOpen()).toBe(false))
   await settle()
@@ -158,8 +158,8 @@ async function switchCourts(matchId) {
 // The change back: the dialog says so, and confirming clears the change
 async function switchCourtsBack(matchId) {
   await waitFor(() => expect(switchBackOpen()).toBe(true))
-  expect(document.body.textContent).toContain('the teams switch courts back')
-  fireEvent.click(button('Switch courts back'))
+  expect(document.body.textContent).toContain('the teams change courts back')
+  fireEvent.click(button('Change courts back'))
   await waitFor(async () => expect(await switched(matchId)).toBe(false))
   await waitFor(() => expect(switchBackOpen()).toBe(false))
   await settle()
@@ -238,7 +238,7 @@ describe('Scoreboard: the set-5 change of courts and the set end on every point 
     expect(await score()).toEqual([8, 7])
     await waitFor(() => expect(switchOpen()).toBe(true))
 
-    await dialogDecisionChange('Switch courts')
+    await dialogDecisionChange('Change courts')
     await confirmDecision()
     expect(await score()).toEqual([7, 8])
     await waitFor(() => expect(switchOpen()).toBe(true))
@@ -261,7 +261,7 @@ describe('Scoreboard: the set-5 change of courts and the set end on every point 
     await point('Point A')
     await waitFor(() => expect(switchOpen()).toBe(true))
 
-    await dialogDecisionChange('Switch courts')
+    await dialogDecisionChange('Change courts')
     expect(switchOpen()).toBe(false)
     await cancelDecision()
     expect(await score()).toEqual([8, 7])
@@ -280,7 +280,7 @@ describe('Scoreboard: the set-5 change of courts and the set end on every point 
     await point('Point A')
     await waitFor(() => expect(switchOpen()).toBe(true))
 
-    await dialogDecisionChange('Switch courts')
+    await dialogDecisionChange('Change courts')
     chooseReplay()
     await confirmDecision()
     expect(await score()).toEqual([7, 7])
@@ -343,7 +343,7 @@ describe('Scoreboard: the set-5 change of courts and the set end on every point 
     expect(await score()).toEqual([7, 7])
     await waitFor(() => expect(switchBackOpen()).toBe(true))
     expect(switchOpen()).toBe(false)
-    expect(document.body.textContent).toContain('Court switch back required')
+    expect(document.body.textContent).toContain('Change back of courts required')
     expect(document.body.textContent).toContain('7 : 7')
     // not changed back before it is confirmed
     expect(await switched(matchId)).toBe(true)
@@ -409,7 +409,7 @@ describe('Scoreboard: the set-5 change of courts and the set end on every point 
     await confirmDecision()
     await waitFor(() => expect(switchBackOpen()).toBe(true))
 
-    await dialogDecisionChange('Switch courts back')
+    await dialogDecisionChange('Change courts back')
     expect(switchBackOpen()).toBe(false)
     await cancelDecision()
     expect(await score()).toEqual([7, 7])
@@ -494,7 +494,7 @@ describe('Scoreboard: the set-5 change of courts and the set end on every point 
     await point('Point B')
     expect(await score()).toEqual([7, 8])
     expect(switchBackOpen()).toBe(true)
-    fireEvent.click(button('Switch courts back'))
+    fireEvent.click(button('Change courts back'))
     await waitFor(() => expect(switchBackOpen()).toBe(false))
     await settle()
     expect(await switched(matchId)).toBe(true)
@@ -598,7 +598,7 @@ describe('Scoreboard: the set-5 change of courts and the set end on every point 
     await ready()
     await point('Point A')
     await waitFor(() => expect(switchOpen()).toBe(true))
-    await dialogDecisionChange('Switch courts')
+    await dialogDecisionChange('Change courts')
     await confirmDecision()
     expect(await score()).toEqual([7, 7])
     await settle()
@@ -641,7 +641,7 @@ describe('Scoreboard: the set-5 change of courts and the set end on every point 
     await ready()
     await point('Point A')
     await waitFor(() => expect(switchOpen()).toBe(true))
-    await dialogDecisionChange('Switch courts')
+    await dialogDecisionChange('Change courts')
 
     cleanup()
     mount(matchId)

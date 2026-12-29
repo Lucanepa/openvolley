@@ -39,7 +39,7 @@ async function openCoinToss({ homeNumbers = [1, 2, 3, 4, 5, 6, 7] } = {}) {
   mountApp()
   await waitFor(() => expect(button('Continue match')).toBeTruthy())
   fireEvent.click(button('Continue match'))
-  await waitFor(() => expect(button('Confirm coin toss result')).toBeTruthy())
+  await waitFor(() => expect(button('Confirm toss result')).toBeTruthy())
   return { home, away }
 }
 

@@ -179,7 +179,7 @@ describe('Scoreboard: the phone layout', () => {
     expect(view.getByTestId('phone-sub-right').disabled).toBe(false)
     expect(view.getByTestId('phone-action-libero').disabled).toBe(false)
     await settle()
-    fireEvent.click(view.getByRole('button', { name: 'Stop timeout' }))
+    fireEvent.click(view.getByRole('button', { name: 'Stop time-out' }))
     await waitFor(() => expect(view.queryByTestId('phone-countdown')).toBeNull())
     await settle()
 

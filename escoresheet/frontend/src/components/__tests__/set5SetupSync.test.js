@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Set 5 coin toss (Switch sides / Switch serve / Confirm) before the first
+ * Set 5 coin toss (Switch sides / Switch service / Confirm) before the first
  * rally must reach the referee, bench and livescore tablets. The choice lives
  * in match fields (set5LeftTeam, set5FirstServe), not events, so the scorer
  * pushes a fresh live state for it; the tablets take sides / serve from that
@@ -50,7 +50,7 @@ describe('scorer: set 5 setup pushes a live state', () => {
     expect(scoreboard).toMatch(/set5SwitchSides,\s*\n\s*set5SwitchServe,\s*\n\s*set5Confirm: set5ConfirmSetup/)
   })
 
-  it('Switch sides and Switch serve push after writing Dexie', () => {
+  it('Switch sides and Switch service push after writing Dexie', () => {
     // (in the break, also after its time ran out, unless ended by hand)
     expect(handlers).toMatch(/const duringInterval = !!betweenSetsCountdown \|\| !intervalEndedByHandRef\.current/)
     // read from the match row inside the action, then pushed after its commit

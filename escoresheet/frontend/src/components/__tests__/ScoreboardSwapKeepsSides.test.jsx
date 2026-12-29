@@ -294,7 +294,7 @@ describe('Undo after Swap A/B of an event logged before it', () => {
     expect(m.set5CourtSwitched).toBe(true)
     expect(leftTeam(m, 5)).toBe('away')
     await settle()
-    expect(button('Switch courts')).toBeFalsy()
+    expect(button('Change courts')).toBeFalsy()
     expect(homeOnLeftOnScreen()).toBe(false)
     cleanup()
   }, 120000)

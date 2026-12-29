@@ -73,7 +73,7 @@ async function startTimeout(side) {
   fireEvent.click(document.querySelector(`[data-help-id="scoreboard-timeout-${side}"]`))
   await waitFor(() => expect(button('Confirm')).toBeTruthy())
   fireEvent.click(button('Confirm'))
-  await waitFor(() => expect(button('Stop timeout')).toBeTruthy())
+  await waitFor(() => expect(button('Stop time-out')).toBeTruthy())
   await ghost()
 }
 
@@ -87,7 +87,7 @@ describe('Scoreboard: a time-out request while a time-out runs', () => {
     fireEvent.click(button('Cancel'))
     await waitFor(() => expect(document.querySelector('[data-testid="timeout-request-text"]')).toBeFalsy())
     // the running time-out is back, still counting
-    await waitFor(() => expect(button('Stop timeout')).toBeTruthy())
+    await waitFor(() => expect(button('Stop time-out')).toBeTruthy())
     expect(document.body.textContent).toMatch(/Time-out: Home/)
     const timeouts = await db.events.where({ matchId }).and(e => e.type === 'timeout').toArray()
     expect(timeouts).toHaveLength(1)
@@ -105,7 +105,7 @@ describe('Scoreboard: undoing a time-out while it runs', () => {
       const timeouts = await db.events.where({ matchId }).and(e => e.type === 'timeout').toArray()
       expect(timeouts).toHaveLength(0)
     })
-    await waitFor(() => expect(button('Stop timeout')).toBeFalsy())
+    await waitFor(() => expect(button('Stop time-out')).toBeFalsy())
     expect(document.body.textContent).not.toMatch(/Time-out: Home/)
   })
 })

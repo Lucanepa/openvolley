@@ -365,7 +365,7 @@ describe('LivescoreApp', () => {
 
     // a running timeout is labelled
     act(() => rt.handler({ eventType: 'UPDATE', new: { match_id: 'a', timeout_active: true, match_status: 'timeout', last_event_type: 'timeout' }, old: {} }))
-    expect(screen.getByText('Timeout')).toBeInTheDocument()
+    expect(screen.getByText('Time-out')).toBeInTheDocument()
   })
 
   it('match end: the set_end frame does not flip the sides before the match_end frame', async () => {

@@ -22,7 +22,7 @@ describe('match setup roster line: players + liberos', () => {
     ['de', '(11 + 1 Libero)', '(10 + 2 Liberos)'],
     ['de-CH', '(11 + 1 Libero)', '(10 + 2 Liberos)'],
     ['fr', '(11 + 1 libéro)', '(10 + 2 libéros)'],
-    ['it', '(11 + 1 libero)', '(10 + 2 liberi)']
+    ['it', '(11 + 1 libero)', '(10 + 2 libero)']
   ])('%s', async (lng, one, two) => {
     const t = await tFor(lng)
     expect(t('matchSetup.rosterSplit', { players: 11, count: 1 })).toBe(one)

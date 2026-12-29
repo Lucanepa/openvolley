@@ -68,8 +68,8 @@ const ofType = async (type) => (await events()).filter(e => e.type === type)
 const set5 = async () => (await db.sets.toArray()).find(s => s.index === 5)
 const score = async () => { const s = await set5(); return [s.homePoints, s.awayPoints] }
 const switched = async (matchId) => !!(await db.matches.get(matchId)).set5CourtSwitched
-const switchOpen = () => !!button('Switch courts')
-const switchBackOpen = () => !!button('Switch courts back')
+const switchOpen = () => !!button('Change courts')
+const switchBackOpen = () => !!button('Change courts back')
 const decisionOpen = () => document.body.textContent.includes('Replay the rally')
 // Team A (home) is on the left before the change of courts, on the right
 // after (the left team column comes first)
@@ -138,7 +138,7 @@ async function point(label) {
 }
 async function switchCourts(matchId) {
   await waitFor(() => expect(switchOpen()).toBe(true))
-  fireEvent.click(button('Switch courts'))
+  fireEvent.click(button('Change courts'))
   await waitFor(async () => expect(await switched(matchId)).toBe(true))
   await waitFor(() => expect(switchOpen()).toBe(false))
   await settle()
@@ -179,7 +179,7 @@ describe('change-back dialog: Decision change after a replay', () => {
     await waitFor(() => expect(switchBackOpen()).toBe(true))
 
     // the change-back dialog's own Decision change
-    const main = button('Switch courts back')
+    const main = button('Change courts back')
     fireEvent.click([...main.closest('div').querySelectorAll('button')].find(b => b.textContent.trim() === 'Decision change'))
     // the replay's dialog: Point A / Point B, no "Replay the rally"
     const optionA = () => [...document.querySelectorAll('span')].filter(x => x.textContent.trim() === 'Point A' && !x.closest('.rally-controls')).at(-1)

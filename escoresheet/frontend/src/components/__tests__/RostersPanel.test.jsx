@@ -131,7 +131,7 @@ describe('RostersPanel on a phone', () => {
       ]
       const { container } = render(<RostersPanel data={data} lineups={{ home: null, away: null }} servingTeam="home" />)
       const codes = [...container.querySelectorAll('[data-role-code]')].map(el => [el.dataset.roleCode, el.title])
-      expect(codes).toEqual([['C', 'Coach'], ['AC1', 'Assistant coach 1'], ['P', 'Physiotherapist']])
+      expect(codes).toEqual([['C', 'Coach'], ['AC1', 'Assistant coach 1'], ['P', 'Therapist']])
       expect(screen.queryByText('Assistant Coach 1')).toBeNull()
     } finally {
       window.matchMedia = matchMedia

@@ -113,7 +113,7 @@ export default function EasyMatchModal({ open, prefill = null, busy = false, onC
             {t('common.cancel', 'Cancel')}
           </Button>
           <Button variant="primary" size="xl" onClick={start} disabled={busy} aria-busy={busy || undefined} className="rounded-lg">
-            {t('easyMatch.start', 'Coin toss')}
+            {t('easyMatch.start', 'Toss')}
           </Button>
         </div>
       </div>

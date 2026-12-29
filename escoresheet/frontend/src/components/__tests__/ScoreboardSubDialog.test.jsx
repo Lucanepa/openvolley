@@ -331,7 +331,7 @@ describe('the SUB box dialog: when it opens (owner 23.11.2026)', () => {
     fireEvent.click(document.querySelector('[data-help-id="scoreboard-timeout-left"]'))
     await waitFor(() => expect(button('Confirm')).toBeTruthy())
     fireEvent.click(button('Confirm'))
-    await waitFor(() => expect(button('Stop timeout')).toBeTruthy())
+    await waitFor(() => expect(button('Stop time-out')).toBeTruthy())
     await settle()
     await openDialog()
     expect(benchOffered()).toEqual(['3', '7', '8', '10', '11'])
