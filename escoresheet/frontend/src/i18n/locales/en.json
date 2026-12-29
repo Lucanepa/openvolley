@@ -810,7 +810,7 @@
       "decisionReplay": "Decision change / Replay",
       "exceptionalSubstitution": "Exceptional substitution",
       "exceptionalSubPlayerCantPlay": "Exceptional substitution - player cannot take part anymore",
-      "substitutionLimitImproperRequest": "The team has used its 6 substitutions in this set: a further substitution request is an improper request.",
+      "substitutionLimitImproperRequest": "No substitution left",
       "substituteWithEligible": "Substitute with any eligible player on the bench",
       "liberoRedesignation": "Libero re-designation",
       "courtSwitchRequired": "Change of courts required",
@@ -1231,18 +1231,9 @@
       }
     },
     "teamSanctionConfirm": {
-      "thirdTimeout": "{{team}} has used both time-outs of this set. A third request is an improper request.",
-      "recordIfReferee": "Record it (only if the referee says so)",
-      "applyImproperRequest": "Record an improper request for {{team}}?",
-      "applyDelayWarning": "Record a delay warning for {{team}}?",
-      "applyDelayPenalty": "Record a delay penalty for {{team}}?",
-      "repeatedImproperRequest": "The team already has an improper request on record, so this one counts as a delay.",
-      "whatRequested": "What did the team request?",
-      "kindImproper": "Improper request",
-      "kindIllegalSubstitution": "Illegal substitution",
-      "illegalSubstitution": "Requesting an illegal substitution is a delay: the request is rejected.",
-      "repeatedDelay": "The team already has a delay warning, so this delay is a penalty.",
-      "pointToOpponent": "Point and service to {{opponent}}."
+      "newScore": "New score",
+      "service": "Service: Team {{team}}",
+      "thirdTimeout": "No time-out left"
     },
     "benchInjuryRecorded": "Injury recorded for #{{number}} (bench)",
     "sanctionsResults": {
@@ -1320,7 +1311,6 @@
       "pair": "<in>#{{in}} in</in> for <out>#{{out}} out</out>",
       "captainAfter": "after “Confirm”: pick the game captain",
       "remove": "Remove",
-      "another": "For another substitution: tap the next player coming in.",
       "injury": "Injury / exceptional",
       "comesIn": "Comes in: #{{number}}",
       "goesOut": "Goes out: #{{number}}",
@@ -3665,7 +3655,7 @@
       "q_phone": "Can I score on a phone?",
       "a_phone": "Yes. In the options, set “Screen mode” to “Auto” or “Smartphone”, and hold the phone upright. The score, the court, the time-outs, the substitutions and the point buttons fit on one screen. On a tablet, scoring is in landscape: held upright, it asks you to turn it.",
       "q_matchMenu": "What is in the Match menu?",
-      "a_matchMenu": "“Match” on the scoring screen (on a phone ☰): “Show rosters”, “Show sanctions and results”, “History” (every rally and action), “Set preview” (the set as it prints), “Open remarks recording”, “Show match setup”, “Corrections”, “Go back”, “Options”, “Pair a phone (keyboard)” (type on your phone into this device's text fields), “Show on a scoreboard” (a TV, tablet or LED board follows the score with a code) and “Stop the match” (default, incomplete team or impossibility, with remarks).",
+      "a_matchMenu": "“Match” on the scoring screen (on a phone ☰): “Show rosters”, “Show sanctions and results”, “History” (every rally and action), “Set preview” (the set as it prints), “Open remarks recording”, “Edit match info”, “Corrections”, “Go back”, “Options”, “Pair a phone (keyboard)” (type on your phone into this device's text fields), “Show on a scoreboard” (a TV, tablet or LED board follows the score with a code) and “Stop the match” (default, incomplete team or impossibility, with remarks).",
       "q_screenSize": "It says the screen is too narrow, or the court does not fit?",
       "a_screenSize": "The scoring screen needs a width of at least 357 px and enough height for the court. Turn the tablet sideways, leave split screen, make the browser window larger or zoom out, or use a larger screen. Nothing happens when you turn it? Turn off rotation lock in the quick settings. A phone held sideways says “Hold the device upright, or zoom out.”: turn it back, the match is kept.",
       "q_replay": "How do I record a replayed rally?",
@@ -6470,7 +6460,6 @@
       "sameNumber": "This is already the player's number.",
       "noSuchPlayer": "This player is not on the roster.",
       "pointEndsSet": "This point ends set {{set}}: give it with the point button on the scoreboard.",
-      "pointChangesCourts": "This point takes set {{set}} to {{n}}, where the teams change courts: give it with the point button on the scoreboard.",
       "noPointToRemove": "{{team}} has no point in set {{set}} to remove.",
       "penaltyPoint": "This point was given by a sanction of {{team}} ({{sanction}}): it goes to the opponent. Correct or remove the sanction instead.",
       "onlyPenaltyPoints": "Every point of {{team}} in set {{set}} was given by a sanction of the opponent: remove that sanction instead.",
@@ -6725,7 +6714,6 @@
       "removePointTitle": "Remove penalty point?",
       "undoSubTitle": "Undo substitution?",
       "removeRemarkTitle": "Remove this remark?",
-      "addPoint": "Give a point to {{team}} now, with its rotation and serve, as the point button does.",
       "changeServe": "First service in set {{set}}: {{before}} → {{after}}.",
       "switchSides": "Team {{left}} moves to the right, team {{right}} to the left.",
       "discardTitle": "Discard unsaved changes?",
@@ -6849,7 +6837,7 @@
     "typeScoreLabel": "Points",
     "typeScoreApply": "Apply",
     "typeScoreInvalid": "Enter a whole number from 0.",
-    "typeScoreHint": "The difference is added or removed as points of this team at the end of the set, one after the other: the first may rotate the team, the next ones are on its serve. A point that ends the set is given with the point button.",
+    "typeScoreHint": "Points are added or removed at the end of the set. The last point of a set: with the point button.",
     "typeScoreStopped": "Stopped at {{n}}: {{why}}"
   },
   "picker": {

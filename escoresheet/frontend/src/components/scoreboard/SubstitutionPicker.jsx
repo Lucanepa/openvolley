@@ -1,5 +1,5 @@
 import CountdownSeconds from './CountdownSeconds'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation, Trans } from 'react-i18next'
 import Modal from '../Modal'
 import { Button, FOCUS_RING } from '../../ui/Button.jsx'
@@ -141,9 +141,28 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
   const isCaptain = (n) => captainNumbers.some(c => str(c) === str(n))
   const layout = SUB_DIALOG_COURT[side === 'left' ? 'left' : 'right']
 
-  const addPair = (out) => {
+  // The new pair flies from the player tapped to its place in the list, so the
+  // scorer sees it went in (owner 29.12.2026)
+  const listRef = useRef(null)
+  const fromRef = useRef(null)
+  useLayoutEffect(() => {
+    const from = fromRef.current
+    fromRef.current = null
+    const card = listRef.current?.lastElementChild
+    if (!from || !card) return
+    card.scrollIntoView?.({ block: 'nearest' })
+    if (!card.animate || document.documentElement.hasAttribute('data-no-motion') || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const to = card.getBoundingClientRect()
+    card.animate([
+      { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(0.6)`, transformOrigin: 'top left', opacity: 0.5 },
+      { transform: 'none', transformOrigin: 'top left', opacity: 1 }
+    ], { duration: 450, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+  }, [pending.length])
+
+  const addPair = (out, tile) => {
     const at = court.find(c => str(c.number) === str(out))
     if (!picked || !at) return
+    fromRef.current = tile?.getBoundingClientRect() || null
     setPending(list => [...list, { in: picked, out: str(out), position: at.position }])
     setPick(null)
   }
@@ -226,7 +245,7 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
         sub={position}
         captain={!!c.isCaptain}
         label={t('scoreboard.subDialog.goesOut', { number: n, defaultValue: 'Goes out: #{{number}}' })}
-        onClick={() => addPair(n)}
+        onClick={(e) => addPair(n, e.currentTarget)}
       />
     )
   })
@@ -305,11 +324,11 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
             </section>
           </div>
           {pending.length > 0 && !blocked && (
-            <div data-testid="sub-dialog-pairs" className="flex flex-col gap-2 border-t border-stone-200 pt-3">
+            <div data-testid="sub-dialog-pairs" ref={listRef} className="flex flex-col gap-2 border-t border-stone-200 pt-3">
               {pending.map((p, i) => (
-                <div key={`${p.in}-${p.out}`} data-testid={`sub-dialog-pair-${p.in}-${p.out}`} className="flex flex-wrap items-center gap-2.5 font-semibold text-stone-900">
-                  <span className="tabular-nums">{made + i + 1} ·</span>
-                  <span>
+                <div key={`${p.in}-${p.out}`} data-testid={`sub-dialog-pair-${p.in}-${p.out}`} className="flex flex-wrap items-center gap-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 px-3 py-2 text-lg font-bold text-stone-900">
+                  <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-emerald-600 px-1 text-sm tabular-nums text-white">{made + i + 1}</span>
+                  <span className="min-w-0 flex-1">
                     <Trans
                       i18nKey="scoreboard.subDialog.pair"
                       defaults="<in>#{{in}} in</in> for <out>#{{out}} out</out>"
@@ -327,9 +346,6 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
                   </Button>
                 </div>
               ))}
-              {model.canAdd && (
-                <Hint className="self-start">{t('scoreboard.subDialog.another', 'For another substitution: tap the next player coming in.')}</Hint>
-              )}
             </div>
           )}
         </div>
@@ -360,7 +376,7 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
             onClick={() => onConfirm?.(pending.map(p => ({ ...p })))}
             data-testid="sub-dialog-confirm"
           >
-            {t('common.confirm', 'Confirm')}
+            {t('common.confirm', 'Confirm')}{pending.length > 0 && !blocked ? ` (${pending.length})` : ''}
           </Button>
         </div>
       </div>

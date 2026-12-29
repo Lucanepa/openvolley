@@ -813,7 +813,7 @@
       "decisionReplay": "Entscheidsänderig / Wiederholig",
       "exceptionalSubstitution": "Ausnahmsweise Auswechslung",
       "exceptionalSubPlayerCantPlay": "Ausnahmsweise Auswechslung - Spieler cha nüme teilnäh",
-      "substitutionLimitImproperRequest": "S Team hät sini 6 Auswechslungen i däm Satz bruucht: en wiitere Auswechslungsaatrag isch en nicht ordnungsgemässe Antrag.",
+      "substitutionLimitImproperRequest": "Kei Uswächslig meh übrig",
       "substituteWithEligible": "Mit emne spielberechtigte Spieler vo de Bank ersetze",
       "liberoRedesignation": "Libero-Neubenennig",
       "courtSwitchRequired": "Siitewächsel erforderlich",
@@ -1234,18 +1234,9 @@
       }
     },
     "teamSanctionConfirm": {
-      "thirdTimeout": "{{team}} hät beide Auszeiten vo däm Satz gnoh. Es dritts Gsuech isch en nicht ordnungsgemässe Antrag.",
-      "recordIfReferee": "Erfasse (nur wenn der Schiedsrichter es sagt)",
-      "applyImproperRequest": "Nicht ordnungsgemässe Antrag für {{team}} erfasse?",
-      "applyDelayWarning": "Verwarnung wegen Verzögerung für {{team}} erfasse?",
-      "applyDelayPenalty": "Bestrafung wegen Verzögerung für {{team}} erfasse?",
-      "repeatedImproperRequest": "S Team hät scho en nicht ordnungsgemässe Antrag, dä zellt drum als Verzögerig.",
-      "whatRequested": "Was hät s Team beaatreit?",
-      "kindImproper": "Nicht ordnungsgemässe Antrag",
-      "kindIllegalSubstitution": "Irreguläre Auswechslung",
-      "illegalSubstitution": "E irreguläre Auswechslung z beaatreie isch e Verzögerig: de Aatrag wird abglehnt.",
-      "repeatedDelay": "S Team hät scho e Verwarnung wegen Verzögerung, die Verzögerig isch drum e Bestrafung.",
-      "pointToOpponent": "Punkt und Ufschlag für {{opponent}}."
+      "newScore": "Neue Spielstand",
+      "service": "Ufschlag: Team {{team}}",
+      "thirdTimeout": "Kei Auszyt meh übrig"
     },
     "benchInjuryRecorded": "Verletzig erfasst für #{{number}} (Bank)",
     "sanctionsResults": {
@@ -1323,7 +1314,6 @@
       "pair": "<in>#{{in}} ine</in> für <out>#{{out}} use</out>",
       "captainAfter": "nach «Bestätige»: Spielkapitän wähle",
       "remove": "Entferne",
-      "another": "Für e wiiteri Auswechslung: tipp de nächscht Spieler aa, wo inechunnt.",
       "injury": "Verletzig / ausnahmsweise",
       "comesIn": "Chunnt ine: #{{number}}",
       "goesOut": "Gaht use: #{{number}}",
@@ -3742,7 +3732,7 @@
       "q_phone": "Chan ich uf emne Handy erfasse?",
       "a_phone": "Ja. Stell i de Optione de «Bildschirmmodus» uf «Auto» oder «Smartphone» und heb s Handy hochkant. Spielstand, Fäld, Auszeiten, Auswechslungen und Punkt-Chnöpf händ uf eim Bildschirm Platz. Uf emne Tablet wird im Querformat erfasst: Hebsch es hochkant, fröget s dich, es z dräie.",
       "q_matchMenu": "Was isch im Menü «Spiil»?",
-      "a_matchMenu": "«Spiil» im Schriibbildschirm (uf em Handy ☰): «Kader aazeige», «Sanktione und Resultat aazeige», «Verlauf» (jede Spielzug und jedi Aktion), «Satzvorschau» (de Satz, wie er druckt wird), «Bemerkige erfasse», «Spiiliirichtig aazeige», «Korrekture», «Zrugg», «Optione», «Handy koppele (Tastatur)» (uf em Handy i d Textfälder vo dem Grät tippe), «Uf ere Aazeigetafle zeige» (en TV, es Tablet oder es LED-Board folgt em Spiilstand mit eme Code) und «Spiil abbräche» (Forfait, unvollständigs Team oder Unmöglichkeit, mit Bemerkige).",
+      "a_matchMenu": "«Spiil» im Schriibbildschirm (uf em Handy ☰): «Kader aazeige», «Sanktione und Resultat aazeige», «Verlauf» (jede Spielzug und jedi Aktion), «Satzvorschau» (de Satz, wie er druckt wird), «Bemerkige erfasse», «Spiilinfo bearbeite», «Korrekture», «Zrugg», «Optione», «Handy koppele (Tastatur)» (uf em Handy i d Textfälder vo dem Grät tippe), «Uf ere Aazeigetafle zeige» (en TV, es Tablet oder es LED-Board folgt em Spiilstand mit eme Code) und «Spiil abbräche» (Forfait, unvollständigs Team oder Unmöglichkeit, mit Bemerkige).",
       "q_screenSize": "Es heisst, de Bildschirm sig z schmal oder s Fäld passi nöd?",
       "a_screenSize": "De Spielbildschirm bruucht mindestens 357 Pixel Breiti und gnueg Höchi für s Fäld. Hal s Tablet quer, beände d teilti Aasicht, mach s Browserfänschter grösser oder verchleinere d Azeig, oder nimm en grössere Bildschirm. Tuet sich bim Dräie nüt? Schalt i de Schnelleinstellige d Dräihsperr uus. Es quer ghalteni Handy seit «Grät ufrächt halte oder d Azeig verchleinere.»: Dräih s zrugg, s Spiil bliibt erhalte.",
       "q_replay": "Wie erfass ich en widerholte Spielzug?",
@@ -6568,7 +6558,6 @@
       "sameNumber": "Das isch scho d Nummere vo dere Person.",
       "noSuchPlayer": "De Spieler isch nöd im Kader.",
       "pointEndsSet": "Dä Punkt beändet Satz {{set}}: Gib ihn mit em Punkt-Chnopf uf em Scoreboard.",
-      "pointChangesCourts": "Mit dem Punkt chunnt Satz {{set}} uf {{n}}, d Teams wächsled d Siite: Gib ihn mit em Punkt-Chnopf uf em Scoreboard.",
       "noPointToRemove": "{{team}} hät im Satz {{set}} kei Punkt, wo mer cha wägnäh.",
       "penaltyPoint": "De Punkt hät e Sanktion vo {{team}} ggäh ({{sanction}}): Er ghört em Gegner. Korrigier oder lösch stattdesse d Sanktion.",
       "onlyPenaltyPoints": "Jede Punkt vo {{team}} im Satz {{set}} chunnt us ere Sanktion vom Gegner: Lösch stattdesse die Sanktion.",
@@ -6823,7 +6812,6 @@
       "removePointTitle": "Strafpunkt entferne?",
       "undoSubTitle": "Uswächslig rückgängig mache?",
       "removeRemarkTitle": "Die Bemerkig entferne?",
-      "addPoint": "Jetzt en Punkt a {{team}} gäh, mit Rotation und Ufschlag, wie de Punkt-Chnopf.",
       "changeServe": "Erschte Ufschlag in Satz {{set}}: {{before}} → {{after}}.",
       "switchSides": "Team {{left}} wächslet nach rächts, Team {{right}} nach links.",
       "discardTitle": "Ungspeicherti Änderige verwerfe?",
@@ -6947,7 +6935,7 @@
     "typeScoreLabel": "Pünkt",
     "typeScoreApply": "Übernäh",
     "typeScoreInvalid": "Gib e ganzi Zahl ab 0 ii.",
-    "typeScoreHint": "D Differenz wird als Pünkt vo dem Team am Satzend dezuegleit oder wäggno, eine nach em andere: Bim erschte cha s Team rotiere, di wiitere folged bi sim Ufschlag. En Punkt, wo de Satz beändet, gisch mit em Punkt-Chnopf.",
+    "typeScoreHint": "Pünkt werded am Satzend dezuegleit oder wäggno. De letscht Punkt vom Satz gisch mit em Punkt-Chnopf.",
     "typeScoreStopped": "Bi {{n}} aaghalte: {{why}}"
   },
   "picker": {

@@ -38,7 +38,7 @@
  * After the transaction the caller's hooks run (scoresheet refresh, and in
  * the match the referee / livescore push).
  */
-import { scoreFromPointEvents, setTargetsOf, courtSwitchPointOf } from '../../domain/rules'
+import { scoreFromPointEvents, courtsChangedAt } from '../../domain/rules'
 import { deriveTeamSanctionFlags } from '../../domain/sanctions'
 import { remarksAfter } from '../../domain/remarks'
 import { syncJobsForEvents } from '../../domain/corrections'
@@ -222,16 +222,16 @@ async function writePlan(plan, { matchId, db, mode = 'live', hooks = {}, now = n
     const changedSets = new Map()
 
     // 2. set scores from the point events; set times
-    let set5Back = false
+    let set5Courts = null
     for (const setIndex of plan.affectedSets || []) {
       const row = sets.find(s => s.index === setIndex)
       if (!row) continue
       const score = scoreFromPointEvents(events, setIndex)
       await db.sets.update(row.id, score)
       changedSets.set(row.id, { ...row, ...score })
-      // The deciding set's court switch (at 8 points) is undone when a removed
-      // point takes the set being played back below 8, as Undo does
-      if (setIndex === 5 && !row.finished && match.set5CourtSwitched && Math.max(score.homePoints, score.awayPoints) < courtSwitchPointOf(setTargetsOf(match))) set5Back = true
+      // The deciding set's courts follow its score: changed once a team has 8,
+      // changed back when nobody has (owner 29.12.2026: no question)
+      if (setIndex === 5 && !row.finished) set5Courts = courtsChangedAt(match, score)
       const end = events.find(e => e.type === 'set_end' && (e.setIndex ?? 1) === setIndex)
       if (end) {
         const payload = { ...end.payload, homePoints: score.homePoints, awayPoints: score.awayPoints }
@@ -249,7 +249,7 @@ async function writePlan(plan, { matchId, db, mode = 'live', hooks = {}, now = n
 
     // 3-5, 8. the match row
     const patch = { ...(plan.matchPatch || {}) }
-    if (set5Back) patch.set5CourtSwitched = false
+    if (set5Courts !== null && set5Courts !== !!match.set5CourtSwitched) patch.set5CourtSwitched = set5Courts
     const flags = deriveTeamSanctionFlags(events)
     const sanctions = { ...(match.sanctions || {}), ...flags }
     if (JSON.stringify(sanctions) !== JSON.stringify(match.sanctions || {})) patch.sanctions = sanctions

@@ -5,7 +5,7 @@
 // it one correction that is taken back as a whole.
 import { describe, it, expect } from 'vitest'
 import { buildMatch, MATCH, HOME_TEAM, AWAY_TEAM, pointsFor } from './fixtures/correctionsMatch'
-import { rectifyMoments, planRectification, planRectificationReversal, defaultPenaltyTo, lineupNow } from '../rectify'
+import { rectifyMoments, planRectification, planIllegalSubstitution, planRectificationReversal, defaultPenaltyTo, lineupNow } from '../rectify'
 import { applyPlanToEvents, planRemoveEntry, entryActions } from '../manualCorrections'
 import { recomputeMatch, finalizePlan } from '../recompute'
 import { scoreFromPointEvents, servingTeamFromLog } from '../rules'
@@ -93,6 +93,37 @@ describe('rectify: one team\'s points cancelled (R15.9.2, 7.3.5.3, 7.7.2)', () =
     expect(planRectification(events, { setIndex: 1, moment, cancel: 'home' }, { ...ctxFor(), liveSetIndex: 1 }).error).toBe('rectify.error.setFinished')
     expect(planRectification(events, { setIndex: 1, moment, cancel: 'home' }, ctxFor()).error).toBe('rectify.error.notLive')
     expect(plan(events, { moment: at(events, 1, 1), cancel: null }).error).toBe('rectify.error.chooseCancel')
+  })
+})
+
+describe('illegal substitution, from the substitution itself (R15.9.2)', () => {
+  it('takes it back, cancels the team\'s points since then, point and service to the opponent', () => {
+    const { events } = subMatch()
+    const id = events.find(e => e.type === 'substitution').id
+    const p = planIllegalSubstitution(events, id, ctxFor())
+    expect(p.preview.scoreAfter).toEqual({ home: 1, away: 4 })
+    expect(p.preview.serve).toBe('away')
+    const after = applyPlanToEvents(events, p)
+    expect(score(after)).toBe('1:4')
+    expect(after.some(e => e.type === 'substitution')).toBe(false)
+    expect(Object.values(p.preview.lineupState.home.lineup).map(String)).not.toContain('7')
+    expect(unchangedByRebuild(after)).toBe(true)
+  })
+
+  it('takes the return of the same two players back with it', () => {
+    const { events } = liveMatch('HA' + 'HHAHAH', [
+      { at: 2, type: 'substitution', payload: { team: 'home', playerOut: 4, playerIn: 7 } },
+      { at: 5, type: 'substitution', payload: { team: 'home', playerOut: 7, playerIn: 4 } }
+    ])
+    const id = events.find(e => e.type === 'substitution').id
+    const p = planIllegalSubstitution(events, id, ctxFor())
+    expect(p.preview.takenBack).toHaveLength(2)
+    expect(p.newIssues || []).toHaveLength(0)
+  })
+
+  it('no point since then: nothing to change', () => {
+    const { events } = liveMatch('HA', [{ at: 2, type: 'substitution', payload: { team: 'home', playerOut: 4, playerIn: 7 } }])
+    expect(planIllegalSubstitution(events, events.find(e => e.type === 'substitution').id, ctxFor()).error).toBe('rectify.error.nothingToChange')
   })
 })
 

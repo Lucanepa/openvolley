@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Undo2, Menu, Pin } from 'lucide-react'
+import ballImage from '../../ball_fallback.png'
+import { Undo2, Menu, Pencil, Pin } from 'lucide-react'
 import { ActionSheet } from '../../ui/Modal.jsx'
 import { COURT_SURFACE, HEADER_SURFACE, normaliseColour, teamBoxStyle, teamTextPaint } from '../../utils/teamColours'
 import { COURT_CELLS, PHONE_COUNTER_HEIGHT_PX, PHONE_COURT_MIN_PX, PHONE_RECENT_MIN_PX, PHONE_SQUARE_MIN_PX, PHONE_SQUARE_RESERVE_PX, officialRoleShort, recentLinesFor, tintOf } from './phoneLayout'
@@ -60,7 +61,7 @@ import { SubstitutionPicker } from './SubstitutionPicker.jsx'
  * TeamVM: { side, teamKey, label ('A'|'B'), name (the full name), color, setsWon,
  *   points, timeouts, subs (every substitution of the set, exceptional
  *   ones included), subsRegular (the regular ones: the SUB tile's colour,
- *   the limit), lineupSet, lineupOptional (easy match),
+ *   the limit), lineupSet, lineupChangeable (until the set starts), lineupOptional (easy match),
  *   liberoPaint ({ background, color, textShadow?, ring } | null),
  *   court: [{ position, number, isLibero, isCaptain, replaced }] (isCaptain:
  *   the team captain or the acting game captain; replaced: the player a
@@ -274,7 +275,7 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
                 {isLibero && <span aria-hidden="true" data-testid="phone-mark-libero" style={{ ...courtMark, bottom: undefined, top: -3, right: '100%', marginRight: beside, color: liberoInk }}>L</span>}
                 {replaced && <span aria-hidden="true" data-testid="phone-mark-replaced" style={{ ...courtMark, left: '100%', marginLeft: beside, color: 'var(--ov-text-secondary)' }}>{replaced}</span>}
                 {hasBall && (
-                  <span data-testid="phone-serve-ball" aria-label={t('scoreboard.labels.serveLabel')} style={{ position: 'absolute', ...(markUnderBall ? { top: 0 } : { top: '50%', transform: 'translateY(-50%)' }), ...(team.side === 'left' ? { right: '100%', marginRight: beside + 4 } : { left: '100%', marginLeft: beside + 4 }), width: 12, height: 12, borderRadius: '50%', background: '#facc15', border: '2px solid #1c1917' }} />
+                  <img src={ballImage} data-testid="phone-serve-ball" alt={t('scoreboard.labels.serveLabel')} style={{ position: 'absolute', ...(markUnderBall ? { top: 0 } : { top: '50%', transform: 'translateY(-50%)' }), ...(team.side === 'left' ? { right: '100%', marginRight: beside + 4 } : { left: '100%', marginLeft: beside + 4 }), width: 16, height: 16, maxWidth: 'none' }} />
                 )}
               </span>
             </button>
@@ -288,6 +289,13 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
           >
             <span>{t('scoreboard.lineup', 'Line-up')}</span>
             <span style={{ fontSize: 12, fontWeight: 600 }}>{team.lineupOptional ? t('scoreboard.phone.lineupOptional', { team: teamTitle(team) }) : teamTitle(team)}</span>
+          </button>
+        )}
+        {team.lineupChangeable && (
+          <button type="button" onClick={() => actions.openLineup(team.side)} data-testid={`change-lineup-${team.side}`}
+            aria-label={`${t('scoreboard.changeLineup', 'Change line-up')}: ${teamTitle(team)}`}
+            style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 32, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, borderRadius: 10, background: '#ffffff', border: '1px solid var(--ov-hairline-strong)', color: '#292524' }}>
+            <Pencil size={16} aria-hidden="true" />
           </button>
         )}
         {lineupHidden(team) && (

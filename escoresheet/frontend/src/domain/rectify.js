@@ -297,6 +297,29 @@ export function planRectification(events, opts = {}, ctx = {}) {
   return buildRectification(events, opts, ctx, rows)
 }
 
+/**
+ * An illegal substitution found after play went on (R15.9.2), from the
+ * substitution itself: it is taken back (with the return substitution of the
+ * same two players), the team's points since then are cancelled, point and
+ * service to the opponent. Error where no point was played since then.
+ */
+export function planIllegalSubstitution(events, id, ctx = {}) {
+  const sub = (events || []).find(e => e.id === id && e.type === 'substitution')
+  if (!sub) return fail('chooseMoment')
+  const { team, playerOut, playerIn } = sub.payload || {}
+  const later = setEvents(events, setOf(sub)).filter(e => compareBySeq(e, sub) > 0)
+  if (!later.some(e => e.type === 'point')) return fail('nothingToChange')
+  const back = later.find(e => e.type === 'substitution' && e.payload?.team === team && same(e.payload.playerOut, playerIn) && same(e.payload.playerIn, playerOut))
+  return planRectification(events, {
+    setIndex: setOf(sub),
+    moment: { boundarySeq: sub.seq || 0, score: scoreBeforeSeq(events, setOf(sub), sub.seq || 0) },
+    cancel: team,
+    penaltyTo: otherTeam(team),
+    kind: 'illegal_substitution',
+    edits: { takeBack: back ? [id, back.id] : [id] }
+  }, ctx)
+}
+
 function buildRectification(events, { setIndex, moment = null, cancel = null, penaltyTo = null, kind = null, edits = {} } = {}, ctx, lineupRows, { finishedSet = false } = {}) {
   const t = ctx.t
   const set = displaySetNumber(setIndex, ctx.match)

@@ -183,8 +183,6 @@
               <div class="court-team court-team-left">
                 <div class="court-row court-row-front">
                   <div class="court-player" data-court-position="IV" data-player-number="7" data-team="away" draggable="true">
-                    <span>
-                      "4"
                     <span class="court-player-position">
                       "IV"
                     "7"
@@ -231,8 +229,6 @@
                       "II"
                     "8"
                   <div class="court-player" data-court-position="III" data-player-number="10" data-team="home" draggable="true">
-                    <span>
-                      "3"
                     <span class="court-player-position">
                       "III"
                     "10"

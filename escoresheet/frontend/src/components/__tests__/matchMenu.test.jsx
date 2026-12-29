@@ -30,7 +30,7 @@ const LOCALES = { en, de, 'de-CH': deCH, fr, it: it_ }
 const lookup = (dict, key) => key.split('.').reduce((o, k) => (o == null ? o : o[k]), dict)
 
 const ACTION_NAMES = [
-  'showRosters', 'showSanctions', 'showActionLog', 'openRemarks', 'openMatchSetup',
+  'showRosters', 'showSanctions', 'showActionLog', 'openRemarks', 'editMatchInfo',
   'manualChanges', 'goBack', 'editRosterHome', 'editRosterAway', 'showPins', 'downloadGameData',
   'options', 'stopMatch'
 ]
@@ -42,7 +42,7 @@ describe('match menu sections', () => {
     const sections = matchMenuSections(keyT, allActions())
     expect(sections.map(s => s.key)).toEqual(['info', 'corrections', 'devices', 'settings', 'end'])
     expect(sections.map(s => s.items.map(i => i.key))).toEqual([
-      ['rosters', 'sanctions', 'action-log', 'remarks', 'match-setup'],
+      ['rosters', 'sanctions', 'action-log', 'remarks', 'edit-match-info'],
       ['go-back', 'manual', 'edit-roster-home', 'edit-roster-away'],
       ['pins', 'export'],
       ['options'],
@@ -86,12 +86,12 @@ describe('match menu sections', () => {
     }
   })
 
-  it('drops a row without a handler (no match setup page) and an empty section', () => {
+  it('drops a row without a handler (no match info page) and an empty section', () => {
     const actions = allActions()
-    delete actions.openMatchSetup
+    delete actions.editMatchInfo
     delete actions.options
     const sections = matchMenuSections(keyT, actions)
-    expect(sections.find(s => s.key === 'info').items.map(i => i.key)).not.toContain('match-setup')
+    expect(sections.find(s => s.key === 'info').items.map(i => i.key)).not.toContain('edit-match-info')
     expect(sections.map(s => s.key)).not.toContain('settings')
   })
 

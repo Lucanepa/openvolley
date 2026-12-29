@@ -809,7 +809,7 @@
       "decisionReplay": "Cambio decisione / Ripetizione",
       "exceptionalSubstitution": "Sostituzione eccezionale",
       "exceptionalSubPlayerCantPlay": "Sostituzione eccezionale - il giocatore non può più partecipare",
-      "substitutionLimitImproperRequest": "La squadra ha usato le sue 6 sostituzioni in questo set: un'ulteriore richiesta di sostituzione è una richiesta impropria.",
+      "substitutionLimitImproperRequest": "Nessuna sostituzione rimasta",
       "substituteWithEligible": "Sostituisci con un giocatore idoneo in panchina",
       "liberoRedesignation": "Ridesignazione del libero",
       "courtSwitchRequired": "Cambio dei campi richiesto",
@@ -1230,18 +1230,9 @@
       }
     },
     "teamSanctionConfirm": {
-      "thirdTimeout": "{{team}} ha usato entrambi i tempi di riposo di questo set. Una terza richiesta è una richiesta impropria.",
-      "recordIfReferee": "Registra (solo se l'arbitro lo dice)",
-      "applyImproperRequest": "Registrare una richiesta impropria per {{team}}?",
-      "applyDelayWarning": "Registrare un avvertimento per ritardo per {{team}}?",
-      "applyDelayPenalty": "Registrare una penalizzazione per ritardo per {{team}}?",
-      "repeatedImproperRequest": "La squadra ha già una richiesta impropria: questa conta come ritardo.",
-      "whatRequested": "Che cosa ha chiesto la squadra?",
-      "kindImproper": "Richiesta impropria",
-      "kindIllegalSubstitution": "Sostituzione irregolare",
-      "illegalSubstitution": "Richiedere una sostituzione irregolare è un ritardo: la richiesta viene respinta.",
-      "repeatedDelay": "La squadra ha già un avvertimento per ritardo: questo ritardo è una penalizzazione.",
-      "pointToOpponent": "Punto e servizio a {{opponent}}."
+      "newScore": "Nuovo punteggio",
+      "service": "Servizio: squadra {{team}}",
+      "thirdTimeout": "Nessun tempo di riposo rimasto"
     },
     "benchInjuryRecorded": "Infortunio registrato per il n. {{number}} (panchina)",
     "sanctionsResults": {
@@ -1319,7 +1310,6 @@
       "pair": "<in>#{{in}} entra</in> per <out>#{{out}} esce</out>",
       "captainAfter": "dopo «Conferma»: scegli il capitano in gioco",
       "remove": "Rimuovi",
-      "another": "Per un'altra sostituzione: tocca il prossimo giocatore che entra.",
       "injury": "Infortunio / eccezionale",
       "comesIn": "Entra: #{{number}}",
       "goesOut": "Esce: #{{number}}",
@@ -3664,7 +3654,7 @@
       "q_phone": "Posso refertare su un telefono?",
       "a_phone": "Sì. Nelle opzioni imposta la «Modalità schermo» su «Auto» o «Smartphone», e tieni il telefono in verticale. Punteggio, campo, tempi di riposo, sostituzioni e pulsanti del punto stanno in un'unica schermata. Su un tablet, il punteggio si tiene in orizzontale: se lo tieni in verticale, ti chiede di girarlo.",
       "q_matchMenu": "Cosa c'è nel menu Gara?",
-      "a_matchMenu": "«Gara» nella schermata di segnatura (sul telefono ☰): «Mostra rose», «Mostra sanzioni e risultati», «Cronologia» (ogni azione di gioco e ogni altra azione), «Anteprima del set» (il set come si stampa), «Apri la registrazione delle osservazioni», «Mostra impostazione gara», «Correzioni», «Tornare indietro», «Opzioni», «Collega un telefono (tastiera)» (scrivere sul telefono nei campi di questo dispositivo), «Mostra su un tabellone» (una TV, un tablet o un tabellone LED segue il punteggio con un codice) e «Interrompi gara» (rinuncia, squadra incompleta o impossibilità, con osservazioni).",
+      "a_matchMenu": "«Gara» nella schermata di segnatura (sul telefono ☰): «Mostra rose», «Mostra sanzioni e risultati», «Cronologia» (ogni azione di gioco e ogni altra azione), «Anteprima del set» (il set come si stampa), «Apri la registrazione delle osservazioni», «Modifica info gara», «Correzioni», «Tornare indietro», «Opzioni», «Collega un telefono (tastiera)» (scrivere sul telefono nei campi di questo dispositivo), «Mostra su un tabellone» (una TV, un tablet o un tabellone LED segue il punteggio con un codice) e «Interrompi gara» (rinuncia, squadra incompleta o impossibilità, con osservazioni).",
       "q_screenSize": "Dice che lo schermo è troppo stretto o che il campo non entra?",
       "a_screenSize": "La schermata di gioco richiede almeno 357 px di larghezza e abbastanza altezza per il campo. Gira il tablet in orizzontale, esci dallo schermo diviso, ingrandisci la finestra del browser o riduci la visualizzazione, oppure usa uno schermo più grande. Non succede niente quando lo giri? Disattiva il blocco di rotazione nelle impostazioni rapide. Un telefono tenuto in orizzontale dice «Tieni il dispositivo in verticale o riduci la visualizzazione.»: rimettilo dritto, la gara viene conservata.",
       "q_replay": "Come registro un'azione ripetuta?",
@@ -6469,7 +6459,6 @@
       "sameNumber": "È già il numero di questo giocatore.",
       "noSuchPlayer": "Questo giocatore non è nell’elenco.",
       "pointEndsSet": "Questo punto chiude il set {{set}}: assegnalo con il pulsante del punto sul tabellone segnapunti.",
-      "pointChangesCourts": "Questo punto porta il set {{set}} a {{n}}, dove le squadre cambiano campo: assegnalo con il pulsante del punto sul tabellone segnapunti.",
       "noPointToRemove": "{{team}} non ha punti da togliere nel set {{set}}.",
       "penaltyPoint": "Questo punto è stato dato da una sanzione di {{team}} ({{sanction}}): spetta all'avversario. Correggi o togli invece la sanzione.",
       "onlyPenaltyPoints": "Ogni punto di {{team}} nel set {{set}} viene da una sanzione dell'avversario: togli invece quella sanzione.",
@@ -6724,7 +6713,6 @@
       "removePointTitle": "Togliere il punto di penalizzazione?",
       "undoSubTitle": "Annullare la sostituzione?",
       "removeRemarkTitle": "Rimuovere questa osservazione?",
-      "addPoint": "Assegna ora un punto a {{team}}, con rotazione e servizio, come il tasto punto.",
       "changeServe": "Primo servizio nel set {{set}}: {{before}} → {{after}}.",
       "switchSides": "La squadra {{left}} passa a destra, la squadra {{right}} a sinistra.",
       "discardTitle": "Scartare le modifiche non salvate?",
@@ -6848,7 +6836,7 @@
     "typeScoreLabel": "Punti",
     "typeScoreApply": "Applica",
     "typeScoreInvalid": "Inserisci un numero intero da 0.",
-    "typeScoreHint": "La differenza viene aggiunta o tolta come punti di questa squadra alla fine del set, uno dopo l’altro: al primo la squadra può ruotare, i successivi sono sul suo servizio. Un punto che chiude il set si assegna con il pulsante del punto.",
+    "typeScoreHint": "I punti vengono aggiunti o tolti alla fine del set. L’ultimo punto di un set si assegna con il pulsante del punto.",
     "typeScoreStopped": "Fermato a {{n}}: {{why}}"
   },
   "picker": {

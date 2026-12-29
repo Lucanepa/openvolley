@@ -18,6 +18,20 @@ const TYPE_TONES = {
   info: { disc: 'bg-sky-50 text-sky-600', Icon: Info }
 }
 
+// A text of several lines: the first says it, the others are its points
+function AlertBody({ message }) {
+  if (typeof message !== 'string' || !message.includes('\n')) return message
+  // paragraphs, not a list
+  if (message.includes('\n\n') && !message.includes('•')) return <p className="m-0 whitespace-pre-line">{message}</p>
+  const [first, ...points] = message.split('\n').map(line => line.replace(/^\s*•\s*/, '').trim()).filter(Boolean)
+  return (
+    <>
+      <p className="m-0">{first}</p>
+      {points.length > 0 && <ul className="m-0 mt-2 list-disc space-y-1.5 pl-5">{points.map((line, i) => <li key={i}>{line}</li>)}</ul>}
+    </>
+  )
+}
+
 function AlertModal({ alert, onClose }) {
   const { t } = useTranslation()
 
@@ -55,7 +69,7 @@ function AlertModal({ alert, onClose }) {
 
         {/* Body */}
         <div id="ov-alert-message" className="mb-6 text-sm leading-relaxed text-stone-600">
-          {alert.message}
+          <AlertBody message={alert.message} />
         </div>
 
         {/* Footer */}

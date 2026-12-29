@@ -104,7 +104,7 @@ describe('App renders stop at the scoring screen', () => {
     await act(async () => { await db.matches.update(matchId, { updatedAt: new Date().toISOString() }) })
     await sleep(300)
     for (const props of seen.scoreboard) {
-      for (const k of ['onFinishSet', 'onOpenSetup', 'onOpenMatchSetup', 'onOpenMatchInfo', 'onOpenCoinToss']) {
+      for (const k of ['onFinishSet', 'onOpenSetup', 'onOpenMatchInfo', 'onOpenCoinToss']) {
         expect(typeof props[k], k).toBe('function')
         expect(props[k], k).toBe(first[k])
       }

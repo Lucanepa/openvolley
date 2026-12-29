@@ -130,6 +130,7 @@ import { isNativeApp } from '../utils/backendConfig'
 import { liteGraphicsOn, privacyCoverFill } from '../utils/liteGraphics'
 import { useLook } from '../utils/lookSettings'
 import PhoneScoreboard from './scoreboard/PhoneScoreboard.jsx'
+import NewScore from './NewScore'
 import SubstitutionDialog from './scoreboard/SubstitutionPicker.jsx'
 import SubstitutionList from './scoreboard/SubstitutionList.jsx'
 import { PHONE_RECENT_MAX_LINES, detectDisplayMode, dialogsCentred, isPhoneDevice, isPhoneScreen, isTouchDevice, officialsAsRoles, recentActions, scorerScreenLayout, teamDialogSide } from './scoreboard/phoneLayout'
@@ -591,7 +592,7 @@ const NOTHING_TAKEN_BACK = Object.freeze({ requests: Object.freeze([]), reasons:
 // for again (the "Check if match is already finished" effect)
 export const FINISHED_MATCH_RETRY_MS = 10000
 
-export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onFinishSet, onOpenSetup, onOpenMatchSetup, onOpenCoinToss, onOpenMatchInfo, onTriggerEventBackup }) {
+export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onFinishSet, onOpenSetup, onOpenCoinToss, onOpenMatchInfo, onTriggerEventBackup }) {
   // diagnostics mode: React commits per user action (nothing while it is off)
   useDiagCommits('scoreboard')
   const { t, i18n } = useTranslation()
@@ -5913,6 +5914,34 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     )
   }
 
+  // The starting line-up in force of the set being played, null once something
+  // else changed the team's court. Changing it starts from these six.
+  const startingLineupNow = (teamKey) => {
+    const last = (data?.events || [])
+      .filter(e => e.type === 'lineup' && e.setIndex === data?.set?.index && e.payload?.team === teamKey)
+      .sort(compareBySeq).pop()
+    return last?.payload?.isInitial ? last.payload.lineup : null
+  }
+  // Both line-ups are in and the set has not started: each may still be
+  // changed (owner 29.12.2026). After a substitution, a libero or a penalty
+  // point that is undone first
+  const changeableLineup = (teamKey) => (
+    rallyStatus === 'idle' && isFirstRally && leftTeamLineupSet && rightTeamLineupSet &&
+    !(data?.events || []).some(e => e.type === 'point' && e.setIndex === data?.set?.index)
+      ? startingLineupNow(teamKey)
+      : null
+  )
+  const renderChangeLineup = (side) => {
+    const teamKey = mapSideToTeamKey(side)
+    const lineup = changeableLineup(teamKey)
+    return lineup && (
+      <button type="button" className="court-change-lineup" data-side={side} data-testid={`change-lineup-${side}`}
+        onClick={() => setLineupModal({ team: teamKey, mode: 'initial', lineup })}>
+        {t('scoreboard.changeLineup', 'Change line-up')}
+      </button>
+    )
+  }
+
   // The team's libero on court may be exchanged for the other one now
   // (handleExchangeLibero refuses the rest in words)
   const canExchangeLibero = (teamKey) => {
@@ -7028,27 +7057,11 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   // improper-request escalation (FIVB 15.11 / 16.2; resolveSanction is pure and
   // unit-tested), and kept in the dialog state: the dialog shows what will be
   // recorded, and confirmSanction records exactly that.
-  //
-  // The team's Improper request button also records an illegal substitution
-  // request (owner 17.11, in place of the player menus' "Not allowed" list):
-  // the dialog asks which it was. An illegal substitution requested is
-  // rejected and is a delay (FIVB 16.1.3), on the delay ladder, as the
-  // request warning's "reject + delay sanction" (chooseRequestWarning).
   const openTeamSanctionConfirm = useCallback((side, requestedType, reason = null) => {
     const teamKey = mapSideToTeamKey(side)
     const resolved = resolveSanction(requestedType, teamSanctionCounts(data?.events, teamKey))
-    const askKind = requestedType === 'improper_request' && !reason
-    setSanctionConfirm({ side, team: teamKey, type: requestedType, resolved, reason, ...(askKind ? { askKind: true, illegal: false } : {}) })
+    setSanctionConfirm({ side, team: teamKey, resolved, reason })
   }, [mapSideToTeamKey, data?.events])
-
-  // In that dialog: an improper request, or an illegal substitution requested
-  const chooseImproperKind = useCallback((illegal) => {
-    setSanctionConfirm(prev => {
-      if (!prev?.askKind) return prev
-      const counts = teamSanctionCounts(data?.events, prev.team)
-      return { ...prev, illegal, resolved: resolveSanction(illegal ? 'delay_warning' : 'improper_request', counts) }
-    })
-  }, [data?.events])
 
   // The request warning (domain/interruptionRequests.js): the first issue of
   // a time-out or substitution request. What each option records is resolved
@@ -9672,7 +9685,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     [rightTeamSubstitutionHistory]
   )
 
-  const resolveReplacementNumber = (player, activeReplacementMap) => {
+  // The number on a substitute's disc: who may come back for him. Gone once that
+  // player may not (sent off or replaced exceptionally; owner 29.12.2026)
+  const resolveReplacementNumber = (player, activeReplacementMap, teamKey) => {
     if (!player || !player.number || player.number === '' || player.isPlaceholder) {
       return null
     }
@@ -9683,7 +9698,13 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
 
     if (!activeReplacementMap) return null
 
-    return activeReplacementMap.get(String(player.number)) || null
+    const back = activeReplacementMap.get(String(player.number)) || null
+    if (!back) return null
+    const setIndex = data?.set?.index
+    const out = !canPlayerReEnter(teamKey, back, setIndex) ||
+      playerLogIndex?.disqualified.get(teamKey)?.has(back) ||
+      playerLogIndex?.expelledInSets.get(teamKey)?.get(back)?.includes(setIndex)
+    return out ? null : back
   }
 
   const getReplacementBadgeStyle = (player) => {
@@ -15055,6 +15076,17 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       {teamTitleOf(teamKey)}
     </span>
   )
+  // What a penalty of `teamKey` gives (NewScore)
+  const renderPenaltyResult = (teamKey) => {
+    const opponent = teamKey === 'home' ? 'away' : 'home'
+    const letter = (key) => (key === teamAKey ? 'A' : 'B')
+    const side = (key) => ({
+      letter: letter(key),
+      color: (key === leftTeamKeyNow ? leftTeam : rightTeam).color || (key === 'home' ? '#ef4444' : '#3b82f6'),
+      points: (Number(key === 'home' ? data?.set?.homePoints : data?.set?.awayPoints) || 0) + (key === opponent ? 1 : 0)
+    })
+    return <NewScore t={t} className="mb-4" left={side(leftTeamKeyNow)} right={side(rightTeamKeyNow)} service={letter(opponent)} />
+  }
 
   // Help content function - deprecated, interactive help system replaces this
   const getHelpContent = () => {
@@ -15151,7 +15183,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     showActionLog: () => setShowLogs(true),
     openRemarks: () => setShowRemarks(true),
     showSetPreview: () => setShowSetPreview(true),
-    openMatchSetup: onOpenMatchSetup && data?.match?.easy !== true ? () => onOpenMatchSetup() : undefined,
     // match details (hall, date, officials ...) can be edited at any time (owner 15.11)
     editMatchInfo: onOpenMatchInfo && data?.match?.easy !== true ? () => onOpenMatchInfo() : undefined,
     manualChanges: () => setShowManualPanel(true),
@@ -15262,7 +15293,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         number: pl.isPlaceholder ? '' : pl.number,
         isLibero: !!pl.isLibero,
         isCaptain: !pl.isPlaceholder && !!(pl.isCaptain || pl.isCourtCaptain),
-        replaced: pl.isPlaceholder ? null : (pl.isLibero ? (pl.substitutedPlayerNumber ?? null) : resolveReplacementNumber(pl, replacements))
+        replaced: pl.isPlaceholder ? null : (pl.isLibero ? (pl.substitutedPlayerNumber ?? null) : resolveReplacementNumber(pl, replacements, teamKey))
       }))
       const allLiberos = teamPlayers.filter(p => p.libero && p.libero !== '')
       const liberos = allLiberos
@@ -15293,6 +15324,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         subs: getSubstitutionsShown(side),
         subsRegular: getSubstitutionsUsed(side),
         lineupSet: isLeft ? leftTeamLineupSet : rightTeamLineupSet,
+        lineupChangeable: !!changeableLineup(teamKey),
         lineupOptional: lineupsOptional,
         // coach / captain still to sign before the first serve (empty: none)
         signaturesMissing: preMatchMissing?.[teamKey] || [],
@@ -15406,7 +15438,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         pointHoldRef: (side) => (side === 'left' ? pointHoldLeftRef : pointHoldRightRef),
         startRally: (event) => tapStartRally(event),
         timeout: (side) => handleTimeout(side),
-        openLineup: (side) => setLineupModal({ team: mapSideToTeamKey(side), mode: 'initial' }),
+        openLineup: (side) => setLineupModal({ team: mapSideToTeamKey(side), mode: 'initial', lineup: startingLineupNow(mapSideToTeamKey(side)) }),
         openSignatures: (side) => setPreMatchSignTeam(mapSideToTeamKey(side)),
         gameCaptain: (side) => setCaptainOnCourtModal({ team: mapSideToTeamKey(side) }),
         playerClick: handlePlayerClick,
@@ -17688,6 +17720,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                           <span style={{ fontSize: 'clamp(12px, 2.5vw, 18px)', fontWeight: 600, textAlign: 'center', overflowWrap: 'anywhere', padding: '0 8px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', maxWidth: '100%' }}>{teamBLabel} - {courtRightName}</span>
                         </button>
                       )}
+                      {renderChangeLineup('left')}
+                      {renderChangeLineup('right')}
                     </>
                   )}
                   <div data-help-id="scoreboard-court-left" className="court-side court-side-left">
@@ -17697,7 +17731,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                           const teamKey = leftIsHome ? 'home' : 'away'
                           const teamSubstitutions = substitutionsUsed?.[teamKey] || 0
                           const canSubstitute = rallyStatus === 'idle' && !replayPending && leftTeamLineupSet && player.number && player.number !== '' && !player.isPlaceholder && teamSubstitutions < 6
-                          const replacementNumber = resolveReplacementNumber(player, leftTeamActiveReplacements)
+                          const replacementNumber = resolveReplacementNumber(player, leftTeamActiveReplacements, leftTeamKeyNow)
 
                           // Check if this player was recently substituted in
                           const isRecentlySub = recentlySubstitutedPlayers.some(
@@ -17963,7 +17997,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                           const shouldShowBall = player.position === 'I' && leftTeamServes
                           const teamSubstitutions = substitutionsUsed?.[leftTeamKey] || 0
                           const canSubstitute = rallyStatus === 'idle' && !replayPending && leftTeamLineupSet && player.number && player.number !== '' && !player.isPlaceholder && teamSubstitutions < 6
-                          const replacementNumber = resolveReplacementNumber(player, leftTeamActiveReplacements)
+                          const replacementNumber = resolveReplacementNumber(player, leftTeamActiveReplacements, leftTeamKeyNow)
 
                           // Check if this player was recently substituted in
                           const isRecentlySub = recentlySubstitutedPlayers.some(
@@ -18258,7 +18292,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                               {t('scoreboard.showLineup', 'Show line-up')}
                             </button>
                             <button
-                              onClick={() => setLineupModal({ team: leftIsHome ? 'home' : 'away', mode: 'initial' })}
+                              onClick={() => setLineupModal({ team: leftIsHome ? 'home' : 'away', mode: 'initial', lineup: startingLineupNow(leftIsHome ? 'home' : 'away') })}
                               style={{
                                 padding: '8px 16px',
                                 fontSize: 'clamp(11px, 2vw, 14px)',
@@ -18285,7 +18319,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                           const teamKey = leftIsHome ? 'away' : 'home'
                           const teamSubstitutions = substitutionsUsed?.[teamKey] || 0
                           const canSubstitute = rallyStatus === 'idle' && !replayPending && rightTeamLineupSet && player.number && player.number !== '' && !player.isPlaceholder && teamSubstitutions < 6
-                          const replacementNumber = resolveReplacementNumber(player, rightTeamActiveReplacements)
+                          const replacementNumber = resolveReplacementNumber(player, rightTeamActiveReplacements, rightTeamKeyNow)
 
                           // Get sanctions for this player
                           const sanctions = getPlayerSanctions(teamKey, player.number)
@@ -18551,7 +18585,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                           const shouldShowBall = player.position === 'I' && rightTeamServes
                           const teamSubstitutions = substitutionsUsed?.[rightTeamKey] || 0
                           const canSubstitute = rallyStatus === 'idle' && !replayPending && rightTeamLineupSet && player.number && player.number !== '' && !player.isPlaceholder && teamSubstitutions < 6
-                          const replacementNumber = resolveReplacementNumber(player, rightTeamActiveReplacements)
+                          const replacementNumber = resolveReplacementNumber(player, rightTeamActiveReplacements, rightTeamKeyNow)
 
                           // Get sanctions for this player
                           const sanctions = getPlayerSanctions(rightTeamKey, player.number)
@@ -18873,7 +18907,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                               {t('scoreboard.showLineup', 'Show line-up')}
                             </button>
                             <button
-                              onClick={() => setLineupModal({ team: leftIsHome ? 'away' : 'home', mode: 'initial' })}
+                              onClick={() => setLineupModal({ team: leftIsHome ? 'away' : 'home', mode: 'initial', lineup: startingLineupNow(leftIsHome ? 'away' : 'home') })}
                               style={{
                                 padding: '8px 16px',
                                 fontSize: 'clamp(11px, 2vw, 14px)',
@@ -19088,7 +19122,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                       display: 'grid',
                       gridTemplateColumns: 'minmax(0, 1fr) minmax(0, calc(380px * var(--scale-factor))) minmax(0, 1fr)',
                       alignItems: 'center',
-                      columnGap: 'calc(16px * var(--scale-factor))',
+                      columnGap: 'calc(40px * var(--scale-factor))',
                       width: '100%',
                       marginTop: vmin(10)
                     }}>
@@ -19132,9 +19166,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     <div style={{
                       gridColumn: 2,
                       gridRow: 1,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'stretch',
+                      display: 'grid',
+                      gridAutoRows: '1fr', // the three as high as the highest (owner 29.12.2026)
                       gap: 'calc(10px * var(--scale-factor))',
                       width: '100%'
                     }}>
@@ -21736,6 +21769,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         }
         matchId={matchId}
         setIndex={data?.set?.index}
+        knownEvents={data?.events}
         mode={lineupModal.mode || 'initial'}
         lineup={lineupModal.lineup}
         presetGameCaptain={lineupModal.gameCaptain}
@@ -23360,17 +23394,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 {sanctionConfirmModal.sanctionType === 'expulsion' && t('scoreboard.sanctions.expulsion')}
                 {sanctionConfirmModal.sanctionType === 'disqualification' && t('scoreboard.sanctions.disqualification')}
               </p>
-              {/* a penalty gives the point, as the delay penalty's dialog says
-                  (final human test 18.12.2026) */}
-              {sanctionConfirmModal.sanctionType === 'penalty' && (() => {
-                const oppKey = sanctionConfirmModal.team === 'home' ? 'away' : 'home'
-                const oppName = (oppKey === 'home' ? data?.homeTeam?.name : data?.awayTeam?.name) || (oppKey === 'home' ? t('common.homeTeam') : t('common.awayTeam'))
-                return (
-                  <p data-testid="player-penalty-point" style={{ marginBottom: '16px', fontSize: '13px', color: 'var(--muted)', fontStyle: 'italic' }}>
-                    {t('scoreboard.teamSanctionConfirm.pointToOpponent', { opponent: `${oppKey === teamAKey ? 'A' : 'B'} (${oppName})` })}
-                  </p>
-                )
-              })()}
+              {sanctionConfirmModal.sanctionType === 'penalty' && renderPenaltyResult(sanctionConfirmModal.team)}
               <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
                 <SbButton variant="positive"
                   onClick={confirmPlayerSanction}
@@ -24364,108 +24388,43 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         )
       })()}
 
+      {/* The team's sanction: what will be recorded (sanctionConfirm.resolved,
+          taken when it opened), Confirm or Cancel (owner 29.12.2026) */}
       {sanctionConfirm && (
         <Modal
-          title={t('scoreboard.modals.confirmSanction')}
+          title={teamHeading(sanctionConfirm.team)}
           open={true}
           position={dialogSide(sanctionConfirm.team)}
           onClose={() => setSanctionConfirm(null)}
-          width={400}
+          width={360}
           hideCloseButton={true}
         >
-          {(() => {
-            // Everything shown here was taken when the dialog opened: the team
-            // (not the side, which can swap) and the sanction that will be
-            // recorded once the ladder is applied (sanctionConfirm.resolved).
-            const teamKey = sanctionConfirm.team
-            const nameOf = key => key === 'home' ? (data?.homeTeam?.name || t('common.homeTeam')) : (data?.awayTeam?.name || t('common.awayTeam'))
-            const team = `${teamKey === teamAKey ? 'A' : 'B'} (${nameOf(teamKey)})`
-            const opponentKey = teamKey === 'home' ? 'away' : 'home'
-            const opponent = `${opponentKey === teamAKey ? 'A' : 'B'} (${nameOf(opponentKey)})`
-            const { type: requested, resolved, reason, askKind, illegal } = sanctionConfirm
-            const kindButton = (isIllegal, label, testId) => (
-              <button
-                type="button"
-                data-testid={testId}
-                aria-pressed={illegal === isIllegal}
-                onClick={() => chooseImproperKind(isIllegal)}
-                className={`box-border flex-1 min-h-12 rounded-xl border px-3 py-2 text-sm font-semibold cursor-pointer ${illegal === isIllegal ? 'border-stone-800 bg-stone-800 text-white' : 'border-stone-300 bg-white text-stone-800 hover:bg-stone-50'}`}
-              >
-                {label}
-              </button>
-            )
-            return (
-              <div style={{ padding: '4px 0', textAlign: 'center' }} data-testid="team-sanction-confirm">
-                {askKind && (
-                  <div style={{ marginBottom: '14px' }}>
-                    <p style={{ marginBottom: '8px', fontSize: '14px', fontWeight: 600 }}>
-                      {t('scoreboard.teamSanctionConfirm.whatRequested')}
-                    </p>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      {kindButton(false, t('scoreboard.teamSanctionConfirm.kindImproper'), 'ir-kind-improper')}
-                      {kindButton(true, t('scoreboard.teamSanctionConfirm.kindIllegalSubstitution'), 'ir-kind-illegal')}
-                    </div>
-                    {illegal && (
-                      <>
-                        <p style={{ marginTop: '10px', marginBottom: 0, fontSize: '14px' }}>
-                          {t('scoreboard.teamSanctionConfirm.illegalSubstitution')}
-                        </p>
-                        <p style={{ marginTop: '4px', marginBottom: 0, fontSize: '11px', fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--muted)' }}>
-                          {t('scoreboard.requestWarning.illegal_substitution.rule')}
-                        </p>
-                      </>
-                    )}
-                  </div>
-                )}
-                {reason === 'substitution_limit' && (
-                  <p style={{ marginBottom: '12px', fontSize: '14px', fontWeight: 600 }}>
-                    {t('scoreboard.modals.substitutionLimitImproperRequest', 'The team has used its 6 substitutions in this set: a further substitution request is an improper request.')}
-                  </p>
-                )}
-                {reason === 'third_timeout' && (
-                  <p style={{ marginBottom: '12px', fontSize: '14px', fontWeight: 600 }}>
-                    {t('scoreboard.teamSanctionConfirm.thirdTimeout', { team })}
-                  </p>
-                )}
-                <p style={{ marginBottom: '16px', fontSize: '16px' }}>
-                  {resolved === 'improper_request'
-                    ? t('scoreboard.teamSanctionConfirm.applyImproperRequest', { team })
-                    : resolved === 'delay_warning'
-                      ? t('scoreboard.teamSanctionConfirm.applyDelayWarning', { team })
-                      : t('scoreboard.teamSanctionConfirm.applyDelayPenalty', { team })}
-                </p>
-                {requested === 'improper_request' && !illegal && resolved !== 'improper_request' && (
-                  <p style={{ marginBottom: '12px', fontSize: '14px', color: 'var(--muted)' }}>
-                    {t('scoreboard.teamSanctionConfirm.repeatedImproperRequest')}
-                  </p>
-                )}
-                {(requested === 'delay_warning' || illegal) && resolved === 'delay_penalty' && (
-                  <p style={{ marginBottom: '12px', fontSize: '14px', color: 'var(--muted)' }}>
-                    {t('scoreboard.teamSanctionConfirm.repeatedDelay')}
-                  </p>
-                )}
-                {resolved === 'delay_penalty' && (
-                  <p style={{ marginBottom: '16px', fontSize: '14px', color: 'var(--muted)', fontStyle: 'italic' }}>
-                    {t('scoreboard.teamSanctionConfirm.pointToOpponent', { opponent })}
-                  </p>
-                )}
-                {/* Nothing is recorded unless the scorer taps the explicit
-                    record button (owner D3, 18.12.2026): No is the focused default */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
-                  <SbButton variant="dark" autoFocus data-testid="team-sanction-cancel"
-                    onClick={() => setSanctionConfirm(null)}
-                  >
-                    {t('common.no')}
-                  </SbButton>
-                  <SbButton variant="secondary" data-testid="team-sanction-record"
-                    onClick={confirmSanction}
-                  >
-                    {t('scoreboard.teamSanctionConfirm.recordIfReferee')}
-                  </SbButton>
-                </div>
-              </div>
-            )
-          })()}
+          <div style={{ padding: '4px 0', textAlign: 'center' }} data-testid="team-sanction-confirm">
+            {sanctionConfirm.reason && (
+              <p className="mb-1 text-sm text-stone-500">
+                {sanctionConfirm.reason === 'third_timeout'
+                  ? t('scoreboard.teamSanctionConfirm.thirdTimeout', 'No time-out left')
+                  : t('scoreboard.modals.substitutionLimitImproperRequest', 'No substitution left')}
+              </p>
+            )}
+            <p className="mb-4 text-xl font-bold text-stone-900">
+              {sanctionConfirm.resolved === 'improper_request'
+                ? oneLine(t('scoreboard.sanctions.improperRequest'))
+                : sanctionConfirm.resolved === 'delay_warning'
+                  ? oneLine(t('scoreboard.sanctions.delayWarning'))
+                  : oneLine(t('scoreboard.sanctions.delayPenalty'))}
+            </p>
+            {sanctionConfirm.resolved === 'delay_penalty' && renderPenaltyResult(sanctionConfirm.team)}
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+              <SbButton variant="positive" data-testid="team-sanction-record" onClick={confirmSanction}>
+                {t('common.confirm')}
+              </SbButton>
+              {/* the focused one: Enter alone records nothing */}
+              <SbButton variant="secondary" autoFocus data-testid="team-sanction-cancel" onClick={() => setSanctionConfirm(null)}>
+                {t('common.cancel')}
+              </SbButton>
+            </div>
+          </div>
         </Modal>
       )}
 
@@ -25512,7 +25471,7 @@ function EasyNewSubstitute({ players, onCourt, available, onPick }) {
   )
 }
 
-function LineupModal({ team, teamData, players, matchId, setIndex, mode = 'initial', lineup: presetLineup = null, presetGameCaptain = null, teamAKey, teamBKey, lfpTrackingEnabled, lfpMinimumOnCourt, courtCaptain = null, rememberedCourtCaptain = null, keptCourtCaptain = null, bestOf = 5, easy = false, onClose, onSave, onLineupSaved, onPenaltyPointsOwed, runSave = (body) => body() }) {
+function LineupModal({ team, teamData, players, matchId, setIndex, knownEvents, mode = 'initial', lineup: presetLineup = null, presetGameCaptain = null, teamAKey, teamBKey, lfpTrackingEnabled, lfpMinimumOnCourt, courtCaptain = null, rememberedCourtCaptain = null, keptCourtCaptain = null, bestOf = 5, easy = false, onClose, onSave, onLineupSaved, onPenaltyPointsOwed, runSave = (body) => body() }) {
   const { t } = useTranslation()
   const [lineup, setLineup] = useState(() => {
     if (presetLineup) {
@@ -25537,10 +25496,12 @@ function LineupModal({ team, teamData, players, matchId, setIndex, mode = 'initi
     return { background: paint.background, color: paint.color, textShadow: paint.textShadow, borderColor: paint.ring || 'transparent', ...TEAM_COLOUR_MARK }
   }, [teamColor, isTeamA])
 
-  // Get all events to check for disqualifications
+  // Get all events to check for disqualifications. The scoring screen's until
+  // they are read: the dialog opened without the earlier sets' row and grew
+  // when it came (owner 29.12.2026)
   const events = useLiveQuery(async () => {
     return await db.events.where('matchId').equals(matchId).toArray()
-  }, [matchId])
+  }, [matchId], knownEvents)
 
   // Easy match (domain/easyMatch.js): any shirt number is fine (it becomes a
   // player on Confirm), and the starting line-up of a set names the liberos

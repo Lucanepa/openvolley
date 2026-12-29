@@ -2945,6 +2945,31 @@ button:disabled {
   left: calc(100% + 2cqh);
 }
 
+/* "Change line-up" until the set starts (Scoreboard renderChangeLineup): at
+   the top of each half, between its two columns of players */
+.court-change-lineup {
+  position: absolute;
+  top: 6px;
+  left: 28.6%;
+  transform: translateX(-50%);
+  z-index: 10;
+  width: min-content;
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: calc(13px * var(--cqf, 1));
+  font-weight: 700;
+  line-height: 1.2;
+  color: #292524;
+  background: #fff;
+  border: 1px solid var(--ov-hairline-strong);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.court-change-lineup[data-side='right'] {
+  left: 70.2%;
+}
+
 /* Under the mouse a player grows a little and keeps the shadow (a script set
    it to none when the mouse left, and it never came back) */
 @media (hover: hover) {

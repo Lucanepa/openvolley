@@ -31,13 +31,14 @@ const PointBoxView: React.FC<{
                 </svg>
             )}
             {!blank && isCircled && (
-                // a ring round the number, a little taller than its row (owner 2026-10-13:
-                // "a millimeter higher", clear of the digits); it stays clear of the
-                // neighbouring numbers above and below
+                // a ring round the number, no taller than its row: two rings one above
+                // the other do not overlap (owner 2026-12-29). Two digits need the
+                // full width, so theirs is an oval
                 <svg
                     className="absolute pointer-events-none"
                     viewBox="0 0 100 100"
-                    style={{ width: `${POINT_CIRCLE_MM}mm`, height: `${POINT_CIRCLE_MM}mm`, left: '50%', top: '50%', transform: 'translate(-50%, -50%)', overflow: 'visible' }}
+                    preserveAspectRatio="none"
+                    style={{ width: `${num < 10 ? POINT_CIRCLE_MM : POINT_OVAL_WIDTH_MM}mm`, height: `min(${POINT_CIRCLE_MM}mm, 100%)`, left: '50%', top: '50%', transform: 'translate(-50%, -50%)', overflow: 'visible' }}
                     aria-hidden="true"
                 >
                     <circle cx="50" cy="50" r="50" fill="none" stroke="black" strokeWidth="1.1" vectorEffect="non-scaling-stroke" />
@@ -50,8 +51,10 @@ const PointBoxView: React.FC<{
 // Memoised: a live point re-renders only the numbers whose mark changed
 export const PointBox = React.memo(PointBoxView);
 
-/** Diameter of the circle round a number in a points column (rows ~2.4 mm apart). */
-export const POINT_CIRCLE_MM = 3.0;
+/** Height of the ring round a number in a points column (rows ~2.4 mm apart). */
+const POINT_CIRCLE_MM = 2.2;
+/** Its width round two digits. */
+const POINT_OVAL_WIDTH_MM = 3.0;
 
 /** Space above the first and below the last number of a points column (owner 2026-10-13). */
 export const POINTS_GRID_PAD_MM = 0.5;

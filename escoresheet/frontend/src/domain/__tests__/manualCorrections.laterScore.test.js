@@ -1,7 +1,8 @@
 // Corrections that move an entry to a later score, and the deciding set's
 // change of courts by a point given to the other team.
 import { describe, it, expect } from 'vitest'
-import { planEditEvent, planLastPointOtherTeam, applyPlanToEvents, scoreTimeline } from '../manualCorrections'
+import { baseDraft, applyStep } from '../correctionDraft'
+import { planEditEvent, planLastPointOtherTeam, planAddPoint, planRemovePoint, applyPlanToEvents, scoreTimeline } from '../manualCorrections'
 import { pointOfPenalty } from '../sanctions'
 import { scoreBeforeEvent } from '../describe'
 import { matchIssues } from '../recompute'
@@ -47,13 +48,20 @@ describe('a penalty edited to a score after the point it gave', () => {
 })
 
 describe('deciding set at 7:7, "Last point went to the wrong team"', () => {
-  it('is refused before the change of courts (the screen\'s Decision change asks it)', () => {
+  it('changes the courts with it, and back when no team is on 8 any more', () => {
     const match = { ...LIVE, set5CourtSwitched: false }
-    const { events } = buildMatch({ match, sets: [
+    const { events, sets } = buildMatch({ match, sets: [
       { index: 1, points: pointsFor(25, 20), finished: true }, { index: 2, points: pointsFor(25, 20), finished: true },
       { index: 3, points: pointsFor(20, 25), finished: true }, { index: 4, points: pointsFor(20, 25), finished: true },
       { index: 5, points: 'HAHAHAHAHAHAHA', finished: false }] })
-    expect(planLastPointOtherTeam(events, { setIndex: 5 }, ctxOf(5, match)).error).toBe('corrections.error.pointChangesCourts')
+    const draft = baseDraft({ events, match, sets })
+    const swapped = applyStep(draft, planLastPointOtherTeam(events, { setIndex: 5 }, ctxOf(5, match)))
+    expect(swapped.match.set5CourtSwitched).toBe(true)
+    // "+" and "−" on the board, the same
+    const added = applyStep(draft, planAddPoint(events, sets, { setIndex: 5, team: 'home' }, ctxOf(5, match)))
+    expect(added.match.set5CourtSwitched).toBe(true)
+    const back = applyStep(added, planRemovePoint(added.events, added.sets, { setIndex: 5, team: 'home' }, ctxOf(5, added.match)))
+    expect(back.match.set5CourtSwitched).toBe(false)
   })
   it('is accepted once the courts were changed', () => {
     const match = { ...LIVE, set5CourtSwitched: true }

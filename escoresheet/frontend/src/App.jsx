@@ -2038,6 +2038,8 @@ export default function App() {
   // Match Setup opens filled (OV-18): the scoreboard stays until it has read the match
   const openMatchSetupView = async () => {
     if (matchId) await preloadMatchSetup(matchId)
+    setShowManualAdjustments(false)
+    setManualAdjustmentsFrom('matchEnd')
     setShowMatchSetup(true)
   }
 
@@ -2076,7 +2078,6 @@ export default function App() {
   // The memoized scoring screen's callbacks: one identity, App's newest closure
   const scoreboardFinishSet = useLatestCallback(finishSet)
   const scoreboardOpenSetup = useLatestCallback(openMatchSetup)
-  const scoreboardOpenMatchSetup = useLatestCallback(openMatchSetupView)
   const scoreboardOpenMatchInfo = useLatestCallback(openMatchInfoFromScoreboard)
   const scoreboardOpenCoinToss = useLatestCallback(openCoinTossView)
 
@@ -4474,7 +4475,7 @@ export default function App() {
                 <ManualAdjustments
                   matchId={matchId}
                   // from the scoreboard during the match: the match info alone
-                  {...(manualAdjustmentsFrom === 'scoreboard' ? { initialTab: 'info', tabIds: ['info'] } : {})}
+                  {...(manualAdjustmentsFrom === 'scoreboard' ? { initialTab: 'info', tabIds: ['info'], onOpenMatchSetup: openMatchSetupView } : {})}
                   onClose={leaveManualAdjustments}
                   onSave={leaveManualAdjustments}
                 />
@@ -4558,7 +4559,6 @@ export default function App() {
                   scorerAttentionTrigger={scorerAttentionTrigger}
                   onFinishSet={scoreboardFinishSet}
                   onOpenSetup={scoreboardOpenSetup}
-                  onOpenMatchSetup={scoreboardOpenMatchSetup}
                   onOpenMatchInfo={scoreboardOpenMatchInfo}
                   onOpenCoinToss={scoreboardOpenCoinToss}
                   onTriggerEventBackup={backup.triggerEventBackup}

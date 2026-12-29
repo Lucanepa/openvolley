@@ -91,8 +91,10 @@ describe('the native backup status while scoring', () => {
     const failed = await rendersDuring(() => engine.publish({ error: 'The disk is full (test)' }))
     expect(failed).toEqual({ app: 0, scoreboard: 0 })
 
-    // Match Setup (the scoreboard's Menu): its backup panel shows that error
-    await act(async () => { await seen.scoreboard[0].onOpenMatchSetup() })
+    // Match Setup (from the match info, the scoreboard's Menu): its backup panel shows that error
+    await act(async () => { await seen.scoreboard[0].onOpenMatchInfo() })
+    await waitFor(() => expect(document.querySelector('[data-testid="open-match-setup"]')).toBeTruthy())
+    await act(async () => { document.querySelector('[data-testid="open-match-setup"]').click() })
     await waitFor(() => expect([...document.querySelectorAll('[role="alert"]')].map(a => a.textContent)).toContain('The disk is full (test)'))
     engine.publish({ error: null })
   })

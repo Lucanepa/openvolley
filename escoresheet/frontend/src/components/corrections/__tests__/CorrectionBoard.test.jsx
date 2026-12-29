@@ -251,7 +251,7 @@ describe('CorrectionBoard', () => {
     const asks = within(review).getAllByTestId('board-save-sheet-remark')
     expect(asks).toHaveLength(2)
     fireEvent.click(within(asks[1]).getByRole('checkbox', { name: 'Remark on the scoresheet' }))
-    const line = within(asks[1]).getByRole('textbox')
+    const line = within(review).getByRole('textbox')
     expect(line.value).toMatch(/\(manual correction\)\.$/)
     fireEvent.change(line, { target: { value: 'Team B, Set 2: a point taken back (manual correction).' } })
     fireEvent.click(screen.getByTestId('board-save-confirm'))
