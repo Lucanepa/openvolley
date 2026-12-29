@@ -192,7 +192,8 @@ export default function ReopenRosterModal({ teamKey, teamName, players, bench, o
       panelStyle={{ display: 'flex', flexDirection: 'column' }}
     >
       <div className="ov-kit flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto pb-1">
+        {/* room for the scrollbar beside the rows, not over their Delete buttons */}
+        <div className="-mr-4 min-h-0 flex-1 overflow-y-auto pb-1 pr-4">
           {/* Players */}
           <SectionHeader
             as="h4"

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCloudApiUrl } from '../utils/backendConfig'
 import { formatLiveCode, setNumberOf } from '../utils/globalLive'
+import ballImage from '../ball_fallback.png'
 
 export const POLL_MS = 5000
 
@@ -68,7 +69,7 @@ function TeamRow({ team, setsWon, points, serving, sets, side, ended }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 truncate text-xl font-semibold sm:text-2xl">
           <span className="truncate">{team?.name || team?.short || '–'}</span>
-          {serving && !ended && <span className="inline-block h-3 w-3 shrink-0 rounded-full bg-amber-400" aria-label={t('globalLive.page.serving')} />}
+          {serving && !ended && <img src={ballImage} alt={t('globalLive.page.serving')} className="h-4 w-4 shrink-0" />}
         </div>
         {sets.length > 0 && (
           <div className="mt-0.5 flex gap-2 font-mono text-sm text-stone-500">

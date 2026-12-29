@@ -22,7 +22,7 @@ import {
   hasTeamDesignation, teamNameWithLetter
 } from '../../domain/describe'
 import {
-  planRemoveTimeout, planRemoveSubstitution, planRemoveSanction, planRemoveEntry, planRotateTeam,
+  planRemoveTimeout, planRemoveSubstitution, planRemoveEntry, planRotateTeam,
   planCoinToss, planSet5CoinToss, emptyPlan, errorText, describeRemoval, entryActions
 } from '../../domain/manualCorrections'
 import { matchIssues, issueText } from '../../domain/recompute'
@@ -31,7 +31,7 @@ import { scoreFromPointEvents, getFirstServeForSet } from '../../domain/rules'
 import { applyCorrectionPlan, planChangesSheet, signedAfterMatch } from '../../services/corrections/applyCorrectionPlan'
 import { useConfirmAction } from '../../hooks/useConfirmAction'
 import { switchSides, firstServerOf, teamASide } from './liveActions'
-import { SectionCard, EmptyLine, TeamDot, CourtMini, HIT, NewIssues } from './shared.jsx'
+import { SectionCard, EmptyLine, TeamDot, CourtMini, HIT, NewIssues, askRemoveSanction } from './shared.jsx'
 import { TimeoutForm, SubstitutionForm, SanctionForm, RemarkForm, SetTimesForm, FinalScoreForm, playedSets } from './forms.jsx'
 import { LineupForm, PointForm, EntryForm, CoinTossForm, GameCaptainForm, RenumberForm, lineupSummary } from './moreForms.jsx'
 import CorrectionLog from './CorrectionLog.jsx'
@@ -213,20 +213,9 @@ export default function CorrectionsPanel({
       })
     }
     if (ev.type === 'sanction') {
-      let plan = planRemoveSanction(sorted, ev.id, {}, ctx)
-      if (awardsPoint(ev.payload?.type) && live) {
-        const withPoint = planRemoveSanction(sorted, ev.id, { removePoint: true }, ctx)
-        if (!withPoint.error) {
-          const both = await confirmDialog({
-            title: tr(t, 'corrections.confirm.removePointTitle', 'Remove the penalty point too?'),
-            message: tr(t, 'corrections.confirm.removePoint', 'The point it gave is still the last point of this set. Remove it as well (as Undo would)?'),
-            confirmLabel: tr(t, 'corrections.action.removeBoth', 'Remove the point too'),
-            cancelLabel: tr(t, 'corrections.action.keepPoint', 'Keep the point')
-          })
-          if (both) plan = withPoint
-        }
-      }
-      return confirmAndApply(plan, { title, lines: [d.text] })
+      const plan = await askRemoveSanction({ events: sorted, ev, ctx, confirmDialog })
+      if (plan.error) { toast.error(errorText(plan, t)); return }
+      return confirmAndApply(plan, { title, lines: describeRemoval(sorted, plan, ctx) })
     }
     const actions = entryActions(ev, sorted)
     if (actions.remove === 'reopen') {

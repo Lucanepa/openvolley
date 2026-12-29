@@ -697,6 +697,52 @@ export function planRemoveSanction(events, id, { removePoint = false } = {}, ctx
   return done(events, finishPlan(plan, events, ctx, 'removeSanction', ev), ctx)
 }
 
+/**
+ * What a sanction brought with it and does not go with it by itself: the
+ * point a penalty gave (the circled one), and the substitution of the player
+ * an expulsion or disqualification sent off. Null where there is none.
+ */
+export function sanctionFollowers(events, ev) {
+  const found = pointOfPenalty(events, ev)
+  const { type, team, playerNumber } = ev?.payload || {}
+  const flag = { expulsion: 'isExpelled', disqualification: 'isDisqualified' }[type]
+  const substitution = flag && hasNumber(playerNumber)
+    ? setEvents(events, setOf(ev)).find(e => e.type === 'substitution' && compareBySeq(e, ev) > 0 && e.payload?.team === team &&
+      sameNumber(e.payload?.playerOut, playerNumber) && (e.payload?.[flag] === true || e.payload?.exceptionalReason === type))
+    : null
+  return { point: found?.type === 'point' ? found : null, substitution: substitution || null }
+}
+
+/**
+ * `plan` (raw, made on `events`), and with it the point and / or the
+ * substitution of the sanction that go too (owner 29.12.2026: asked, never
+ * silent). What follows is rebuilt: score, serve, rotations, line-ups.
+ */
+function withFollowers(events, plan, followers, also, ctx) {
+  const raw = { ...ctx, raw: true }
+  let out = plan
+  for (const row of [also?.point && followers.point, also?.substitution && followers.substitution]) {
+    if (!row) continue
+    const next = planRemoveEntry(applyPlanToEvents(events, out), row.id, raw)
+    if (next.error) return next
+    const { log } = out
+    out = mergePlans(out, next)
+    out.log = { ...log, text: `${log.text}; ${next.log.text}` }
+  }
+  if (also?.point && followers.point) out.notes = out.notes.filter(n => n.key !== 'corrections.note.pointStays' && n.key !== 'corrections.note.penaltyWithPoint')
+  return out
+}
+
+/** Remove a sanction and, if chosen, its point and its substitution (sanctionFollowers). */
+export function planRemoveSanctionWith(events, id, also = {}, ctx = {}) {
+  const ev = (events || []).find(e => e.id === id)
+  if (!ev) return fail('notFound')
+  const plan = planRemoveSanction(events, id, {}, { ...ctx, raw: true })
+  if (plan.error) return plan
+  const all = withFollowers(events, plan, sanctionFollowers(events, ev), also, ctx)
+  return all.error ? all : done(events, all, ctx)
+}
+
 /** A point and everything it wrote (N.x rows), plus the rally start before it. */
 export function pointGroupIds(events, point) {
   const ids = entryGroupIds(events, point)
@@ -725,7 +771,9 @@ function planRemoveAny(events, id, ctx) {
  * the new values (set, score, team, players, type, target), validated as a
  * new entry; the original row keeps its id (an in-place update with the new
  * seq / ts / set / payload).
- * values: the fields of the matching planAdd* call.
+ * values: the fields of the matching planAdd* call; for a sanction also
+ * `also` { point, substitution }: what it gave before and no longer gives
+ * goes too (sanctionFollowers).
  * Every other entry is edited with planEditEntry.
  */
 export function planEditEvent(events, id, values = {}, ctx = {}) {
@@ -782,11 +830,24 @@ export function planEditEvent(events, id, values = {}, ctx = {}) {
   // a rally point, its link goes (recompute relinkSeqReferences)
   merged.notes = addition.notes
   const gives = (p) => awardsPoint(p?.type) && p?.team !== linkedPoint?.payload?.team
-  if (linkedPoint && !gives(replacement.payload)) merged.notes = [...merged.notes, note('pointStays', {}, ctx.t)]
+  if (linkedPoint && !gives(replacement.payload) && !v.also?.point) merged.notes = [...merged.notes, note('pointStays', {}, ctx.t)]
   const after = applyPlanToEvents(events, merged)
   const from = describeEvent(ev, events, ctx)?.text || ''
   merged.log = makeLog(`edit${ev.type[0].toUpperCase()}${ev.type.slice(1)}`, after.find(e => e.id === id), after, ctx, { from })
+  if (ev.type === 'sanction' && v.also) {
+    const all = withFollowers(events, merged, lostFollowers(events, ev, replacement.payload), v.also, ctx)
+    return all.error ? all : done(events, all, ctx)
+  }
   return done(events, merged, ctx)
+}
+
+/** The followers a sanction loses when it is changed to `payload` (another type, team or player). */
+export function lostFollowers(events, ev, payload) {
+  const { point, substitution } = sanctionFollowers(events, ev)
+  const was = ev?.payload || {}
+  const givesPoint = awardsPoint(payload?.type) && payload?.team === was.team
+  const sendsOff = ['expulsion', 'disqualification'].includes(payload?.type) && payload?.team === was.team && sameNumber(payload?.playerNumber, was.playerNumber)
+  return { point: givesPoint ? null : point, substitution: sendsOff ? null : substitution }
 }
 
 /** Move a time-out / substitution / sanction / libero replacement to another score (or set). */

@@ -570,10 +570,11 @@ describe('set 5, defaults and sanctions on the sheet', () => {
     expect(shown(p3)).toEqual(upTo(15))
   })
 
-  it('a set still running keeps every pre-printed number', () => {
+  it('a set still running prints only the points made so far (owner 2026-12-29)', () => {
     const { container } = render(<App matchData={set5('hhaahhah')} autoAction="preview" />)
     const grids = [...container.querySelectorAll('[data-testid="points-grid"]')]
-    expect(grids.slice(-3).map(g => g.querySelectorAll('[data-blank]').length)).toEqual([0, 0, 0])
+    // 5:3, no change of courts yet: 5 of 8, 3 of 30, and panel 3 up to the score
+    expect(grids.slice(-3).map(g => g.querySelectorAll('[data-point]:not([data-blank])').length)).toEqual([5, 3, 5])
   })
 
   // A Global match may play the deciding set to another target: the teams change
@@ -726,13 +727,13 @@ describe('set 5, defaults and sanctions on the sheet', () => {
     expect(sheetText(container)).not.toMatch(/\bDQ\b/)
   })
 
-  it('a match still running keeps the grey numbers of the sets that may still be played', () => {
+  it('a match still running prints no numbers for the sets that may still be played (owner 2026-12-29)', () => {
     const base = fixture()
     const sets = [{ index: 1, homePoints: 25, awayPoints: 20, finished: true, startTime: local(2026, 10, 7, 20, 0), endTime: local(2026, 10, 7, 20, 25) }]
     const { container } = render(<App matchData={{ ...base, sets }} autoAction="preview" />)
     const grids = [...container.querySelectorAll('[data-testid="points-grid"]')]
-    expect(grids.slice(2, 8).map(numbersOf)).toEqual([48, 48, 48, 48, 48, 48])
-    expect(grids.slice(-3).map(numbersOf)).toEqual([8, 30, 30])
+    expect(grids.slice(2, 8).map(numbersOf)).toEqual([0, 0, 0, 0, 0, 0])
+    expect(grids.slice(-3).map(numbersOf)).toEqual([0, 0, 0])
   })
 
   it('a default before the start: the grids left blank, not struck off (owner 2026-10-21), the result and the remark written', () => {
