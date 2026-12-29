@@ -1,8 +1,8 @@
 import React from 'react';
 import { propsEqual } from '../utils/propsEqual';
 
-// One printed number of a points column. As on the paper sheet every number is
-// pre-printed (light grey); a mark makes it black:
+// One printed number of a points column: only the points made so far (owner
+// 2026-12-29: no grey numbers for the points still to come), a mark makes it black:
 //  - filledState 1: a tick (point won in a rally)
 //  - isCircled: a circle, no tick (penalty / delay-penalty / awarded point)
 // Owner 2026-10-07 (field-spec 4.4, 4.7): no "T" through the unused numbers at
@@ -64,6 +64,10 @@ export const POINTS_GRID_PAD_MM = 0.5;
 export const calculateRowsPerColumn = (maxScore: number, columns = 4, baseRows = 12): number =>
     Math.max(baseRows, Math.ceil((maxScore || 0) / columns));
 
+/** The highest number printed: the team's score, while the set runs as far as it has got. */
+const shownPoints = (unused: boolean, setFinished: boolean, finalScore: number, marked: number[], circled: number[]): number =>
+    unused ? 0 : setFinished ? finalScore : Math.max(0, finalScore || 0, ...marked, ...circled);
+
 /** Number size that still fits a row of the given height (mm). */
 const fontForRows = (gridMm: number, rows: number): number => {
     const rowPx = ((gridMm - 2 * POINTS_GRID_PAD_MM) / rows) * 3.78;
@@ -72,8 +76,7 @@ const fontForRows = (gridMm: number, rows: number): number => {
 
 /**
  * The printed grid: `columns` sub-columns of `rows` numbers.
- * `shownUpTo`: numbers above it are blank (a finished set: the team's final
- * score).
+ * `shownUpTo`: numbers above it are blank (shownPoints).
  */
 const PointsGrid: React.FC<{
     columns: number;
@@ -81,8 +84,8 @@ const PointsGrid: React.FC<{
     gridMm: number;
     markedPoints: number[];
     circledPoints: number[];
-    shownUpTo?: number | null;
-}> = ({ columns, rows, gridMm, markedPoints, circledPoints, shownUpTo = null }) => {
+    shownUpTo: number;
+}> = ({ columns, rows, gridMm, markedPoints, circledPoints, shownUpTo }) => {
     const fontPx = fontForRows(gridMm, rows);
     return (
         <div
@@ -105,7 +108,7 @@ const PointsGrid: React.FC<{
                                         fontPx={fontPx}
                                         filledState={markedPoints.includes(num) ? 1 : 0}
                                         isCircled={circledPoints.includes(num)}
-                                        blank={shownUpTo !== null && num > shownUpTo}
+                                        blank={num > shownUpTo}
                                     />
                                 );
                             })}
@@ -165,7 +168,7 @@ const PointsColumnView: React.FC<{
     const rows = calculateRowsPerColumn(maxScore, 4, 12);
     return (
         <div className={`flex flex-col h-full shrink-0 border-t border-l border-black ${isLast ? '' : 'border-r'}`} style={{ width: '15mm' }}>
-            <PointsGrid columns={4} rows={rows} gridMm={30} markedPoints={markedPoints} circledPoints={circledPoints} shownUpTo={unused ? 0 : setFinished ? finalScore : null} />
+            <PointsGrid columns={4} rows={rows} gridMm={30} markedPoints={markedPoints} circledPoints={circledPoints} shownUpTo={shownPoints(unused, setFinished, finalScore, markedPoints, circledPoints)} />
             <TimeoutBlock timeouts={timeouts} />
         </div>
     );
@@ -194,7 +197,7 @@ const PointsColumn5View: React.FC<{
     const fontPx = fontForRows(25, count);
     // after the change of courts the panel ends at the points then; a set over
     // without a change (a default) at the final score
-    const shownUpTo = unused ? 0 : pointsAtChange !== null && pointsAtChange !== undefined ? pointsAtChange : setFinished ? finalScore : null;
+    const shownUpTo = !unused && pointsAtChange !== null && pointsAtChange !== undefined ? pointsAtChange : shownPoints(unused, setFinished, finalScore, markedPoints, circledPoints);
     return (
         <div className={`flex flex-col shrink-0 border-t border-l border-black ${ruleRight ? 'border-r' : ''}`} style={{ width: '15mm', height: '40mm' }}>
             <div className="grid grid-cols-3 bg-white shrink-0 border-b border-black" style={{ height: 'calc(25mm - 1px)' }} data-testid="points-grid">
@@ -202,7 +205,7 @@ const PointsColumn5View: React.FC<{
                 <div className="flex flex-col h-full" style={{ paddingTop: `${POINTS_GRID_PAD_MM}mm`, paddingBottom: `${POINTS_GRID_PAD_MM}mm` }}>
                     {Array.from({ length: count }).map((_, i) => {
                         const num = i + 1;
-                        return <PointBox key={i} num={num} fontPx={fontPx} filledState={markedPoints.includes(num) ? 1 : 0} isCircled={circledPoints.includes(num)} blank={shownUpTo !== null && num > shownUpTo} />;
+                        return <PointBox key={i} num={num} fontPx={fontPx} filledState={markedPoints.includes(num) ? 1 : 0} isCircled={circledPoints.includes(num)} blank={num > shownUpTo} />;
                     })}
                 </div>
                 <div className="h-full"></div>
@@ -237,7 +240,7 @@ const PointsColumn30View: React.FC<{
                 gridMm={25}
                 markedPoints={markedPoints}
                 circledPoints={circledPoints}
-                shownUpTo={unused ? 0 : setFinished ? finalScore : null}
+                shownUpTo={shownPoints(unused, setFinished, finalScore, markedPoints, circledPoints)}
             />
             <TimeoutBlock timeouts={timeouts} />
         </div>

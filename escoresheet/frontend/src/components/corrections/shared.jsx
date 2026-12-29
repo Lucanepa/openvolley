@@ -13,9 +13,46 @@ import { FormError } from '../../ui/Field.jsx'
 import { Textarea } from '../../ui/Textarea.jsx'
 import { TEAM_COLOUR_MARK, discRing, HEADER_SURFACE } from '../../utils/teamColours'
 import { formatScore, teamLabel, displaySetNumber, tr } from '../../domain/describe'
-import { errorText } from '../../domain/manualCorrections'
+import { errorText, planRemoveSanctionWith, sanctionFollowers } from '../../domain/manualCorrections'
 import { issueText } from '../../domain/recompute'
+import { scoreFromPointEvents } from '../../domain/rules'
 import { remarkDestination, sheetLineOf, withRemarkDestination } from '../../domain/technicalRemarks'
+
+/** The two questions about what a sanction brought: short, the answers show the result (owner 29.12.2026). */
+export function followerQuestions({ point, substitution }, events, ctx) {
+  const { t } = ctx
+  const list = []
+  if (point) {
+    const { homePoints: home, awayPoints: away } = scoreFromPointEvents(events, point.setIndex ?? 1)
+    const without = { home, away, [point.payload.team]: (point.payload.team === 'home' ? home : away) - 1 }
+    list.push({
+      key: 'point',
+      title: tr(t, 'corrections.confirm.removePointTitle', 'Remove penalty point?'),
+      yes: tr(t, 'corrections.action.removeBoth', 'Yes: new score {{score}}', { score: formatScore(without, null, ctx) }),
+      no: tr(t, 'corrections.action.keepPoint', 'No: keep score {{score}}', { score: formatScore({ home, away }, null, ctx) })
+    })
+  }
+  if (substitution) {
+    const { playerIn, playerOut } = substitution.payload
+    list.push({
+      key: 'substitution',
+      title: tr(t, 'corrections.confirm.undoSubTitle', 'Undo substitution?'),
+      yes: tr(t, 'corrections.action.undoSubToo', 'Yes: #{{out}} back in', { out: playerOut }),
+      no: tr(t, 'corrections.action.keepSub', 'No: keep #{{in}}', { in: playerIn })
+    })
+  }
+  return list
+}
+
+/** The plan that removes a sanction, after asking (`confirmDialog`) about its point and its substitution. */
+export async function askRemoveSanction({ events, ev, ctx, confirmDialog }) {
+  const also = {}
+  for (const q of followerQuestions(sanctionFollowers(events, ev), events, ctx)) {
+    if (planRemoveSanctionWith(events, ev.id, { ...also, [q.key]: true }, ctx).error) continue
+    also[q.key] = await confirmDialog({ title: q.title, confirmLabel: q.yes, cancelLabel: q.no })
+  }
+  return planRemoveSanctionWith(events, ev.id, also, ctx)
+}
 
 /** Minimum touch target on a 32/36px kit button: a 44px+ hit area. */
 export const HIT = 'relative after:absolute after:-inset-1.5 after:content-[""]'
