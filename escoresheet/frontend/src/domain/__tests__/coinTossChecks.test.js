@@ -78,7 +78,7 @@ describe('coinTossConfirmIssues', () => {
 
   it.each([['en', en], ['de', de], ['de-CH', deCH], ['fr', fr], ['it', it_]])('every key is in %s', (_, locale) => {
     const all = ['homeTeamNotSet', 'awayTeamNotSet', 'refereeNotSet', 'scorerNotSet', 'hallNotSet', 'cityNotSet', 'leagueNotSet', 'dateNotSet',
-      'needMorePlayers', 'tooManyPlayers', 'playersWithoutNumbers', 'coachNotSet', 'captainNotSet', 'duplicateNumbers', 'duplicatePlayers',
+      'needMorePlayers', 'tooManyPlayers', 'playersWithoutNumbers_one', 'playersWithoutNumbers_other', 'coachNotSet', 'captainNotSet', 'duplicateNumbers', 'duplicatePlayers',
       'invalidJerseyNumbers', 'tooManyLiberos', 'liberoSlotTwice', 'tooManyCaptains']
     for (const k of all) expect(typeof locale.validation[k], k).toBe('string')
   })

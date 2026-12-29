@@ -34,7 +34,7 @@ async function openCoinToss (extra = {}) {
   sessionStorage.setItem('ov.openMatch', JSON.stringify({ id: matchId, view: 'coinToss' }))
   mountApp()
   await waitFor(() => expect(button('Confirm coin toss result')).toBeTruthy(), { timeout: 15000 })
-  const show = [...document.querySelectorAll('button')].find(b => /^(Show roster|Roster) \(\d+\)$/.test(b.textContent.trim()))
+  const show = [...document.querySelectorAll('button')].find(b => /^(Show Roster|Roster) \(\d+\)$/.test(b.textContent.trim()))
   fireEvent.click(show)
   await waitFor(() => expect(rosterDialog()).toBeTruthy())
   await waitFor(() => expect(within(rosterDialog()).getAllByRole('button').filter(b => /✓/.test(b.textContent)).length).toBeGreaterThanOrEqual(2), { timeout: 5000 })

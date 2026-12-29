@@ -6,6 +6,7 @@ import ReactDOM from 'react-dom/client'
 import './i18n' // the page's words and the scoresheet components' (useTranslation)
 import ScoresheetApp from './ScoresheetApp'
 import './tailwind.css' // also brings in styles.css (legacy layer) and the volleyui tokens
+import './ui/selectMenu.js' // the lists of the <select>s, in the app's look
 import './utils/cqFontScale' // undoes WebKitGTK's double page zoom on font sizes in container units
 import ErrorBoundary from './components/ErrorBoundary'
 import { UiHost } from './ui/UiHost.jsx'

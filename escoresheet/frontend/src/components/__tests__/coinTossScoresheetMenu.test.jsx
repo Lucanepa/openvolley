@@ -21,11 +21,16 @@ function menuListTagWith(source, marker) {
 }
 
 describe('coin toss: the Scoresheet menu', () => {
-  it('opens upward, away from the confirm button under it', () => {
+  it('top right, opening down; on a phone above the confirm button, opening upward', () => {
     const tag = menuListTagWith(SRC, "t('header.scoresheet')")
     expect(tag).toBeTruthy()
-    expect(tag).toMatch(/vertical="top"/)
-    // the confirm button follows the menu in the page
-    expect(SRC.indexOf("t('coinToss.confirmResult')")).toBeGreaterThan(SRC.indexOf(tag))
+    expect(tag).toContain("vertical={phone ? 'top' : 'bottom'}")
+    // landscape: in the header, before the switch buttons; phone: just before the confirm button
+    const landscape = SRC.indexOf('{!phone && <div className="justify-self-end">{scoresheetMenu}</div>}')
+    const onPhone = SRC.indexOf('{phone && <div style={{ display: \'flex\', justifyContent: \'center\', flexShrink: 0 }}>{scoresheetMenu}</div>}')
+    expect(landscape).toBeGreaterThan(0)
+    expect(landscape).toBeLessThan(SRC.indexOf('data-help-id="cointoss-team-selector"'))
+    expect(onPhone).toBeGreaterThan(landscape)
+    expect(SRC.indexOf("t('coinToss.confirmResult')")).toBeGreaterThan(onPhone)
   })
 })

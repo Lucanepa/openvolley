@@ -97,6 +97,8 @@ describe('sentence case labels (en)', () => {
       .filter(([k]) => !k.startsWith('contextHelp.'))
       // the manager console's menu is Title Case (owner 2026-11-15: "and stuff capitalized")
       .filter(([k]) => !k.startsWith('manage.tabs.') && !k.startsWith('manage.myClub.nav.'))
+      // "Roster" with a capital at the coin toss (owner 2026-12-29)
+      .filter(([k]) => k !== 'coinToss.showRoster' && k !== 'roster.titleWithTeam')
       .filter(([, v]) => v.split(/\s+/).length <= 8 && !/[.!?]\s+\S/.test(v))
       .map(([k, v]) => [k, v, titleCaseWords(v)])
       .filter(([, , bad]) => bad.length > 0)

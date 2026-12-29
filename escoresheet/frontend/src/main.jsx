@@ -5,6 +5,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './tailwind.css' // also brings in styles.css (legacy layer) and the volleyui tokens
+import './ui/selectMenu.js' // the lists of the <select>s, in the app's look
 import './utils/cqFontScale' // undoes WebKitGTK's double page zoom on font sizes in container units
 import './utils/tapHints' // Options › Show tap hints (the fingers on the scoring screen's buttons)
 import { initLogger } from './utils/logger'

@@ -193,7 +193,7 @@ describe('App: the coin toss page and a number cleared there', () => {
     fireEvent.click(button('Continue match'))
     await waitFor(() => expect(button('Confirm coin toss result')).toBeTruthy(), { timeout: 10000 })
 
-    const show = [...document.querySelectorAll('button')].find(b => /^(Show roster|Roster) \(\d+\)$/.test(b.textContent.trim()))
+    const show = [...document.querySelectorAll('button')].find(b => /^(Show Roster|Roster) \(\d+\)$/.test(b.textContent.trim()))
     fireEvent.click(show)
     const numbers = () => within(rosterDialog()).getAllByLabelText('Number')
     await waitFor(() => expect(numbers().length).toBe(7))
@@ -204,8 +204,12 @@ describe('App: the coin toss page and a number cleared there', () => {
     // the other numberless-free players are all still there
     expect((await db.players.where('teamId').equals(home).toArray()).length).toBe(7)
 
+    // under that team's Roster button, not beside the confirm button
+    expect(document.querySelector('[data-testid="coin-toss-missing-home"]').textContent).toBe('1 player without a number')
+    expect(document.querySelector('[data-testid="coin-toss-missing-away"]').textContent).toBe('')
+
     fireEvent.click(button('Confirm coin toss result'))
-    await waitFor(() => expect(text()).toMatch(/Home team has 1 player\(s\) without jersey numbers/))
+    await waitFor(() => expect(text()).toMatch(/Team A \(.+\) has 1 player without a number/))
     expect((await testMatch()).coinTossConfirmed).not.toBe(true)
   }, 40000)
 })
