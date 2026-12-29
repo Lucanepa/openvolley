@@ -3515,7 +3515,7 @@
       "a_importPdf": "Wähl i «Kader bearbeite» under «Kader-Import» «PDF» und tipp uf «PDF ufelade». Wähl s Kader-PDF vom Team oder d Einsatzliste und tipp uf «PDF importiere». Das ersetzt d Spieler und d Bankoffizielli. Bi meh als 14 Spieler hakisch aa, wer spiilt. Prüef dänn d Geburtsdate, gib fehlendi Trikotnummere ii und leg de Kapitän und d Liberos fescht. Es Geburtsdatum am 1. Januar isch oft en Platzhalter (01.01.1900, wenn s Datum nöd bekannt isch) oder en Importfehler: De Kader lischtet die Persone über de Spieler uf. Korrigier d Date, wo du kennsch. D Usloosig fragt nöd dänach.",
       "tip_importPdf": "Kader-Import › «PDF»: s Kader-PDF vom Team oder d Einsatzliste.",
       "q_importPhoto": "Chan ich d Einsatzliste us emne Foto importiere?",
-      "a_importPhoto": "Ja. Wähl i «Kader bearbeite» under «Kader-Import» «Foti». Wähl zerscht d Sprach vo de Liste (Deutsch, Français, Italiano oder Anderi): d Foto-Chnöpf wartet druf, und d Liste wird i dere Sprach gläse, schnäller; «Anderi» list mit allne drüü, chli langsamer, und e falschi Wahl list d Liste glich, mit vilicht eis, zwei Fälder meh zum Prüefe. Tipp uf «Foto mache» für es Foto vo de usdruckte Liste oder uf «Bild wähle» für es Bild devo (au en Screenshot gaht; zoom ine, bis d Tabälle ihn füllt). Zieh di vier Egge uf d Siite und tipp uf «Liste läse». D Spieler und d Trainer chömed direkt in Kader, wie bimene PDF (meh als 14 Spieler: du hakisch aa, wer spiilt). D Fälder, wo s Läse unsicher gsi isch, sind im Kader markiert: Es rots Fäld muesch korrigiere, es gääls prüefe; d Markierig verschwindet, sobald du s Fäld änderisch. S Banner über em Kader zellt si, nennt d Ziile, wo uf de Liste duregstriche sind, und hät «Import rückgängig mache», wo de Kader wieder herstellt. Trikotnummere, Kapitän (C, K oder e iichreisti Nummere) und Liberos (L), wo uf de Liste staht, gälted für das Spiil; leeri Nummere chömed us em gspeicherete Team. Es PDF vo de Liste wird zueverlässiger gläse als es Foto.",
+      "a_importPhoto": "Ja. Wähl i «Kader bearbeite» under «Kader-Import» «Foti». Wähl zerscht d Sprach vo de Liste (Deutsch, Français, Italiano oder Anderi): d Foto-Chnöpf wartet druf, und d Liste wird i dere Sprach gläse, schnäller; «Anderi» list mit allne drüü, chli langsamer, und e falschi Wahl list d Liste glich, mit vilicht eis, zwei Fälder meh zum Prüefe. Tipp uf «Foto mache» für es Foto vo de usdruckte Liste oder uf «Bild wähle» für es Bild devo (au en Screenshot gaht; zoom ine, bis d Tabälle ihn füllt). Uf emene Tablet oder Computer mit Internet zeigt «Handy bruuche» en QR-Code: scann en, mach s Foto uf em Handy und schick s. Zieh di vier Egge uf d Siite und tipp uf «Liste läse». D Spieler und d Trainer chömed direkt in Kader, wie bimene PDF (meh als 14 Spieler: du hakisch aa, wer spiilt). D Fälder, wo s Läse unsicher gsi isch, sind im Kader markiert: Es rots Fäld muesch korrigiere, es gääls prüefe; d Markierig verschwindet, sobald du s Fäld änderisch. S Banner über em Kader zellt si, nennt d Ziile, wo uf de Liste duregstriche sind, und hät «Import rückgängig mache», wo de Kader wieder herstellt. Trikotnummere, Kapitän (C, K oder e iichreisti Nummere) und Liberos (L), wo uf de Liste staht, gälted für das Spiil; leeri Nummere chömed us em gspeicherete Team. Es PDF vo de Liste wird zueverlässiger gläse als es Foto.",
       "tip_importPhoto": "Kader-Import › «Foti»: es Foto vo de usdruckte Einsatzliste, uf dem Grät gläse.",
       "q_liberos": "Wie bestimm ich d Liberos?",
       "a_liberos": "Wähl im Kader i de Libero-Spalte «Libero 1» oder «Libero 2». Es Team hät höchstens 2 Liberos. Mit meh als 12 Spieler bruucht s 2.",
@@ -7896,6 +7896,15 @@
       "tipWhole": "Di ganzi Siite im Bild, scharf.",
       "take": "Foto mache",
       "choose": "Bild wähle"
+    },
+    "phone": {
+      "button": "Handy bruuche",
+      "scan": "Scann de Code mit emene Handy, mach s Foto und schick s.",
+      "waiting": "Warte uf s Foto…",
+      "privacy": "S Foto wird uf em Handy verschlüsslet. Öise Server leitet s nur wiiter, cha s nöd läse und bhaltet s nöd.",
+      "failed": "Kein Code: De Server isch nöd erreichbar. Probier s nomal oder mach s Foto uf dem Grät.",
+      "ended": "Dä Code isch abgloffe.",
+      "newCode": "Neue Code"
     },
     "crop": {
       "description": "Zieh di vier Egge uf d Egge vo de Siite. Di dick Kante isch obe: «Dräie» verschiebt si.",

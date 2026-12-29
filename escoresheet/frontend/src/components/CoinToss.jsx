@@ -34,7 +34,7 @@ import { openAppWindow, openFailedMessageKey } from '../utils/openAppWindow'
 import { teamBoxStyle } from '../utils/teamColours'
 import { deriveTeamShortLabel } from '../domain/teamIdentity'
 import { FileTextIcon, SearchIcon, TrashIcon } from './icons'
-import { ArrowLeft, ArrowLeftRight } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, ArrowRight } from 'lucide-react'
 import { Button } from '../ui/Button.jsx'
 import IdField from './IdField'
 import { idLabelOf, idModeOf } from '../domain/idMode'
@@ -1443,9 +1443,12 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
           </div>
         ))}
       </div>
-      <p data-testid="coin-toss-check-serve" className="m-0 flex items-center gap-2 font-medium text-stone-900">
+      <p data-testid="coin-toss-check-serve" className={`m-0 flex items-center gap-2 font-medium text-stone-900 ${serveA ? '' : 'justify-end text-right'}`}>
+        {/* the arrow points to the serving team's side (owner 29.12.2026) */}
+        {serveA && <ArrowLeft size={28} strokeWidth={2.5} className="shrink-0" role="img" aria-label={t('coinToss.check.left')} />}
         <img src={ballImage} alt="" className="h-5 w-5 shrink-0" />
-        {t('coinToss.check.firstServe', { team: t(serveA ? 'coinToss.teamA' : 'coinToss.teamB'), name: (serveA ? teamAInfo : teamBInfo).name })}
+        <span className="min-w-0">{t('coinToss.check.firstServe', { team: t(serveA ? 'coinToss.teamA' : 'coinToss.teamB'), name: (serveA ? teamAInfo : teamBInfo).name })}</span>
+        {!serveA && <ArrowRight size={28} strokeWidth={2.5} className="shrink-0" role="img" aria-label={t('coinToss.check.right')} />}
       </p>
     </div>
   )

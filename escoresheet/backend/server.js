@@ -52,6 +52,8 @@ import { LIVESCORE_JS, embedPage } from './lib/publicEmbed.js'
 import { createLiveStreams, listParams, MATCH_ID_RE as PUBLIC_MATCH_ID_RE } from './lib/publicApi.js'
 import { createVectorPdf } from './lib/vectorPdf.js'
 import { isEmailAddress } from './lib/emailAddress.js'
+import { createPhotoDrops, photoEndpointOf, photoError, PHOTO_BODY_MAX, PHOTO_MAX_BYTES } from './lib/photoDrops.js'
+import { photoPageFile, PHOTO_PAGE_CSP } from './lib/photoPage.js'
 import { createSignSessions, signEndpointOf, signBodyLimit, signError, isSignPagePath, SIGN_API_HEADERS, SIGN_PAGE_HEADERS, SLOTS as SIGN_SLOTS } from './lib/signSessions.js'
 import { signPageFile } from './lib/signPage.js'
 import { createPairSessions, pairEndpointOf, pairBodyLimit, pairError, isPairPagePath, PAIR_API_HEADERS } from './lib/pairSessions.js'
@@ -3127,6 +3129,64 @@ function roomBodyOf(body, room) {
   }
 }
 
+// --- Photo of a list from another device (lib/photoDrops.js) ----------------
+// POST /api/photo/* and the phone page at /photo, on the cloud only. Memory
+// only, created on the first request. OV_PHOTO_DISABLED=1: 503.
+const PHOTO_ON = DB_MODE && process.env.OV_PHOTO_DISABLED !== '1'
+let photoDrops = null
+function getPhotoDrops() {
+  if (!photoDrops) {
+    photoDrops = createPhotoDrops({ randomBytes, sha256: (text) => createHash('sha256').update(text, 'utf8').digest('hex') })
+    // expired pictures go without waiting for the next request
+    setInterval(() => photoDrops.sweep(), 60 * 1000).unref()
+  }
+  return photoDrops
+}
+
+async function handlePhotoRequest(req, res, endpoint) {
+  const send = (r) => sendJson(res, r.status, r.body, { ...SIGN_API_HEADERS, ...(r.status === 413 ? { Connection: 'close' } : {}) })
+  const refuse = (r) => { req.resume(); send(r) }
+  if (!PHOTO_ON) return refuse(photoError('BUSY'))
+  const drops = getPhotoDrops()
+  const ipKey = ipBucketKey(getClientIp(req))
+  const type = String(req.headers['content-type'] || '')
+  if (endpoint === 'send') {
+    if (!/^application\/octet-stream\b/i.test(type)) return refuse(photoError('BAD_REQUEST'))
+    // the link and the room for it first, before the picture is read
+    const slot = drops.beginSend(ipKey, req.headers['x-ov-photo'], Number(req.headers['content-length']))
+    if (slot.error) return refuse(slot.error)
+    try {
+      return send(slot.store(await readBodyBuffer(req, PHOTO_MAX_BYTES, { idleMs: 20_000, totalMs: 180_000 })))
+    } catch (err) {
+      slot.cancel()
+      return send(photoError(err?.code === 'BODY_TOO_LARGE' ? 'TOO_LARGE' : 'BAD_REQUEST'))
+    }
+  }
+  if (!JSON_TYPE_RE.test(type)) return refuse(photoError('BAD_REQUEST'))
+  let body
+  try {
+    body = await readJsonBody(req, PHOTO_BODY_MAX, { idleMs: 10_000 })
+  } catch {
+    body = null
+  }
+  if (!body || typeof body !== 'object') return send(photoError('BAD_REQUEST'))
+  if (endpoint === 'start') return send(drops.start(ipKey))
+  if (endpoint === 'open') return send(drops.open(ipKey, body.k))
+  if (endpoint === 'close') return send(drops.close(body.watch))
+  if (endpoint === 'take') {
+    const r = drops.take(body.watch)
+    if (!r.data) return send(r)
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': r.data.length, ...SIGN_API_HEADERS })
+    return res.end(r.data)
+  }
+  const ac = new AbortController()
+  const onGone = () => ac.abort()
+  res.on('close', onGone)
+  const r = await drops.wait(body, { signal: ac.signal })
+  res.off('close', onGone)
+  if (!ac.signal.aborted) send(r)
+}
+
 async function handleSignRequest(req, res, endpoint) {
   const send = (r) => sendJson(res, r.status, r.body, {
     ...SIGN_API_HEADERS,
@@ -3717,7 +3777,8 @@ function notePlainHttp(req, kind) {
 // - with a body type other than JSON (415): a browser then asks first
 //   (preflight), and the CORS answer refuses a foreign page. The support form
 //   (/api/contact) also takes multipart/form-data; the phone-sign and
-//   phone-pair APIs check their own body type (handleSignRequest, handlePairRequest).
+//   phone-pair APIs and the photo API check their own body type (handleSignRequest,
+//   handlePairRequest, handlePhotoRequest).
 //   The error reports (/api/errors) also take text/plain: navigator.sendBeacon
 //   (a page that is closing) can send no other type across origins; a foreign
 //   page is still refused by its Origin above.
@@ -3738,7 +3799,7 @@ function apiWriteRefusal(req, pathname) {
     transportRefusals.origin++
     return { status: 403, code: 'OV_ORIGIN_REFUSED', message: 'This site may not call the OpenVolley server' }
   }
-  if (signEndpointOf(pathname) || pairEndpointOf(pathname)) return null
+  if (signEndpointOf(pathname) || pairEndpointOf(pathname) || photoEndpointOf(pathname)) return null
   const type = String(req.headers['content-type'] || '')
   if (JSON_TYPE_RE.test(type) || (pathname === '/api/contact' && MULTIPART_TYPE_RE.test(type)) || (pathname === '/api/errors' && TEXT_TYPE_RE.test(type))) return null
   transportRefusals.mediaType++
@@ -4137,6 +4198,23 @@ function handleHttpRequest(req, res) {
       ...(IS_CLOUD ? {} : { connections: connections.size, matches: activeMatches.size, rooms: rooms.size }),
       uptime: process.uptime()
     }))
+    return
+  }
+
+  // Photo of a list from another device: the phone page and its API
+  const photoFile = PHOTO_ON && (req.method === 'GET' || req.method === 'HEAD') ? photoPageFile(url.pathname) : null
+  if (photoFile) {
+    res.writeHead(200, { 'Content-Type': photoFile.type, ...SIGN_PAGE_HEADERS, 'Content-Security-Policy': PHOTO_PAGE_CSP })
+    res.end(req.method === 'HEAD' ? undefined : photoFile.body)
+    return
+  }
+  const photoEndpoint = req.method === 'POST' ? photoEndpointOf(url.pathname) : null
+  if (photoEndpoint) {
+    handlePhotoRequest(req, res, photoEndpoint).catch((err) => {
+      console.error('[Photo] request failed:', err?.message)
+      if (!res.headersSent) sendJson(res, 503, photoError('BUSY').body, SIGN_API_HEADERS)
+      else res.destroy()
+    })
     return
   }
 

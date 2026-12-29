@@ -3438,7 +3438,7 @@
       "a_importPdf": "In “Edit roster”, choose “PDF” in “Roster import” and tap “Upload PDF”. Choose the team's roster PDF or the Einsatzliste, then tap “Import PDF”. It replaces the players and the bench officials. With more than 14 players, tick who plays. Then check the dates of birth, enter missing shirt numbers, and set the captain and the liberos. A date of birth on 1 January is often a placeholder (01.01.1900 when the date is not known) or an import error: the roster lists these people above the players. Correct the dates you know. The coin toss does not ask about them.",
       "tip_importPdf": "Roster import › “PDF”: the team's roster PDF or the Einsatzliste.",
       "q_importPhoto": "Can I import the Einsatzliste from a photo?",
-      "a_importPhoto": "Yes. In “Edit roster”, choose “Photo” in “Roster import”. Pick the list's language first (Deutsch, Français, Italiano or Other): the photo buttons wait for it, and the list is read with that language, faster; “Other” reads with all three, a little slower, and a wrong pick still reads the list, with perhaps a field or two more to check. Tap “Take a photo” of the printed list, or “Choose a picture” of it (a screenshot works too; zoom in so the table fills it). Drag the four corners onto the page, then tap “Read the list”. The players and the coaches go straight into the roster, as with a PDF (more than 14 players: tick who plays). The fields the reading was unsure of are marked in the roster: a red one must be fixed, an amber one checked; a mark goes away when you change the field. The banner above the roster counts them, names the rows struck out on the list and has “Undo import”, which puts the roster back as it was. Shirt numbers, the captain (C, K or a circled number) and liberos (L) written on the list are taken for this game; numbers left blank come from the saved team. A PDF of the list is read more reliably than a photo.",
+      "a_importPhoto": "Yes. In “Edit roster”, choose “Photo” in “Roster import”. Pick the list's language first (Deutsch, Français, Italiano or Other): the photo buttons wait for it, and the list is read with that language, faster; “Other” reads with all three, a little slower, and a wrong pick still reads the list, with perhaps a field or two more to check. Tap “Take a photo” of the printed list, or “Choose a picture” of it (a screenshot works too; zoom in so the table fills it). On a tablet or computer with internet, “Use your phone” shows a QR code: scan it, take the photo on the phone and send it. Drag the four corners onto the page, then tap “Read the list”. The players and the coaches go straight into the roster, as with a PDF (more than 14 players: tick who plays). The fields the reading was unsure of are marked in the roster: a red one must be fixed, an amber one checked; a mark goes away when you change the field. The banner above the roster counts them, names the rows struck out on the list and has “Undo import”, which puts the roster back as it was. Shirt numbers, the captain (C, K or a circled number) and liberos (L) written on the list are taken for this game; numbers left blank come from the saved team. A PDF of the list is read more reliably than a photo.",
       "tip_importPhoto": "Roster import › “Photo”: a photo of the printed Einsatzliste, read on this device.",
       "q_liberos": "How do I designate liberos?",
       "a_liberos": "In the roster, choose “Libero 1” or “Libero 2” in the libero column. A team has at most 2 liberos. With more than 12 players it needs 2.",
@@ -7556,6 +7556,15 @@
       "tipWhole": "The whole page in the picture, sharp.",
       "take": "Take a photo",
       "choose": "Choose a picture"
+    },
+    "phone": {
+      "button": "Use your phone",
+      "scan": "Scan the code with a phone, take the photo and send it.",
+      "waiting": "Waiting for the photo…",
+      "privacy": "The photo is encrypted on the phone. Our server passes it on, cannot read it and does not keep it.",
+      "failed": "No code: the server cannot be reached. Try again, or take the photo on this device.",
+      "ended": "This code has ended.",
+      "newCode": "New code"
     },
     "crop": {
       "description": "Drag the four corners onto the corners of the page. The thick edge is the top: Turn moves it.",

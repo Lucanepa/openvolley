@@ -3139,7 +3139,7 @@
       "a_importPdf": "Wähle in «Kader bearbeiten» unter «Kader-Import» «PDF» und tippe auf «PDF hochladen». Wähle das Kader-PDF des Teams oder die Einsatzliste und tippe auf «PDF importieren». Es ersetzt die Spieler und die Bankoffiziellen. Bei mehr als 14 Spielern kreuzt du an, wer spielt. Prüfe dann die Geburtsdaten, ergänze fehlende Trikotnummern und lege Kapitän und Liberos fest. Ein Geburtsdatum am 1. Januar ist oft ein Platzhalter (01.01.1900, wenn das Datum nicht bekannt ist) oder ein Importfehler: Der Kader listet diese Personen über den Spielern auf. Korrigiere die Daten, die du kennst. Die Auslosung fragt nicht danach.",
       "tip_importPdf": "Kader-Import › «PDF»: das Kader-PDF des Teams oder die Einsatzliste.",
       "q_importPhoto": "Kann ich die Einsatzliste aus einem Foto importieren?",
-      "a_importPhoto": "Ja. Wähle in «Kader bearbeiten» unter «Kader-Import» «Foto». Wähle zuerst die Sprache der Liste (Deutsch, Français, Italiano oder Andere): Die Foto-Knöpfe warten darauf, und die Liste wird mit dieser Sprache gelesen, schneller; «Andere» liest mit allen drei, etwas langsamer, und eine falsche Wahl liest die Liste trotzdem, mit vielleicht ein, zwei Feldern mehr zum Prüfen. Tippe auf «Foto aufnehmen» für ein Foto der ausgedruckten Liste oder auf «Bild wählen» für ein Bild davon (auch ein Screenshot geht; zoome hinein, bis die Tabelle ihn füllt). Zieh die vier Ecken auf die Seite und tippe auf «Liste lesen». Die Spieler und die Trainer kommen direkt in den Kader, wie bei einem PDF (mehr als 14 Spieler: Du kreuzt an, wer spielt). Die Felder, bei denen das Lesen unsicher war, sind im Kader markiert: Ein rotes Feld musst du korrigieren, ein gelbes prüfen; die Markierung verschwindet, sobald du das Feld änderst. Das Banner über dem Kader zählt sie, nennt die auf der Liste durchgestrichenen Zeilen und hat «Import rückgängig», das den Kader wiederherstellt. Trikotnummern, Kapitän (C, K oder eine eingekreiste Nummer) und Liberos (L), die auf der Liste stehen, gelten für dieses Spiel; leere Nummern kommen aus dem gespeicherten Team. Ein PDF der Liste wird zuverlässiger gelesen als ein Foto.",
+      "a_importPhoto": "Ja. Wähle in «Kader bearbeiten» unter «Kader-Import» «Foto». Wähle zuerst die Sprache der Liste (Deutsch, Français, Italiano oder Andere): Die Foto-Knöpfe warten darauf, und die Liste wird mit dieser Sprache gelesen, schneller; «Andere» liest mit allen drei, etwas langsamer, und eine falsche Wahl liest die Liste trotzdem, mit vielleicht ein, zwei Feldern mehr zum Prüfen. Tippe auf «Foto aufnehmen» für ein Foto der ausgedruckten Liste oder auf «Bild wählen» für ein Bild davon (auch ein Screenshot geht; zoome hinein, bis die Tabelle ihn füllt). Auf einem Tablet oder Computer mit Internet zeigt «Handy benutzen» einen QR-Code: Scanne ihn, mach das Foto auf dem Handy und sende es. Zieh die vier Ecken auf die Seite und tippe auf «Liste lesen». Die Spieler und die Trainer kommen direkt in den Kader, wie bei einem PDF (mehr als 14 Spieler: Du kreuzt an, wer spielt). Die Felder, bei denen das Lesen unsicher war, sind im Kader markiert: Ein rotes Feld musst du korrigieren, ein gelbes prüfen; die Markierung verschwindet, sobald du das Feld änderst. Das Banner über dem Kader zählt sie, nennt die auf der Liste durchgestrichenen Zeilen und hat «Import rückgängig», das den Kader wiederherstellt. Trikotnummern, Kapitän (C, K oder eine eingekreiste Nummer) und Liberos (L), die auf der Liste stehen, gelten für dieses Spiel; leere Nummern kommen aus dem gespeicherten Team. Ein PDF der Liste wird zuverlässiger gelesen als ein Foto.",
       "tip_importPhoto": "Kader-Import › «Foto»: ein Foto der ausgedruckten Einsatzliste, auf diesem Gerät gelesen.",
       "q_liberos": "Wie bestimme ich Liberos?",
       "a_liberos": "Wähle im Kader in der Libero-Spalte «Libero 1» oder «Libero 2». Ein Team hat höchstens 2 Liberos. Mit mehr als 12 Spielern braucht es 2.",
@@ -7538,6 +7538,15 @@
       "tipWhole": "Die ganze Seite im Bild, scharf.",
       "take": "Foto aufnehmen",
       "choose": "Bild wählen"
+    },
+    "phone": {
+      "button": "Handy benutzen",
+      "scan": "Scanne den Code mit einem Handy, mach das Foto und sende es.",
+      "waiting": "Warte auf das Foto…",
+      "privacy": "Das Foto wird auf dem Handy verschlüsselt. Unser Server leitet es nur weiter, kann es nicht lesen und behält es nicht.",
+      "failed": "Kein Code: Der Server ist nicht erreichbar. Versuche es nochmal oder mach das Foto auf diesem Gerät.",
+      "ended": "Dieser Code ist abgelaufen.",
+      "newCode": "Neuer Code"
     },
     "crop": {
       "description": "Zieh die vier Ecken auf die Ecken der Seite. Die dicke Kante ist oben: «Drehen» verschiebt sie.",
