@@ -418,7 +418,7 @@ export default function CorrectionsPanel({
                   {tr(t, 'corrections.action.undoLast', 'Undo last action')}
                 </Button>
                 <Button variant="secondary" size="lg" icon={Repeat} className={LIVE_BTN} disabled={!lastPoint || !hooks.wrongTeam} onClick={() => hooks.wrongTeam?.()}>
-                  {tr(t, 'corrections.action.wrongTeam', 'Last point went to the wrong team')}
+                  {tr(t, 'corrections.action.wrongTeam', 'Last point: other team')}
                 </Button>
                 {['home', 'away'].map(team => (
                   <Button key={team} variant="secondary" size="lg" icon={Plus} className={LIVE_BTN} disabled={!hooks.addPoint}

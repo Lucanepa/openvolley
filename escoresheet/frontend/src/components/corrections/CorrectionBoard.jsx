@@ -871,7 +871,7 @@ export default function CorrectionBoard({
                   </Button>
                   <Button variant="secondary" size="lg" icon={Repeat} className="justify-start" disabled={!editable || setPoints.length === 0}
                     onClick={() => stage(planLastPointOtherTeam(draft.events, { setIndex }, ctx))} data-testid="board-wrong-team">
-                    {tr(t, 'corrections.action.wrongTeam', 'Last point went to the wrong team')}
+                    {tr(t, 'corrections.action.wrongTeam', 'Last point: other team')}
                   </Button>
                   <Button variant="secondary" size="lg" icon={ArrowLeftRight} className="justify-start" disabled={!editable}
                     onClick={() => stage(planSwitchSides(draft.match, setIndex, ctx))} data-testid="board-switch-sides">

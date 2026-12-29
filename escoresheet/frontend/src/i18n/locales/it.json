@@ -6648,7 +6648,7 @@
       "undoSubToo": "Sì: #{{out}} rientra",
       "keepSub": "No: resta #{{in}}",
       "undoLast": "Annulla l'ultima azione",
-      "wrongTeam": "L'ultimo punto è andato alla squadra sbagliata",
+      "wrongTeam": "Ultimo punto: altra squadra",
       "addMissedPoint": "Aggiungi un punto dimenticato",
       "addMissedPointFor": "Punto dimenticato: {{team}}",
       "changeServe": "Cambia chi serve per primo",
