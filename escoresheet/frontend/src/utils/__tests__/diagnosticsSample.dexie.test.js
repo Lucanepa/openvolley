@@ -135,7 +135,7 @@ describe('diagnostics report: a realistic evening (sample)', () => {
     step(90)
     tap(button('Coin toss'))
     step(30)
-    tap(button('Confirm coin toss result'), 'CoinToss')
+    tap(button('Confirm toss result'), 'CoinToss')
     await db.matches.update(matchId, { status: 'live', coinTossTeamA: 'away', coinTossConfirmed: true })
     await settle()
 

@@ -98,7 +98,7 @@ export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule 
         )}
         {problem === 'future' && (
           <p role="alert" className="text-sm font-medium text-red-700" style={{ marginTop: '-12px', marginBottom: '16px' }} data-testid="set-start-future">
-            {t('scoreboard.startInFuture', { time, now: nowClock, defaultValue: '{{time}} has not come yet (it is {{now}}): a set cannot start later than now. Choose the time the first serve was whistled.' })}
+            {t('scoreboard.startInFuture', { time, now: nowClock, defaultValue: '{{time}} has not come yet (it is {{now}}): a set cannot start later than now. Choose the time the first service was whistled.' })}
           </p>
         )}
         {fromSchedule && time && !problem && (

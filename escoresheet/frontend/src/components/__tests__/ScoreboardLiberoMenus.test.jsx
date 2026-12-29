@@ -3,7 +3,7 @@
 //  - LOG-13: a libero on court is not declared unable (Swiss exam Q11): his
 //    court menu offers "Injury / illness" only.
 //  - LOG-04 + LOG-14: L1 disqualified, then L2 injured on court ("No, later"),
-//    then the Redesignate libero button: the re-designation replaces L2 (Q84),
+//    then the Re-designate libero button: the re-designation replaces L2 (Q84),
 //    records the injury as its reason, the new libero may come in at once
 //    (Q143, Q204), and neither original libero may come back.
 //  - LOG-15: an injured player nobody may replace, the team unable to field
@@ -182,7 +182,7 @@ async function injureL2OnCourt() {
   // the team has no libero left: the prompt. Read the database only once the
   // action is over: a read during it can end its fake-indexeddb transaction,
   // and under jsdom its nested writes may wait out the event mutex (5 s)
-  await waitFor(() => expect(button('Yes, redesignate')).toBeTruthy(), { timeout: 20000 })
+  await waitFor(() => expect(button('Yes, re-designate')).toBeTruthy(), { timeout: 20000 })
   const unable = (await ofType('libero_unable')).filter(e => String(e.payload.liberoNumber) === '12')
   expect(unable.map(e => e.payload.reason)).toEqual(['injury'])
 }
@@ -206,14 +206,14 @@ describe('LOG-13: a libero on court cannot be declared unable (Swiss exam Q11)',
 })
 
 describe('Q84 on the scoring screen: L1 disqualified, then L2 injured on court', () => {
-  it('"No, later", then Redesignate libero: replaces L2 with the injury as reason; the new libero may come in at once; no original libero comes back', async () => {
+  it('"No, later", then Re-designate libero: replaces L2 with the injury as reason; the new libero may come in at once; no original libero comes back', async () => {
     const { matchId, homeId } = await setUp({ before: l1DisqualifiedL2OnCourt })
     await openScreen(matchId, 12)
     await injureL2OnCourt()
     await tap(button('No, later'))
-    await waitFor(() => expect(button('Yes, redesignate')).toBeFalsy())
+    await waitFor(() => expect(button('Yes, re-designate')).toBeFalsy())
 
-    await tap(buttonStarting('Redesignate libero'))
+    await tap(buttonStarting('Re-designate libero'))
     await waitFor(() => expect(buttonStarting('#8 ')).toBeTruthy(), { timeout: 5000 })
     await tap(buttonStarting('#8 '))
     await waitFor(async () => expect(await ofType('libero_redesignation')).toHaveLength(1), { timeout: 20000 })
@@ -244,11 +244,11 @@ describe('Q84 on the scoring screen: L1 disqualified, then L2 injured on court',
     expect(button('Able to play again')).toBeFalsy()
   }, 90000)
 
-  it('"Yes, redesignate" at the prompt replaces L2 too', async () => {
+  it('"Yes, re-designate" at the prompt replaces L2 too', async () => {
     const { matchId } = await setUp({ before: l1DisqualifiedL2OnCourt })
     await openScreen(matchId, 12)
     await injureL2OnCourt()
-    await tap(button('Yes, redesignate'))
+    await tap(button('Yes, re-designate'))
     await waitFor(() => expect(buttonStarting('#7 ')).toBeTruthy(), { timeout: 5000 })
     await tap(buttonStarting('#7 '))
     await waitFor(async () => expect(await ofType('libero_redesignation')).toHaveLength(1), { timeout: 20000 })

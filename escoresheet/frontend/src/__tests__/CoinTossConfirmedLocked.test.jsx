@@ -17,7 +17,7 @@ afterAll(online)
 const buttonAny = (text) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === text)
 
 describe('Return to match after a confirmed coin toss', () => {
-  it('locks Switch sides and Switch serve and keeps the confirmed toss', async () => {
+  it('locks Switch sides and Switch service and keeps the confirmed toss', async () => {
     await Promise.all(db.tables.map(t => t.clear()))
     const home = await db.teams.add({ name: 'Home VC', shortName: 'HOM' })
     const away = await db.teams.add({ name: 'Away VC', shortName: 'AWA' })
@@ -43,10 +43,10 @@ describe('Return to match after a confirmed coin toss', () => {
     mountApp()
     await waitFor(() => expect(button('Return to match')).toBeTruthy(), { timeout: 15000 })
     await sleep(300)
-    expect(buttonAny('Switch serve').disabled).toBe(true)
+    expect(buttonAny('Switch service').disabled).toBe(true)
     expect(buttonAny('Switch sides').disabled).toBe(true)
     expect(screen.getByTestId('coin-toss-locked')).toBeTruthy()
-    fireEvent.click(buttonAny('Switch serve'))
+    fireEvent.click(buttonAny('Switch service'))
     fireEvent.click(buttonAny('Switch sides'))
     await sleep(100)
     fireEvent.click(button('Return to match'))

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, act, waitFor, cleanup, screen, fireEvent, within } from '@testing-library/react'
 
-// The referee's header before the coin toss ("Awaiting coin toss"). Its own
+// The referee's header before the coin toss ("Awaiting toss"). Its own
 // row (fullscreen, screen on, connection, refresh, ?, language, version,
 // exit) was wider than a 360 px phone: the last button sat 93 % off the
 // screen (full-match test 21.11.2026). It is the match view's bar now
@@ -70,7 +70,7 @@ async function mount() {
   const push = relay.onData || relay.subscriber
   await act(async () => { push(setupBundle) })
   await act(async () => { await new Promise(r => setTimeout(r, 200)) })
-  await waitFor(() => expect(document.body.textContent).toContain('Awaiting coin toss'))
+  await waitFor(() => expect(document.body.textContent).toContain('Awaiting toss'))
 }
 
 // The header bar: the first child of the page (SimpleHeader's ov-kit bar)

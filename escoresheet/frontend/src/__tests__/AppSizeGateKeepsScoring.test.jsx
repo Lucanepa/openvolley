@@ -72,8 +72,8 @@ describe('App: the size gate over the scoring screen', () => {
     await waitFor(() => expect(button('Confirm')).toBeTruthy())
     await sleep(GHOST_CLICK_MS)
     fireEvent.click(button('Confirm'))
-    await waitFor(() => expect(button('Stop timeout')).toBeTruthy())
-    const stop = button('Stop timeout')
+    await waitFor(() => expect(button('Stop time-out')).toBeTruthy())
+    const stop = button('Stop time-out')
 
     // Ctrl + : 110 %
     resize(1242, 520)
@@ -89,7 +89,7 @@ describe('App: the size gate over the scoring screen', () => {
     await waitFor(() => expect(gateShown()).toBe(false))
     await sleep(300)
     expect(stop.isConnected).toBe(true)
-    expect(button('Stop timeout')).toBe(stop)
+    expect(button('Stop time-out')).toBe(stop)
     // the rally buttons stay out of reach under the countdown
     expect(button('Start rally').closest('[inert]')).toBeTruthy()
   }, 60000)

@@ -122,7 +122,7 @@ export function parseCourt (s) {
 }
 /** '12', '#12', 'Game 12', 'Spiel 12' -> 12 (1..9999), else null. */
 export function parseGame (s) {
-  const m = /^(?:#|game|spiel|match|partita|nr|no|n°)?\s*\.?\s*(\d{1,4})\.?(?:0+)?$/i.exec(s)
+  const m = /^(?:#|game|spiel|match|partita|gara|nr|no|n°)?\s*\.?\s*(\d{1,4})\.?(?:0+)?$/i.exec(s)
   return m ? intText(m[1], 9999) : null
 }
 export function parseGender (s) {

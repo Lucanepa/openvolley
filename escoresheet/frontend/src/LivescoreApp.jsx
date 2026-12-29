@@ -336,7 +336,7 @@ export default function LivescoreApp() {
   // Label for a set break / running timeout (null while the ball is in play)
   const phaseLabel = (phase) => (phase === 'set_break'
     ? t('livescore.setBreak', 'Set break')
-    : phase === 'timeout' ? t('scoreboard.timeout', 'Timeout') : null)
+    : phase === 'timeout' ? t('scoreboard.timeout', 'Time-out') : null)
 
   // Last refetch failed after an earlier success: the scores shown may be old.
   const staleNotice = stale ? (

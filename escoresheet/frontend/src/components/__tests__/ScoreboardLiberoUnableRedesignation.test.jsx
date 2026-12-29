@@ -138,9 +138,9 @@ describe('Scoreboard: a libero declared unable, then a player re-designated', ()
     await waitFor(async () => expect((await db.matches.get(matchId)).remarks).toMatch(/Libero #7 declared unable to play/))
 
     // the team has no libero left: the dialog asks for a re-designation
-    await waitFor(() => expect(button('Yes, redesignate')).toBeTruthy())
+    await waitFor(() => expect(button('Yes, re-designate')).toBeTruthy())
     await settle()
-    clickText('Yes, redesignate')
+    clickText('Yes, re-designate')
     await waitFor(() => expect(button('#8')).toBeTruthy())
     await settle()
     clickText('#8')

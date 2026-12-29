@@ -323,7 +323,7 @@ export function parseRosterContent(text, items = []) {
 
 // Words of a line that make it no player's: titles, labels, officials, a club
 const NOISE_WORDS = new Set([
-  'saison', 'season', 'stagione', 'runde', 'round', 'tour', 'turno', 'spiel', 'spieltag', 'match', 'partita', 'game', 'halle', 'hall', 'salle', 'palestra',
+  'saison', 'season', 'stagione', 'runde', 'round', 'tour', 'turno', 'spiel', 'spieltag', 'match', 'partita', 'gara', 'game', 'halle', 'hall', 'salle', 'palestra',
   'coach', 'trainer', 'trainerin', 'entraineur', 'entraîneur', 'allenatore', 'allenatrice', 'assistant', 'assistent', 'assistentin', 'assistente', 'adjoint', 'betreuer', 'betreuerin', 'physio', 'arzt', 'doctor', 'médecin', 'medico', 'manager',
   'team', 'mannschaft', 'équipe', 'equipe', 'squadra', 'kader', 'roster', 'einsatzliste', 'liste', 'list', 'liga', 'league', 'ligue', 'lega', 'damen', 'herren', 'dames', 'hommes', 'donne', 'uomini', 'women', 'men', 'junioren', 'juniorinnen',
   'volley', 'volleyball', 'vbc', 'vc', 'vb', 'tv', 'stv', 'ksc', 'club', 'verein', 'schiedsrichter', 'referee', 'arbitre', 'arbitro',

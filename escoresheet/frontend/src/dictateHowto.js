@@ -101,7 +101,7 @@ export const HOWTO = [
     steps: ['600'],
     shots: ['set5-1'],
     en: {
-      title: 'Set 5: new coin toss',
+      title: 'Set 5: new toss',
       do: ['Before set 5 OpenVolley shows the set 5 setup.', 'BEISPIELSTADT must be on the right and serve first: use "Switch sides" and "Switch serve" until it is so.', 'Tap "Confirm set 5 setup". At 8 points the teams change sides by themselves.']
     },
     de: {

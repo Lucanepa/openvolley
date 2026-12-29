@@ -80,11 +80,11 @@ describe('Scoreboard: the time-out countdown in the rally box', () => {
     fireEvent.click(document.querySelector('[data-help-id="scoreboard-timeout-left"]'))
     await waitFor(() => expect(button('Confirm')).toBeTruthy())
     fireEvent.click(button('Confirm'))
-    await waitFor(() => expect(button('Stop timeout')).toBeTruthy())
+    await waitFor(() => expect(button('Stop time-out')).toBeTruthy())
 
     const box = document.querySelector('.rally-controls')
-    expect(box.contains(button('Stop timeout'))).toBe(true)
-    expect(hidden(button('Stop timeout'))).toBe(false)
+    expect(box.contains(button('Stop time-out'))).toBe(true)
+    expect(hidden(button('Stop time-out'))).toBe(false)
     // the rally buttons are still in the box (they give it its size), hidden
     // and out of reach under the countdown
     const start = [...box.querySelectorAll('button')].find(b => b.textContent.trim() === 'Start rally')
@@ -97,8 +97,8 @@ describe('Scoreboard: the time-out countdown in the rally box', () => {
     // the time-out ends: the buttons are back, in reach (after the confirm's
     // ghost-click guard)
     await new Promise(r => setTimeout(r, GHOST_CLICK_MS + 150))
-    fireEvent.click(button('Stop timeout'))
-    await waitFor(() => expect(button('Stop timeout')).toBeFalsy())
+    fireEvent.click(button('Stop time-out'))
+    await waitFor(() => expect(button('Stop time-out')).toBeFalsy())
     const back = [...document.querySelectorAll('.rally-controls button')].find(b => b.textContent.trim() === 'Start rally')
     expect(back).toBeTruthy()
     expect(hidden(back)).toBe(false)

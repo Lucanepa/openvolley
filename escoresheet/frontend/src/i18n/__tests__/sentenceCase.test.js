@@ -73,7 +73,7 @@ describe('sentence case labels (en)', () => {
     'matchSetup.title': 'Match setup',
     'matchSetup.editRoster': 'Edit roster',
     'matchSetup.homeTeam': 'Home team',
-    'coinToss.confirmResult': 'Confirm coin toss result',
+    'coinToss.confirmResult': 'Confirm toss result',
     'matchEnd.title': 'Match complete',
     'matchEnd.approveParams': 'Confirm and approve',
     'matchEnd.reopenLastSet': 'Reopen last set',

@@ -70,7 +70,7 @@ export const ENTRY_COLUMNS = Object.freeze([
 export const MATCH_COLUMNS = Object.freeze([
   DRAW,
   GENDER,
-  { key: 'game', labels: { en: 'Game #', de: 'Spiel-Nr.', fr: 'Match n°', it: 'Partita n.' }, aliases: ['game no', 'game number', 'match', 'match no', 'match number', 'spiel', 'spielnummer', 'nr', 'no', 'number', 'numero', 'partita'], width: 9 },
+  { key: 'game', labels: { en: 'Game #', de: 'Spiel-Nr.', fr: 'Match n°', it: 'Gara n.' }, aliases: ['game no', 'game number', 'match', 'match no', 'match number', 'spiel', 'spielnummer', 'nr', 'no', 'number', 'numero', 'partita', 'partita n', 'partita n.', 'gara'], width: 9 },
   { key: 'date', labels: { en: 'Date', de: 'Datum', fr: 'Date', it: 'Data' }, aliases: ['day', 'tag', 'jour', 'giorno', 'match date', 'spieldatum'], width: 12 },
   { key: 'time', labels: { en: 'Time', de: 'Zeit', fr: 'Heure', it: 'Ora' }, aliases: ['start', 'start time', 'beginn', 'spielbeginn', 'uhrzeit', 'debut', 'inizio'], width: 8 },
   { key: 'court', labels: { en: 'Court', de: 'Feld', fr: 'Terrain', it: 'Campo' }, aliases: ['court no', 'court number', 'platz', 'spielfeld'], width: 8 },

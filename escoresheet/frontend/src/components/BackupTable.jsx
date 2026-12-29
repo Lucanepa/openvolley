@@ -20,17 +20,17 @@ export const LAST_ACTION_MORE = 5
 function formatEventType(type, t) {
   const typeMap = {
     'point': t('backupTable.eventTypes.point', 'Point'),
-    'timeout': t('backupTable.eventTypes.timeout', 'Timeout'),
+    'timeout': t('backupTable.eventTypes.timeout', 'Time-out'),
     'substitution': t('backupTable.eventTypes.substitution', 'Substitution'),
     'libero_entry': t('backupTable.eventTypes.liberoEntry', 'Libero entry'),
     'libero_exit': t('backupTable.eventTypes.liberoExit', 'Libero exit'),
     'libero_exchange': t('backupTable.eventTypes.liberoExchange', 'Libero exchange'),
     'libero_unable': t('backupTable.eventTypes.liberoUnable', 'Libero unable'),
     'libero_recovered': t('backupTable.eventTypes.liberoRecovered', 'Libero able to play again'),
-    'libero_redesignation': t('backupTable.eventTypes.liberoRedesignation', 'Libero redesignation'),
+    'libero_redesignation': t('backupTable.eventTypes.liberoRedesignation', 'Libero re-designation'),
     'set_start': t('backupTable.eventTypes.setStart', 'Set start'),
     'set_end': t('backupTable.eventTypes.setEnd', 'Set end'),
-    'coin_toss': t('backupTable.eventTypes.coinToss', 'Coin toss'),
+    'coin_toss': t('backupTable.eventTypes.coinToss', 'Toss'),
     'rotation': t('backupTable.eventTypes.rotation', 'Rotation'),
     'sanction': t('backupTable.eventTypes.sanction', 'Sanction'),
     'challenge': t('backupTable.eventTypes.challenge', 'Challenge'),
@@ -40,7 +40,7 @@ function formatEventType(type, t) {
     'court_captain_designation': t('backupTable.eventTypes.gameCaptain', 'Game captain'),
     'remark': t('backupTable.eventTypes.remark', 'Remark'),
     'match_stopped': t('backupTable.eventTypes.matchStopped', 'Match stopped'),
-    'set5_coin_toss': t('backupTable.eventTypes.decidingSetCoinToss', 'Coin toss (deciding set)')
+    'set5_coin_toss': t('backupTable.eventTypes.decidingSetCoinToss', 'Toss (deciding set)')
   }
   return typeMap[type] || type.charAt(0).toUpperCase() + type.slice(1).replace('_', ' ')
 }

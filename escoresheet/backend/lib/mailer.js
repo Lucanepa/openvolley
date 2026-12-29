@@ -672,11 +672,11 @@ const T = {
     it: (v) => ({
       subject: `${v.corrected ? 'Referto corretto' : 'Referto'}: ${v.teams}`,
       before: ['Buongiorno,', v.pdf === false
-        ? `questa partita è terminata e il suo risultato ${v.corrected ? 'corretto ' : ''}è definitivo. Il PDF del referto non è ancora arrivato sul server: seguirà in un’altra e-mail appena ci sarà.`
-        : `in allegato trovi il referto ${v.corrected ? 'corretto ' : ''}finale di questa partita${v.late ? ': mancava nell’e-mail del risultato' : ''}.`,
-        `Partita: ${v.teams}`, ...(v.game ? [`Numero: ${v.game}`] : []), `Data: ${v.date}`, ...(v.result ? [`Risultato: ${v.result}`] : []), ...technicalSection(v, 'Osservazioni tecniche (non stampate sul referto):')],
+        ? `questa gara è terminata e il suo risultato ${v.corrected ? 'corretto ' : ''}è definitivo. Il PDF del referto non è ancora arrivato sul server: seguirà in un’altra e-mail appena ci sarà.`
+        : `in allegato trovi il referto ${v.corrected ? 'corretto ' : ''}finale di questa gara${v.late ? ': mancava nell’e-mail del risultato' : ''}.`,
+        `Gara: ${v.teams}`, ...(v.game ? [`Numero: ${v.game}`] : []), `Data: ${v.date}`, ...(v.result ? [`Risultato: ${v.result}`] : []), ...technicalSection(v, 'Osservazioni tecniche (non stampate sul referto):')],
       button: null,
-      after: ['Ricevi questa e-mail come ufficiale della partita o come contatto di una delle due società. Le domande sulla partita vanno all’organizzatore del campionato.']
+      after: ['Ricevi questa e-mail come ufficiale della gara o come contatto di una delle due società. Le domande sulla gara vanno all’organizzatore del campionato.']
     })
   },
   // A test match's scoresheet to its scorer (never stored). vars: teams,
@@ -705,8 +705,8 @@ const T = {
     }),
     it: (v) => ({
       subject: 'Referto di prova',
-      before: ['Buongiorno,', 'in allegato trovi il referto della tua partita di prova. Le partite di prova non vengono conservate né sul server né sul tuo dispositivo: questa e-mail è l’unica copia.',
-        `Partita: ${v.teams}`, ...(v.result ? [`Risultato: ${v.result}`] : [])],
+      before: ['Buongiorno,', 'in allegato trovi il referto della tua gara di prova. Le gare di prova non vengono conservate né sul server né sul tuo dispositivo: questa e-mail è l’unica copia.',
+        `Gara: ${v.teams}`, ...(v.result ? [`Risultato: ${v.result}`] : [])],
       button: null,
       after: []
     })
@@ -743,12 +743,12 @@ const T = {
     }),
     it: (v) => ({
       subject: `PDF del referto mancante: ${v.teams}`,
-      before: ['Buongiorno,', 'l’e-mail con il risultato di questa partita è partita verso gli ufficiali e le società senza il PDF del referto: il PDF non è arrivato sul server entro 2 ore dalla chiusura.',
-        `Partita: ${v.teams}`, ...(v.game ? [`Numero: ${v.game}`] : []), `Data: ${v.date}`, ...(v.result ? [`Risultato: ${v.result}`] : [])],
+      before: ['Buongiorno,', 'l’e-mail con il risultato di questa gara è partita verso gli ufficiali e le società senza il PDF del referto: il PDF non è arrivato sul server entro 2 ore dalla chiusura.',
+        `Gara: ${v.teams}`, ...(v.game ? [`Numero: ${v.game}`] : []), `Data: ${v.date}`, ...(v.result ? [`Risultato: ${v.result}`] : [])],
       button: null,
       after: [v.admin
-        ? 'Il segnapunti è stato invitato ad aprire OpenVolley, con connessione a Internet, sul dispositivo che ha chiuso la partita, affinché invii il PDF; verrà poi inviato automaticamente. La partita è elencata nel manager sotto Partite chiuse.'
-        : 'Apri OpenVolley, con connessione a Internet, sul dispositivo che ha chiuso la partita: invierà il PDF, che verrà poi inviato automaticamente. Se il dispositivo non è più disponibile, avvisa un admin.']
+        ? 'Il segnapunti è stato invitato ad aprire OpenVolley, con connessione a Internet, sul dispositivo che ha chiuso la gara, affinché invii il PDF; verrà poi inviato automaticamente. La gara è elencata nel manager sotto Gare chiuse.'
+        : 'Apri OpenVolley, con connessione a Internet, sul dispositivo che ha chiuso la gara: invierà il PDF, che verrà poi inviato automaticamente. Se il dispositivo non è più disponibile, avvisa un admin.']
     })
   }
 }

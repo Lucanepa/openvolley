@@ -87,10 +87,10 @@ describe('Scoreboard: confirming the set 5 setup during the interval', () => {
     cleanup()
   })
 
-  // review 2026-11: Switch serve tapped just before Confirm, before the
+  // review 2026-11: Switch service tapped just before Confirm, before the
   // screen had the switched row, recorded the old first server in the synced
   // set5_coin_toss event while the match row had the new one
-  it('Switch serve then Confirm at once: the coin toss event has the switched server', async () => {
+  it('Switch service then Confirm at once: the coin toss event has the switched server', async () => {
     await Promise.all(db.tables.map(t => t.clear()))
     const home = await db.teams.add({ name: 'Home VC', shortName: 'HOM' })
     const away = await db.teams.add({ name: 'Away VC', shortName: 'AWY' })
@@ -113,7 +113,7 @@ describe('Scoreboard: confirming the set 5 setup during the interval', () => {
 
     render(<ScaleProvider><AlertProvider><LoggingProvider><Scoreboard matchId={matchId} /></LoggingProvider></AlertProvider></ScaleProvider>)
     await waitFor(() => expect(button('Confirm set 5 setup')).toBeTruthy(), { timeout: 10000 })
-    const switchServe = [...document.querySelectorAll('button')].find(b => /serve/i.test(b.textContent) && /switch/i.test(b.textContent) && !b.disabled)
+    const switchServe = [...document.querySelectorAll('button')].find(b => /service/i.test(b.textContent) && /switch/i.test(b.textContent) && !b.disabled)
     expect(switchServe).toBeTruthy()
     const confirm = button('Confirm set 5 setup')
     fireEvent.click(switchServe)

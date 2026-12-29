@@ -282,25 +282,25 @@ describe('Scoreboard: decision change after a penalty point', () => {
     // the penalty's point takes home to 8: the change of courts is asked
     await awayDelay('Delay warning')
     await awayDelay('Delay penalty')
-    await waitFor(() => expect(dialog(/Court switch required/)).toBeTruthy(), { timeout: 5000 })
+    await waitFor(() => expect(dialog(/Change of courts required/)).toBeTruthy(), { timeout: 5000 })
     await settle()
 
-    fireEvent.click(dialogButton(/Court switch required/, 'Decision change'))
+    fireEvent.click(dialogButton(/Change of courts required/, 'Decision change'))
     await waitFor(() => expect(dialog(/Confirm undo/)).toBeTruthy(), { timeout: 5000 })
-    expect(dialog(/Court switch required/)).toBeFalsy()
+    expect(dialog(/Change of courts required/)).toBeFalsy()
     expect(dialog(/Confirm undo/).textContent).toContain('undo the sanction first')
     expect(dialog(/Confirm undo/).textContent).toMatch(/Delay penalty[^]*\+1 point to/)
 
     // Cancelled: the change of courts is asked again, nothing written
     await settle()
     fireEvent.click(dialogButton(/Confirm undo/, 'Cancel'))
-    await waitFor(() => expect(dialog(/Court switch required/)).toBeTruthy(), { timeout: 5000 })
+    await waitFor(() => expect(dialog(/Change of courts required/)).toBeTruthy(), { timeout: 5000 })
     expect(await sanctions()).toEqual(['away:delay_warning', 'away:delay_penalty'])
     expect(!!(await db.matches.get(matchId)).set5CourtSwitched).toBe(false)
     await settle()
 
     // again, and Yes: 7:6, no change of courts due
-    fireEvent.click(dialogButton(/Court switch required/, 'Decision change'))
+    fireEvent.click(dialogButton(/Change of courts required/, 'Decision change'))
     await waitFor(() => expect(dialog(/Confirm undo/)).toBeTruthy(), { timeout: 5000 })
     await settle()
     fireEvent.click(dialogButton(/Confirm undo/, 'Yes'))
@@ -311,7 +311,7 @@ describe('Scoreboard: decision change after a penalty point', () => {
     expect(await sanctions()).toEqual(['away:delay_warning'])
     expect(await penaltyPoints()).toEqual([])
     expect(!!(await db.matches.get(matchId)).set5CourtSwitched).toBe(false)
-    expect(dialog(/Court switch required/)).toBeFalsy()
+    expect(dialog(/Change of courts required/)).toBeFalsy()
     await waitFor(() => expect(blocked()).toBeTruthy())
   }, 120000)
 })

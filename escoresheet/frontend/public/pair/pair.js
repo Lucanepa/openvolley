@@ -65,7 +65,7 @@
     },
     it: {
       joinTitle: 'Collega al dispositivo del segnapunti', joinHint: 'Digita il codice che il tablet mostra sotto il codice QR.', code: 'Codice',
-      connect: 'Collega', connecting: 'Collegamento…', match: 'Partita n. {n}', connected: 'Collegato', reconnecting: 'Ricollegamento…',
+      connect: 'Collega', connecting: 'Collegamento…', match: 'Gara n. {n}', connected: 'Collegato', reconnecting: 'Ricollegamento…',
       typingInto: 'Stai scrivendo in', noField: 'Tocca un campo di testo sul tablet', noFieldHint: 'Quello che scrivi qui appare nel campo scelto là.',
       field: 'Campo di testo', prev: 'Indietro', next: 'Campo successivo', enter: 'Invio', tooLong: 'È più di quanto questo campo accetta.',
       slow: 'Troppo veloce – invio tra un attimo…', unreachable: 'Dispositivo del segnapunti non raggiungibile. Controlla la connessione; nuovo tentativo…',

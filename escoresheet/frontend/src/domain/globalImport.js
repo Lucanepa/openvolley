@@ -32,7 +32,7 @@ const ROSTER_COLUMNS = {
   dob: ['dateofbirth', 'dob', 'birthdate', 'geburtsdatum', 'geboren', 'birthday', 'datedenaissance', 'naissance', 'datadinascita', 'datanascita', 'id', 'idnumber', 'licence', 'license', 'licenceno', 'licenseno', 'info', 'text', 'class', 'klasse', 'schoolclass', 'grade']
 }
 const GAME_COLUMNS = {
-  gameN: ['game', 'gamenumber', 'gameno', 'spiel', 'spielnummer', 'spielnr', 'match', 'matchnumber', 'partita', 'nr', 'no', 'number'],
+  gameN: ['game', 'gamenumber', 'gameno', 'spiel', 'spielnummer', 'spielnr', 'match', 'matchnumber', 'partita', 'gara', 'nr', 'no', 'number'],
   date: ['date', 'datum', 'data'],
   time: ['time', 'zeit', 'uhrzeit', 'kickoff', 'start', 'heure', 'ora'],
   hall: ['hall', 'halle', 'venue', 'court', 'feld', 'location', 'salle', 'palestra'],
@@ -113,8 +113,8 @@ const BENCH_ROLE = (r) => {
   if (['assistantcoach', 'assistantcoach1', 'ac1', 'cotrainer', 'assistent', 'assistenztrainer', 'assistenztrainer1', 'trainerassistent', 'trainerassistent1',
     'coachadjoint', 'coachadjoint1', 'entraineuradjoint', 'viceallenatore', 'secondoallenatore'].includes(f)) return 'Assistant Coach 1'
   if (['assistantcoach2', 'ac2', 'assistenztrainer2', 'trainerassistent2', 'coachadjoint2'].includes(f)) return 'Assistant Coach 2'
-  if (['physiotherapist', 'physio', 'physiotherapeut', 'physiotherapeute', 'fisioterapista', 'p'].includes(f)) return 'Physiotherapist'
-  if (['medic', 'doctor', 'arzt', 'sanitaeter', 'sanitater', 'medecin', 'medico', 'm'].includes(f)) return 'Medic'
+  if (['physiotherapist', 'therapist', 'physio', 'physiotherapeut', 'physiotherapeute', 'fisioterapista', 'p'].includes(f)) return 'Physiotherapist'
+  if (['medic', 'doctor', 'medicaldoctor', 'arzt', 'sanitaeter', 'sanitater', 'medecin', 'medico', 'm'].includes(f)) return 'Medic'
   return ''
 }
 

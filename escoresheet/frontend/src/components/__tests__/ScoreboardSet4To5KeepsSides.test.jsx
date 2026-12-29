@@ -4,7 +4,7 @@
 // they do not: the break and set 5 until its setup is confirmed show set 4's
 // sides, a "Swap A/B" (a coin toss correction, it only re-labels the teams:
 // 279752b2) in set 4 or in the break moves nobody, and the set 5 setup
-// ("Switch sides", "Switch serve", Confirm) decides. Best-of-3: the same from
+// ("Switch sides", "Switch service", Confirm) decides. Best-of-3: the same from
 // the end of set 2 to the deciding set.
 //
 // Mismatches this found (each case below failed before its fix):
@@ -280,8 +280,8 @@ async function changeAt8(matchId, { homeLeft }) {
   await waitFor(() => expect(button(homeLabel)).toBeTruthy())
   await settle()
   fireEvent.click(button(homeLabel))
-  await waitFor(() => expect(button('Switch courts')).toBeTruthy(), { timeout: 10000 })
-  fireEvent.click(button('Switch courts'))
+  await waitFor(() => expect(button('Change courts')).toBeTruthy(), { timeout: 10000 })
+  fireEvent.click(button('Change courts'))
   await waitFor(async () => expect((await db.matches.get(matchId)).set5CourtSwitched).toBe(true))
   await waitFor(() => expect(homeOnLeftOnScreen()).toBe(!homeLeft))
   expect(leftTeam(await db.matches.get(matchId), 5)).toBe(homeLeft ? 'away' : 'home')

@@ -1458,7 +1458,7 @@ export default function UploadRosterApp() {
                           <option value="Coach">{t('benchRoles.coach', 'Coach')}</option>
                           <option value="Assistant Coach 1">{t('benchRoles.assistantCoach1', 'Assistant coach 1')}</option>
                           <option value="Assistant Coach 2">{t('benchRoles.assistantCoach2', 'Assistant coach 2')}</option>
-                          <option value="Physiotherapist">{t('benchRoles.physiotherapist', 'Physiotherapist')}</option>
+                          <option value="Physiotherapist">{t('benchRoles.physiotherapist', 'Therapist')}</option>
                           <option value="Medic">{t('benchRoles.medic', 'Medic')}</option>
                         </Select>
                         <input

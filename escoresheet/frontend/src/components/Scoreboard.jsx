@@ -5177,7 +5177,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       const now = new Date().toISOString()
       const fresh = await db.matches.get(matchId)
       // as a technical remark the sentence says when (the remark block's header)
-      const remarkPrefix = `${t('scoreboard.reopenRoster.remarkPrefix', 'Roster change after coin toss')} (Set ${data?.set?.index || '?'})`
+      const remarkPrefix = `${t('scoreboard.reopenRoster.remarkPrefix', 'Roster change after toss')} (Set ${data?.set?.index || '?'})`
       const entries = changes.map(c => ({
         ts: now, category: c.category, field: c.field, before: c.before, after: c.after, description: c.description,
         ...(technicalRemarksOn(fresh) ? { text: `${remarkPrefix}: ${c.description}` } : {})
@@ -5191,7 +5191,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     // Build remarks summary and append
     const timeStr = remarkClock(new Date())
     const setIndex = data?.set?.index || '?'
-    const header = `${t('scoreboard.reopenRoster.remarkPrefix', 'Roster change after coin toss')} (${teamLabel}, Set ${setIndex}, ${timeStr}):`
+    const header = `${t('scoreboard.reopenRoster.remarkPrefix', 'Roster change after toss')} (${teamLabel}, Set ${setIndex}, ${timeStr}):`
     const remarkBlock = [header, ...remarkLines].join('\n')
 
     // Persist player changes to IndexedDB
@@ -16156,7 +16156,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         >
           <div style={{ padding: '4px 0', textAlign: 'center' }}>
             <p style={{ marginBottom: '24px', fontSize: '14px', color: 'var(--text)', lineHeight: 1.5 }}>
-              {t('scoreboard.reopenRoster.confirmBody', 'Changes made after the coin toss will be automatically logged in the manual adjustments and remarks.')}
+              {t('scoreboard.reopenRoster.confirmBody', 'Changes made after the toss will be automatically logged in the manual adjustments and remarks.')}
             </p>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
               <SbButton variant="positive"
@@ -24038,7 +24038,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 <>
                   {/* Redesignation Prompt */}
                   <div style={{ fontSize: '14px', color: '#6b7280', textAlign: 'center', marginBottom: '20px' }}>
-                    {t('scoreboard.dialogs.redesignateNowQuestion', 'The libero is now unable to play. Do you want to redesignate a new libero now?')}
+                    {t('scoreboard.dialogs.redesignateNowQuestion', 'The libero is now unable to play. Do you want to re-designate a new libero now?')}
                   </div>
                   <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
                     <SbButton variant="dark"
@@ -24047,7 +24047,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                         setLiberoUnableModal(null)
                       }}
                     >
-                      {t('scoreboard.dialogs.yesRedesignate', 'Yes, redesignate')}
+                      {t('scoreboard.dialogs.yesRedesignate', 'Yes, re-designate')}
                     </SbButton>
                     <SbButton variant="secondary"
                       onClick={() => setLiberoUnableModal(null)}
@@ -26229,7 +26229,7 @@ function ToSubDetailsModal({ type, side, timeoutDetails, substitutionDetails, te
   const { t } = useTranslation()
   return (
     <Modal
-      title={type === 'timeout' ? t('scoreboard.dialogs.timeoutsTitle', { defaultValue: 'Timeouts - {{team}}', team: teamName }) : t('scoreboard.dialogs.substitutionsTitle', { defaultValue: 'Substitutions - {{team}}', team: teamName })}
+      title={type === 'timeout' ? t('scoreboard.dialogs.timeoutsTitle', { defaultValue: 'Time-outs - {{team}}', team: teamName }) : t('scoreboard.dialogs.substitutionsTitle', { defaultValue: 'Substitutions - {{team}}', team: teamName })}
       open={true}
       onClose={onClose}
       width={400}
@@ -26251,7 +26251,7 @@ function ToSubDetailsModal({ type, side, timeoutDetails, substitutionDetails, te
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div style={{ fontSize: '16px', fontWeight: 600 }}>
-                        {t('scoreboard.dialogs.timeoutN', { defaultValue: 'Timeout {{n}}', n: detail.index })}
+                        {t('scoreboard.dialogs.timeoutN', { defaultValue: 'Time-out {{n}}', n: detail.index })}
                       </div>
                       <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--accent)' }}>
                         {detail.score}
@@ -26262,7 +26262,7 @@ function ToSubDetailsModal({ type, side, timeoutDetails, substitutionDetails, te
               </div>
             ) : (
               <div style={{ textAlign: 'center', color: 'var(--muted)', padding: '20px' }}>
-                {t('scoreboard.dialogs.noTimeoutsYet', 'No timeouts taken yet')}
+                {t('scoreboard.dialogs.noTimeoutsYet', 'No time-outs taken yet')}
               </div>
             )}
           </div>

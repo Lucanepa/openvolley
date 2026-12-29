@@ -41,14 +41,14 @@ describe('App: the coin toss of an official match without signatures', () => {
     await waitFor(() => expect(button('Continue match')).toBeTruthy())
     fireEvent.click(button('Continue match'))
     // an official match opens on its Match Setup (offline: "Connecting..." first)
-    await waitFor(() => expect(button('Coin toss')).toBeTruthy(), { timeout: 10000 })
+    await waitFor(() => expect(button('Toss')).toBeTruthy(), { timeout: 10000 })
     if (button('Dismiss')) fireEvent.click(button('Dismiss'))
-    fireEvent.click(button('Coin toss'))
-    await waitFor(() => expect(button('Confirm coin toss result')).toBeTruthy(), { timeout: 10000 })
+    fireEvent.click(button('Toss'))
+    await waitFor(() => expect(button('Confirm toss result')).toBeTruthy(), { timeout: 10000 })
     // the page reads the teams after it shows: confirmed before, it says "Home team name is not set"
     await waitFor(() => expect(document.body.textContent).toMatch(/Home VC[\s\S]*Away VC|Away VC[\s\S]*Home VC/), { timeout: 10000 })
     await sleep(300)
-    fireEvent.click(button('Confirm coin toss result'))
+    fireEvent.click(button('Confirm toss result'))
     // its check (teams, sides, first serve): Confirm
     fireEvent.click(await screen.findByTestId('confirm-accept'))
     // no "Please complete all signatures": on to the scoring screen

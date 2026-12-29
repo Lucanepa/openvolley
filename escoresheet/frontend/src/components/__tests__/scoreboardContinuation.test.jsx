@@ -250,9 +250,9 @@ describe('Scoreboard: what the scorer changes during the match reaches the devic
     })
     const viewA = mount(matchId)
     await waitFor(() => expect(findButton(/^Start rally$/)).toBeTruthy(), { timeout: 15000 })
-    await waitFor(() => expect(findButton(/^Redesignate libero$/)).toBeTruthy(), { timeout: 15000 })
+    await waitFor(() => expect(findButton(/^Re-designate libero$/)).toBeTruthy(), { timeout: 15000 })
     await settle()
-    fireEvent.click(findButton(/^Redesignate libero$/))
+    fireEvent.click(findButton(/^Re-designate libero$/))
     // the starter who left the court is a candidate
     await waitFor(() => expect(findButton(/^#1 /)).toBeTruthy(), { timeout: 5000 })
     await settle()
@@ -296,7 +296,7 @@ describe('Scoreboard: what the scorer changes during the match reaches the devic
     mount(newId)
     await waitFor(() => expect(findButton(/^Start rally$/)).toBeTruthy(), { timeout: 15000 })
     await wait(500)
-    expect(findButton(/^Redesignate libero$/)).toBeFalsy()
+    expect(findButton(/^Re-designate libero$/)).toBeFalsy()
     expect(lineupInputs()).toHaveLength(0)
 
     // ...and can take it back there: the event names device A's player ids,
@@ -351,8 +351,8 @@ describe('Scoreboard: what the scorer changes during the match reaches the devic
     expect((await playersOf(homeId)).filter(p => Number(p.number) === 12)).toHaveLength(1)
     const local = await db.matches.get(matchId)
     // a technical remark (owner 22.11.2026): the change log once, no sheet line
-    expect(String(local.remarks || '')).not.toMatch(/Roster change after coin toss/)
-    expect((local.manualChanges || []).filter(c => /^Roster change after coin toss \(Set \d\): Added player #12/.test(c.text || ''))).toHaveLength(1)
+    expect(String(local.remarks || '')).not.toMatch(/Roster change after toss/)
+    expect((local.manualChanges || []).filter(c => /^Roster change after toss \(Set \d\): Added player #12/.test(c.text || ''))).toHaveLength(1)
     const updates = await queuedMatchUpdates()
     const benchUpdates = updates.filter(u => u.bench_home)
     expect(benchUpdates).toHaveLength(1)
