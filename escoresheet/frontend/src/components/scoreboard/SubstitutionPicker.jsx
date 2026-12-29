@@ -1,5 +1,5 @@
 import CountdownSeconds from './CountdownSeconds'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation, Trans } from 'react-i18next'
 import Modal from '../Modal'
 import { Button, FOCUS_RING } from '../../ui/Button.jsx'
@@ -33,7 +33,8 @@ function PairBox({ number, label }) {
 /**
  * A player: his number (circled for the captain), under it the court
  * position or a substituted starter's ↑ ↓ box. 66 px high: a scoring-screen
- * target.
+ * target; on a low screen (8" tablets) 46 px, the two side by side, so the
+ * pairs entered stay in sight.
  */
 function PlayerTile({ number, sub = null, captain = false, liberoPaint = null, pressed, disabled = false, onClick, label, testId }) {
   const painted = !!liberoPaint && !pressed
@@ -63,6 +64,7 @@ function PlayerTile({ number, sub = null, captain = false, liberoPaint = null, p
       onClick={onClick}
       className={cn(
         'flex min-h-[66px] min-w-[76px] flex-col items-center justify-center gap-1 rounded-xl border p-1.5 transition-colors',
+        '[@media(max-height:700px)]:min-h-[46px] [@media(max-height:700px)]:flex-row [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:py-1',
         FOCUS_RING,
         pressed ? 'border-2 border-yellow-500 bg-yellow-100 text-stone-900' : painted ? 'border-transparent' : 'border-stone-200 bg-stone-50 text-stone-900',
         disabled ? cn('cursor-default', quietPaint ? 'opacity-40' : 'opacity-50') : (!pressed && !painted && 'hover:bg-stone-100')
@@ -84,7 +86,7 @@ function PlayerTile({ number, sub = null, captain = false, liberoPaint = null, p
 // libero): the court keeps its shape
 function EmptyPlace({ position }) {
   return (
-    <div aria-hidden="true" className="flex min-h-[66px] items-center justify-center rounded-xl border border-dashed border-stone-200 text-[11px] text-stone-400">
+    <div aria-hidden="true" className="flex min-h-[66px] [@media(max-height:700px)]:min-h-[46px] items-center justify-center rounded-xl border border-dashed border-stone-200 text-[11px] text-stone-400">
       {position}
     </div>
   )
@@ -141,9 +143,28 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
   const isCaptain = (n) => captainNumbers.some(c => str(c) === str(n))
   const layout = SUB_DIALOG_COURT[side === 'left' ? 'left' : 'right']
 
-  const addPair = (out) => {
+  // The new pair flies from the player tapped to its place in the list, so the
+  // scorer sees it went in (owner 29.12.2026)
+  const listRef = useRef(null)
+  const fromRef = useRef(null)
+  useLayoutEffect(() => {
+    const from = fromRef.current
+    fromRef.current = null
+    const card = listRef.current?.lastElementChild
+    if (!from || !card) return
+    card.scrollIntoView?.({ block: 'nearest' })
+    if (!card.animate || document.documentElement.hasAttribute('data-no-motion') || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const to = card.getBoundingClientRect()
+    card.animate([
+      { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(0.6)`, transformOrigin: 'top left', opacity: 0.5 },
+      { transform: 'none', transformOrigin: 'top left', opacity: 1 }
+    ], { duration: 450, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+  }, [pending.length])
+
+  const addPair = (out, tile) => {
     const at = court.find(c => str(c.number) === str(out))
     if (!picked || !at) return
+    fromRef.current = tile?.getBoundingClientRect() || null
     setPending(list => [...list, { in: picked, out: str(out), position: at.position }])
     setPick(null)
   }
@@ -226,7 +247,7 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
         sub={position}
         captain={!!c.isCaptain}
         label={t('scoreboard.subDialog.goesOut', { number: n, defaultValue: 'Goes out: #{{number}}' })}
-        onClick={() => addPair(n)}
+        onClick={(e) => addPair(n, e.currentTarget)}
       />
     )
   })
@@ -305,37 +326,35 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
             </section>
           </div>
           {pending.length > 0 && !blocked && (
-            <div data-testid="sub-dialog-pairs" className="flex flex-col gap-2 border-t border-stone-200 pt-3">
+            <div data-testid="sub-dialog-pairs" ref={listRef} className="grid gap-2 border-t sm:grid-cols-2 [@media(max-height:700px)_and_(min-width:900px)]:grid-cols-3 border-stone-200 pt-3">
               {pending.map((p, i) => (
-                <div key={`${p.in}-${p.out}`} data-testid={`sub-dialog-pair-${p.in}-${p.out}`} className="flex flex-wrap items-center gap-2.5 font-semibold text-stone-900">
-                  <span className="tabular-nums">{made + i + 1} ·</span>
-                  <span>
+                <div key={`${p.in}-${p.out}`} data-testid={`sub-dialog-pair-${p.in}-${p.out}`} className="flex scroll-mb-20 items-center gap-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 px-3 py-1 [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:px-2 [@media(max-height:700px)]:text-base text-lg font-bold text-stone-900">
+                  <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-emerald-600 px-1 text-sm tabular-nums text-white">{made + i + 1}</span>
+                  <span className="min-w-0 flex-1">
                     <Trans
                       i18nKey="scoreboard.subDialog.pair"
                       defaults="<in>#{{in}} in</in> for <out>#{{out}} out</out>"
                       values={{ in: p.in, out: p.out }}
-                      components={{ in: <span style={{ color: ARROW_IN }} />, out: <span style={{ color: ARROW_OUT }} /> }}
+                      components={{ in: <span className="whitespace-nowrap" style={{ color: ARROW_IN }} />, out: <span className="whitespace-nowrap" style={{ color: ARROW_OUT }} /> }}
                     />
+                    {isCaptain(p.out) && (
+                      <small data-testid="sub-dialog-captain-note" className="block text-xs font-normal text-stone-500">
+                        {t('scoreboard.subDialog.captainAfter', 'after “Confirm”: pick the game captain')}
+                      </small>
+                    )}
                   </span>
-                  {isCaptain(p.out) && (
-                    <small data-testid="sub-dialog-captain-note" className="text-sm font-normal text-stone-500">
-                      {t('scoreboard.subDialog.captainAfter', 'after “Confirm”: pick the game captain')}
-                    </small>
-                  )}
                   <Button variant="ghost" size="md" className="h-10 px-3 text-sm" onClick={() => removePair(i)} data-testid={`sub-dialog-remove-${p.in}-${p.out}`}>
                     {t('scoreboard.subDialog.remove', 'Remove')}
                   </Button>
                 </div>
               ))}
-              {model.canAdd && (
-                <Hint className="self-start">{t('scoreboard.subDialog.another', 'For another substitution: tap the next player coming in.')}</Hint>
-              )}
             </div>
           )}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+      {/* always in sight: on a low screen the players scroll under it */}
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2.5 bg-white py-1 shadow-[0_1.5rem_0_#fff]">
         <Button
           variant={model.full || blocked ? 'danger-outline' : 'secondary'}
           size="xl"
@@ -360,7 +379,7 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
             onClick={() => onConfirm?.(pending.map(p => ({ ...p })))}
             data-testid="sub-dialog-confirm"
           >
-            {t('common.confirm', 'Confirm')}
+            {t('common.confirm', 'Confirm')}{pending.length > 0 && !blocked ? ` (${pending.length})` : ''}
           </Button>
         </div>
       </div>

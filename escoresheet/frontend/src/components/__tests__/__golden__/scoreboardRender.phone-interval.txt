@@ -60,7 +60,7 @@
             <button data-court-cell="I" disabled="" type="button">
               <span>
                 "–"
-                <span aria-label="SERVE" data-testid="phone-serve-ball">
+                <img alt="SERVE" data-testid="phone-serve-ball" src="/src/ball_fallback.png">
             <button data-court-cell="II" disabled="" type="button">
               <span>
                 "–"

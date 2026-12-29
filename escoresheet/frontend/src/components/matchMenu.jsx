@@ -1,5 +1,5 @@
 import {
-  Users, RectangleVertical, ScrollText, NotebookPen, ClipboardList,
+  Users, RectangleVertical, ScrollText, NotebookPen,
   Wrench, UserPen, KeyRound, Download, Settings, OctagonX, History, FilePen, Keyboard, MonitorCog, MonitorPlay
 } from 'lucide-react'
 // the Set preview row's icon
@@ -23,7 +23,7 @@ import { TableProperties } from 'lucide-react'
  *   End of match    stop the match (red; it opens its own confirmation)
  *
  * `actions` holds the handlers (the Scoreboard's own setters); a missing
- * handler drops its row (openMatchSetup only exists when the page offers it).
+ * handler drops its row (editMatchInfo only exists when the page offers it).
  * Each item carries a lucide icon component in `Icon`; `column` places the
  * section in the two-column toolbar dropdown.
  *
@@ -48,7 +48,7 @@ export function matchMenuSections(t, actions) {
         ...row('remarks', NotebookPen, t('scoreboard.menu.openRemarksRecording', 'Open remarks recording'), actions.openRemarks),
         // the set as the paper sheet prints it (components/setPreview)
         ...row('set-preview', TableProperties, t('setPreview.menu', 'Set preview'), actions.showSetPreview),
-        ...row('match-setup', ClipboardList, t('scoreboard.menu.showMatchSetup', 'Show match setup'), actions.openMatchSetup),
+        // the read-only Match setup is one tap further, on that page (owner 29.12.2026: one row)
         ...row('edit-match-info', FilePen, t('scoreboard.menu.editMatchInfo', 'Edit match info'), actions.editMatchInfo)
       ]
     },

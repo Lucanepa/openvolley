@@ -201,9 +201,9 @@ describe('the Match menu row', () => {
   }
 
   it('sits in Match info right after the remarks, with its icon', () => {
-    const sections = matchMenuSections(k => k, { showActionLog: () => {}, openRemarks: () => {}, showSetPreview: () => {}, openMatchSetup: () => {} })
+    const sections = matchMenuSections(k => k, { showActionLog: () => {}, openRemarks: () => {}, showSetPreview: () => {}, editMatchInfo: () => {} })
     const info = sections.find(s => s.key === 'info')
-    expect(info.items.map(i => i.key)).toEqual(['action-log', 'remarks', 'set-preview', 'match-setup'])
+    expect(info.items.map(i => i.key)).toEqual(['action-log', 'remarks', 'set-preview', 'edit-match-info'])
     const item = info.items.find(i => i.key === 'set-preview')
     expect(item.label).toBe('setPreview.menu')
     expect(item.Icon).toBeTruthy()

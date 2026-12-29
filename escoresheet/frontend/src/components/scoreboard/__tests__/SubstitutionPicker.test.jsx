@@ -108,7 +108,7 @@ describe('SubstitutionPicker', () => {
     fireEvent.click(tid('sub-dialog-in-8'))
     fireEvent.click(tid('sub-dialog-out-1'))
     expect(tid('sub-dialog-step').textContent).toMatch(/Tap who comes in/)
-    expect(tid('sub-dialog-pair-8-1').textContent).toMatch(/3 ·#8 in for #1 out/)
+    expect(tid('sub-dialog-pair-8-1').textContent).toMatch(/^3#8 in for #1 out/)
     // the captain goes out
     expect(tid('sub-dialog-captain-note').textContent).toBe('after “Confirm”: pick the game captain')
     // #8 is in a pair, #1's place shows him coming in, not tappable

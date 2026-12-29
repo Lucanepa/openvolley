@@ -9,7 +9,7 @@ import { applyCorrectionPlan, CORRECTION_REASON } from '../applyCorrectionPlan'
 import { eventHistorySettled } from '../../../db/eventHistory'
 import { LOCAL_ONLY_EVENT_TYPES } from '../../../domain/eventRevisions'
 import {
-  scoreTimeline, planAddTimeout, planAddSanction, planAdjustFinalScore, planRemoveGroup, planAddSubstitution, courtAt,
+  scoreTimeline, planAddTimeout, planAddSanction, planAdjustFinalScore, planRemoveGroup, planAddPoint, planAddSubstitution, courtAt,
   planRenumberPlayer, planCoinToss, planSet5CoinToss, planSetPointTeam
 } from '../../../domain/manualCorrections'
 import { VALID_MATCH_COLUMNS } from '../../../db/matchRepository'
@@ -217,6 +217,11 @@ describe('applyCorrectionPlan', () => {
     expect(match.set5CourtSwitched).toBe(false)
     const set5 = (await db.sets.where('matchId').equals(matchId).toArray()).find(s => s.index === 5)
     expect([set5.homePoints, set5.awayPoints]).toEqual([7, 1])
+    // and the point given again changes them, with no question
+    const now = await db.events.where('matchId').equals(matchId).toArray()
+    const add = planAddPoint(now, await db.sets.where('matchId').equals(matchId).toArray(), { setIndex: 5, team: 'home' }, { ...ctx(matchId), match, mode: 'live', liveSetIndex: 5 })
+    await applyCorrectionPlan(add, { matchId, db, mode: 'live' })
+    expect((await db.matches.get(matchId)).set5CourtSwitched).toBe(true)
   })
 
   it('a renumbered player: roster row, every event, remark line in place, game captain, cloud roster and log in one write', async () => {

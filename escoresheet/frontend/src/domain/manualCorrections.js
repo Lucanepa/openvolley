@@ -43,7 +43,7 @@ import {
   displaySetNumber, describeEvent, remarkText, tr, sanctionLabel, otherTeam,
   isTeamSanctionType, teamLabel
 } from './describe'
-import { getSetResult, scoreFromPointEvents, getFirstServeForSet, setTargetsOf, substitutionsPerSetOf, pointsToWinFor, courtSwitchPointOf } from './rules'
+import { getSetResult, scoreFromPointEvents, getFirstServeForSet, setTargetsOf, substitutionsPerSetOf, pointsToWinFor } from './rules'
 import { rotateLineup, pointSubEventsForTeam } from './rotation'
 import { swapTeamDesignation as swapTeamDesignationPatch, regularSetIndexes } from './coinToss'
 import { actualStartLines, actualStartReason, remarkClock, isSheetRemark } from './remarks'
@@ -121,7 +121,6 @@ export const ERROR_DEFAULTS = {
   noScoreChange: 'Nothing to change.',
   endBeforeStart: 'Set {{set}} cannot end before it starts.',
   pointEndsSet: 'This point ends set {{set}}: give it with the point button on the scoreboard.',
-  pointChangesCourts: 'This point takes set {{set}} to {{n}}, where the teams change courts: give it with the point button on the scoreboard.',
   noPointToRemove: '{{team}} has no point in set {{set}} to remove.',
   penaltyPoint: 'This point was given by a sanction of {{team}} ({{sanction}}): it goes to the opponent. Correct or remove the sanction instead.',
   onlyPenaltyPoints: 'Every point of {{team}} in set {{set}} was given by a sanction of the opponent: remove that sanction instead.',
@@ -1040,18 +1039,6 @@ export function planSetPointTeam(events, id, team, ctx = {}) {
   plan.update = [{ id, changes: { payload: { ...ev.payload, team } } }]
   plan.affectedSets = [setOf(ev)]
   const after = applyPlanToEvents(events, plan)
-  // The deciding set being played, taken to its change of courts: refused as
-  // planAddPoint does, the change of courts is asked by the screen's Decision
-  // change (it would come only at the next point, the sides wrong until then)
-  const setIndex = setOf(ev)
-  if (setIndex === 5 && !ctx.match?.set5CourtSwitched && !setIsFinished(events, setIndex)) {
-    const switchAt = courtSwitchPointOf(setTargetsOf(ctx.match))
-    const was = scoreFromPointEvents(events, setIndex)
-    const now = scoreFromPointEvents(after, setIndex)
-    if (Math.max(was.homePoints, was.awayPoints) < switchAt && Math.max(now.homePoints, now.awayPoints) >= switchAt) {
-      return fail('pointChangesCourts', { set: setNumber(setIndex, ctx), n: switchAt })
-    }
-  }
   plan.log = makeLog('editPoint', after.find(e => e.id === id), after, ctx, { from: describeEvent(ev, events, ctx)?.text || '' })
   if (setHasPointAfter(events, ev)) plan.notes.push(note('recalculated', {}, ctx.t))
   return done(events, plan, ctx)
@@ -1404,9 +1391,9 @@ export function planAdjustFinalScore(events, sets, { setIndex, team, delta } = {
  * changes). In the set being played the point goes in at the current score
  * with the side-out rotation and the automatic libero exit, as the point
  * button writes it (`penaltySeq`: the point a sanction gives, circled on the
- * sheet). A point that would end the set, or take the deciding set to its
- * change of courts, is refused: the point button runs those flows (set end,
- * interval, change of courts).
+ * sheet). A point that would end the set is refused: the point button runs that
+ * flow (set end, interval). At 8 in the deciding set the courts change with it
+ * (courtsChangedAt, in correctionDraft applyStep and applyCorrectionPlan).
  */
 export function planAddPoint(events, sets, { setIndex, team, penaltySeq = null } = {}, ctx = {}) {
   const set = setNumber(setIndex, ctx)
@@ -1421,10 +1408,6 @@ export function planAddPoint(events, sets, { setIndex, team, penaltySeq = null }
   const at = { home: cur.homePoints, away: cur.awayPoints }
   const next = { ...at, [team]: at[team] + 1 }
   if (getSetResult(next.home, next.away, setIndex, { targets }).winner) return fail('pointEndsSet', { set })
-  const switchAt = courtSwitchPointOf(targets)
-  if (setIndex === 5 && !ctx.match?.set5CourtSwitched && Math.max(at.home, at.away) < switchAt && Math.max(next.home, next.away) >= switchAt) {
-    return fail('pointChangesCourts', { set, n: switchAt })
-  }
   const tl = scoreTimeline(events, setIndex)
   const ins = tl.length ? insertionAt(events, setIndex, tl.length - 1, tl) : null
   if (!ins) return fail('noSuchScore', { set })

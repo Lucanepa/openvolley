@@ -137,7 +137,7 @@ export function matchFieldLabel(t, field) {
   return t(`manualAdjustmentsEditor.${field}`, `Match ${field}`)
 }
 
-export default function ManualAdjustments({ matchId, onClose, onSave, initialTab = 'corrections', tabIds = null }) {
+export default function ManualAdjustments({ matchId, onClose, onSave, onOpenMatchSetup = null, initialTab = 'corrections', tabIds = null }) {
   const { t } = useTranslation()
   // A phone: the two teams one above the other, an official's name on one
   // line and country / date of birth on the next (the match info cards
@@ -767,7 +767,7 @@ export default function ManualAdjustments({ matchId, onClose, onSave, initialTab
 
   // Teams and Match info are saved together with "Save changes"; leaving
   // with unsaved edits asks first (corrections are saved one by one)
-  const handleClose = async () => {
+  const handleClose = async (then = onClose) => {
     if (leavingRef.current || savingRef.current) return
     if (changes.length > 0) {
       const ok = await confirmDialog({
@@ -779,7 +779,7 @@ export default function ManualAdjustments({ matchId, onClose, onSave, initialTab
       })
       if (!ok) return
     }
-    await leave(() => onClose?.())
+    await leave(() => then?.())
   }
 
   // After a correction at the match end (the signatures were cleared with it)
@@ -874,7 +874,12 @@ export default function ManualAdjustments({ matchId, onClose, onSave, initialTab
         <div className="ov-kit" style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           {/* this page covers the header and its ?: the help panel from here */}
           <DialogHelpButton screen="manualAdjustments" />
-          <Button variant="secondary" size="xl" className="px-5 font-medium" onClick={handleClose}>
+          {onOpenMatchSetup && (
+            <Button variant="secondary" size="xl" className="px-5 font-medium" onClick={() => handleClose(onOpenMatchSetup)} data-testid="open-match-setup">
+              {t('scoreboard.menu.showMatchSetup', 'Show match setup')}
+            </Button>
+          )}
+          <Button variant="secondary" size="xl" className="px-5 font-medium" onClick={() => handleClose()}>
             {t('corrections.action.close', 'Close')}
           </Button>
           {/* Teams and Match info only: corrections are saved one by one.
@@ -960,7 +965,7 @@ export default function ManualAdjustments({ matchId, onClose, onSave, initialTab
             homePlayers={data.homePlayers}
             awayPlayers={data.awayPlayers}
             readOnly={closed}
-            onReopenForCorrections={closed ? handleClose : undefined}
+            onReopenForCorrections={closed ? () => handleClose() : undefined}
             hooks={{ notifyScoresheetUpdate: notifyScoresheet, afterApply: afterCorrection }}
           />
         )}

@@ -29,6 +29,7 @@ import { Chip } from '../../ui/Chip.jsx'
 import { SegmentedControl } from '../../ui/SegmentedControl.jsx'
 import { Checkbox } from '../../ui/Checkbox.jsx'
 import { Textarea } from '../../ui/Textarea.jsx'
+import { InfoDot } from '../../ui/InfoDot.jsx'
 import { remarkDestination, sheetLineOf, withRemarkDestination } from '../../domain/technicalRemarks'
 import { confirmDialog, toast } from '../../ui/uiStore.js'
 import { DialogHelpButton } from '../help/HelpButton.jsx'
@@ -45,8 +46,9 @@ import { issueText } from '../../domain/recompute'
 import { awardsPoint } from '../../domain/sanctions'
 import { scoreFromPointEvents, servingTeamFromLog } from '../../domain/rules'
 import { countSetsWon } from '../../domain/matchEnd'
-import { setLostHeadOfRemark, setLostRemovalSummary } from '../../domain/rectify'
+import { setLostHeadOfRemark, setLostRemovalSummary, planIllegalSubstitution, rectifyErrorText } from '../../domain/rectify'
 import LoseSetCard from './LoseSetCard.jsx'
+import NewScore from '../NewScore.jsx'
 import { applyCorrectionPlan, planChangesSheet, signedAfterMatch } from '../../services/corrections/applyCorrectionPlan'
 import { useConfirmAction } from '../../hooks/useConfirmAction'
 import { planSwitchSides, teamASide, firstServerOf } from './liveActions'
@@ -117,16 +119,19 @@ function BoardDialog({ children, onClose, width = 680, label }) {
   )
 }
 
-/** A white card with a heading and a close button (the board's own lists). */
+// max-w-6xl (1152 px) times the zoom still fits the window it is for
+const BOARD_ZOOM = '[@media(min-width:1400px)_and_(min-height:800px)]:[zoom:1.15] [@media(min-width:1620px)_and_(min-height:900px)]:[zoom:1.35] [@media(min-width:1860px)_and_(min-height:1000px)]:[zoom:1.55]'
+
+/** A white card with a heading and a close button (the board's own lists): never taller than the screen, its middle scrolls. */
 function SheetCard({ title, onClose, children, footer, t }) {
   return (
-    <div className="ov-kit rounded-2xl bg-white p-4 shadow-2xl sm:p-5">
-      <div className="mb-3 flex items-center gap-2">
+    <div className="ov-kit flex max-h-[calc(var(--ov-vh100)-2rem)] flex-col rounded-2xl bg-white p-4 shadow-2xl sm:p-5">
+      <div className="mb-3 flex shrink-0 items-center gap-2">
         <h2 className="min-w-0 flex-1 text-base font-bold text-stone-900">{title}</h2>
         <Button variant="ghost" size="md" icon={X} className={cn(HIT, 'w-9 px-0')} onClick={onClose} aria-label={tr(t, 'corrections.action.close', 'Close')} />
       </div>
-      {children}
-      {footer && <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-stone-100 pt-3">{footer}</div>}
+      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-0.5">{children}</div>
+      {footer && <div className="mt-4 flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-stone-100 pt-3">{footer}</div>}
     </div>
   )
 }
@@ -194,21 +199,24 @@ function SaveReview({ t, ctx, lines, steps, issues, draft, homeTeam, awayTeam, c
         </>
       )}>
       <div className="space-y-3 text-sm" data-testid="board-save-review">
-        <ol className="list-decimal space-y-1 pl-5 text-stone-800">{lines.map(l => (
+        {/* its own scroll: the set below stays in sight however many changes there are */}
+        <ol className="max-h-[calc(var(--ov-vh100)*0.34)] list-decimal space-y-1 overflow-y-auto pl-8 text-stone-800">{lines.map(l => (
           <li key={l.index}>
-            {l.text}
+            <span className="mr-4">{l.text}</span>
             {askSheet(l.index) && (
-              <div className="mt-1 space-y-1" data-testid="board-save-sheet-remark">
+              <div className="inline-block align-middle" data-testid="board-save-sheet-remark">
                 <Checkbox
                   variant="dense"
                   label={tr(t, 'corrections.destination.sheet', 'Remark on the scoresheet')}
                   checked={noted[l.index] != null}
                   onChange={(e) => onNote?.(l.index, e.target.checked ? sheetLineOf(steps[l.index].plan, ctx) : null)}
                 />
-                {noted[l.index] != null && (
-                  <Textarea size="sm" rows={2} value={noted[l.index]} aria-label={tr(t, 'corrections.preview.remark', 'Remark added to the scoresheet')}
-                    onChange={(e) => onNote?.(l.index, e.target.value)} />
-                )}
+              </div>
+            )}
+            {askSheet(l.index) && noted[l.index] != null && (
+              <div className="mt-1">
+                <Textarea size="sm" rows={2} value={noted[l.index]} aria-label={tr(t, 'corrections.preview.remark', 'Remark added to the scoresheet')}
+                  onChange={(e) => onNote?.(l.index, e.target.value)} />
               </div>
             )}
           </li>
@@ -261,12 +269,14 @@ function TypeScoreCard({ t, team, set, current, onClose, onApply }) {
             <Button variant="positive" size="lg" type="submit" disabled={n == null || n === current} data-testid="board-type-score-apply">{tr(t, 'correctionBoard.typeScoreApply', 'Apply')}</Button>
           </>
         )}>
-        <label className="block text-sm font-medium text-stone-800" htmlFor="board-type-score-input">{tr(t, 'correctionBoard.typeScoreLabel', 'Points')}</label>
+        <div className="flex items-center gap-1.5">
+          <label className="text-sm font-medium text-stone-800" htmlFor="board-type-score-input">{tr(t, 'correctionBoard.typeScoreLabel', 'Points')}</label>
+          <InfoDot title={tr(t, 'correctionBoard.typeScoreHint', 'Points are added or removed at the end of the set. The last point of a set: with the point button.')} />
+        </div>
         <input id="board-type-score-input" ref={inputRef} type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off"
           value={value} onChange={(e) => setValue(e.target.value)} data-testid="board-type-score-input"
           className="mt-1 h-14 w-32 rounded-xl border border-stone-300 bg-white px-3 text-center text-3xl font-bold tabular-nums text-stone-900 focus:border-stone-900 focus:outline-none" />
         {value.trim() !== '' && n == null && <p className="mt-2 text-sm text-red-700">{tr(t, 'correctionBoard.typeScoreInvalid', 'Enter a whole number from 0.')}</p>}
-        <p className="mt-3 text-sm text-stone-600">{tr(t, 'correctionBoard.typeScoreHint', 'The difference is added or removed as points of this team at the end of the set, one after the other: the first may rotate the team, the next ones are on its serve. A point that ends the set is given with the point button.')}</p>
       </SheetCard>
     </form>
   )
@@ -500,6 +510,20 @@ export default function CorrectionBoard({
     if (ev.type === 'substitution') return stage(planRemoveSubstitution(draft.events, ev.id, ctx))
     if (ev.type === 'sanction') return stage(await askRemoveSanction({ events: draft.events, ev, ctx, confirmDialog }))
     return stage(planRemoveEntry(draft.events, ev.id, ctx))
+  }
+  // Illegal substitution found after play went on (R15.9.2): asked with the
+  // score it gives, then a change of the board like any other
+  const illegalSubstitution = async (ev) => {
+    const p = planIllegalSubstitution(draft.events, ev.id, ctx)
+    if (p.error) { toast.error(rectifyErrorText(p, t)); return }
+    const side = (key) => ({ ...teamLabel(key, ctx), points: p.preview.scoreAfter[key] })
+    const ok = await confirmDialog({
+      title: tr(t, 'rectify.kind.illegal_substitution', 'Illegal substitution'),
+      message: <NewScore t={t} left={side(leftKey)} right={side(rightKey)} service={teamLabel(p.preview.serve, ctx)?.letter} />,
+      confirmLabel: tr(t, 'corrections.action.confirm', 'Confirm'),
+      cancelLabel: tr(t, 'corrections.action.cancel', 'Cancel')
+    })
+    if (ok && stage(p)) setSheet(null)
   }
   const removeRemark = async (index) => {
     const all = String(draft.match?.remarks || '').split('\n')
@@ -797,6 +821,11 @@ export default function CorrectionBoard({
                         <p className="text-sm font-medium text-stone-900">{d.title}</p>
                         {d.meta && <p className="text-xs tabular-nums text-stone-500">{d.meta}</p>}
                       </div>
+                      {editable && isLiveSet && e.type === 'substitution' && setPoints.some(p => compareBySeq(p, e) > 0) && (
+                        <Button variant="secondary" size="md" icon={Ban} className={HIT} onClick={() => illegalSubstitution(e)} data-testid={`board-illegal-sub-${e.id}`}>
+                          {tr(t, 'rectify.kind.illegal_substitution', 'Illegal substitution')}
+                        </Button>
+                      )}
                       {editable && edit && <Button variant="secondary" size="md" icon={Pencil} className={HIT} onClick={edit} aria-label={tr(t, 'corrections.action.editWhat', 'Edit {{what}}', { what: d.title })} />}
                       {editable && <Button variant="danger-soft" size="md" icon={X} className={cn(HIT, 'w-9 px-0')} onClick={() => removeEntry(e)} aria-label={tr(t, 'corrections.action.removeEntry', 'Remove {{what}}', { what: d.title })} />}
                     </li>
@@ -830,8 +859,9 @@ export default function CorrectionBoard({
         <Button variant="ghost" size="md" icon={X} className={cn(HIT, 'w-9 px-0')} onClick={close} aria-label={tr(t, 'corrections.action.close', 'Close')} data-testid="board-close" />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-        <div className="mx-auto max-w-6xl space-y-3">
+      {/* centred, and larger where the window has the room (owner 29.12.2026) */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-3">
+        <div className={cn('m-auto w-full max-w-6xl shrink-0 space-y-3', BOARD_ZOOM)}>
           {stale && (
             <Banner tone="warning" action={{ label: tr(t, 'correctionBoard.startAgain', 'Start again'), onClick: startAgain }}>
               {tr(t, 'correctionBoard.stale', 'The match changed while the board was open. Start again from the match as it is now.')}
@@ -871,7 +901,7 @@ export default function CorrectionBoard({
                   </Button>
                   <Button variant="secondary" size="lg" icon={Repeat} className="justify-start" disabled={!editable || setPoints.length === 0}
                     onClick={() => stage(planLastPointOtherTeam(draft.events, { setIndex }, ctx))} data-testid="board-wrong-team">
-                    {tr(t, 'corrections.action.wrongTeam', 'Last point went to the wrong team')}
+                    {tr(t, 'corrections.action.wrongTeam', 'Last point: other team')}
                   </Button>
                   <Button variant="secondary" size="lg" icon={ArrowLeftRight} className="justify-start" disabled={!editable}
                     onClick={() => stage(planSwitchSides(draft.match, setIndex, ctx))} data-testid="board-switch-sides">
@@ -883,7 +913,7 @@ export default function CorrectionBoard({
             {teamSide(rightKey, 'right')}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
             {tools.map(tool => (
               <Button key={tool.key} variant="toolbar" size="lg" icon={tool.icon} disabled={!editable && tool.key !== 'sanction' && tool.key !== 'libero' && tool.key !== 'remark'}
                 onClick={tool.onClick} data-testid={`board-tool-${tool.key}`}>

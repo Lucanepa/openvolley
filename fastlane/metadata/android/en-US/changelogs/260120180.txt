@@ -1,0 +1,8 @@
+OpenVolley 26.12.18
+- Roster photo with your phone: scan a QR code, take the photo, send it
+- Exchange the liberos directly on the court, new Remarks button
+- Starting line-up can be changed until the set starts
+- Corrections: illegal substitution in one tap
+- Corrections: a removed sanction can take its point and substitution with it
+- Coin toss and roster: missing numbers are easy to see
+- Official rulebook terms in every language

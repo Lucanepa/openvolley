@@ -55,11 +55,9 @@
                   "L"
                 <span aria-hidden="true" data-testid="phone-mark-replaced">
                   "5"
-            <button aria-label="Player 7, team B, in for 4" data-court-cell="IV" type="button">
+            <button aria-label="Player 7, team B" data-court-cell="IV" type="button">
               <span>
                 "7"
-                <span aria-hidden="true" data-testid="phone-mark-replaced">
-                  "4"
             <button aria-label="Player 6, team B" data-court-cell="VI" type="button">
               <span>
                 "6"
@@ -85,12 +83,10 @@
               <span>
                 "1"
                 <span aria-hidden="true" data-testid="phone-mark-captain">
-                <span aria-label="SERVE" data-testid="phone-serve-ball">
-            <button aria-label="Player 10, team A, in for 3" data-court-cell="III" type="button">
+                <img alt="SERVE" data-testid="phone-serve-ball" src="/src/ball_fallback.png">
+            <button aria-label="Player 10, team A" data-court-cell="III" type="button">
               <span>
                 "10"
-                <span aria-hidden="true" data-testid="phone-mark-replaced">
-                  "3"
             <button aria-label="Player 12, team A, libero, in for 6" data-court-cell="VI" type="button">
               <span data-testid="phone-libero-right">
                 "12"

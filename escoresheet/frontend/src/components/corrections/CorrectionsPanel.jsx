@@ -19,7 +19,7 @@ import { SegmentedControl } from '../../ui/SegmentedControl.jsx'
 import { confirmDialog, toast } from '../../ui/uiStore.js'
 import {
   describeEvent, compareBySeq, tr, teamLabel, formatScore, displaySetNumber, setTimesText,
-  hasTeamDesignation, teamNameWithLetter
+  hasTeamDesignation, teamNameWithLetter, otherTeam
 } from '../../domain/describe'
 import {
   planRemoveTimeout, planRemoveSubstitution, planRemoveEntry, planRotateTeam,
@@ -36,6 +36,7 @@ import { TimeoutForm, SubstitutionForm, SanctionForm, RemarkForm, SetTimesForm, 
 import { LineupForm, PointForm, EntryForm, CoinTossForm, GameCaptainForm, RenumberForm, lineupSummary } from './moreForms.jsx'
 import CorrectionLog from './CorrectionLog.jsx'
 import LoseSetCard from './LoseSetCard.jsx'
+import NewScore from '../NewScore.jsx'
 import { setLostHeadOfRemark, setLostRemovalSummary } from '../../domain/rectify'
 import EventLogAdvanced from './EventLogAdvanced.jsx'
 
@@ -418,15 +419,18 @@ export default function CorrectionsPanel({
                   {tr(t, 'corrections.action.undoLast', 'Undo last action')}
                 </Button>
                 <Button variant="secondary" size="lg" icon={Repeat} className={LIVE_BTN} disabled={!lastPoint || !hooks.wrongTeam} onClick={() => hooks.wrongTeam?.()}>
-                  {tr(t, 'corrections.action.wrongTeam', 'Last point went to the wrong team')}
+                  {tr(t, 'corrections.action.wrongTeam', 'Last point: other team')}
                 </Button>
                 {['home', 'away'].map(team => (
                   <Button key={team} variant="secondary" size="lg" icon={Plus} className={LIVE_BTN} disabled={!hooks.addPoint}
                     onClick={async () => {
                       const name = teamNameWithLetter(team, ctx)
+                      const side = (key) => ({ ...teamLabel(key, ctx), points: (key === 'home' ? liveScore.homePoints : liveScore.awayPoints) + (key === team ? 1 : 0) })
+                      const aKey = teamLabel('home', ctx).letter === 'A' ? 'home' : 'away'
+                      const leftKey = teamASide(match, liveSetIndex) === 'left' ? aKey : otherTeam(aKey)
                       const ok = await confirmDialog({
                         title: tr(t, 'corrections.action.addMissedPoint', 'Add a missed point'),
-                        message: tr(t, 'corrections.confirm.addPoint', 'Give a point to {{team}} now, with its rotation and serve, as the point button does.', { team: name }),
+                        message: <NewScore t={t} left={side(leftKey)} right={side(otherTeam(leftKey))} service={teamLabel(team, ctx).letter} />,
                         confirmLabel: tr(t, 'corrections.action.confirm', 'Confirm'),
                         cancelLabel: tr(t, 'corrections.action.cancel', 'Cancel')
                       })

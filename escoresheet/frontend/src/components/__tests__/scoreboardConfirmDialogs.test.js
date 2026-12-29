@@ -132,10 +132,9 @@ describe('time-out request (owner report: "this set?" and the 1st/2nd flash)', (
     }
   })
 
-  it('the player penalty confirm says point and service to the opponent, as the delay penalty does', () => {
-    const dialog = between('{sanctionConfirmModal && (() => {', '</Modal>')
-    expect(dialog).toContain("sanctionConfirmModal.sanctionType === 'penalty' && (() => {")
-    expect(dialog).toContain("t('scoreboard.teamSanctionConfirm.pointToOpponent'")
+  it('a penalty of a player shows the new score and service, as the delay penalty does', () => {
+    expect(between('{sanctionConfirmModal && (() => {', '</Modal>')).toContain("sanctionType === 'penalty' && renderPenaltyResult(sanctionConfirmModal.team)")
+    expect(between('{sanctionConfirm && (', '</Modal>')).toContain("resolved === 'delay_penalty' && renderPenaltyResult(sanctionConfirm.team)")
   })
 
   it('a refused substitute closes the player menu with its warning', () => {
@@ -157,18 +156,12 @@ describe('time-out request (owner report: "this set?" and the 1st/2nd flash)', (
     expect(dialog).toContain("t('scoreboard.teamSanctionConfirm.thirdTimeout'")
   })
 
-  // Owner D3 (18.12.2026): the team's own Improper request / Delay confirm
-  // defaults to cancel; recording needs the explicit, labelled button
-  it('the team sanction confirm: No is the focused default, the record button says it is only if the referee says so', () => {
+  // Owner 29.12.2026: Confirm or Cancel, no sentence; Cancel keeps the focus,
+  // so Enter alone records nothing (D3, 18.12.2026)
+  it('the team sanction confirm: Confirm and Cancel, Cancel focused', () => {
     const dialog = between('{sanctionConfirm && (', '</Modal>')
-    const cancel = dialog.indexOf('data-testid="team-sanction-cancel"')
-    const record = dialog.indexOf('data-testid="team-sanction-record"')
-    expect(cancel).toBeGreaterThan(-1)
-    expect(record).toBeGreaterThan(cancel)
-    expect(dialog.slice(cancel - 120, cancel)).toContain('autoFocus')
-    expect(dialog.slice(record - 200, record + 200)).toContain('onClick={confirmSanction}')
-    expect(dialog.slice(record, record + 200)).toContain("t('scoreboard.teamSanctionConfirm.recordIfReferee')")
-    expect(dialog).not.toContain("t('common.yes')")
+    expect(dialog).toContain('data-testid="team-sanction-record" onClick={confirmSanction}')
+    expect(dialog).toContain('autoFocus data-testid="team-sanction-cancel" onClick={() => setSanctionConfirm(null)}')
   })
 
   // Owner D3: Escape is Cancel on the request warning and the team sanction
@@ -195,10 +188,7 @@ describe('time-out and team-sanction texts', () => {
   const LOCALES = { en, de, 'de-CH': deCH, fr, it: it_ }
   const KEYS = [
     'timeoutRequest.count', 'timeoutRequest.notRecorded', 'confirmFailed',
-    'teamSanctionConfirm.thirdTimeout', 'teamSanctionConfirm.applyImproperRequest',
-    'teamSanctionConfirm.applyDelayWarning', 'teamSanctionConfirm.applyDelayPenalty',
-    'teamSanctionConfirm.repeatedImproperRequest', 'teamSanctionConfirm.repeatedDelay',
-    'teamSanctionConfirm.pointToOpponent'
+    'teamSanctionConfirm.thirdTimeout', 'teamSanctionConfirm.newScore', 'teamSanctionConfirm.service'
   ]
   const get = (o, p) => p.split('.').reduce((x, k) => x?.[k], o)
 

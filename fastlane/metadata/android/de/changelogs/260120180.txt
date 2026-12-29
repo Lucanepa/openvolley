@@ -1,0 +1,8 @@
+OpenVolley 26.12.18
+- Kader-Foto mit dem Handy: QR-Code scannen, Foto machen, senden
+- Liberos direkt auf dem Feld tauschen, neuer Knopf «Bemerkungen»
+- Startaufstellung bis zum Satzbeginn änderbar
+- Korrekturen: irreguläre Auswechslung mit einem Tipp
+- Korrekturen: Eine entfernte Sanktion kann Punkt und Auswechslung mitnehmen
+- Auslosung und Kader: Fehlende Nummern sind gut sichtbar
+- Offizielle Regelbegriffe in allen Sprachen

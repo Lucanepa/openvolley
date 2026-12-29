@@ -69,7 +69,6 @@ afterAll(() => {
 
 const settle = () => new Promise(r => setTimeout(r, GHOST_CLICK_MS + 150))
 const button = (text, root = document) => [...root.querySelectorAll('button')].find(b => b.textContent.trim() === text && !b.disabled)
-// the team-sanction confirm's explicit record button (owner D3: "Record it (only if the referee says so)")
 const recordSanction = (root) => root.querySelector('[data-testid="team-sanction-record"]')
 const ofType = async (type) => (await db.events.toArray()).filter(e => e.type === type).sort((a, b) => a.seq - b.seq)
 
@@ -141,76 +140,42 @@ describe('Scoreboard: the bench menu keeps the starter-substitute pairing (FIVB 
     expect(screen.queryByTestId('bench-menu-illegal-9')).toBeNull()
   }, 60000)
 
-  it('the team\'s Improper request records an illegal substitution request: rejected, a delay warning, no improper request', async () => {
+  it('Improper request: just Confirm or Cancel; again it is a delay warning, then a delay penalty with the new score and service (owner 29.12.2026)', async () => {
     const matchId = await setUpMatch()
     mount(matchId)
     await waitFor(() => expect(button('Start rally')).toBeTruthy(), { timeout: 10000 })
     await settle()
-    fireEvent.click(button('Improper request'))
-    const dialog = await waitFor(() => screen.getByTestId('team-sanction-confirm'))
-    expect(dialog.textContent).toContain('What did the team request?')
-    // an improper request until the scorer says otherwise
-    expect(screen.getByTestId('ir-kind-improper').getAttribute('aria-pressed')).toBe('true')
-    expect(dialog.textContent).toContain('Record an improper request for')
-    fireEvent.click(screen.getByTestId('ir-kind-illegal'))
-    await waitFor(() => expect(screen.getByTestId('ir-kind-illegal').getAttribute('aria-pressed')).toBe('true'))
-    expect(dialog.textContent).toContain('Requesting an illegal substitution is a delay: the request is rejected.')
-    expect(dialog.textContent).toContain('FIVB 15.10.4 · 16.1.3')
-    expect(dialog.textContent).toContain('Record a delay warning for')
-    await settle()
-    fireEvent.click(recordSanction(dialog))
-    await waitFor(async () => expect(await ofType('sanction')).toHaveLength(1), { timeout: 5000 })
-    const sanction = (await ofType('sanction'))[0].payload
-    expect(sanction.type).toBe('delay_warning')
-    const match = await db.matches.get(matchId)
-    expect(match.sanctions?.improperRequestHome).toBeFalsy()
-    expect(match.sanctions?.improperRequestAway).toBeFalsy()
-    expect(match.sanctions?.[sanction.team === 'home' ? 'delayWarningHome' : 'delayWarningAway']).toBe(true)
-    // nothing else: #9 stays on court
-    expect(await ofType('substitution')).toHaveLength(1)
-  }, 60000)
-
-  it('the same choice after a delay warning is a delay penalty (16.2)', async () => {
-    const matchId = await setUpMatch()
-    mount(matchId)
-    await waitFor(() => expect(button('Start rally')).toBeTruthy(), { timeout: 10000 })
-    await settle()
-    // the first illegal request: a delay warning
-    fireEvent.click(button('Improper request'))
-    let dialog = await waitFor(() => screen.getByTestId('team-sanction-confirm'))
-    fireEvent.click(screen.getByTestId('ir-kind-illegal'))
-    await settle()
-    fireEvent.click(recordSanction(dialog))
-    await waitFor(async () => expect(await ofType('sanction')).toHaveLength(1), { timeout: 5000 })
-    const team = (await ofType('sanction'))[0].payload.team
+    const open = async () => {
+      // the home team's: its button stays while a further request may be recorded
+      fireEvent.click(button('Improper request') || button('Delay warning') || button('Delay penalty'))
+      const dialog = await waitFor(() => screen.getByTestId('team-sanction-confirm'))
+      await settle()
+      return dialog
+    }
+    let dialog = await open()
+    expect([...dialog.querySelectorAll('button')].map(b => b.textContent)).toEqual(['Confirm', 'Cancel'])
+    expect(dialog.querySelector('p').textContent).toBe('Improper request')
+    expect(document.activeElement.textContent).toBe('Cancel')
+    fireEvent.click(button('Cancel', dialog))
     await waitFor(() => expect(screen.queryByTestId('team-sanction-confirm')).toBeNull())
-    await settle()
-    // the same team again (its Improper request button is the first one still there)
-    fireEvent.click(button('Improper request'))
-    dialog = await waitFor(() => screen.getByTestId('team-sanction-confirm'))
-    fireEvent.click(screen.getByTestId('ir-kind-illegal'))
-    await waitFor(() => expect(dialog.textContent).toContain('Record a delay penalty for'))
-    expect(dialog.textContent).toContain('The team already has a delay warning, so this delay is a penalty.')
-    await settle()
-    fireEvent.click(recordSanction(dialog))
-    await waitFor(async () => expect(await ofType('sanction')).toHaveLength(2), { timeout: 5000 })
-    expect((await ofType('sanction'))[1].payload).toMatchObject({ team, type: 'delay_penalty' })
-  }, 60000)
-
-  it('"Improper request" in that dialog still records the improper request', async () => {
-    const matchId = await setUpMatch()
-    mount(matchId)
-    await waitFor(() => expect(button('Start rally')).toBeTruthy(), { timeout: 10000 })
-    await settle()
-    fireEvent.click(button('Improper request'))
-    const dialog = await waitFor(() => screen.getByTestId('team-sanction-confirm'))
-    fireEvent.click(screen.getByTestId('ir-kind-illegal'))
-    fireEvent.click(screen.getByTestId('ir-kind-improper'))
-    await waitFor(() => expect(dialog.textContent).toContain('Record an improper request for'))
-    await settle()
+    expect(await ofType('sanction')).toHaveLength(0)
+    dialog = await open()
     fireEvent.click(recordSanction(dialog))
     await waitFor(async () => expect(await ofType('sanction')).toHaveLength(1), { timeout: 5000 })
     expect((await ofType('sanction'))[0].payload.type).toBe('improper_request')
+  }, 60000)
+
+  it('a delay penalty shows the new score and who serves, as numbers', async () => {
+    const matchId = await setUpMatch()
+    const t = new Date().toISOString()
+    await db.events.add({ matchId, setIndex: 1, type: 'sanction', payload: { team: 'home', type: 'delay_warning' }, seq: 900, ts: t })
+    await db.matches.update(matchId, { sanctions: { delayWarningHome: true } })
+    mount(matchId)
+    await waitFor(() => expect(button('Delay penalty')).toBeTruthy(), { timeout: 10000 })
+    await settle()
+    fireEvent.click(button('Delay penalty'))
+    const result = await waitFor(() => screen.getByTestId('penalty-result'))
+    expect(result.textContent).toBe('New scoreA3:4BService: Team B')
   }, 60000)
 
   it('a legal pair from the same list is still recorded: #12 in for the starter #4', async () => {

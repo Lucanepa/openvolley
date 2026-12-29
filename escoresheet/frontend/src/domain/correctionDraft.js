@@ -17,7 +17,7 @@
 import { emptyPlan, mergePlans, applyPlanToEvents, planAddPoint, planRemovePoint } from './manualCorrections'
 import { matchIssues } from './recompute'
 import { remarksAfter } from './remarks'
-import { scoreFromPointEvents } from './rules'
+import { scoreFromPointEvents, courtsChangedAt } from './rules'
 
 /**
  * The match before any staged change.
@@ -45,6 +45,9 @@ export function applyStep(draft, plan) {
     for (const su of plan.setUpdates || []) if (su.setIndex === row.index) next = { ...next, ...su.changes }
     return next
   })
+  // the deciding set's courts follow its score, as applyCorrectionPlan writes them
+  const fifth = affected.has(5) && sets.find(row => row.index === 5 && !row.finished)
+  if (fifth) match.set5CourtSwitched = courtsChangedAt(match, fifth)
   let players = draft.players
   if (plan.playerUpdates?.length) {
     const byId = new Map(plan.playerUpdates.filter(u => u?.id != null).map(u => [u.id, u.changes]))

@@ -45,6 +45,8 @@ export const twoLiberosRequiredOf = (match) => !(match?.global === true && match
 export const pointsToWinFor = (setIndex, targets = DEFAULT_SET_TARGETS) => (setIndex === 5 ? targets.deciding : targets.regular)
 /** Where the teams change courts in the deciding set: 8 of 15, half the target rounded up. */
 export const courtSwitchPointOf = (targets = DEFAULT_SET_TARGETS) => Math.ceil(targets.deciding / 2)
+/** The courts are changed at this score of the deciding set (FIVB 18.2.2). */
+export const courtsChangedAt = (match, { homePoints = 0, awayPoints = 0 } = {}) => Math.max(homePoints, awayPoints) >= courtSwitchPointOf(setTargetsOf(match))
 
 /** The deciding "short" set is always index 5 in this app (bo3 and bo5). */
 export function isDecidingSet(setIndex) {
