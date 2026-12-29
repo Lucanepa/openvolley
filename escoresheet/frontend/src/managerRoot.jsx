@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import ManagerApp from './ManagerApp'
 import './tailwind.css' // also brings in styles.css (legacy layer) and the volleyui tokens
+import './ui/selectMenu.js' // the lists of the <select>s, in the app's look
 import './i18n' // Initialize i18n for localization
 import { AuthProvider } from './contexts/AuthContext'
 import ErrorBoundary from './components/ErrorBoundary'

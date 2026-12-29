@@ -93,7 +93,7 @@ describe('App: a test match given a game from the schedule', () => {
 
     await waitFor(() => expect(playerCounts()).toBe('Players: 0 Players: 0'))
     fireEvent.click(button('Show rosters'))
-    await waitFor(() => expect(text()).toContain('VC Tornado Adliswil D1 - roster'))
+    await waitFor(() => expect(text()).toContain('VC Tornado Adliswil D1 - Roster'))
     expect(text()).not.toMatch(/Keller|Hofmann|Huber|Meier|Weber|Frei Marco/)
     // nothing of the scorer's to ask about: the seeded players go with their team
     expect(ui.confirm).not.toHaveBeenCalled()

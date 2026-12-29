@@ -1097,6 +1097,7 @@ html.ov-lite :is(.backdrop-blur-sm, .backdrop-blur) {
 html[data-no-motion] .lineup-button,
 html[data-no-motion] .lineup-button::before,
 html[data-no-motion] .lineup-button::after,
+html[data-no-motion] .coin-toss-team-missing,
 html[data-no-motion] .missing-signature-button::before,
 html[data-no-motion] .rally-tap-notice,
 html[data-no-motion] .status-dot,

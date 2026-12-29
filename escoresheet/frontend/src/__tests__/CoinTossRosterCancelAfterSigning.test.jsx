@@ -37,7 +37,7 @@ async function openCoinToss () {
   await waitFor(() => expect(button('Confirm coin toss result')).toBeTruthy(), { timeout: 15000 })
   // opened once the roster is loaded (the dialog keeps the roster it opened with)
   const show = await waitFor(() => {
-    const b = [...document.querySelectorAll('button')].find(x => /^(Show roster|Roster) \(7\)$/.test(x.textContent.trim()))
+    const b = [...document.querySelectorAll('button')].find(x => /^(Show Roster|Roster) \(7\)$/.test(x.textContent.trim()))
     expect(b).toBeTruthy()
     return b
   })

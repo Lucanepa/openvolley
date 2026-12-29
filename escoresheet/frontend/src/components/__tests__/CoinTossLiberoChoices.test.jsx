@@ -64,7 +64,7 @@ async function storeMatch () {
 const Page = (props) => (
   <ScaleProvider><AlertProvider><CoinToss onConfirm={() => {}} onBack={() => {}} {...props} /></AlertProvider></ScaleProvider>
 )
-const rosterDialog = () => screen.getAllByRole('dialog').find(d => /VBC (Nord|Süd) - roster/.test(d.textContent))
+const rosterDialog = () => screen.getAllByRole('dialog').find(d => /VBC (Nord|Süd) - Roster/.test(d.textContent))
 const liberos = () => within(rosterDialog()).getAllByLabelText('Libero')
 const options = (select) => [...select.options].map(o => [o.value, o.textContent])
 async function openRoster (testId = 'cointoss-roster-a') {

@@ -5,6 +5,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import DictateApp from './DictateApp'
 import './tailwind.css' // also brings in styles.css (legacy layer) and the volleyui tokens
+import './ui/selectMenu.js' // the lists of the <select>s, in the app's look
 import './i18n'
 import ErrorBoundary from './components/ErrorBoundary'
 import { setAppEntry } from './utils/appEntry'

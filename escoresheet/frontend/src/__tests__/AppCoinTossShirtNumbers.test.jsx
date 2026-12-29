@@ -46,7 +46,7 @@ async function openCoinToss({ homeNumbers = [1, 2, 3, 4, 5, 6, 7] } = {}) {
 describe('App: shirt numbers on the coin toss page', () => {
   it('"Show roster" and "Add player" keep what was typed (1.5 is not 15): refused in words, and Modify stores whole numbers', async () => {
     const { home, away } = await openCoinToss()
-    const show = [...document.querySelectorAll('button')].find(b => /^(Show roster|Roster) \(\d+\)$/.test(b.textContent.trim()))
+    const show = [...document.querySelectorAll('button')].find(b => /^(Show Roster|Roster) \(\d+\)$/.test(b.textContent.trim()))
     fireEvent.click(show)
     await waitFor(() => expect(rosterDialog()).toBeTruthy())
 
@@ -88,7 +88,7 @@ describe('App: shirt numbers on the coin toss page', () => {
   it('Modify refuses a decimal number already on the roster (an older roster, an import)', async () => {
     cleanup()
     const { home } = await openCoinToss({ homeNumbers: [1, 1.5, 3, 4, 5, 6, 7] })
-    const show = [...document.querySelectorAll('button')].find(b => /^(Show roster|Roster) \(\d+\)$/.test(b.textContent.trim()))
+    const show = [...document.querySelectorAll('button')].find(b => /^(Show Roster|Roster) \(\d+\)$/.test(b.textContent.trim()))
     fireEvent.click(show)
     await waitFor(() => expect(within(rosterDialog()).getAllByLabelText('Number').length).toBe(7))
     // another change: Close becomes Modify

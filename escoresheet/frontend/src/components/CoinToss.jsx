@@ -63,6 +63,9 @@ const SECTION_HEAD = 'flex items-center justify-between gap-2 border-b-[1.5px] b
 const SECTION_TITLE = 'text-[11px] font-bold uppercase tracking-wider text-stone-800'
 // Row tool: a square icon button that turns red on hover (delete).
 const ROW_ICON_BTN = 'relative after:absolute after:-inset-1.5 h-8 w-8 inline-flex items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors'
+// A field in the roster dialog's table: no box until it has the focus, its text
+// still in line with the column's head (the padding hangs out to the left)
+const ROSTER_CELL_FIELD = { width: 'calc(100% + 8px)', marginLeft: '-8px', padding: '4px 8px', background: 'transparent', border: 'none', borderRadius: '6px', color: 'var(--text)', fontSize: '12px' }
 // Form label (one tone per form: the kit "form" label).
 const FIELD_LABEL = 'block text-xs font-medium text-stone-500 mb-1'
 // Neutral, labelled spinner ring (kit: spinners are stone and always labelled).
@@ -1288,54 +1291,50 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
     return true
   }
 
-  // The reasons confirmCoinToss would refuse, in the scorer's language (the same checks)
-  function coinTossBlockers() {
-    const teamWord = { home: t('common.homeTeam'), away: t('common.awayTeam') }
-    const issues = match?.test
-      ? rosterNumberIssues({ homeRoster, awayRoster })
-      : coinTossConfirmIssues({ match, home, away, homeRoster, awayRoster, benchHome, benchAway })
-    return issues.map(({ key, params }) => t(key, params?.team ? { ...params, team: teamWord[params.team] } : params))
+  // The reasons confirmCoinToss refuses, in the scorer's language (domain/coinTossChecks).
+  // A team is named as on this screen now: "Team B (VC Beispielstadt)".
+  const issueTeam = (side) => `${t(side === teamA ? 'coinToss.teamA' : 'coinToss.teamB')} (${side === 'home' ? home : away})`
+  const issueText = ({ key, params }) => t(key, params?.team ? { ...params, team: issueTeam(params.team) } : params)
+  // A test or easy match skips the checks but the shirt numbers: players are
+  // saved without one, the line-up and the sheet go by numbers
+  const coinTossIssues = () => match?.test
+    ? rosterNumberIssues({ homeRoster, awayRoster })
+    : coinTossConfirmIssues({ match, home, away, homeRoster, awayRoster, benchHome, benchAway })
+  const openIssues = !match || isCoinTossConfirmed ? [] : coinTossIssues()
+  const generalMissing = openIssues.filter(i => !i.params?.team).map(issueText)
+  // a team's own, short, under its Roster button
+  const teamMissing = (side) => openIssues.filter(i => i.params?.team === side).map(i => i.key === 'validation.playersWithoutNumbers'
+    ? t('coinToss.playersWithoutNumber', { count: i.params.count })
+    : issueText(i))
+  const renderTeamMissing = (side) => {
+    if (!teamMissing('home').length && !teamMissing('away').length) return null
+    // drawn for both teams when one has something, so the two Sign buttons stay level
+    const lines = teamMissing(side)
+    return (
+      <div className={lines.length ? 'coin-toss-team-missing' : undefined} data-testid={`coin-toss-missing-${side}`} role={lines.length ? 'status' : undefined} style={{ marginTop: 6, minHeight: '18px' }}>
+        {lines.map(line => <div key={line}>{line}</div>)}
+      </div>
+    )
   }
 
   async function confirmCoinToss() {
     console.log('[CoinToss] confirmCoinToss called, match:', { id: matchId, test: match?.test })
 
-    // The checks (domain/coinTossChecks), in the scorer's language
-    const teamWord = { home: t('common.homeTeam'), away: t('common.awayTeam') }
-    const issueText = ({ key, params }) => t(key, params?.team ? { ...params, team: teamWord[params.team] } : params)
-
-    // A test or easy match skips the checks but the shirt numbers: players
-    // are saved without one, the line-up and the sheet go by numbers
-    if (match?.test) {
-      const numberErrors = rosterNumberIssues({ homeRoster, awayRoster }).map(issueText)
-      if (numberErrors.length > 0) {
-        setNoticeModal({ message: numberErrors.join('\n') })
-        return
-      }
+    const errors = coinTossIssues().map(issueText)
+    if (errors.length > 0) {
+      setNoticeModal({ message: errors.join('\n') })
+      return
     }
 
-    // Validation checks (skip for test matches)
-    if (!match?.test) {
-      const validationErrors = coinTossConfirmIssues({ match, home, away, homeRoster, awayRoster, benchHome, benchAway })
-        .map(issueText)
 
-      // Show validation errors if any
-      if (validationErrors.length > 0) {
-        console.log('[CoinToss] Validation errors:', validationErrors)
-        setNoticeModal({ message: validationErrors.join('\n') })
-        return
-      }
-      console.log('[CoinToss] All validations passed')
+    // Dates of birth on 1 January (01.01.yyyy) no longer ask here: the
+    // roster editor of Match setup notes them, where they are edited
+    // (owner 2026-11-15: "in the roster only, not at coin toss";
+    // domain/januaryFirstDob)
 
-      // Dates of birth on 1 January (01.01.yyyy) no longer ask here: the
-      // roster editor of Match setup notes them, where they are edited
-      // (owner 2026-11-15: "in the roster only, not at coin toss";
-      // domain/januaryFirstDob)
-
-      // The coach and captain signatures no longer hold the coin toss (owner
-      // 2026-10-31): the teams may sign during the warm-up, on the scoring
-      // screen, whose first serve waits for them (domain/preMatchSignatures)
-    }
+    // The coach and captain signatures no longer hold the coin toss (owner
+    // 2026-10-31): the teams may sign during the warm-up, on the scoring
+    // screen, whose first serve waits for them (domain/preMatchSignatures)
 
     // Teams, sides and first serve spelled out before the toss is stored: a
     // scorer put the teams on the wrong sides and saw it only at the first
@@ -1636,6 +1635,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
               {phone ? t('roster.title', 'Roster') : t('coinToss.showRoster')} ({teamAInfo.roster.length})
             </Button>
           </div>
+          {!isEasyMatch && renderTeamMissing(teamA)}
           {/* Row 4: Signatures */}
           <div className="ov-kit" style={{ display: isEasyMatch ? 'none' : 'flex', justifyContent: 'center', width: '100%', position: 'relative', marginTop: phone ? 8 : 12 }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
@@ -1742,6 +1742,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
               {phone ? t('roster.title', 'Roster') : t('coinToss.showRoster')} ({teamBInfo.roster.length})
             </Button>
           </div>
+          {!isEasyMatch && renderTeamMissing(teamB)}
           {/* Row 3: Signatures */}
           <div className="ov-kit" style={{ display: isEasyMatch ? 'none' : 'flex', justifyContent: 'center', width: '100%', position: 'relative', marginTop: phone ? 8 : 12 }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
@@ -1818,7 +1819,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
         )}
       </div>
       {/* what the confirm still refuses, in words under it (all at once) */}
-      <MissingNote id="confirm-coin-toss-missing" className={`text-center ${phone ? '' : 'basis-full'}`} items={isCoinTossConfirmed ? [] : coinTossBlockers()} />
+      <MissingNote id="confirm-coin-toss-missing" className={`text-center ${phone ? '' : 'basis-full'}`} items={generalMissing} />
       </div>
 
       {/* Roster Modal */}
@@ -1921,6 +1922,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                       // Check for duplicate jersey number
                       const isDuplicate = p.number != null && p.number !== '' &&
                         roster.some((other, idx) => idx !== originalIdx && other.number === p.number)
+                      const missingNumber = p.number == null || p.number === ''
                       const numberProblem = shirtNumberProblem(p.number)
                       const numberNote = numberProblem
                         ? t(numberProblem === 'notWhole' ? 'matchSetup.validation.numberNotWhole' : 'matchSetup.validation.numberRange', { value: String(p.number).trim() })
@@ -1955,16 +1957,17 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                                   setRoster(updated)
                                 }}
                                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
-                                title={isDuplicate ? t('roster.duplicateNumber') : ''}
+                                title={isDuplicate ? t('roster.duplicateNumber') : missingNumber ? t('matchSetup.numberNeeded') : ''}
                                 aria-invalid={isDuplicate || !!numberProblem || undefined}
                                 data-captain={p.isCaptain || undefined}
                                 style={{
-                                  width: p.isCaptain ? '24px' : '28px',
-                                  height: p.isCaptain ? '24px' : 'auto',
-                                  padding: '0', margin: '0',
-                                  background: isDuplicate ? 'rgba(239, 68, 68, 0.2)' : 'transparent',
-                                  border: isDuplicate ? '2px solid #ef4444' : (p.isCaptain ? '2px solid var(--accent)' : 'none'),
-                                  borderRadius: p.isCaptain ? '50%' : (isDuplicate ? '4px' : '0'),
+                                  width: p.isCaptain ? '28px' : '36px',
+                                  height: '28px',
+                                  padding: '0', margin: '0', flex: 'none',
+                                  // no number yet: yellow, the coin toss waits for it
+                                  background: isDuplicate ? 'rgba(239, 68, 68, 0.2)' : missingNumber ? '#fef3c7' : 'transparent',
+                                  border: isDuplicate ? '2px solid #ef4444' : missingNumber ? '2px solid #f59e0b' : (p.isCaptain ? '2px solid var(--accent)' : 'none'),
+                                  borderRadius: p.isCaptain ? '50%' : '6px',
                                   color: isDuplicate ? '#ef4444' : 'var(--text)',
                                   textAlign: 'center', fontSize: '12px'
                                 }}
@@ -1992,7 +1995,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                                 setRoster(updated)
                               }}
                               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
-                              style={{ width: '100%', padding: '0', background: 'transparent', border: 'none', color: 'var(--text)', fontSize: '12px' }}
+                              style={ROSTER_CELL_FIELD}
                             />
                           </td>
                           <td className="ct-dob" style={{ verticalAlign: 'middle', padding: '6px', width: '90px' }}>
@@ -2017,7 +2020,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                                 setRoster(updated)
                               }}
                               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }}
-                              style={{ width: '100%', padding: '0', background: 'transparent', border: 'none', color: 'var(--text)', fontSize: '12px' }}
+                              style={ROSTER_CELL_FIELD}
                             />
                           </td>
                           <td className="ct-role" style={{ verticalAlign: 'middle', padding: '6px' }}>
@@ -2033,7 +2036,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                                   // (a team's only libero is Libero 1)
                                   setRoster(withLoneLiberoAsL1(updated))
                                 }}
-                                style={{ padding: '0', background: 'transparent', border: 'none', ...(p.libero ? { color: 'var(--text)', fontSize: '12px' } : {}) }}
+                                style={{ ...ROSTER_CELL_FIELD, ...(p.libero ? null : { color: undefined, fontSize: undefined }) }}
                                 className={`coin-toss-select${p.libero ? '' : ' libero-unset'}`}
                               >
                                 {liberoChoices(roster, originalIdx).map(value => (
@@ -2154,7 +2157,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                                 setBench(updated)
                               }}
                               className="coin-toss-select"
-                              style={{ padding: '0', background: 'transparent', border: 'none', color: 'var(--text)', fontSize: '12px', width: '100%' }}
+                              style={ROSTER_CELL_FIELD}
                             >
                               {BENCH_ROLES.map(role => (
                                 <option key={role.value} value={role.value} style={{ background: 'var(--bg)', color: 'var(--text)' }}>
@@ -2177,7 +2180,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                                 updated[originalIdx] = { ...updated[originalIdx], lastName, firstName }
                                 setBench(updated)
                               }}
-                              style={{ width: '100%', padding: '0', background: 'transparent', border: 'none', color: 'var(--text)', fontSize: '12px' }}
+                              style={ROSTER_CELL_FIELD}
                             />
                           </td>
                           <td className="ct-dob" style={{ verticalAlign: 'middle', padding: '6px', width: '90px' }}>
@@ -2201,7 +2204,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
                                 updated[originalIdx] = { ...updated[originalIdx], dob: value }
                                 setBench(updated)
                               }}
-                              style={{ width: '100%', padding: '0', background: 'transparent', border: 'none', color: 'var(--text)', fontSize: '12px' }}
+                              style={ROSTER_CELL_FIELD}
                             />
                           </td>
                           <td className="ct-action" style={{ verticalAlign: 'middle', padding: '4px' }}>

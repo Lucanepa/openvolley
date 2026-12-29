@@ -10,6 +10,7 @@ import { cloudPageFromUrl } from './utils/globalCloudDb'
 import { isBoardPath, takeBoardTargetFromUrl } from './utils/boardCode'
 import { SharedMatchPage, OrganizerPage } from './components/GlobalCloudPages'
 import './tailwind.css' // also brings in styles.css (legacy layer) and the volleyui tokens
+import './ui/selectMenu.js' // the lists of the <select>s, in the app's look
 import './utils/cqFontScale' // undoes WebKitGTK's double page zoom on font sizes in container units
 import './i18n'  // Initialize i18n for localization
 import { AlertProvider } from './contexts/AlertContext'
