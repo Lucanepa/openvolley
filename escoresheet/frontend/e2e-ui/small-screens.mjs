@@ -204,7 +204,7 @@ async function rallyFor (page, team) {
     return
   }
   if (await clickTopButton(page, /^End set interval$/)) { await sleep(700); return }
-  if (await page.locator('button:visible').filter({ hasText: /^(Lineup\s*[AB]\s*[-·]|Confirm set \d setup$)/ }).count()) { await enterLineups(page); return }
+  if (await page.locator('button:visible').filter({ hasText: /^(Line-?up\s*[AB]\s*[-·]|Confirm set \d setup$)/ }).count()) { await enterLineups(page); return }
   const start = help(page, 'scoreboard-start-rally')
   if (await visible(start)) {
     if (!(await start.isEnabled({ timeout: 1000 }).catch(() => false))) { await sleep(200); return }
@@ -263,7 +263,7 @@ async function runSets (vp) {
           const ds = await dialogs(page)
           if (ds.length) { await answerDialogs(page, { prefer: /^(Continue|Confirm|OK|Yes|Confirm .+|Switch courts|Not now)$/ }); continue }
           if (await clickTopButton(page, /^End set interval$/)) { await sleep(700); continue }
-          if (await page.locator('button:visible').filter({ hasText: /^(Lineup\s*[AB]\s*[-·]|Confirm set \d setup$)/ }).count()) { await enterLineups(page); continue }
+          if (await page.locator('button:visible').filter({ hasText: /^(Line-?up\s*[AB]\s*[-·]|Confirm set \d setup$)/ }).count()) { await enterLineups(page); continue }
           if (await visible(help(page, 'scoreboard-start-rally'))) break
           await sleep(200)
         }

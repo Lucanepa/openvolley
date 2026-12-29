@@ -21563,7 +21563,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                         : (data?.awayTeam?.name || t('common.awayTeam', 'Away'))
                     })
                     : t('scoreboard.stopMatch.confirmForfeitMessage',
-                      '{{team}} loses {{result}}: 0:25 in every set, also the ones already played.', {
+                      '{{team}} loses {{result}} (0:25 in every set, also the ones already played).', {
                       team: stopMatchConfirm.team === 'home'
                         ? (data?.homeTeam?.name || t('common.homeTeam', 'Home'))
                         : (data?.awayTeam?.name || t('common.awayTeam', 'Away')),

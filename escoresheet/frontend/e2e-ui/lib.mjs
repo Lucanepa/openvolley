@@ -156,7 +156,7 @@ export async function openCoinToss (page) {
 
 /** Coin toss confirmed, scoring screen shown (set not started). */
 export async function confirmCoinToss (page) {
-  await page.getByRole('button', { name: 'Confirm coin toss result', exact: true }).click({ timeout: 15000 })
+  await page.getByRole('button', { name: 'Confirm toss result', exact: true }).click({ timeout: 15000 })
   await sleep(600)
   await waitUntil(async () => {
     const ds = await dialogs(page)

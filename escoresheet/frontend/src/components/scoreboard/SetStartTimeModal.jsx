@@ -58,9 +58,6 @@ export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule 
       hideCloseButton={true}
     >
       <div style={{ padding: '4px 0', textAlign: 'center' }}>
-        <p className="text-sm text-stone-600" style={{ marginBottom: '16px' }}>
-          {t('scoreboard.confirmStartTimeForSet', { set: t('common.setIndex', { index: setIndex }) })}
-        </p>
         {choose && (
           <div className="ov-kit" data-testid="set-start-choice" style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
             <Button
@@ -82,11 +79,6 @@ export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule 
               {t('scoreboard.startChoiceScheduled', { time: scheduledClock, defaultValue: 'Scheduled {{time}}' })}
             </Button>
           </div>
-        )}
-        {choose && !time && (
-          <p className="text-sm text-stone-600" style={{ marginBottom: '20px' }} data-testid="set-start-choice-hint">
-            {t('scoreboard.startChoiceHint', 'When did set 1 start?')}
-          </p>
         )}
         {(!choose || time) && (
           <div style={{ fontSize: '18px', fontWeight: 600, textAlign: 'center', color: 'var(--text)', marginBottom: '24px' }}>
