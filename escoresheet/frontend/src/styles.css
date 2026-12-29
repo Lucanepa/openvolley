@@ -2945,6 +2945,14 @@ button:disabled {
   left: calc(100% + 2cqh);
 }
 
+/* Under the mouse a player grows a little and keeps the shadow (a script set
+   it to none when the mouse left, and it never came back) */
+@media (hover: hover) {
+  .court-slot .court-player:not([data-player-number='']):hover {
+    transform: scale(1.05);
+  }
+}
+
 /* The number's outline on a mid-tone shirt (inline text-shadow, see
    utils/teamColours.js) belongs to the number alone, a text node of the disc:
    the badges and the name label are element children and stay crisp */

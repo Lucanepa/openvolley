@@ -17764,18 +17764,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                                   ? '0 0 16px rgba(74, 222, 128, 0.6)'
                                   : isDropTarget ? '0 0 12px rgba(74, 222, 128, 0.5)' : undefined
                               }}
-                              onMouseEnter={(e) => {
-                                if (!isDropTarget && !isTouchDropTargetCourt) {
-                                  e.currentTarget.style.transform = 'scale(1.05)'
-                                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(255,255,255,0.2)'
-                                }
-                              }}
-                              onMouseLeave={(e) => {
-                                if (!isDropTarget && !isTouchDropTargetCourt) {
-                                  e.currentTarget.style.transform = 'scale(1)'
-                                  e.currentTarget.style.boxShadow = 'none'
-                                }
-                              }}
                             >
                               {replacementNumber && (
                                 <span style={getReplacementBadgeStyle(player)}>
@@ -18044,18 +18032,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                               onDragOver={(e) => handleCourtDragOver(e, leftTeamKey, player.position)}
                               onDragLeave={handleCourtDragLeave}
                               onDrop={(e) => handleCourtDrop(e, leftTeamKey, player.position, player.number)}
-                              onMouseEnter={(e) => {
-                                if (player.number && player.number !== '' && !isDropTarget && !isTouchDropTargetCourt) {
-                                  e.currentTarget.style.transform = 'scale(1.05)'
-                                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(255,255,255,0.2)'
-                                }
-                              }}
-                              onMouseLeave={(e) => {
-                                if (player.number && player.number !== '' && !isDropTarget && !isTouchDropTargetCourt) {
-                                  e.currentTarget.style.transform = 'scale(1)'
-                                  e.currentTarget.style.boxShadow = 'none'
-                                }
-                              }}
                             >
                               {shouldShowBall && (
                                 <img
@@ -18376,18 +18352,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                                   : isDropTarget ? '0 0 12px rgba(74, 222, 128, 0.5)' : undefined,
                                 position: 'relative'
                               }}
-                              onMouseEnter={(e) => {
-                                if (!isDropTarget && !isTouchDropTargetCourt) {
-                                  e.currentTarget.style.transform = 'scale(1.05)'
-                                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(255,255,255,0.2)'
-                                }
-                              }}
-                              onMouseLeave={(e) => {
-                                if (!isDropTarget && !isTouchDropTargetCourt) {
-                                  e.currentTarget.style.transform = 'scale(1)'
-                                  e.currentTarget.style.boxShadow = 'none'
-                                }
-                              }}
                             >
                               {replacementNumber && (
                                 <span style={getReplacementBadgeStyle(player)}>
@@ -18655,18 +18619,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                               onDragOver={(e) => handleCourtDragOver(e, rightTeamKey, player.position)}
                               onDragLeave={handleCourtDragLeave}
                               onDrop={(e) => handleCourtDrop(e, rightTeamKey, player.position, player.number)}
-                              onMouseEnter={(e) => {
-                                if (player.number && player.number !== '' && !isDropTarget) {
-                                  e.currentTarget.style.transform = 'scale(1.05)'
-                                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(255,255,255,0.2)'
-                                }
-                              }}
-                              onMouseLeave={(e) => {
-                                if (player.number && player.number !== '' && !isDropTarget) {
-                                  e.currentTarget.style.transform = 'scale(1)'
-                                  e.currentTarget.style.boxShadow = 'none'
-                                }
-                              }}
                             >
                               {shouldShowBall && (
                                 <img
