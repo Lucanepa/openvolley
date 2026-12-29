@@ -1066,6 +1066,7 @@
     "enterFullscreen": "Passer en plein écran",
     "injuredOnBench": "Blessé sur le banc",
     "exchangeLiberos": "Échanger les libéros (permuter L1 ↔ L2)",
+    "exchangeWord": "Échange",
     "matchDuration": "Durée du match :",
     "winnerLabel": "Vainqueur :",
     "captainLabel": "Capitaine {{team}}",

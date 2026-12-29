@@ -1060,6 +1060,7 @@
     "enterFullscreen": "Vollbild aktivieren",
     "injuredOnBench": "Verletzt auf der Bank",
     "exchangeLiberos": "Liberos tauschen (L1 ↔ L2 wechseln)",
+    "exchangeWord": "Tausch",
     "matchDuration": "Spieldauer:",
     "winnerLabel": "Gewinner:",
     "captainLabel": "Kapitän {{team}}",

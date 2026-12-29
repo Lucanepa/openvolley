@@ -765,6 +765,13 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     return defaultKeyBindings
   })
   const [editingKey, setEditingKey] = useState(null) // Which key binding is being edited
+  // The key on its button (styles.css [data-key]), while the shortcuts are on
+  // (owner 29.12.2026): data-key={keyCap('undo')}
+  const keyCap = (action) => {
+    if (!keybindingsEnabled) return undefined
+    const key = keyBindings[action]
+    return { Enter: '↵', Backspace: '⌫', Escape: 'Esc', ' ': '␣', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' }[key] || String(key || '').toUpperCase() || undefined
+  }
 
   const [serverRunning, setServerRunning] = useState(false)
   const [serverStatus, setServerStatus] = useState(null)
@@ -5905,6 +5912,35 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       </button>
     )
   }
+
+  // The team's libero on court may be exchanged for the other one now
+  // (handleExchangeLibero refuses the rest in words)
+  const canExchangeLibero = (teamKey) => {
+    const out = rallyStatus === 'idle' ? getLiberoOnCourt(teamKey) : null
+    if (!out || !hasPointSinceLastLiberoExchange(teamKey) || isLiberoUnable(teamKey, out.liberoNumber)) return false
+    const players = teamKey === 'home' ? data?.homePlayers : data?.awayPlayers
+    const other = players?.find(p => ['libero1', 'libero2', 'redesignated'].includes(p.libero) && String(p.number) !== String(out.liberoNumber))
+    return !!other && !isLiberoUnable(teamKey, other.number)
+  }
+  // Beside the libero on court, on the free outer side, where only the server
+  // has the ball (owner 29.12.2026); the one in the bench column stays
+  const renderCourtLiberoExchange = (side) => (
+    <button
+      type="button"
+      className="court-libero-exchange"
+      data-side={side}
+      data-testid={`court-libero-exchange-${side}`}
+      data-key={keyCap(side === 'left' ? 'exchangeLiberoLeft' : 'exchangeLiberoRight')}
+      data-key-out=""
+      title={t('scoreboard.exchangeLiberos')}
+      onClick={(e) => { e.stopPropagation(); handleExchangeLibero(side) }}
+      // the disc behind it starts a drag on touch
+      onTouchStart={(e) => e.stopPropagation()}
+    >
+      <span>{t('scoreboard.exchangeWord', 'Exchange')}</span>
+      <span aria-hidden="true">L1 ⇄ L2</span>
+    </button>
+  )
 
   // One side of the row above the court: the SERVE indicator (its label and
   // the server's number box), always in the outer corner. The box is as wide as two digits with their padding
@@ -16023,6 +16059,17 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           {/* "Phone keyboard" while a phone is paired or awaited (PhonePairHost),
               beside the Match menu that pairs it; the folded bar has its own */}
           {!headerCollapsed && <PhonePairDock variant="toolbar" />}
+          {!isCompactMode && (
+            <button
+              type="button"
+              className={SB_TOOLBAR_BTN}
+              style={{ ...SB_TOOLBAR_BTN_SIZE, padding: '0 0.85cqw', whiteSpace: 'nowrap' }}
+              onClick={() => setShowRemarks(true)}
+              data-testid="toolbar-remarks"
+            >
+              {t('matchEnd.remarks', 'Remarks')}
+            </button>
+          )}
           {/* Scoresheet dropdown menu */}
           <MenuList
             buttonLabel={<FileTextIcon size="1em" />}
@@ -16305,6 +16352,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(min-content, 1fr))', gap: '1.25cqw', marginBottom: '2.5cqw' }}>
               <div
                 data-help-id="scoreboard-timeout-left"
+                data-key={keyCap('timeoutLeft')}
                 onClick={() => {
                   // Clicking calls a time-out; with both used it only shows the notice
                   const canCallTimeout = rallyStatus !== 'in_play' && !timeoutBlocked('left')
@@ -18028,6 +18076,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                                   }}
                                 />
                               )}
+                              {player.isLibero && !shouldShowBall && canExchangeLibero(leftTeamKey) && renderCourtLiberoExchange('left')}
                               {replacementNumber && (
                                 <span style={getReplacementBadgeStyle(player)}>
                                   {replacementNumber}
@@ -18635,6 +18684,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                                   }}
                                 />
                               )}
+                              {player.isLibero && !shouldShowBall && canExchangeLibero(rightTeamKey) && renderCourtLiberoExchange('right')}
                               {replacementNumber && (
                                 <span style={getReplacementBadgeStyle(player)}>
                                   {replacementNumber}
@@ -19358,6 +19408,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                       <div className="rally-controls-row">
                         <HoldToConfirmButton
                           data-help-id="scoreboard-point-left"
+                          data-key={keyCap('pointLeft')}
                           className="rally-point-button hold-hint"
                           label={t('scoreboard.buttons.pointTeam', { team: teamALabel })}
                           caption={t('scoreboard.holdCaption')}
@@ -19368,6 +19419,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                         />
                         <HoldToConfirmButton
                           data-help-id="scoreboard-point-right"
+                          data-key={keyCap('pointRight')}
                           className="rally-point-button hold-hint"
                           label={t('scoreboard.buttons.pointTeam', { team: teamBLabel })}
                           caption={t('scoreboard.holdCaption')}
@@ -19380,6 +19432,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     ) : rallyStatus === 'idle' ? (
                       <button
                         data-help-id="scoreboard-start-rally"
+                        data-key={keyCap('startRally')}
                         className="secondary start-rally-button tap-hint"
                         onClick={(e) => tapStartRally(e)}
                         disabled={isFirstRally && !lineupsOptional && (!leftTeamLineupSet || !rightTeamLineupSet)}
@@ -19389,10 +19442,10 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     ) : (
                       <>
                         <div className="rally-controls-row">
-                          <button data-help-id="scoreboard-point-left" className="rally-point-button tap-hint" onClick={(e) => tapPoint('left', e)}>
+                          <button data-help-id="scoreboard-point-left" data-key={keyCap('pointLeft')} className="rally-point-button tap-hint" onClick={(e) => tapPoint('left', e)}>
                             {t('scoreboard.buttons.pointTeam', { team: teamALabel })}
                           </button>
-                          <button data-help-id="scoreboard-point-right" className="rally-point-button tap-hint" onClick={(e) => tapPoint('right', e)}>
+                          <button data-help-id="scoreboard-point-right" data-key={keyCap('pointRight')} className="rally-point-button tap-hint" onClick={(e) => tapPoint('right', e)}>
                             {t('scoreboard.buttons.pointTeam', { team: teamBLabel })}
                           </button>
                         </div>
@@ -19464,6 +19517,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                       {!continuousPlay && rallyStatus === 'idle' && !canChangeDecision && !decisionBlock && <span aria-hidden="true" />}
                       <button
                         data-help-id="scoreboard-undo"
+                        data-key={keyCap('undo')}
                         className="danger tap-hint"
                         onClick={showUndoConfirm}
                         disabled={!canUndo}
@@ -19807,6 +19861,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(min-content, 1fr))', gap: '1.25cqw', marginBottom: (isCompactMode || isShortHeight) ? '1.25cqw' : '2.5cqw' }}>
               <div
                 data-help-id="scoreboard-timeout-right"
+                data-key={keyCap('timeoutRight')}
                 onClick={() => {
                   // Clicking calls a time-out; with both used it only shows the notice
                   const canCallTimeout = rallyStatus !== 'in_play' && !timeoutBlocked('right')

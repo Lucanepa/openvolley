@@ -20,6 +20,7 @@ import {
   Plus, Minus, X, Undo2, RotateCw, RotateCcw, ArrowLeftRight, Repeat, ListChecks, LayoutList,
   AlertTriangle, Users, RectangleVertical, NotebookPen, Clock, Coins, Crown, Hash, Pencil, Trash2, ListRestart, Ban
 } from 'lucide-react'
+import ballImage from '../../ball_fallback.png'
 import { db } from '../../db/db'
 import { cn } from '../../ui/cn.js'
 import { Button } from '../../ui/Button.jsx'
@@ -153,7 +154,7 @@ function CourtTile({ pos, number, libero, captain, serving, changed, disabled, o
       {libero && <span className="absolute left-1.5 top-1 rounded bg-amber-500 px-1 text-[10px] font-bold leading-4 text-white">L</span>}
       {libero && <span className="absolute bottom-1 left-1.5 text-[10px] font-medium text-amber-700">#{number}</span>}
       {captain && !libero && <span className="absolute left-1.5 top-1 rounded-full border border-stone-400 px-1 text-[10px] font-bold leading-4 text-stone-600">C</span>}
-      {serving && <span className="absolute right-1.5 top-1 h-3 w-3 rounded-full bg-yellow-400 ring-1 ring-yellow-600" title={tr(t, 'correctionBoard.serving', 'Serving')} />}
+      {serving && <img src={ballImage} alt={tr(t, 'correctionBoard.serving', 'Serving')} title={tr(t, 'correctionBoard.serving', 'Serving')} className="absolute right-1 top-1 h-4 w-4" />}
     </button>
   )
 }
@@ -602,8 +603,10 @@ export default function CorrectionBoard({
                 </Button>
               )
             }
+            // one "+ TO" at a time: the second comes with the first (owner 29.12.2026)
+            if (i > timeouts.length) return null
             return (
-              <Button key={i} variant="ghost" size="md" icon={Plus} className={cn(HIT, 'shrink-0 px-2.5')} disabled={!editable || i > timeouts.length}
+              <Button key={i} variant="ghost" size="md" icon={Plus} className={cn(HIT, 'shrink-0 px-2.5')} disabled={!editable}
                 onClick={() => setForm({ kind: 'timeout', preset: { team } })}
                 data-testid={`board-timeout-${side}-${i}`}>
                 {tr(t, 'correctionBoard.addTimeout', 'TO')}

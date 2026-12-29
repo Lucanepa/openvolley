@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { getCloudApiUrl } from '../utils/backendConfig'
 import { setNumberOf } from '../utils/globalLive'
 import { Card } from '../ui/Card.jsx'
+import ballImage from '../ball_fallback.png'
 
 export const LIST_POLL_MS = 10000
 
@@ -76,7 +77,7 @@ function CourtRow({ court: c, t }) {
     <div className="flex items-center gap-2">
       <span className="h-4 w-1.5 shrink-0 rounded-full" style={{ background: c[side]?.color || '#a8a29e' }} aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate font-medium text-stone-900">{c[side]?.name || c[side]?.short || '–'}</span>
-      {c.serving === side && !c.ended && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-label={t('globalLive.page.serving')} />}
+      {c.serving === side && !c.ended && <img src={ballImage} alt={t('globalLive.page.serving')} className="h-4 w-4 shrink-0" />}
       <span className="w-6 text-center font-mono text-sm text-stone-500">{c.setsWon?.[side] ?? 0}</span>
       <span className="w-8 text-right font-mono text-lg font-semibold tabular-nums">{c.ended ? '' : (c.points?.[side] ?? 0)}</span>
     </div>
