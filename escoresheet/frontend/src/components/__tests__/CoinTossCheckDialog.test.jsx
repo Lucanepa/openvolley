@@ -89,6 +89,8 @@ describe('coin toss: the check before it is confirmed', () => {
     expect(within(d).getByTestId('coin-toss-check-left').textContent).toBe('LeftTeam AVBC Süd')
     expect(within(d).getByTestId('coin-toss-check-right').textContent).toBe('RightTeam BVBC Nord')
     expect(within(d).getByTestId('coin-toss-check-serve').textContent).toBe('First serve: Team B · VBC Nord')
+    // the arrow points to that team's side
+    expect(within(within(d).getByTestId('coin-toss-check-serve')).getByRole('img').getAttribute('aria-label')).toBe('Right')
     expect(within(d).getByText("Seen from the scorer's table.")).toBeTruthy()
     // Confirm is the primary button and has the focus; Cancel beside it
     expect(within(d).getByRole('button', { name: 'Confirm' })).toBe(document.activeElement)

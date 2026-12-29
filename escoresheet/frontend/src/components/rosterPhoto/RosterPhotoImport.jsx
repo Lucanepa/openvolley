@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Camera, Image as ImageIcon, RotateCw, ScanText } from 'lucide-react'
+import { Camera, Image as ImageIcon, RotateCw, ScanText, Smartphone } from 'lucide-react'
 import KitModal from '../manage/KitModal'
 import { Button, Banner, ProgressBar, SegmentedControl } from '../../ui'
 import { importedRosterOf } from '../../domain/importedRoster'
@@ -9,6 +9,7 @@ import { withSavedTeamNames } from '../../utils/rosterPhoto/savedTeamNames'
 import { logPhotoRead } from '../../utils/rosterPhoto/photoReadLog'
 import { LIST_LANGUAGES, ocrLangsFor } from '../../utils/rosterPhoto/ocrFiles'
 import PhotoCropStep from './PhotoCropStep'
+import PhonePhotoPanel, { usePhonePhotoBase } from './PhonePhotoPanel'
 
 /**
  * "Photo of the list" in Match Setup (docs/roster-photo-spec.md, plan A):
@@ -123,7 +124,7 @@ export default function RosterPhotoImport ({ side, teamLabel, savedTeam = null, 
   }
   useEffect(() => () => { readingRef.current?.abort(); endEngine() }, [])
   useEffect(() => {
-    if (step !== 'source' && step !== 'loading' && step !== 'crop') return undefined
+    if (step !== 'source' && step !== 'phone' && step !== 'loading' && step !== 'crop') return undefined
     if (typeof document === 'undefined' || document.visibilityState !== 'hidden') startEngine(lang)
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') endEngine()
@@ -134,10 +135,12 @@ export default function RosterPhotoImport ({ side, teamLabel, savedTeam = null, 
   }, [step, lang])
   useEffect(() => () => { if (photo?.url) URL.revokeObjectURL(photo.url) }, [photo])
 
-  const onFile = async (e) => {
+  const onFile = (e) => {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (!file) return
+    if (file) openPhoto(file)
+  }
+  const openPhoto = async (file) => {
     setStep('loading')
     try {
       const canvas = await loadPhoto(file)
@@ -222,9 +225,14 @@ export default function RosterPhotoImport ({ side, teamLabel, savedTeam = null, 
 
   const takePhoto = () => { if (lang) cameraRef.current?.click() }
   const choosePicture = () => { if (lang) fileRef.current?.click() }
+  // from another device: a tablet's or laptop's camera is awkward over a sheet of paper
+  const phoneBase = usePhonePhotoBase()
+  const openedBaseRef = useRef(null) // kept while the code is shown, also when the network drops
+  const usePhone = () => { if (lang) { openedBaseRef.current = phoneBase; setStep('phone') } }
 
   const footer = {
     source: <Button variant="secondary" size="lg" onClick={close}>{t('common.cancel', 'Cancel')}</Button>,
+    phone: <Button variant="secondary" size="lg" onClick={close} data-testid="roster-photo-phone-cancel">{t('common.cancel', 'Cancel')}</Button>,
     loading: <Button variant="secondary" size="lg" onClick={close}>{t('common.cancel', 'Cancel')}</Button>,
     crop: (
       <>
@@ -258,6 +266,7 @@ export default function RosterPhotoImport ({ side, teamLabel, savedTeam = null, 
           <div className="flex flex-wrap gap-2 [&>*]:flex-[1_1_11rem]">
             <Button variant="secondary" size="xl" icon={<Camera size={16} aria-hidden />} onClick={takePhoto} disabled={disabled || !lang} data-testid={`roster-photo-take-${side}`}>{t('rosterPhoto.source.take')}</Button>
             <Button variant="secondary" size="xl" icon={<ImageIcon size={16} aria-hidden />} onClick={choosePicture} disabled={disabled || !lang} data-testid={`roster-photo-choose-${side}`}>{t('rosterPhoto.source.choose')}</Button>
+            {phoneBase && <Button variant="secondary" size="xl" icon={<Smartphone size={16} aria-hidden />} onClick={usePhone} disabled={disabled || !lang} data-testid={`roster-photo-use-phone-${side}`}>{t('rosterPhoto.phone.button')}</Button>}
           </div>
         </div>
       ) : (
@@ -299,9 +308,11 @@ export default function RosterPhotoImport ({ side, teamLabel, savedTeam = null, 
             <div className="grid gap-2 sm:grid-cols-2">
               <Button variant="primary" size="xl" icon={Camera} onClick={takePhoto} disabled={!lang} data-testid="roster-photo-take">{t('rosterPhoto.source.take')}</Button>
               <Button variant="secondary" size="xl" icon={ImageIcon} onClick={choosePicture} disabled={!lang} data-testid="roster-photo-choose">{t('rosterPhoto.source.choose')}</Button>
+              {phoneBase && <Button variant="secondary" size="xl" icon={Smartphone} onClick={usePhone} disabled={!lang} className="sm:col-span-2" data-testid="roster-photo-use-phone">{t('rosterPhoto.phone.button')}</Button>}
             </div>
           </div>
         )}
+        {step === 'phone' && <PhonePhotoPanel base={openedBaseRef.current} onPhoto={openPhoto} />}
         {step === 'loading' && <p className="m-0 text-sm text-stone-600">{t('rosterPhoto.loading')}</p>}
         {step === 'crop' && photo && corners && (
           <PhotoCropStep url={photo.url} width={photo.canvas.width} height={photo.canvas.height} corners={corners} onChange={setCorners} />

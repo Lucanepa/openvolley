@@ -3437,7 +3437,7 @@
       "a_importPdf": "In «Modifica roster», scegli «PDF» in «Importazione rosa» e tocca «Carica PDF». Scegli il PDF del roster della squadra o l'Einsatzliste, poi tocca «Importa PDF». Sostituisce i giocatori e gli ufficiali di panchina. Con più di 14 giocatori, spunta chi gioca. Poi controlla le date di nascita, inserisci i numeri di maglia mancanti e imposta il capitano e i liberi. Una data di nascita al 1° gennaio è spesso un segnaposto (01.01.1900 quando la data non è nota) o un errore d'importazione: il roster elenca queste persone sopra i giocatori. Correggi le date che conosci. Il sorteggio non te le chiede.",
       "tip_importPdf": "Importazione rosa › «PDF»: il PDF della rosa della squadra o l'Einsatzliste.",
       "q_importPhoto": "Posso importare l'Einsatzliste da una foto?",
-      "a_importPhoto": "Sì. In «Modifica roster», scegli «Foto» in «Importazione rosa». Scegli prima la lingua della lista (Deutsch, Français, Italiano o Altra): i pulsanti della foto la aspettano, e la lista viene letta in quella lingua, più in fretta; «Altra» legge con tutte e tre, un po' più lentamente, e una scelta sbagliata legge comunque la lista, con forse un campo o due in più da controllare. Tocca «Scatta una foto» per fotografare la lista stampata, o «Scegli un’immagine» per un'immagine della lista (va bene anche uno screenshot; ingrandisci finché la tabella lo riempie). Trascina i quattro angoli sulla pagina, poi tocca «Leggi la lista». I giocatori e gli allenatori vanno direttamente nella rosa, come con un PDF (più di 14 giocatori: spunta chi gioca). I campi letti con incertezza sono segnalati nella rosa: un campo rosso va corretto, uno giallo controllato; il segnale sparisce appena modifichi il campo. Il banner sopra la rosa li conta, nomina le righe barrate sulla lista e offre «Annulla importazione», che rimette la rosa com'era. I numeri di maglia, il capitano (C, K o un numero cerchiato) e i liberi (L) scritti sulla lista valgono per questa partita; i numeri lasciati vuoti vengono dalla squadra salvata. Il PDF della lista viene letto in modo più affidabile di una foto.",
+      "a_importPhoto": "Sì. In «Modifica roster», scegli «Foto» in «Importazione rosa». Scegli prima la lingua della lista (Deutsch, Français, Italiano o Altra): i pulsanti della foto la aspettano, e la lista viene letta in quella lingua, più in fretta; «Altra» legge con tutte e tre, un po' più lentamente, e una scelta sbagliata legge comunque la lista, con forse un campo o due in più da controllare. Tocca «Scatta una foto» per fotografare la lista stampata, o «Scegli un’immagine» per un'immagine della lista (va bene anche uno screenshot; ingrandisci finché la tabella lo riempie). Su un tablet o computer con internet, «Usa il telefono» mostra un codice QR: scansionalo, scatta la foto sul telefono e inviala. Trascina i quattro angoli sulla pagina, poi tocca «Leggi la lista». I giocatori e gli allenatori vanno direttamente nella rosa, come con un PDF (più di 14 giocatori: spunta chi gioca). I campi letti con incertezza sono segnalati nella rosa: un campo rosso va corretto, uno giallo controllato; il segnale sparisce appena modifichi il campo. Il banner sopra la rosa li conta, nomina le righe barrate sulla lista e offre «Annulla importazione», che rimette la rosa com'era. I numeri di maglia, il capitano (C, K o un numero cerchiato) e i liberi (L) scritti sulla lista valgono per questa partita; i numeri lasciati vuoti vengono dalla squadra salvata. Il PDF della lista viene letto in modo più affidabile di una foto.",
       "tip_importPhoto": "Importazione rosa › «Foto»: una foto dell'Einsatzliste stampata, letta su questo dispositivo.",
       "q_liberos": "Come designo i libero?",
       "a_liberos": "Nel roster, scegli «Libero 1» o «Libero 2» nella colonna del libero. Una squadra ha al massimo 2 libero. Con più di 12 giocatori ne servono 2.",
@@ -7555,6 +7555,15 @@
       "tipWhole": "Tutta la pagina nell’immagine, nitida.",
       "take": "Scatta una foto",
       "choose": "Scegli un’immagine"
+    },
+    "phone": {
+      "button": "Usa il telefono",
+      "scan": "Scansiona il codice con un telefono, scatta la foto e inviala.",
+      "waiting": "In attesa della foto…",
+      "privacy": "La foto è cifrata sul telefono. Il nostro server la inoltra, non può leggerla e non la conserva.",
+      "failed": "Nessun codice: il server non è raggiungibile. Riprova, o scatta la foto su questo dispositivo.",
+      "ended": "Questo codice è scaduto.",
+      "newCode": "Nuovo codice"
     },
     "crop": {
       "description": "Trascina i quattro angoli sugli angoli della pagina. Il bordo spesso è in alto: «Ruota» lo sposta.",
