@@ -513,7 +513,7 @@ export default function ManualAdjustments({ matchId, onClose, onSave, initialTab
     if (sheetChanged) {
       const ok = await confirmDialog({
         title: t('matchEnd.signedSheetChange.title'),
-        message: t('matchEnd.signedSheetChange.editor'),
+        message: t('matchEnd.signedSheetChange.body'),
         confirmLabel: t('matchEnd.signedSheetChange.confirm'),
         cancelLabel: t('corrections.action.cancel', 'Cancel'),
         tone: 'danger'
@@ -772,7 +772,6 @@ export default function ManualAdjustments({ matchId, onClose, onSave, initialTab
     if (changes.length > 0) {
       const ok = await confirmDialog({
         title: t('corrections.confirm.discardTitle', 'Discard unsaved changes?'),
-        message: t('corrections.confirm.discard', 'The changes in Teams and Match info are not saved yet.'),
         confirmLabel: t('corrections.action.discard', 'Discard'),
         cancelLabel: t('corrections.action.cancel', 'Cancel'),
         tone: 'danger'

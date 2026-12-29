@@ -123,7 +123,7 @@ export function PointForm({ ctx, events, editEvent, busy, onCancel, onConfirm })
       onConfirm={onConfirm}
       preview={plan && !plan.error && (
         <p className="text-sm text-stone-700">
-          {tr(t, 'corrections.preview.pointTeam', 'The rally after {{score}} goes to {{team}}; the serve, the rotations and the score after it are recalculated.', {
+          {tr(t, 'corrections.preview.pointTeam', 'The rally after {{score}} goes to {{team}}.', {
             score: formatScore(before, null, ctx), team: teamNameWithLetter(team, ctx)
           })}
         </p>
@@ -244,8 +244,8 @@ export function CoinTossForm({ ctx, events, deciding = false, busy, onCancel, on
       />
       {/* before set 1's first rally a new Team A redoes the coin toss (A on the left in set 1); after it only the letters change (planCoinToss) */}
       {!deciding && (setOnePlayed(events)
-        ? <p className="text-xs text-stone-500">{tr(t, 'corrections.hint.coinToss', 'Team A only changes the letters on the sheet; nothing moves on the court. The team that serves first in set 1 also serves first in set 3 and receives first in sets 2 and 4.')}</p>
-        : <p className="text-xs text-stone-500">{tr(t, 'corrections.hint.coinTossBeforeStart', 'Set 1 has not started: team A starts on the left of the scorer in set 1, as after the coin toss. The team that serves first in set 1 also serves first in set 3 and receives first in sets 2 and 4.')}</p>)}
+        ? <p className="text-xs text-stone-500">{tr(t, 'corrections.hint.coinToss', 'Team A only changes the letters on the sheet.')}</p>
+        : <p className="text-xs text-stone-500">{tr(t, 'corrections.hint.coinTossBeforeStart', 'Team A starts on the left in set 1.')}</p>)}
     </CorrectionForm>
   )
 }
@@ -309,8 +309,8 @@ export function RenumberForm({ ctx, events, players, preset = {}, busy, onCancel
       preview={plan && !plan.error && (
         <p className="text-sm text-stone-700">
           {inRecord
-            ? tr(t, 'corrections.preview.renumber', '#{{from}} becomes #{{to}} in the roster and in every entry of the match ({{n}} rows), before and after now: line-ups, substitutions, liberos, sanctions, game captain, remarks. The scoresheet and the tablets show #{{to}}.', { from: player.number, to: Number(to), n: entries })
-            : tr(t, 'corrections.preview.renumberRosterOnly', '#{{from}} becomes #{{to}} in the roster; the match record does not name this player yet.', { from: player.number, to: Number(to) })}
+            ? tr(t, 'corrections.preview.renumber', '#{{from}} becomes #{{to}} in the whole match.', { from: player.number, to: Number(to), n: entries })
+            : tr(t, 'corrections.preview.renumberRosterOnly', '#{{from}} becomes #{{to}} in the roster.', { from: player.number, to: Number(to) })}
         </p>
       )}
     >

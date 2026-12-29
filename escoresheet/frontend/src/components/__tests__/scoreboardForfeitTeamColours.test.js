@@ -11,7 +11,7 @@ import { resolve } from 'node:path'
 const sb = readFileSync(resolve(__dirname, '../Scoreboard.jsx'), 'utf8')
 
 describe('the forfeit team buttons', () => {
-  const start = sb.indexOf("'Which team is forfeiting?'")
+  const start = sb.indexOf('{stopMatchTeamSelect && (')
   const block = sb.slice(start, sb.indexOf('</Modal>', start))
 
   it('take the team colour the court shows', () => {

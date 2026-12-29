@@ -334,7 +334,7 @@ describe('ConnectTabletsModal', () => {
     choose('Wi-Fi from this computer')
     await waitFor(() => expect(screen.getByTestId('network-ssid')).toHaveTextContent('OpenVolley-AB12'))
     expect(screen.getByTestId('network-password')).toHaveTextContent('example-Pq2m')
-    expect(screen.getByText(/leaves its current Wi-Fi/)).toBeInTheDocument()
+    expect(screen.getByText(/leaves its Wi-Fi/)).toBeInTheDocument()
     expect(screen.queryByTestId('wifi-qr')).toBeNull()
     expect(screen.getByTestId('scan-no-link')).toHaveTextContent('Create the Wi-Fi first (step 1)')
     // nothing to scan yet: no "waiting for the tablet"
@@ -657,7 +657,7 @@ describe('ConnectTabletsModal', () => {
     choose('Wi-Fi from this computer')
     fireEvent.click(await screen.findByRole('button', { name: 'Create Wi-Fi' }))
     const dialog = await screen.findByTestId('confirm-dialog')
-    expect(dialog).toHaveTextContent('This computer leaves Halle-WLAN')
+    expect(dialog).toHaveTextContent('Tablets on Halle-WLAN disconnect')
     expect(dialog).toHaveTextContent('Tablets connected right now: 2.')
     fireEvent.click(screen.getByTestId('confirm-cancel'))
     await waitFor(() => expect(screen.queryByTestId('confirm-dialog')).toBeNull())
@@ -740,7 +740,7 @@ describe('ConnectTabletsModal', () => {
     expect(within(screen.getByTestId('transport-hall')).getByText('Needs the desktop app or a venue box')).toBeInTheDocument()
     expect(within(screen.getByTestId('transport-server')).getByText('Recommended')).toBeInTheDocument()
     choose('Hall Wi-Fi')
-    expect(screen.getByText(/need the OpenVolley desktop app/)).toBeInTheDocument()
+    expect(screen.getByText(/needs the OpenVolley desktop app/)).toBeInTheDocument()
     expect(screen.getByText(/In a browser, choose Internet\./)).toBeInTheDocument()
     // no match: no tablets, no codes
     expect(screen.getByTestId('no-match')).toHaveTextContent('Open a match first')

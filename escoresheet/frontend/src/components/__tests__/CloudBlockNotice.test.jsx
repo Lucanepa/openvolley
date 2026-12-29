@@ -65,7 +65,7 @@ describe('the notice of a refused restore', () => {
     const text = screen.getByTestId('cloud-block-notice').textContent
     expect(text).toContain('game 4711')
     expect(text).toContain('OV_BODY_TOO_LARGE')
-    expect(text).toContain('Contact support')
+    expect(text).toContain('contact support')
     expect(text).toContain(en.cloudBlock.restoreNotSentParts)
     fireEvent.click(screen.getByRole('button', { name: en.cloudBlock.sendInParts }))
     expect(queue.split).toHaveBeenCalledWith('match_100_aaa')

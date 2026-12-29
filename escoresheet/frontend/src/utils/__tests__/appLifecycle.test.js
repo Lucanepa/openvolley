@@ -85,10 +85,10 @@ describe('questions', () => {
   it('quit during a match is stronger and says which match is saved', () => {
     const official = quitQuestion({ live: 'official' })
     expect(official.title).toBe('Quit OpenVolley during the match?')
-    expect(official.message).toMatch(/^A match is in progress\. It is saved on this computer/)
+    expect(official.message).toMatch(/^The match is saved on this computer/)
     const test = quitQuestion({ live: 'test' })
     expect(test.title).toBe('Quit OpenVolley during the test match?')
-    expect(test.message).toMatch(/^A test match is in progress/)
+    expect(test.message).toMatch(/^The test match is saved on this computer/)
   })
 
   it('in the page language', async () => {
@@ -115,8 +115,8 @@ describe('questions', () => {
       quitTitleMatch: 'Quit OpenVolley during the match?',
       quitTitleTestMatch: 'Quit OpenVolley during the test match?',
       quitBody: "Tablets on this computer's network will disconnect.",
-      quitMatchBody: 'A match is in progress. It is saved on this computer: start OpenVolley again and continue it from the home screen.',
-      quitTestMatchBody: 'A test match is in progress. It is saved on this computer: start OpenVolley again and continue it from the home screen.',
+      quitMatchBody: 'The match is saved on this computer.',
+      quitTestMatchBody: 'The test match is saved on this computer.',
       quitConfirm: 'Quit OpenVolley',
       keepRunning: 'Keep running',
       // a downloaded update (updater.rs): {{version}} for the app to fill in
@@ -169,7 +169,7 @@ describe('questions', () => {
     expect(exitQuestion()).toMatchObject({ title: 'Exit OpenVolley?', message: undefined, tone: 'default' })
     expect(exitQuestion({ live: 'official' })).toMatchObject({
       title: 'Exit OpenVolley during the match?',
-      message: 'The match is saved on this device: open OpenVolley again to continue it.',
+      message: 'The match is saved on this device.',
       tone: 'danger',
     })
   })

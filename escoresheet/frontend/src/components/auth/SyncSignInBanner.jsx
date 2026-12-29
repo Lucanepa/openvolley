@@ -75,8 +75,8 @@ export default function SyncSignInBanner({ syncStatus, compact = false }) {
             {!compact && (
               <div className="text-xs leading-snug text-stone-600">
                 {sessionExpired
-                  ? t('syncBanner.expiredBody', 'Scoring keeps working. Sign in again to save it to the cloud; waiting changes are sent right after.')
-                  : t('syncBanner.body', 'Scoring keeps working. Sign in to save it to the cloud (referee, livescore, backup); waiting changes are sent right after.')}
+                  ? t('syncBanner.expiredBody', 'Scoring keeps working. Sign in again to save it to the cloud.')
+                  : t('syncBanner.body', 'Scoring keeps working. Sign in to save it to the cloud.')}
               </div>
             )}
           </div>

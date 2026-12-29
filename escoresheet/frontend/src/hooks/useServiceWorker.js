@@ -550,7 +550,7 @@ export function installPreloadErrorNotice(win = typeof window !== 'undefined' ? 
     noteAppUpdateNeeded(UPDATE_NEEDED_FILES)
     if (told) return
     told = true
-    const text = 'A part of OpenVolley could not be loaded: a newer version is out. Reload the app after this rally.'
+    const text = 'A newer version is out. Reload the app after this rally.'
     toast.info(i18next.t?.('update.reloadAfterRally', text) || text, { duration: 0 })
   })
 }

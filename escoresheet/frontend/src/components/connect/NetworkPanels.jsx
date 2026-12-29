@@ -88,7 +88,7 @@ function TravelRouterTip() {
   return (
     <p className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-stone-600">
       <Router size={14} className="mt-0.5 shrink-0 text-stone-400" aria-hidden="true" />
-      <span>{t('connectTablets.travelRouter', 'No hall Wi-Fi? A small travel router works too, no internet needed: switch it on, connect this computer and the tablets to it, then choose Hall Wi-Fi.')}</span>
+      <span>{t('connectTablets.travelRouter', 'No hall Wi-Fi? Connect this computer and the tablets to a small travel router, then choose Hall Wi-Fi.')}</span>
     </p>
   )
 }
@@ -149,7 +149,7 @@ export function HallPanel({ served, loading, interfaces, selectedIp, onSelectIp,
   if (!served) {
     return (
       <div className={BLOCK} data-testid="hall-panel">
-        <Notice tone="warning">{t('connectTablets.lanNeedsServer', 'Tablets on the local network need the OpenVolley desktop app (or a venue box) on this computer: it serves the referee, bench and livescore pages. In a browser, choose Internet.')}</Notice>
+        <Notice tone="warning">{t('connectTablets.lanNeedsServer', 'This needs the OpenVolley desktop app on this computer. In a browser, choose Internet.')}</Notice>
       </div>
     )
   }
@@ -310,7 +310,7 @@ export function HotspotPanel({ desktop, status, loading, busy, error, wifi, wifi
         <Notice tone="info" className="mt-2">{t('connectTablets.hotspotExternal', 'This computer’s hotspot was switched on in the system settings. Tablets on it can scan the codes; switch it off there.')}</Notice>
       )}
       {!active && status?.takesOverWifi && (
-        <Notice tone="warning" className="mt-2">{t('connectTablets.takesOverWifi', 'This computer leaves its current Wi-Fi while the tablets’ Wi-Fi is on. Cloud sync pauses unless it is on a network cable.')}</Notice>
+        <Notice tone="warning" className="mt-2">{t('connectTablets.takesOverWifi', 'This computer leaves its Wi-Fi meanwhile. Without a network cable, cloud sync pauses.')}</Notice>
       )}
       {!active && status?.needsAdmin && (
         <p className="mt-2 text-xs text-stone-500">{t('connectTablets.needsAdmin', 'Your system may ask for an administrator password.')}</p>
@@ -360,7 +360,7 @@ export function ServerPanel({ user, onSignIn, syncStatus, cloudBlocked, gameNumb
     // A guest or Global match: no account, nothing to sign in to
     return (
       <div className={BLOCK} data-testid="server-panel">
-        <Notice tone="info">{t('connectTablets.serverGuest', 'A guest match needs no account. Tablets find it on the internet with the links and PINs below, while this device stays online.')}</Notice>
+        <Notice tone="info">{t('connectTablets.serverGuest', 'Tablets connect with the links and PINs below while this device is online.')}</Notice>
         <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 text-sm">
           <dt className={EYEBROW}>{t('connectTablets.gameNumber', 'Game number')}</dt>
           <dd className="font-semibold tabular-nums text-stone-900" data-testid="server-game-number">{gameNumber ?? '–'}</dd>

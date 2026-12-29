@@ -143,7 +143,7 @@ export default function CorrectionsPanel({
       if (mode === 'review' && planChangesSheet(plan) && signedAfterMatch(await db.matches.get(matchId))) {
         const ok = await confirmDialog({
           title: tr(t, 'matchEnd.signedSheetChange.title', 'Clear the signatures?'),
-          message: tr(t, 'matchEnd.signedSheetChange.correction', 'The sheet was already signed or approved. This correction clears every signature and account approval of the match end: collect them again afterwards.'),
+          message: tr(t, 'matchEnd.signedSheetChange.body', 'All signatures of the match end must be collected again.'),
           confirmLabel: tr(t, 'matchEnd.signedSheetChange.confirm', 'Change and clear'),
           cancelLabel: tr(t, 'corrections.action.cancel', 'Cancel'),
           tone: 'danger'
@@ -199,7 +199,7 @@ export default function CorrectionsPanel({
       const n = sorted.filter(e => e.type === 'timeout' && (e.setIndex ?? 1) === (ev.setIndex ?? 1) && e.payload?.team === ev.payload?.team).length
       return confirmAndApply(planRemoveTimeout(sorted, ev.id, ctx), {
         title,
-        lines: [d.text, tr(t, 'corrections.confirm.timeoutCount', '{{team}}\'s time-out count in set {{set}} goes from {{from}} to {{to}}.', {
+        lines: [d.text, tr(t, 'corrections.confirm.timeoutCount', 'Time-outs of {{team}} in set {{set}}: {{from}} → {{to}}', {
           team: d.team?.name, set: displaySetNumber(ev.setIndex, match), from: n, to: n - 1
         })]
       })
@@ -207,7 +207,7 @@ export default function CorrectionsPanel({
     if (ev.type === 'substitution') {
       return confirmAndApply(planRemoveSubstitution(sorted, ev.id, ctx), {
         title,
-        lines: [d.text, tr(t, 'corrections.confirm.subRestore', '#{{out}} returns to court at position {{position}}; later line-ups are updated.', {
+        lines: [d.text, tr(t, 'corrections.confirm.subRestore', '#{{out}} returns to position {{position}}.', {
           out: ev.payload?.playerOut ?? '?', position: ev.payload?.position || '?'
         })]
       })
@@ -360,7 +360,6 @@ export default function CorrectionsPanel({
             className="min-w-max"
           />
         </div>
-        <p className="text-xs text-stone-500">{tr(t, 'corrections.help', 'Each correction is saved when you confirm it and is listed in the correction log for the referee.')}</p>
         {!hasTeamDesignation(match) && <Chip tone="amber">{tr(t, 'corrections.chip.teamsNotSet', 'Team A/B not set: home is shown as A')}</Chip>}
       </div>
 
@@ -370,7 +369,7 @@ export default function CorrectionsPanel({
         </Banner>
       )}
       {signaturesCleared && (
-        <Banner tone="warning">{tr(t, 'corrections.banner.signaturesCleared', 'Signatures were cleared because the sheet changed. Collect them again at the match end.')}</Banner>
+        <Banner tone="warning">{tr(t, 'corrections.banner.signaturesCleared', 'The sheet changed: collect the signatures again at the match end.')}</Banner>
       )}
 
       {/* 0. What the record says that no longer fits */}
@@ -378,7 +377,7 @@ export default function CorrectionsPanel({
         <SectionCard
           title={<span className="inline-flex items-center gap-2"><AlertTriangle size={16} className="text-amber-600" aria-hidden="true" />{tr(t, 'corrections.section.issues', 'Check these entries')}</span>}
           count={issues.length}
-          hint={tr(t, 'corrections.hint.issues', 'After a correction these entries no longer fit what comes before them. Nothing was refused: correct them, or leave them if the referee decided so.')}
+          hint={tr(t, 'corrections.hint.issues', 'These entries no longer fit. Correct them, or leave them if the referee decided so.')}
         >
           <ul className="divide-y divide-stone-100" data-testid="corrections-issues">
             {issues.map(i => {
@@ -426,7 +425,7 @@ export default function CorrectionsPanel({
                       const name = teamNameWithLetter(team, ctx)
                       const ok = await confirmDialog({
                         title: tr(t, 'corrections.action.addMissedPoint', 'Add a missed point'),
-                        message: tr(t, 'corrections.confirm.addPoint', 'Give a point to {{team}} now, with its rotation and serve, as the point button does.', { team: name }),
+                        message: tr(t, 'corrections.confirm.addPoint', '{{team}} gets a point now.', { team: name }),
                         confirmLabel: tr(t, 'corrections.action.confirm', 'Confirm'),
                         cancelLabel: tr(t, 'corrections.action.cancel', 'Cancel')
                       })
@@ -524,7 +523,7 @@ export default function CorrectionsPanel({
         )}
       </SectionCard>
 
-      <SectionCard title={tr(t, 'corrections.section.lineup', 'Line-up')} hint={tr(t, 'corrections.hint.lineupAny', 'Correct a starting line-up at any time, also after rallies were played: the rotations, the serve and the libero replacements after it are recalculated.')}>
+      <SectionCard title={tr(t, 'corrections.section.lineup', 'Line-up')}>
         <div className="space-y-3">
           {played.filter(s => filter === 'all' || s.index === Number(filter)).map(s => (
             <div key={s.id ?? s.index} className="space-y-2">
@@ -635,8 +634,7 @@ export default function CorrectionsPanel({
       </SectionCard>
 
       {/* 7. Libero */}
-      <SectionCard title={tr(t, 'corrections.section.libero', 'Libero')} count={liberoRows.length}
-        hint={tr(t, 'corrections.hint.liberoEdit', 'Edit or remove a libero replacement: the line-ups after it are recalculated.')}>
+      <SectionCard title={tr(t, 'corrections.section.libero', 'Libero')} count={liberoRows.length}>
         {liberoRows.length === 0 ? <EmptyLine>{tr(t, 'corrections.empty.libero', 'No libero replacements recorded.')}</EmptyLine> : (
           <ul className="divide-y divide-stone-100">
             {liberoRows.map(({ e, d }) => (
@@ -650,7 +648,7 @@ export default function CorrectionsPanel({
 
       {/* 7b. Player numbers */}
       <SectionCard title={tr(t, 'corrections.section.numbers', 'Player numbers')}
-        hint={tr(t, 'corrections.hint.numbers', 'A number changed here is changed for the whole match: every entry before and after shows the new number, on the scoresheet and on the tablets.')}
+        hint={tr(t, 'corrections.hint.numbers', 'Changed for the whole match.')}
         action={editable && (
           <Button variant="secondary" size="md" icon={Hash} className={HIT} onClick={() => setForm({ kind: 'renumber' })}>
             {tr(t, 'corrections.action.renumber', 'Change a number')}

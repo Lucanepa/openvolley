@@ -756,7 +756,7 @@ const App: React.FC<AppScoresheetProps> = ({ matchData, autoAction, dataReady = 
             fontSize: '16px',
             maxWidth: '400px'
           }}>
-            {t('scoresheetPdf.generatingPdfMessage', 'Please wait while the scoresheet is being converted to PDF. This may take a few seconds.')}
+            {t('scoresheetPdf.generatingPdfMessage', 'This can take a few seconds.')}
           </p>
         </div>
       )}

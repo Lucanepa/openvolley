@@ -171,7 +171,7 @@ describe('Edit roster during the match: the liberos', () => {
     await openHomeRosterEditor()
     fireEvent.change(liberoOf(9), { target: { value: '' } })
     await waitFor(() => expect(screen.getByTestId('libero-slots-kept')).toBeTruthy())
-    expect(screen.getByTestId('libero-slots-kept').textContent).toMatch(/The liberos keep L1 and L2: the match record already refers to them/)
+    expect(screen.getByTestId('libero-slots-kept').textContent).toMatch(/The liberos keep L1 and L2/)
     expect(liberoOf(10)).toHaveValue('libero2')
     await saveEditor(homeId, (players) => {
       expect(mark(players, 9)).toBe('')

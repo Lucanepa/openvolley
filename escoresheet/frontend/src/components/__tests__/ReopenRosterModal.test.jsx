@@ -58,7 +58,7 @@ describe('ReopenRosterModal', () => {
     open(vi.fn(), 'licence')
     const info = screen.getByRole('button', { name: 'What goes in the licence column' })
     fireEvent.click(info)
-    expect(screen.getByTestId('licence-info').textContent).toMatch(/licence number identifies the player/)
+    expect(screen.getByTestId('licence-info').textContent).toMatch(/Swiss Volley licence number/)
     expect(screen.getByTestId('licence-info').textContent).toMatch(/dd\.mm\.yyyy/)
   })
 
@@ -236,7 +236,7 @@ describe('ReopenRosterModal: the libero select', () => {
     expect(liberoOf(10)).toHaveValue('libero2')
     // the lone L2 keeps its own value and may still become L1 by hand
     expect(options(liberoOf(10))).toEqual([['', 'No libero'], ['libero1', 'L1'], ['libero2', 'L2']])
-    expect(screen.getByTestId('libero-slots-kept').textContent).toMatch(/keep L1 and L2: the match record already refers to them/)
+    expect(screen.getByTestId('libero-slots-kept').textContent).toMatch(/keep L1 and L2/)
     expect(save(onSave).map(p => [p.number, p.libero])).toEqual([[1, ''], [9, ''], [10, 'libero2']])
   })
 

@@ -265,7 +265,7 @@ describe('LOG-15: an injured player nobody may replace (Swiss exam Q226)', () =>
     await tap(button('Injury', playerMenu()))
     await waitFor(() => expect(dialog(/No legal substitution/)).toBeTruthy(), { timeout: 5000 })
     const forfait = dialog(/No legal substitution/)
-    expect(forfait.textContent).toMatch(/incomplete for the MATCH/)
+    expect(forfait.textContent).toMatch(/the sets left and the match/)
     expect(button('Confirm forfait (match)', forfait)).toBeTruthy()
     expect(button('Confirm forfait (set)', forfait)).toBeFalsy()
   }, 60000)

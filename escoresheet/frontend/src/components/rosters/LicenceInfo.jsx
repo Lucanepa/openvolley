@@ -14,7 +14,7 @@ export function LicenceInfo({ className = 'ml-1 normal-case tracking-normal' }) 
       closeLabel={t('common.close', 'Close')}
     >
       <span data-testid="licence-info" className="block text-[13px] font-normal leading-snug text-stone-700">
-        {t('idMode.info.licence', 'The Swiss Volley licence number identifies the player on the scoresheet. Dates of birth are no longer used (data protection). For someone without a licence, type the date of birth with dots (dd.mm.yyyy).')}
+        {t('idMode.info.licence', 'The Swiss Volley licence number. No licence? Type the date of birth (dd.mm.yyyy).')}
       </span>
     </InfoHint>
   )

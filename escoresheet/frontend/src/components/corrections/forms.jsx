@@ -97,7 +97,7 @@ export function TimeoutForm({ ctx, events, sets, mode, liveSetIndex, preset = {}
           {tr(t, 'corrections.preview.paperTimeout', '"T" at {{score}} in the time-out box of {{team}}, set {{set}}.', {
             score: formatScore(entry, team, ctx), team: teamLabel(team, ctx).name, set: displaySetNumber(setIndex, ctx.match)
           })}
-          {delegate && <span className="block mt-1 text-xs text-stone-500">{tr(t, 'corrections.preview.liveTimeout', 'Starts the time-out with its countdown, as the TO button does.')}</span>}
+          {delegate && <span className="block mt-1 text-xs text-stone-500">{tr(t, 'corrections.preview.liveTimeout', 'Starts the time-out countdown.')}</span>}
         </p>
       )}
     >
@@ -597,7 +597,7 @@ export function FinalScoreForm({ ctx, events, sets, setRow, busy, onCancel, onCo
       )}
     >
       <p className="text-sm text-stone-600">
-        {tr(t, 'corrections.hint.finalScore', 'Only the end of the set can be corrected: a point added after the last point, or the last point removed. Points missed in the middle of a set cannot be fixed (Swiss scorekeeper course).')}
+        {tr(t, 'corrections.hint.finalScore', 'Only the last point of the set can be added or removed.')}
       </p>
       <p className="text-sm font-semibold text-stone-900 tabular-nums">{tr(t, 'corrections.field.currentFinal', 'Now')}: {formatScore({ home: current.homePoints, away: current.awayPoints }, null, ctx)}</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label={tr(t, 'corrections.form.finalScore', 'Set {{set}}: correct final score', { set })}>

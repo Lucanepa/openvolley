@@ -30,7 +30,7 @@ describe('GlobalLivePanel', () => {
     // in the (i) beside it (28.11.2026)
     fireEvent.click(within(screen.getByTestId('global-live-listed-hint')).getByRole('button'))
     expect(screen.getByTestId('global-live-listed-hint').querySelector('[data-info-panel]').textContent).toBe(en.globalLive.listedHint)
-    expect(en.globalLive.listedHint).toMatch(/needs a code of its own/)
+    expect(en.globalLive.listedHint).toMatch(/need a code of their own/)
   })
 
   it('joins another device\'s code, and refuses a wrong one', () => {

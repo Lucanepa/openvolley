@@ -113,7 +113,7 @@ describe('UpdateBanner on the match screens (whenUpdateNeeded)', () => {
     act(() => noteAppUpdateNeeded('server', noCheck))
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Update needed')
-    expect(dialog).toHaveTextContent(/too old for the server/)
+    expect(dialog).toHaveTextContent(/safe on this device/)
   })
 
   it('Refresh while another tab has a match open: says the update waits, activates nothing', async () => {
@@ -125,7 +125,7 @@ describe('UpdateBanner on the match screens (whenUpdateNeeded)', () => {
     act(() => noteAppUpdateNeeded('files', noCheck))
     render(<UpdateBanner whenUpdateNeeded />)
     const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent(/could not be loaded/)
+    expect(dialog).toHaveTextContent(/Refresh after this rally/)
     fireEvent.click(screen.getByText('Refresh to update'))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/another window/))
     expect(waiting.postMessage).not.toHaveBeenCalled()

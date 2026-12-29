@@ -54,7 +54,7 @@ describe('CorrectionBoard', () => {
     expect(screen.getByTestId('correction-board')).toBeTruthy()
     expect(scoreOf('left') + scoreOf('right')).toBe(22)
     expect(within(screen.getByTestId('board-team-left')).getAllByRole('button', { name: /^Position / })).toHaveLength(6)
-    expect(screen.getByText('No changes yet. Nothing is saved until you tap Save.')).toBeTruthy()
+    expect(screen.getByText('No changes yet.')).toBeTruthy()
   })
 
   it('stages + and −, redraws at once, takes back the last change, and saves them all in one write', async () => {
@@ -170,10 +170,10 @@ describe('CorrectionBoard', () => {
     fireEvent.click(screen.getByTestId('board-plus-left'))
     const extra = { id: 9999, matchId: 1, type: 'remark', setIndex: 2, seq: 9999, payload: {} }
     rerender(<CorrectionBoard {...props} events={[...props.events, extra]} />)
-    expect(screen.getByText(/The match changed while the board was open/)).toBeTruthy()
+    expect(screen.getByText(/The match changed meanwhile/)).toBeTruthy()
     expect(screen.getByTestId('board-save').disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Start again' }))
-    expect(screen.getByText('No changes yet. Nothing is saved until you tap Save.')).toBeTruthy()
+    expect(screen.getByText('No changes yet.')).toBeTruthy()
   })
 
   it('Close with changes asks first; List remembers the choice', async () => {
@@ -224,7 +224,7 @@ describe('CorrectionBoard', () => {
     const moment = screen.getByTestId('board-lose-set-moment')
     expect(moment.value).toBe('')
     expect(screen.getByTestId('board-lose-set-apply').disabled).toBe(true)
-    expect(screen.getByTestId('board-lose-set-preview').textContent).toMatch(/Choose the score at which the fault happened/)
+    expect(screen.getByTestId('board-lose-set-preview').textContent).toMatch(/Choose the score at the fault/)
     // the final score is no moment of the fault
     expect([...moment.querySelectorAll('option')].some(o => /A 25:12 B/.test(o.textContent))).toBe(false)
     const at17 = [...moment.querySelectorAll('option')].find(o => /A 17:\d+ B/.test(o.textContent))

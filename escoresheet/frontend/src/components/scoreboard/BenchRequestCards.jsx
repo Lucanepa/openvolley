@@ -30,7 +30,7 @@ export default function BenchRequestCards({ queue, teams, rallyInPlay, donePairs
   const decline = async (entry) => {
     const reason = await askText({
       title: t('benchRequests.scorer.declineTitle', 'Decline the request?'),
-      message: t('benchRequests.scorer.declineMessage', 'The bench sees that it was declined, and your reason.'),
+      message: t('benchRequests.scorer.declineMessage', 'The bench sees your reason.'),
       label: t('benchRequests.scorer.reason', 'Reason (optional)'),
       confirmLabel: t('benchRequests.scorer.decline', 'Decline')
     })

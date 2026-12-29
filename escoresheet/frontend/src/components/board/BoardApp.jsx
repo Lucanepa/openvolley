@@ -104,7 +104,7 @@ export function BoardCodeForm({ onSubmit, initialValue = '' }) {
   return (
     <Panel testId="board-code-form" state="form">
       <h1 className={TITLE}>{t('board.formTitle', 'Show a match on this scoreboard')}</h1>
-      <p className={BODY}>{t('board.formIntro', 'Type the scoreboard code from the scoring device (Match menu, Devices and data, Show on a scoreboard) or a league game number.')}</p>
+      <p className={BODY}>{t('board.formIntro', 'Type the scoreboard code from the scoring device, or a league game number.')}</p>
       <form className="flex w-full max-w-[min(86vw,1000px)] flex-col items-stretch gap-[2vmin]" onSubmit={submit} noValidate>
         <label className="sr-only" htmlFor="board-code-input">{t('board.inputLabel', 'Scoreboard code or game number')}</label>
         <input
@@ -146,12 +146,12 @@ function StatusScreen({ view, onAnother, compact = false }) {
   const content = {
     connecting: [t('board.connecting', 'Connecting…'), t('board.connectingBody', 'Looking for the match.')],
     'not-found': game
-      ? [t('board.gameNotFoundTitle', 'Game {{game}} is not live', { game }), t('board.gameNotFoundBody', 'The score appears as soon as the scorer starts the match. This scoreboard checks again by itself.')]
-      : [t('board.notFoundTitle', 'No match with this code'), t('board.notFoundBody', 'Check the code on the scoring device. This scoreboard checks again by itself.')],
-    ended: [t('board.endedTitle', 'This code has ended'), t('board.endedBody', 'The scorer made a new code or stopped sharing the match. Type the new code to go on.')],
-    waiting: [t('board.waitingTitle', 'Waiting for the scorer'), t('board.waitingBody', 'The match is found. The score appears as soon as the scoring device sends it.')],
+      ? [t('board.gameNotFoundTitle', 'Game {{game}} is not live', { game }), t('board.gameNotFoundBody', 'The score appears when the match starts.')]
+      : [t('board.notFoundTitle', 'No match with this code'), t('board.notFoundBody', 'Check the code on the scoring device.')],
+    ended: [t('board.endedTitle', 'This code has ended'), t('board.endedBody', 'Type the new code from the scorer.')],
+    waiting: [t('board.waitingTitle', 'Waiting for the scorer'), t('board.waitingBody', 'The score appears by itself.')],
     'rate-limited': [t('board.rateLimitedTitle', 'Too many tries'), t('board.rateLimitedBody', 'This scoreboard tries again in {{seconds}} s.', { seconds: view.retryAfter ?? 60 })],
-    offline: [t('board.offlineTitle', 'No connection to the server'), t('board.offlineBody', 'Check the network of this screen. The scoreboard reconnects by itself.')]
+    offline: [t('board.offlineTitle', 'No connection to the server'), t('board.offlineBody', 'Check the network of this screen.')]
   }[view.state] || [t('board.connecting', 'Connecting…'), '']
   const [title, body] = content
   // The stream overlay: one small line where the score bug goes, no panel over the video

@@ -16,7 +16,7 @@ import it_ from '../../i18n/locales/it.json'
 
 const sb = readFileSync(resolve(__dirname, '../Scoreboard.jsx'), 'utf8')
 const KEYS = [
-  'scoreboard.modals.undoQuestion', 'scoreboard.modals.subOut', 'scoreboard.modals.subIn',
+  'scoreboard.modals.subOut', 'scoreboard.modals.subIn',
   'scoreboard.modals.nthSubstitution',
   'scoreboard.rotateDeviceTitle', 'scoreboard.rotateDeviceMessage', 'scoreboard.rotateDeviceTip',
   'scoreboard.rotateScreenTitle', 'scoreboard.rotateScreenMessage',

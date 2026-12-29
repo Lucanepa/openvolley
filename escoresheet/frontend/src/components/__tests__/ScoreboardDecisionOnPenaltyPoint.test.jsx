@@ -229,7 +229,7 @@ describe('Scoreboard: decision change after a penalty point', () => {
     fireEvent.click(dialogButton(/Set 1 end/, 'Decision change'))
     await waitFor(() => expect(dialog(/Confirm undo/)).toBeTruthy(), { timeout: 5000 })
     expect(dialog(/Set 1 end/)).toBeFalsy()
-    expect(dialog(/Confirm undo/).textContent).toContain('undo the sanction first')
+    expect(dialog(/Confirm undo/).textContent).toContain('Undo the sanction first')
     // what goes: the delay penalty, with its point
     expect(dialog(/Confirm undo/).textContent).toMatch(/Delay penalty[^]*\+1 point to/)
     expect(dialog(/Replay the rally/)).toBeFalsy()
@@ -288,7 +288,7 @@ describe('Scoreboard: decision change after a penalty point', () => {
     fireEvent.click(dialogButton(/Change of courts required/, 'Decision change'))
     await waitFor(() => expect(dialog(/Confirm undo/)).toBeTruthy(), { timeout: 5000 })
     expect(dialog(/Change of courts required/)).toBeFalsy()
-    expect(dialog(/Confirm undo/).textContent).toContain('undo the sanction first')
+    expect(dialog(/Confirm undo/).textContent).toContain('Undo the sanction first')
     expect(dialog(/Confirm undo/).textContent).toMatch(/Delay penalty[^]*\+1 point to/)
 
     // Cancelled: the change of courts is asked again, nothing written

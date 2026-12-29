@@ -781,7 +781,7 @@ const ImportScoresheet: React.FC<{ action: 'preview' | 'print' | 'save' | 'getBl
         {t('scoresheetSite.import.title', 'Scoresheet viewer')}
       </h1>
       <div style={{ color: '#666', textAlign: 'center', maxWidth: '400px' }}>
-        {t('scoresheetSite.import.body', 'Open a scoresheet JSON file to view it, print it or save it as a PDF.')}
+        {t('scoresheetSite.import.body', 'Open a scoresheet JSON file.')}
       </div>
 
       <input

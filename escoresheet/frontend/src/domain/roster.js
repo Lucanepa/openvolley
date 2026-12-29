@@ -161,11 +161,11 @@ export function validateReopenedRoster(editedPlayers, originalPlayers, reference
     if (!referencedNumbers.has(num)) continue
     const now = editedById.get(orig.id)
     if (!now) {
-      errors.push(tr(t, 'scoreboard.reopenRoster.inRecord', '#{{n}} appears in the match record and cannot be removed. Correct or delete its events in the corrections first.', { n: num }))
+      errors.push(tr(t, 'scoreboard.reopenRoster.inRecord', '#{{n}} is in the match record. Delete its events in the corrections first.', { n: num }))
     } else if (String(now.number) !== num) {
       const to = String(Number(now.number))
       if (referencedNumbers.has(to)) {
-        errors.push(tr(t, 'scoreboard.reopenRoster.renumberTaken', '#{{n}} cannot be renumbered to #{{to}}: #{{to}} is already used in the match record. Correct the events in the corrections instead.', { n: num, to }))
+        errors.push(tr(t, 'scoreboard.reopenRoster.renumberTaken', '#{{n}} cannot become #{{to}}: #{{to}} is already in the match record. Correct its events in the corrections.', { n: num, to }))
       } else {
         renumbers.push({ from: num, to })
       }

@@ -21,7 +21,7 @@ describe('JanuaryDobNotice', () => {
   })
   it('one person', () => {
     const { container } = render(<JanuaryDobNotice roster={roster.slice(0, 1)} bench={[]} />)
-    expect(container.textContent).toContain('Date of birth on 1 January: Muster Anna (01.01.1900). It is often a placeholder')
+    expect(container.textContent).toContain('Date of birth on 1 January: Muster Anna (01.01.1900). Check it.')
   })
   it('a Swiss match (licence mode): the dates among the licences', () => {
     const swiss = [{ number: 2, lastName: 'Licence', firstName: 'Lia', dob: '123456' }, ...roster]

@@ -102,7 +102,7 @@ describe('describeScoresheetLoadError', () => {
     const t = ((key: string, opts: any) => { calls.push([key, opts]); return `${key}|${opts?.path ?? ''}` }) as any
     const missing = describeScoresheetLoadError({ status: 404 }, '2026-10-05, Spiel 7', t)
     expect(missing).toEqual({ kind: 'notfound', title: 'scoresheetSite.load.notfound.title|2026-10-05, Spiel 7', message: 'scoresheetSite.load.notfound.message|2026-10-05, Spiel 7' })
-    expect(calls[1][1].defaultValue).toContain('No scoresheet uploaded by this account was found: {{path}}')
+    expect(calls[1][1].defaultValue).toContain('This account has not uploaded this scoresheet: {{path}}')
     expect(describeScoresheetLoadError({ status: 401 }, p, t).title).toBe('scoresheetSite.load.signin.title|')
     // an unknown failure keeps the storage error's own message
     expect(describeScoresheetLoadError({ status: 500, message: 'Storage operation failed' }, p, t)).toMatchObject({ kind: 'error', title: 'scoresheetSite.load.error.title|', message: 'Storage operation failed' })

@@ -43,7 +43,6 @@ export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule 
   const isoOf = (clock) => typedStartNear(defaultTime, clock) ?? parseLocalDateTimeToISO(splitLocalDateTime(defaultTime).date, clock)
   const startIso = time ? isoOf(time) : null
   const problem = startIso ? startTimeProblem(startIso, opened) : null
-  const scheduledInFuture = startTimeProblem(defaultTime, opened) === 'future'
 
   const handleConfirm = () => {
     if (!time || reasonMissing || problem) return
@@ -86,9 +85,7 @@ export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule 
         )}
         {choose && !time && (
           <p className="text-sm text-stone-600" style={{ marginBottom: '20px' }} data-testid="set-start-choice-hint">
-            {scheduledInFuture
-              ? t('scoreboard.startChoiceHintLater', { scheduled: scheduledClock, now: nowClock, defaultValue: 'The match is scheduled for {{scheduled}}, it is {{now}} now. Which time did set 1 start?' })
-              : t('scoreboard.startChoiceHint', { scheduled: scheduledClock, now: nowClock, defaultValue: 'The match was scheduled for {{scheduled}}, it is {{now}} now. Which time did set 1 start?' })}
+            {t('scoreboard.startChoiceHint', 'When did set 1 start?')}
           </p>
         )}
         {(!choose || time) && (
@@ -98,7 +95,7 @@ export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule 
         )}
         {problem === 'future' && (
           <p role="alert" className="text-sm font-medium text-red-700" style={{ marginTop: '-12px', marginBottom: '16px' }} data-testid="set-start-future">
-            {t('scoreboard.startInFuture', { time, now: nowClock, defaultValue: '{{time}} has not come yet (it is {{now}}): a set cannot start later than now. Choose the time the first service was whistled.' })}
+            {t('scoreboard.startInFuture', { time, now: nowClock, defaultValue: '{{time}} has not come yet (it is {{now}}). Enter the time of the first service.' })}
           </p>
         )}
         {fromSchedule && time && !problem && (

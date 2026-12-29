@@ -226,6 +226,6 @@ describe('Correction board (Corrections)', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Set 1' }))
     await settle()
     fireEvent.click(await waitFor(() => screen.getByTestId('board-reopen-set')))
-    await waitFor(() => expect(screen.getByText('Reopen set 1? This will delete all subsequent sets and their events.')).toBeTruthy(), { timeout: 3000 })
+    await waitFor(() => expect(screen.getByText('Reopen set 1? The later sets are deleted.')).toBeTruthy(), { timeout: 3000 })
   })
 })

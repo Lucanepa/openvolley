@@ -65,7 +65,7 @@ describe('StartupConnectivityModal while offline', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
     render(<StartupConnectivityModal open connectionStatuses={full({ db: 'connected', supabase: 'offline', websocket: 'connected' }, 'disconnected')} onDismiss={() => {}} onGoOffline={() => {}} />)
     expect(screen.getByText('Connected via local server')).toBeInTheDocument()
-    expect(screen.getByText(/cloud sync starts as soon as this device is online/)).toBeInTheDocument()
+    expect(screen.getByText(/kept here and sent later/)).toBeInTheDocument()
     const offline = screen.getByText('Offline')
     expect(offline.className).toContain('text-stone-500')
     expect(offline.className).not.toContain('text-red')
