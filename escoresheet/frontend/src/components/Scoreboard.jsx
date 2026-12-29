@@ -158,7 +158,7 @@ import { DateTimeField } from '../ui/DateField.jsx'
 import { askConfirm } from '../utils/askConfirm.js'
 import { freeStorageBytes, isStorageFullError, LOW_STORAGE_BYTES } from '../utils/storageSpace'
 import { backdropDismiss } from '../ui/backdropDismiss.js'
-import { ArrowUpDown, ChevronDown, Cross, LayoutDashboard, Pin, Pointer, RotateCcw } from 'lucide-react'
+import { ArrowUpDown, ChevronDown, Cross, LayoutDashboard, Pencil, Pin, Pointer, RotateCcw } from 'lucide-react'
 import { LiberoMoveBoxes, LiberoMoveTitle } from './scoreboard/LiberoMove.jsx'
 import { useDiagCommits } from '../diagnostics/commits'
 import { preload, usePreloaded } from '../utils/preload'
@@ -5936,8 +5936,11 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     const lineup = changeableLineup(teamKey)
     return lineup && (
       <button type="button" className="court-change-lineup" data-side={side} data-testid={`change-lineup-${side}`}
+        aria-label={t('scoreboard.changeLineup', 'Change line-up')} title={t('scoreboard.changeLineup', 'Change line-up')}
         onClick={() => setLineupModal({ team: teamKey, mode: 'initial', lineup })}>
-        {t('scoreboard.changeLineup', 'Change line-up')}
+        {/* a small court has room for the pencil only (styles.css) */}
+        <span>{t('scoreboard.changeLineup', 'Change line-up')}</span>
+        <Pencil size={18} aria-hidden="true" />
       </button>
     )
   }
@@ -19120,9 +19123,10 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                         it across. */}
                     <div style={{
                       display: 'grid',
-                      gridTemplateColumns: 'minmax(0, 1fr) minmax(0, calc(380px * var(--scale-factor))) minmax(0, 1fr)',
+                      // the sides keep room for the team name on an 8" tablet
+                      gridTemplateColumns: 'minmax(0, 1fr) minmax(0, min(calc(380px * var(--scale-factor)), 46%)) minmax(0, 1fr)',
                       alignItems: 'center',
-                      columnGap: 'calc(40px * var(--scale-factor))',
+                      columnGap: 'min(calc(40px * var(--scale-factor)), 2.5vw)',
                       width: '100%',
                       marginTop: vmin(10)
                     }}>
@@ -19156,7 +19160,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                             alt={t('common.servingTeam')}
                             style={{ ...serveBallBaseStyle, width: vmin(11), height: vmin(11) }}
                           />
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', maxWidth: '100%', fontSize: 'calc(15px * var(--scale-factor))', fontWeight: 600, color: 'var(--ov-text, #1c1917)' }}>
+                          <span style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '2px 6px', maxWidth: '100%', fontSize: 'calc(15px * var(--scale-factor))', fontWeight: 600, color: 'var(--ov-text, #1c1917)' }}>
                             <span style={{ ...teamBoxStyle(team.color), padding: '2px 7px', borderRadius: '4px', fontSize: '0.8em', fontWeight: 700 }}>{label}</span>
                             <span style={{ minWidth: 0, overflowWrap: 'anywhere', textAlign: 'center' }}>{name}</span>
                           </span>

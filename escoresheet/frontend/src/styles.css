@@ -2970,6 +2970,31 @@ button:disabled {
   left: 70.2%;
 }
 
+.court-change-lineup svg {
+  display: none;
+}
+
+/* 8" tablets: no room for the words between the discs */
+@container court (max-height: 330px) {
+  .court-change-lineup {
+    top: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+    transform: translate(-50%, -50%);
+  }
+
+  .court-change-lineup span {
+    display: none;
+  }
+
+  .court-change-lineup svg {
+    display: block;
+  }
+}
+
 /* Under the mouse a player grows a little and keeps the shadow (a script set
    it to none when the mouse left, and it never came back) */
 @media (hover: hover) {
