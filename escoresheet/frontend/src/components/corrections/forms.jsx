@@ -11,7 +11,7 @@ import { Checkbox } from '../../ui/Checkbox.jsx'
 import { Switch } from '../../ui/Switch.jsx'
 import {
   scoreTimeline, courtAt, applyPlanToEvents, planAddTimeout, planAddSubstitution, planAddSanction,
-  planEditEvent, planRemoveSubstitution, planSetTimes, planAdjustFinalScore, emptyPlan
+  planEditEvent, lostFollowers, planRemoveSubstitution, planSetTimes, planAdjustFinalScore, emptyPlan
 } from '../../domain/manualCorrections'
 import {
   tr, formatScore, plainScore, scoreBeforeEvent, teamLabel, teamLetter, sanctionLabel, sanctionTarget,
@@ -22,7 +22,7 @@ import { startScheduleOf } from '../../utils/setStartTime'
 import { zonedParts, zurichWallTimeMs } from '../../ui/format'
 import { scoreFromPointEvents } from '../../domain/rules'
 import {
-  CorrectionForm, SetPicker, TeamPicker, ScoreAtPicker, PlayerPicker, FieldGroup, CourtMini, withRemark
+  CorrectionForm, SetPicker, TeamPicker, ScoreAtPicker, PlayerPicker, FieldGroup, CourtMini, withRemark, followerQuestions
 } from './shared.jsx'
 
 const setOf = (e) => e?.setIndex ?? 1
@@ -263,6 +263,9 @@ export function SanctionForm({ ctx, events, sets, players, mode, liveSetIndex, p
   const [who, setWho] = useState(editEvent ? whoOfPayload(p0) : (preset.playerNumber != null ? 'player' : whoOfPayload(p0)))
   const [number, setNumber] = useState(p0.playerNumber ?? preset.playerNumber ?? null)
   const [pointChoice, setPointChoice] = useState(null) // 'given' | 'now'
+  // Edit: what the sanction gave before and no longer gives goes too, or stays ('yes' | 'no')
+  const [alsoPoint, setAlsoPoint] = useState(null)
+  const [alsoSub, setAlsoSub] = useState(null)
 
   const teamSanction = type && isTeamSanctionType(type)
   const atLive = liveIdx != null && at === liveIdx
@@ -286,12 +289,17 @@ export function SanctionForm({ ctx, events, sets, players, mode, liveSetIndex, p
     return { playerType: who, playerNumber: number }
   }, [who, number, teamSanction])
 
+  const lost = useMemo(() => (editEvent && type && team ? lostFollowers(events, editEvent, { type, team, ...target }) : {}), [events, editEvent, type, team, target])
+
   const plan = useMemo(() => {
     if (!setIndex || !team || !type || at == null) return null
+    if ((lost.point && !alsoPoint) || (lost.substitution && !alsoSub)) return null // to answer first
     if (!teamSanction && (!who || (!OFFICIAL_ROLES[who] && number == null))) return null
     const values = { setIndex, team, type, target, at, pointAlreadyGiven: awardsPoint(type) ? pointGiven : true }
-    return editEvent ? planEditEvent(events, editEvent.id, values, ctx) : planAddSanction(events, values, ctx)
-  }, [events, setIndex, team, type, at, target, teamSanction, who, number, pointGiven, editEvent, ctx])
+    return editEvent
+      ? planEditEvent(events, editEvent.id, { ...values, also: { point: alsoPoint === 'yes', substitution: alsoSub === 'yes' } }, ctx)
+      : planAddSanction(events, values, ctx)
+  }, [events, setIndex, team, type, at, target, teamSanction, who, number, pointGiven, editEvent, ctx, lost, alsoPoint, alsoSub])
 
   const entry = timeline[at]
   const code = type && (teamSanction ? sanctionTarget({ type }, t).code : sanctionTarget({ type, ...target }, t).code)
@@ -369,6 +377,12 @@ export function SanctionForm({ ctx, events, sets, players, mode, liveSetIndex, p
           />
         </FieldGroup>
       )}
+      {followerQuestions(lost, events, ctx).map(q => (
+        <FieldGroup key={q.key} label={q.title}>
+          <SegmentedControl ariaLabel={q.title} options={[{ value: 'yes', label: q.yes }, { value: 'no', label: q.no }]}
+            value={q.key === 'point' ? alsoPoint : alsoSub} onChange={q.key === 'point' ? setAlsoPoint : setAlsoSub} />
+        </FieldGroup>
+      ))}
     </CorrectionForm>
   )
 }

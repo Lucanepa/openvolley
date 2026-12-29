@@ -37,7 +37,7 @@ import {
 } from '../../domain/describe'
 import {
   planAddPoint, planRemovePoint, planLastPointOtherTeam, planRotateTeam, planCoinToss, planSet5CoinToss,
-  planRemoveTimeout, planRemoveSubstitution, planRemoveSanction, planRemoveEntry, scoreTimeline, courtAt,
+  planRemoveTimeout, planRemoveSubstitution, planRemoveEntry, scoreTimeline, courtAt,
   emptyPlan, errorText, entryActions
 } from '../../domain/manualCorrections'
 import { baseDraft, buildDraft, applyStep, combinedPlan, newIssues, stepLines, planScoreTo } from '../../domain/correctionDraft'
@@ -50,7 +50,7 @@ import LoseSetCard from './LoseSetCard.jsx'
 import { applyCorrectionPlan, planChangesSheet, signedAfterMatch } from '../../services/corrections/applyCorrectionPlan'
 import { useConfirmAction } from '../../hooks/useConfirmAction'
 import { planSwitchSides, teamASide, firstServerOf } from './liveActions'
-import { TeamDot, HIT } from './shared.jsx'
+import { TeamDot, HIT, askRemoveSanction } from './shared.jsx'
 import { TimeoutForm, SubstitutionForm, SanctionForm, RemarkForm, SetTimesForm, playedSets } from './forms.jsx'
 import { LineupForm, EntryForm, CoinTossForm, GameCaptainForm, RenumberForm } from './moreForms.jsx'
 
@@ -498,22 +498,7 @@ export default function CorrectionBoard({
   const removeEntry = async (ev) => {
     if (ev.type === 'timeout') return stage(planRemoveTimeout(draft.events, ev.id, ctx))
     if (ev.type === 'substitution') return stage(planRemoveSubstitution(draft.events, ev.id, ctx))
-    if (ev.type === 'sanction') {
-      let p = planRemoveSanction(draft.events, ev.id, {}, ctx)
-      if (awardsPoint(ev.payload?.type) && live) {
-        const withPoint = planRemoveSanction(draft.events, ev.id, { removePoint: true }, ctx)
-        if (!withPoint.error) {
-          const both = await confirmDialog({
-            title: tr(t, 'corrections.confirm.removePointTitle', 'Remove the penalty point too?'),
-            message: tr(t, 'corrections.confirm.removePoint', 'The point it gave is still the last point of this set. Remove it as well (as Undo would)?'),
-            confirmLabel: tr(t, 'corrections.action.removeBoth', 'Remove the point too'),
-            cancelLabel: tr(t, 'corrections.action.keepPoint', 'Keep the point')
-          })
-          if (both) p = withPoint
-        }
-      }
-      return stage(p)
-    }
+    if (ev.type === 'sanction') return stage(await askRemoveSanction({ events: draft.events, ev, ctx, confirmDialog }))
     return stage(planRemoveEntry(draft.events, ev.id, ctx))
   }
   const removeRemark = async (index) => {
