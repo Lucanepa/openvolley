@@ -22,6 +22,18 @@ export const LITE_GRAPHICS_ON_ANDROID = true
 
 export const LITE_GRAPHICS_CLASS = 'ov-lite'
 
+/**
+ * A weak device by what it says of itself, before the device check has run:
+ * Android 9 or older, or at most 2 GB of memory (navigator.deviceMemory,
+ * Chrome and the Android WebView). It starts with the light look
+ * (lookSettings lookDefaults); a switch the scorer set wins.
+ */
+export function isWeakDevice(nav = typeof navigator !== 'undefined' ? navigator : null) {
+  const android = /Android (\d+)/i.exec(nav?.userAgent || '')
+  if (android && Number(android[1]) <= 9) return true
+  return Number(nav?.deviceMemory) > 0 && Number(nav.deviceMemory) <= 2
+}
+
 /** The Android app (Capacitor): not the web (Android's Chrome too), the desktop apps or iOS. */
 export function isAndroidApp(nav = typeof navigator !== 'undefined' ? navigator : null) {
   return isNativeApp() && /Android/i.test(nav?.userAgent || '')

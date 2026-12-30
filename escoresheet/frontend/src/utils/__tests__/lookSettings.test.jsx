@@ -7,9 +7,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   LOOK_KEYS, LOOK_SWITCHES, NO_MOTION_ATTR, applyLook, getLook, initLook, lookDefaults, pdfSharpFor, readLook,
-  readStoredSwitch, resetLookForTests, setLook, useLook
+  readStoredSwitch, resetLookForTests, setLook, storedOnlyDefaults, useLook
 } from '../lookSettings'
-import { LITE_GRAPHICS_CLASS, liteGraphicsOn, privacyCoverFill } from '../liteGraphics'
+import { LITE_GRAPHICS_CLASS, isWeakDevice, liteGraphicsOn, privacyCoverFill } from '../liteGraphics'
 import { APP_VIEW_ATTR, currentInAppView, openAppWindow } from '../openAppWindow'
 import LineupSetOverlay from '../../components/scoreboard/LineupSetOverlay'
 
@@ -307,5 +307,22 @@ describe('pdfSharpFor: the setting, read by the page that makes the PDF', () => 
     locked.parent = locked
     expect(pdfSharpFor(locked)).toBe(true)
     expect(pdfSharpFor(undefined)).toBe(true)
+  })
+})
+
+describe('a weak device', () => {
+  const nav = (android, deviceMemory) => ({ userAgent: `Mozilla/5.0 (Linux; Android ${android}; X; wv) Chrome/120.0`, deviceMemory })
+  it('is Android 9 or older, or has 2 GB of memory or less', () => {
+    expect(isWeakDevice(nav('8.0.0', 4))).toBe(true)
+    expect(isWeakDevice(nav('9', undefined))).toBe(true)
+    expect(isWeakDevice(nav('13', 2))).toBe(true)
+    expect(isWeakDevice(nav('13', 4))).toBe(false)
+    expect(isWeakDevice(nav('10', undefined))).toBe(false)
+    expect(isWeakDevice({ userAgent: 'Mozilla/5.0 (Macintosh)' })).toBe(false)
+  })
+  it('starts with the four switches off, also on the referee and bench pages', () => {
+    const off = { blur: false, motion: false, clockSeconds: false, pdfSharp: false }
+    expect(lookDefaults({ androidApp: true, weak: true })).toEqual(off)
+    expect(storedOnlyDefaults({ androidApp: true, weak: true })).toEqual(off)
   })
 })

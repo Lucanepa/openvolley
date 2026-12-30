@@ -385,6 +385,15 @@ describe('useAutoDeviceCheck: once per device, on a quiet Home only', () => {
     return win
   }
 
+  it('a slow device: the light look at once, a switch the scorer set stays, no card', async () => {
+    vi.useFakeTimers()
+    localStorage.setItem('ov.look.clockSeconds', 'true')
+    render(<Auto ready win={idleWindow()} run={async () => result()} />)
+    await act(async () => { vi.advanceTimersByTime(AUTO_CHECK_DELAY_MS); await vi.runAllTimersAsync() })
+    expect(['blur', 'motion', 'clockSeconds', 'pdfSharp'].map((k) => localStorage.getItem(`ov.look.${k}`))).toEqual(['false', 'false', 'true', 'false'])
+    expect(readCheck().answer).toBe('applied')
+  })
+
   it('runs once after the delay and an idle moment, and not again', async () => {
     vi.useFakeTimers()
     const run = vi.fn(async () => result())

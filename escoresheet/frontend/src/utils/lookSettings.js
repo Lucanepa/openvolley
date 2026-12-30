@@ -18,7 +18,8 @@
 // Kept per device in localStorage, one key each ('true' / 'false'); a switch
 // never set keeps today's look: blur and the sharp PDF are off in the Android
 // app (the hall tablet; LITE_GRAPHICS_ON_ANDROID, commit 7d97b5c65) and on
-// everywhere else, the animations and the seconds are on everywhere.
+// everywhere else, the animations and the seconds are on everywhere. A weak
+// device (liteGraphics isWeakDevice) starts with all four off.
 // Applied at once, without a reload, in this page and in the app's other
 // tabs (the storage event). Storage blocked: the choice still applies to this
 // page.
@@ -27,7 +28,7 @@
 // a switch never set keeps the look those pages always had there, blur and
 // animations on, also in the Android app.
 import { useSyncExternalStore } from 'react'
-import { LITE_GRAPHICS_CLASS, LITE_GRAPHICS_ON_ANDROID, applyLiteGraphics, inAndroidApp, isAndroidApp } from './liteGraphics'
+import { LITE_GRAPHICS_CLASS, LITE_GRAPHICS_ON_ANDROID, applyLiteGraphics, inAndroidApp, isAndroidApp, isWeakDevice } from './liteGraphics'
 
 export const LOOK_SWITCHES = Object.freeze(['blur', 'motion', 'clockSeconds', 'pdfSharp'])
 
@@ -54,7 +55,8 @@ const localStore = () => {
 }
 
 /** Today's look: what a switch never set shows. */
-export function lookDefaults({ androidApp = isAndroidApp() } = {}) {
+export function lookDefaults({ androidApp = isAndroidApp(), weak = isWeakDevice() } = {}) {
+  if (weak) return { blur: false, motion: false, clockSeconds: false, pdfSharp: false }
   return {
     blur: !(LITE_GRAPHICS_ON_ANDROID && androidApp),
     motion: true,
@@ -75,10 +77,11 @@ export function readStoredSwitch(name, storage = localStore()) {
 
 /**
  * What a switch never set shows on the referee, bench and livescore pages
- * (initLook storedOnly): blur and animations on, as there always.
+ * (initLook storedOnly): blur and animations on, as there always, except on a
+ * weak device.
  */
-export function storedOnlyDefaults({ androidApp = isAndroidApp() } = {}) {
-  return { ...lookDefaults({ androidApp }), blur: true, motion: true }
+export function storedOnlyDefaults({ androidApp = isAndroidApp(), weak = isWeakDevice() } = {}) {
+  return { ...lookDefaults({ androidApp, weak }), blur: !weak, motion: !weak }
 }
 
 /** The four switches as they are on this device. */
@@ -192,7 +195,8 @@ export function initLook({ win = typeof window !== 'undefined' ? window : undefi
  * pdfSharp for the page that makes the PDF: the scoresheet, in a popup or a
  * desktop app window of the app, or in the Android app's in-app view (a
  * same-origin iframe): the same localStorage as the app, read when the PDF is
- * made; never set, today's default (1.5 only in the Android app). A window
+ * made; never set, today's default (1.5 in the Android app and on a weak
+ * device; a scripted browser, navigator.webdriver, is never weak). A window
  * whose storage cannot be read (the server render, the pixel check: a fresh
  * browser) takes the default.
  */
@@ -204,7 +208,8 @@ export function pdfSharpFor(win = typeof window !== 'undefined' ? window : undef
     storage = null
   }
   const stored = readStoredSwitch('pdfSharp', storage)
-  return stored ?? !inAndroidApp(win)
+  const nav = win?.navigator
+  return stored ?? !(inAndroidApp(win) || (isWeakDevice(nav) && !nav?.webdriver))
 }
 
 export { LITE_GRAPHICS_CLASS }

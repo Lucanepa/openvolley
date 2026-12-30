@@ -25614,10 +25614,19 @@ function LineupModal({ team, teamData, players, matchId, setIndex, knownEvents, 
     newLineup[index] = numValue
     setLineup(newLineup)
     setSaveFailed(false)
+    setTappedPosition(null)
   }
 
-  // Handle click on available player - SINGLE click assigns to first available position
+  // Tap a position, then a player: the player goes there, also over the one in
+  // it (the way without dragging). A number typed in ends it (handleInputChange).
+  const [tappedPosition, setTappedPosition] = useState(null)
+
+  // Handle click on available player - SINGLE click assigns to the tapped, else the first available position
   const handlePlayerClick = (playerNumber) => {
+    if (tappedPosition !== null) {
+      handleInputChange(tappedPosition, String(playerNumber))
+      return
+    }
     // Find first empty box (I to VI order: indices 5, 2, 1, 0, 3, 4 for I, II, III, IV, V, VI)
     const positionOrder = [5, 2, 1, 0, 3, 4] // I, II, III, IV, V, VI
     for (const idx of positionOrder) {
@@ -25895,7 +25904,7 @@ function LineupModal({ team, teamData, players, matchId, setIndex, knownEvents, 
         key={pos}
         className="lineup-pos"
         data-error={error ? '' : undefined}
-        data-over={dragOverPosition === idx && !error ? '' : undefined}
+        data-over={(dragOverPosition === idx || tappedPosition === idx) && !error ? '' : undefined}
         onDragOver={(e) => handleDragOver(e, idx)}
         onDragLeave={handleDragLeave}
         onDrop={(e) => handleDrop(e, idx)}
@@ -25913,6 +25922,7 @@ function LineupModal({ team, teamData, players, matchId, setIndex, knownEvents, 
             aria-invalid={error ? true : undefined}
             aria-describedby={msgId}
             value={value}
+            onClick={() => setTappedPosition(idx)}
             onChange={e => {
               const val = e.target.value.replace(/[^0-9]/g, '')
               if (val === '' || (Number(val) >= 1 && Number(val) <= 99)) {

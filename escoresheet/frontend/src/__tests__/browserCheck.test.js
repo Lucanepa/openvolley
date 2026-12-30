@@ -173,3 +173,17 @@ describe('old-browser check: on every page, allowed by the CSP', () => {
     expect(backendCsp).toContain(`BROWSER_CHECK_HASH = "${hash}"`)
   })
 })
+
+describe('old-browser check: the button to the update', () => {
+  const link = (ua, language) => run({ containerQueries: false, ua, language }).box().querySelector('a')
+  const app = (v) => `Mozilla/5.0 (Linux; Android ${v}; X Build/Y; wv) AppleWebKit/537.36 Version/4.0 Chrome/90.0 Safari/537.36`
+  it('in the app: the WebView from Android 10, Chrome before; in a browser: Chrome', () => {
+    expect(link(app(11)).getAttribute('href')).toBe('market://details?id=com.google.android.webview')
+    expect(link(app('8.0.0')).getAttribute('href')).toBe('market://details?id=com.android.chrome')
+    expect(link(app(11).replace('; wv', '')).getAttribute('href')).toBe('market://details?id=com.android.chrome')
+    expect(link(app(11), 'de').textContent).toBe('Aktualisieren')
+  })
+  it('none outside Android', () => {
+    expect(link('Mozilla/5.0 (iPad; CPU OS 14_0 like Mac OS X) Version/14.0 Safari/605.1.15')).toBeNull()
+  })
+})
