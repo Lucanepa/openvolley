@@ -6,6 +6,7 @@
  */
 
 import { LOCAL_ONLY_EVENT_TYPES } from '../domain/eventRevisions'
+import { cloudGameN } from '../domain/sheetInputs'
 import Dexie from 'dexie'
 import { db } from '../db/db'
 import { wipeMatchEvents, withoutEventHistory } from '../db/eventHistory'
@@ -960,7 +961,7 @@ export async function restoreMatchFromJson(jsonData, { checkServer = serverClose
       const matchPayload = {
         external_id: externalId,
         game_pin: generatedGamePin ? undefined : (match.gamePin || match.game_pin),
-        game_n: match.gameN || match.game_n,
+        game_n: cloudGameN(match),
         status: match.status || 'live',
         ...restorePins(match),
         home_team: homeTeam ? {
@@ -1235,7 +1236,7 @@ export async function restoreMatchInPlace(matchId, jsonData, { checkServer = ser
       const matchPayload = {
         external_id: externalId,
         game_pin: match.gamePin || match.game_pin || restoredLocal?.gamePin,
-        game_n: match.gameN || match.game_n,
+        game_n: cloudGameN(match),
         status: match.status || 'live',
         ...restorePins(restoredLocal || match),
         home_team: homeTeam ? {
@@ -1988,8 +1989,8 @@ export function localMatchRowFromCloud(cloudData, { homeTeamId = null, awayTeamI
     bestOf: cloudBestOf(match),
     refereePin: match.referee_pin,
     gamePin: match.game_pin,
-    gameN: match.game_n,
-    gameNumber: match.game_n ? String(match.game_n) : null, // Also set gameNumber
+    gameN: match.game_n ?? (Number(matchInfo?.off_schedule_game) || null),
+    gameNumber: match.game_n ? String(match.game_n) : (matchInfo?.off_schedule_game || null), // Also set gameNumber
     test: match.test || false,
     seed_key: match.external_id,
     // Its live states are stamped after the last one in the cloud, also

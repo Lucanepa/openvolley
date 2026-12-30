@@ -59,7 +59,7 @@ import { ClipboardIcon } from './icons'
 import { AlertTriangle, Download, Loader2, Send } from 'lucide-react'
 import { Button, Checkbox, DateField, Field, Input, Select, TimeField, SegmentedControl, SectionHeader, KeyValue, CountBadge, Switch, ScreenLoading, IconButton, InfoDot, cn, FOCUS_RING, confirmDialog, toast } from '../ui'
 import { showsSponsorBoxes, sponsorsAskedFor, sponsorsAskedOf, sponsorsOf, sponsorsToMatchInfo } from '../domain/sponsors'
-import { sheetInputsToMatchInfo } from '../domain/sheetInputs'
+import { cloudGameN, sheetInputsToMatchInfo } from '../domain/sheetInputs'
 import LongIntervalSwitch from './LongIntervalSwitch'
 import { useSponsorsOption } from '../hooks/useSponsorsOption'
 import SavedTeamPickerModal, { confirmReplaceRoster } from './SavedTeamPickerModal'
@@ -1766,7 +1766,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               external_id: match.seed_key,
               status: match.status || 'setup',
               scheduled_at: match.scheduledAt || null,
-              game_n: match.gameN ? parseInt(match.gameN, 10) : null,
+              game_n: cloudGameN(match),
               game_pin: match.gamePin || null,
               test: isLocalOnly(match),
               match_info: {
@@ -2718,13 +2718,27 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
 
     // One cloud match per official game: say so before creating a second one
     // (the server refuses it with 409 OV_GAME_TAKEN either way)
+    // the match's number outside the official schedule (domain/sheetInputs), or null
+    let offScheduleGame = match?.offScheduleGame || null
     const gameChanged = isCreating || String(originalMatchInfoRef.current?.gameN ?? '') !== String(gameN ?? '')
     if (gameChanged && !isLocalOnly(match)) {
       let claim = null
       serverClubRef.current = undefined
       try { claim = await checkOfficialGame({ gameNumber: gameN, dateValue: date, timeValue: time, timeoutMs: OFFICIAL_CHECK_CONFIRM_TIMEOUT_MS }) } catch { claim = null }
       // db/018: the home games of the account's clubs only (the server refuses the rest)
-      const blocked = gameN?.trim() ? currentClubBlock(home) : null
+      let blocked = gameN?.trim() ? currentClubBlock(home) : null
+      offScheduleGame = null
+      if (blocked?.code === 'OV_GAME_NOT_IN_SCHEDULE') {
+        const ok = await confirmDialog({
+          title: t('matchSetup.offScheduleTitle', { game: gameN.trim() }),
+          message: t('matchSetup.offScheduleBody'),
+          confirmLabel: t('matchSetup.offScheduleConfirm'),
+          cancelLabel: t('matchSetup.offScheduleCancel')
+        })
+        if (!ok) return
+        offScheduleGame = gameN.trim()
+        blocked = null
+      }
       setClubBlock(blocked)
       if (blocked) {
         showAlert(clubBlockText(blocked), 'error')
@@ -2871,6 +2885,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         ...(match?.global === true ? { setTargets: { regular: pointsRegular, deciding: pointsDeciding }, rules: { subsPerSet, twoLiberos } } : {}),
         sport_type: 'indoor',
         game_n: gameN ? parseInt(gameN, 10) : null,
+        offScheduleGame,
         seed_key: matchSeedKey, // Ensure seed_key is set
         ...(gamePin ? { gamePin } : {}),
         ...pinUpdates,
@@ -2898,7 +2913,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       const syncPayload = {
         external_id: matchSeedKey,
         scheduled_at: scheduledAt || null,
-        game_n: gameN ? parseInt(gameN, 10) : null,
+        game_n: cloudGameN({ gameN, offScheduleGame }),
         game_pin: gamePin,
         connection_pins: buildConnectionPins({ ...localMatch, ...pinUpdates }),
         sport_type: 'indoor',
@@ -2920,7 +2935,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           ...sponsorsToMatchInfo({ homeSponsors, awaySponsors, sponsorsMarked, sponsorsAsked }),
           // every key: the server replaces match_info whole (domain/sheetInputs);
           // the interval switch as just saved (localMatch is the record before)
-          ...sheetInputsToMatchInfo({ ...localMatch, longIntervalAfterSet2 })
+          ...sheetInputsToMatchInfo({ ...localMatch, longIntervalAfterSet2, offScheduleGame })
         },
         home_team: { name: home.trim(), color: homeColor },
         away_team: { name: away.trim(), color: awayColor },

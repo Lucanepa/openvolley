@@ -41,11 +41,13 @@
  *     ruleOn(client)                      is the rule on?
  *     verdict({ userId, access, gameN, sportType })  { ok } or { ok: false, code, home_team }
  *     todayGames({ userId })              today's home games of the account's clubs (GET /api/games/today)
+ *     referees({ region, q }), referee({ key })  the referee picker (GET /api/referees, /api/referees/picked?key=)
  *
  * Every answer is the { status, body } shape of lib/accounts.js. A database
  * without db/018 reads as "no clubs, rule off" (deploy order), never a 503.
  */
 
+import { createHash } from 'node:crypto'
 import { ACCOUNT_UNCONFIRMED, CONFIRMATION_PARAMS, fail, invalid, isUuid, notFound, ok, unavailable, unconfirmedSql } from './accounts.js'
 import { seasonOf, sportOf } from './officialGame.js'
 import { ADMIN_ROLES, normalizeRoles } from './access.js'
@@ -57,6 +59,9 @@ export const CLUB_REQUIRED = () => fail(403, 'OV_CLUB_REQUIRED',
   'Your account has no club yet. An admin adds it before you can score official games.')
 export const NOT_YOUR_CLUB = () => fail(403, 'OV_NOT_YOUR_CLUB',
   'You can score the home games of your club only.')
+/** The referee picker's list: how long one read of it serves, and its longest answer. */
+export const REFEREES_FRESH_MS = 10 * 60 * 1000
+export const REFEREES_MAX = 200
 export const GAME_NOT_IN_SCHEDULE = () => fail(403, 'OV_GAME_NOT_IN_SCHEDULE',
   'This game is not in the VolleyManager schedule, so its home team is unknown.')
 
@@ -334,6 +339,73 @@ export function createClubs ({ pool, audit, access = null, logger = console } = 
           }
         })
       })
+    })
+  }
+
+  // ------------------------------------------------- the referee picker
+  // Every referee the schedule names (all regions, owner 30.12.2026) and the
+  // ones scorers added (referee_database), once per licence number, else per
+  // name; read at most every REFEREES_FRESH_MS.
+  let refereesRead = { at: 0, rows: null }
+  async function allReferees (now) {
+    if (refereesRead.rows && now - refereesRead.at < REFEREES_FRESH_MS) return refereesRead.rows
+    const { rows: named } = await pool.query(
+      `SELECT r.licence, btrim(r.first_name) AS first_name, btrim(r.last_name) AS last_name,
+              array_remove(array_agg(DISTINCT g.region), NULL) AS regions, max(g.datetime) AS last_game
+         FROM public.svrz_games g
+        CROSS JOIN LATERAL (VALUES (g.referee_1_licence, g.referee_1_first_name, g.referee_1_last_name),
+                                   (g.referee_2_licence, g.referee_2_first_name, g.referee_2_last_name)) AS r(licence, first_name, last_name)
+        WHERE btrim(coalesce(r.last_name, '')) <> ''
+        GROUP BY 1, 2, 3 ORDER BY max(g.datetime) DESC NULLS LAST`)
+    const { rows: added } = await pool.query(
+      `SELECT id::text AS id, btrim(first_name) AS first_name, btrim(last_name) AS last_name, country
+         FROM public.referee_database WHERE sport_type::jsonb @> '["indoor"]'::jsonb AND btrim(coalesce(last_name, '')) <> '' LIMIT 20000`)
+    const nameOf = (r) => `${r.last_name} ${r.first_name ?? ''}`.trim().toLowerCase()
+    const byKey = new Map()
+    const names = new Set()
+    for (const r of [...named].sort((a, b) => (a.licence ? 0 : 1) - (b.licence ? 0 : 1))) {
+      // a game read before its licence came: the same person's row has it
+      if (!r.licence && names.has(nameOf(r))) continue
+      names.add(nameOf(r))
+      const key = r.licence || `n:${createHash('sha256').update(nameOf(r)).digest('hex').slice(0, 16)}`
+      const known = byKey.get(key)
+      if (known) known.regions = [...new Set([...known.regions, ...r.regions])]
+      else byKey.set(key, { key, licence: r.licence, first_name: r.first_name ?? '', last_name: r.last_name, country: 'CHE', regions: r.regions })
+    }
+    for (const r of added) {
+      if (names.has(nameOf(r))) continue
+      names.add(nameOf(r))
+      byKey.set(`d:${r.id}`, { key: `d:${r.id}`, licence: null, first_name: r.first_name ?? '', last_name: r.last_name, country: r.country || 'CHE', regions: [] })
+    }
+    const rows = [...byKey.values()].sort((a, b) => a.first_name.localeCompare(b.first_name, 'de') || a.last_name.localeCompare(b.last_name, 'de'))
+    refereesRead = { at: now, rows }
+    return rows
+  }
+
+  /**
+   * GET /api/referees?region=&q=: the referee picker's list, at most
+   * REFEREES_MAX. For privacy a row has the first name, the last name's first
+   * letter and the licence number only; `q` still finds the start of either
+   * name or of the number. The full name comes with the one picked (referee).
+   */
+  async function referees ({ region = null, q = '', now = Date.now() } = {}) {
+    return guarded('referees', async () => {
+      const text = String(q ?? '').slice(0, 80).replace(/\s+/g, ' ').trim().toLowerCase()
+      const starts = (v) => String(v ?? '').toLowerCase().startsWith(text)
+      const found = (await allReferees(now)).filter((r) => (!region || r.regions.includes(region)) &&
+        (!text || starts(r.first_name) || starts(r.last_name) || starts(r.licence) || starts(`${r.first_name} ${r.last_name}`) || starts(`${r.last_name} ${r.first_name}`)))
+      return ok({
+        more: found.length > REFEREES_MAX,
+        referees: found.slice(0, REFEREES_MAX).map((r) => ({ key: r.key, first_name: r.first_name, last_initial: [...r.last_name][0].toUpperCase(), licence: r.licence, regions: r.regions }))
+      })
+    })
+  }
+
+  /** GET /api/referees/picked?key=: the one picked, for the sheet's officials. */
+  async function referee ({ key, now = Date.now() } = {}) {
+    return guarded('referee', async () => {
+      const r = (await allReferees(now)).find((x) => x.key === key)
+      return r ? ok({ referee: { first_name: r.first_name, last_name: r.last_name, licence: r.licence, country: r.country } }) : notFound()
     })
   }
 
@@ -981,6 +1053,6 @@ export function createClubs ({ pool, audit, access = null, logger = console } = 
   return {
     list, create, update, remove, vmTeams, svClubs, setAccountClubs, setRule, setManagers, managerCandidates,
     clubDetail, setContact, members, removeMember, isManager,
-    clubsOf, clubsOfMany, managedClubsOf, namesOf, ruleOn, verdict, todayGames
+    clubsOf, clubsOfMany, managedClubsOf, namesOf, ruleOn, verdict, todayGames, referees, referee
   }
 }

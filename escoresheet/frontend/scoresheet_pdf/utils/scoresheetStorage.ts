@@ -50,7 +50,10 @@ type MatchLike = {
  */
 export function scoresheetGameId(match: MatchLike): string | null {
   if (!match) return null
-  for (const v of [match.gameNumber, match.game_n, match.externalId, match.external_id]) {
+  // outside the schedule (domain/sheetInputs offScheduleGame): the server has no
+  // game number, its file is found by the match's own id
+  const ids = [match.externalId, match.external_id, (match as any).seed_key]
+  for (const v of (match as any).offScheduleGame ? ids : [match.gameNumber, match.game_n, ...ids.slice(0, 2)]) {
     if (v === null || v === undefined || v === '') continue
     return cleanGame(v)
   }

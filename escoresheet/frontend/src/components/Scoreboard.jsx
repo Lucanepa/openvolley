@@ -5,7 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import Dexie from 'dexie'
 import { db } from '../db/db'
 import { queueMatchUpdate, toCloudPlayers, toCloudBench, matchInfoFromLocal } from '../db/matchRepository'
-import { matchLfpTracking } from '../domain/sheetInputs'
+import { matchLfpTracking, cloudGameN } from '../domain/sheetInputs'
 import { withActivityContext, currentActivityContext, maxVoidedSeq, rememberSeedKey } from '../db/eventHistory'
 import Modal, { halfOverlay } from './Modal'
 import RostersPanel, { oneLine } from './rosters/RostersPanel'
@@ -2985,7 +2985,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         match_status: matchStatus,
         scorer_attention_trigger: scorerAttentionTriggerRef.current,
         // Match metadata (from IndexedDB match record)
-        game_n: match.gameN || match.game_n || null,
+        game_n: cloudGameN(match),
         league: match.league || null,
         gender: match.match_type_2 || null,
         // (the match's live-state clock: a device that continues a match

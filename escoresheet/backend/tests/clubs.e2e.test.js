@@ -169,6 +169,9 @@ describe('clubs end to end', { skip: SKIP }, () => {
     assert.equal((await insertMatch(users.musterdorf, { game_n: 900004 })).status, 200, 'any team of the club')
     expectCode(await insertMatch(users.musterdorf, { game_n: 900002 }), 403, 'OV_NOT_YOUR_CLUB')
     expectCode(await insertMatch(users.musterdorf, { game_n: 900003 }), 403, 'OV_GAME_NOT_IN_SCHEDULE')
+    // created anyway, outside the schedule (owner 30.12.2026): no game number claimed
+    const off = await insertMatch(users.musterdorf, { game_n: null, match_info: { off_schedule_game: '900003' } })
+    assert.equal(off.status, 200, off.text)
     const beach = await insertMatch(users.beachy, { game_n: 900002, sport_type: 'beach' })
     assert.equal(beach.status, 200, `beach is not checked: ${beach.text}`)
 

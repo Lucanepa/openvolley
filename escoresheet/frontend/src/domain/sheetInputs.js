@@ -21,7 +21,21 @@
  * domain/technicalRemarks.js): in match_info as remarks_model, so a
  * restored match, Rebuild PDF and the server's render service keep its
  * technical remarks off the sheet as the scorer's device did.
+ *
+ * And the number of a match that is not in the official schedule
+ * (offScheduleGame, digits as text; owner 30.12.2026, "Create anyway"): in
+ * match_info as off_schedule_game. The server's game_n stays empty
+ * (cloudGameN), so it claims no official game; the sheet prints the number.
  */
+
+const GAME_DIGITS = /^\d{1,9}$/
+
+/** The game number the server gets as game_n: none for a match outside the schedule. */
+export function cloudGameN(match) {
+  if (match?.offScheduleGame) return null
+  const n = parseInt(match?.gameN || match?.game_n, 10)
+  return Number.isInteger(n) ? n : null
+}
 
 /** An IANA time zone this engine knows (a string Intl accepts). */
 export function validTz(tz) {
@@ -65,6 +79,7 @@ export function sheetInputsToMatchInfo(m) {
   if (validTz(m?.tz)) out.tz = m.tz
   if (typeof m?.longIntervalAfterSet2 === 'boolean') out.long_interval_after_set2 = m.longIntervalAfterSet2
   if (validRemarksModel(m?.remarksModel)) out.remarks_model = m.remarksModel
+  if (GAME_DIGITS.test(m?.offScheduleGame || '')) out.off_schedule_game = String(m.offScheduleGame)
   return out
 }
 
@@ -75,5 +90,6 @@ export function sheetInputsFromMatchInfo(info) {
   if (validTz(info?.tz)) out.tz = info.tz
   if (typeof info?.long_interval_after_set2 === 'boolean') out.longIntervalAfterSet2 = info.long_interval_after_set2
   if (validRemarksModel(info?.remarks_model)) out.remarksModel = info.remarks_model
+  if (GAME_DIGITS.test(info?.off_schedule_game || '')) out.offScheduleGame = String(info.off_schedule_game)
   return out
 }

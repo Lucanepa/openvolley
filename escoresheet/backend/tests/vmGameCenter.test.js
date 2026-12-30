@@ -74,15 +74,13 @@ describe('a Game Center game as a svrz_games row', () => {
     assert.equal(gameCenterGameToRow(gcGame({ league: { caption: '4L' }, group: { caption: '4. Liga Gruppe III' } })).league, '4L III')
     assert.equal(gameCenterGameToRow(gcGame({ league: { caption: '2L' }, group: { caption: 'Frauen 2. Liga' } })).league, '2L')
   })
-  // owner 2026-12-04: every regional association, referees there by name only (db/062)
-  it('carries its region; the referees\' licences only for SVRZ games', () => {
+  it('carries its region; the referees\' licences in every region (owner 30.12.2026)', () => {
     const zh = gameCenterGameToRow(gcGame({ region: 'SVRZ' }))
     assert.equal(zh.region, 'SVRZ')
     assert.equal(zh.referee_1_licence, '512345')
     const be = gameCenterGameToRow(gcGame({ region: 'SVRBESO' }))
     assert.equal(be.region, 'SVRBESO')
-    assert.deepEqual([be.referee_1, be.referee_1_first_name, be.referee_1_last_name, be.referee_1_licence], ['Anna Test', 'Anna', 'Test', null])
-    assert.equal(be.referee_2_licence, null)
+    assert.deepEqual([be.referee_1, be.referee_1_first_name, be.referee_1_last_name, be.referee_1_licence], ['Anna Test', 'Anna', 'Test', '512345'])
     assert.deepEqual(be.convocations, ['Anna Test', 'Ben Beispiel'])
     // a caller before db/062 (no region): as before
     const none = gameCenterGameToRow(gcGame())

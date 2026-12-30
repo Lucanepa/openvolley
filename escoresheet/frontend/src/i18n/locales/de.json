@@ -307,14 +307,18 @@
     "pinWrong": "Falsche PIN. Gib die Spiel-PIN dieses Spiels ein."
   },
   "refereeSelector": {
+    "allRegions": "Alle Regionen",
+    "failed": "Keine Verbindung.",
     "title": "Schiedsrichter-Datenbank",
     "searchReferees": "Schiedsrichter suchen...",
-    "connectToInternet": "Mit Internet verbinden, um Schiedsrichter-Historie zu sehen",
     "noRefereesFound": "Keine Schiedsrichter gefunden",
-    "noRefereeHistory": "Noch keine Schiedsrichter-Historie. Gib Schiedsrichter manuell ein und sie werden für zukünftige Spiele gespeichert.",
     "typeToSearch": "Tippe einen Namen ein, um weitere Schiedsrichter zu finden."
   },
   "matchSetup": {
+    "offScheduleTitle": "Spiel {{game}} ist nicht im Spielplan",
+    "offScheduleBody": "Es zählt nicht als offizielles Spiel.",
+    "offScheduleConfirm": "Trotzdem erstellen",
+    "offScheduleCancel": "Nummer prüfen",
     "numberInUseTitle": "Spiel {{game}} gibt es schon",
     "numberInUseContinue": "Hier weiterführen (Spiel-PIN)",
     "numberInUseNew": "Neues Spiel mit dieser Nummer",
