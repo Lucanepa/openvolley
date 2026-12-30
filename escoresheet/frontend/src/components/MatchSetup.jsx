@@ -87,7 +87,7 @@ import { markGameRosterAccepted, offeredSentRosters, refreshGameRosters, rosterS
 import { REMOTE_PANEL_CHECK_MS, useSentRosterRefresh } from '../hooks/useSentRosterRefresh'
 import { useBrowserOnline } from '../hooks/useBrowserOnline'
 import { useOfflinePrep } from '../hooks/useOfflinePrep'
-import { preparedGame } from '../lib/offlinePrep'
+import { zurichToday, preparedGame } from '../lib/offlinePrep'
 import { timeLabel } from '../ui/format'
 import { sameUpload, sentRosterFingerprint, takenAfter, uploadIsNewVersion } from '../domain/rosterVersions'
 import RosterCheckStatus from './RosterCheckStatus'
@@ -95,9 +95,9 @@ import SentRosterCard from './SentRosterCard'
 import SvrzMatchblattButton from './SvrzMatchblattButton'
 import { hasSvrzMatchblatt, matchblattValues, personName } from '../domain/svrzMatchblatt'
 import BackupTargetsPanel from './BackupTargetsPanel'
+import MissingInfo from './MissingInfo'
 import GlobalCloudPanel from './GlobalCloudPanel'
 import ClubPlayerPickerModal from './ClubPlayerPickerModal'
-import MissingNote from './MissingNote'
 import { TEAM_NAME_MAX, PERSON_NAME_MAX, PLACE_MAX } from '../domain/textLimits'
 import ClubGenderNotice from './ClubGenderNotice'
 import JanuaryDobNotice from './JanuaryDobNotice'
@@ -549,7 +549,7 @@ const OfficialCard = memo(function OfficialCard({
             </div>
           </div>
           {setEmail && (
-            <Field tone="compact" className={cn(FIELD, 'mt-2')} label={t('matchSetup.refereeEmail')} hint={t('matchSetup.refereeEmailHint')}>
+            <Field tone="compact" className={cn(FIELD, 'mt-2')} label={t('matchSetup.refereeEmail')}>
               <Input aria-label={`${title} ${t('matchSetup.refereeEmail')}`} type="email" inputMode="email" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} maxLength={254} />
             </Field>
           )}
@@ -728,12 +728,13 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   const [timeError, setTimeError] = useState('')
   const [hall, setHall] = useState('')
   const [city, setCity] = useState('')
-  const [type1, setType1] = useState('championship') // championship | cup | friendly | tournament
+  // the four kinds start on "Choose" (owner 30.12.2026): the schedule's game fills them, else the scorer picks
+  const [type1, setType1] = useState('') // championship | cup | friendly | tournament
   const [type1Other, setType1Other] = useState('') // For "other" championship type
-  const [championshipType, setChampionshipType] = useState('regional') // regional | national | international | other
+  const [championshipType, setChampionshipType] = useState('') // regional | national | international | other
   const [championshipTypeOther, setChampionshipTypeOther] = useState('') // For "other" championship type
-  const [type2, setType2] = useState('men') // men | women
-  const [type3, setType3] = useState('senior') // senior | U23 | U19 | other
+  const [type2, setType2] = useState('') // men | women
+  const [type3, setType3] = useState('') // senior | U23 | U19 | other
   const [type3Other, setType3Other] = useState('') // For "other" level
   // 3 or 5; null until chosen or known from the schedule (a guessed best of
   // 5 played a best-of-3 decider to 25 points): Create match waits for it
@@ -795,6 +796,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     league?.trim() &&    // League must be filled
     city?.trim() &&      // City must be filled
     hall?.trim() &&      // Hall must be filled
+    type1 && championshipType && type2 && type3 && // the match's kind must be chosen
     (bestOf === 3 || bestOf === 5)  // Match format must be chosen
   )
 
@@ -811,6 +813,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     if (!league?.trim()) missing.push(t('matchSetup.league') || 'League')
     if (!city?.trim()) missing.push(t('matchSetup.city') || 'City')
     if (!hall?.trim()) missing.push(t('matchSetup.hall') || 'Hall')
+    if (!type1) missing.push(t('matchSetup.matchType'))
+    if (!championshipType) missing.push(t('matchSetup.championshipType'))
+    if (!type2) missing.push(t('matchSetup.gender'))
+    if (!type3) missing.push(t('matchSetup.matchLevel'))
     if (bestOf !== 3 && bestOf !== 5) missing.push(t('matchSetup.matchFormat'))
     if (scorerDobMissing) missing.push(t('matchSetup.scorerDobForCoinToss'))
 
@@ -833,6 +839,10 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     if (!league?.trim()) missing.push(t('matchSetup.league') || 'League')
     if (!city?.trim()) missing.push(t('matchSetup.city') || 'City')
     if (!hall?.trim()) missing.push(t('matchSetup.hall') || 'Hall')
+    if (!type1) missing.push(t('matchSetup.matchType'))
+    if (!championshipType) missing.push(t('matchSetup.championshipType'))
+    if (!type2) missing.push(t('matchSetup.gender'))
+    if (!type3) missing.push(t('matchSetup.matchLevel'))
     if (bestOf !== 3 && bestOf !== 5) missing.push(t('matchSetup.matchFormat'))
     return missing
   }
@@ -848,17 +858,21 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         ref={isOpen ? warningPopoverRef : undefined}
         className="relative ml-1.5 inline-flex pointer-events-auto"
       >
-        <span
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-label={t('warnings.clickForDetails')}
+          data-testid={`missing-${id}`}
           onClick={(e) => {
             e.stopPropagation()
             e.preventDefault()
             setActiveWarningPopover(isOpen ? null : id)
           }}
-          className="relative inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border before:absolute before:-inset-2.5 before:content-[''] before:rounded-full border-amber-300 bg-amber-100 text-sm font-bold text-amber-800 hover:bg-amber-200 transition-colors"
+          className="relative box-border inline-flex p-0 h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border before:absolute before:-inset-2.5 before:content-[''] before:rounded-full border-amber-300 bg-amber-100 text-sm font-bold text-amber-800 hover:bg-amber-200 transition-colors"
           title={t('warnings.clickForDetails')}
         >
           !
-        </span>
+        </button>
 
         {isOpen && (
           <div
@@ -1308,6 +1322,8 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // club's lists, other matches' rosters on the device and the referee
   // directory stay out; the public schedule and the Einsatzliste import stay.
   const guestMatch = isGuestMatch(match)
+  // one backup has to work before the toss (BackupTargetsPanel)
+  const [backupReady, setBackupReady] = useState(true)
   // Roster import: Remote is offered in a guest match too (its upload waits in
   // the server's memory, utils/guestRoster); an official game with a number opens on it
   const remoteImportOffered = true
@@ -1961,6 +1977,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           const parsed = safeParseScheduledAt(match.scheduledAt)
           if (parsed.date) setDate(parsed.date)
           if (parsed.time) setTime(parsed.time)
+        } else if (!match.matchInfoConfirmedAt) {
+          // a new match: today (owner 30.12.2026)
+          setDate((d) => d || zurichToday())
         }
         if (match.hall) setHall(match.hall)
         if (match.city) setCity(match.city)
@@ -1975,6 +1994,12 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         if (match.match_type_2) setType2(match.match_type_2)
         if (match.match_type_3) setType3(match.match_type_3)
         if (match.match_type_3_other) setType3Other(match.match_type_3_other)
+        // A created match, a test and a Global match without a stored kind keep
+        // the kind they always had; only a new Swiss one asks (a guest's too)
+        if (match.matchInfoConfirmedAt || match.test === true || match.global === true) {
+          setType1((v) => v || 'championship'); setChampionshipType((v) => v || 'regional')
+          setType2((v) => v || 'men'); setType3((v) => v || 'senior')
+        }
         // A created match without a stored format plays best of 5 (older
         // matches, test matches): shown as such; a new one starts unset
         if (match.bestOf === 3 || match.bestOf === 5) setBestOf(match.bestOf)
@@ -4741,6 +4766,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             <div className="flex flex-col gap-3 p-4">
               <Field tone="compact" className={FIELD} label={t('matchSetup.matchType')}>
                 <Select aria-label={t('matchSetup.matchType')} block value={type1} onChange={e => setType1(e.target.value)}>
+                  {!type1 && <option value="">{t('matchSetup.chooseMatchFormat')}</option>}
                   <option value="championship">{t('matchSetup.championship')}</option>
                   <option value="cup">{t('matchSetup.cup')}</option>
                   <option value="friendly">{t('matchSetup.friendly')}</option>
@@ -4755,6 +4781,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               )}
               <Field tone="compact" className={FIELD} label={t('matchSetup.championshipType')}>
                 <Select aria-label={t('matchSetup.championshipType')} block value={championshipType} onChange={e => setChampionshipType(e.target.value)}>
+                  {!championshipType && <option value="">{t('matchSetup.chooseMatchFormat')}</option>}
                   <option value="regional">{t('matchSetup.regional')}</option>
                   <option value="national">{t('matchSetup.national')}</option>
                   <option value="international">{t('matchSetup.international')}</option>
@@ -4776,6 +4803,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             <div className="flex flex-col gap-3 p-4">
               <Field tone="compact" className={FIELD} label={t('matchSetup.gender')}>
                 <Select aria-label={t('matchSetup.gender')} block value={type2} onChange={e => setType2(e.target.value)}>
+                  {!type2 && <option value="">{t('matchSetup.chooseMatchFormat')}</option>}
                   <option value="men">{t('matchSetup.men')}</option>
                   <option value="women">{t('matchSetup.women')}</option>
                   {match?.global === true && <option value="mixed">{t('matchSetup.mixed', 'Mixed')}</option>}
@@ -4783,6 +4811,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               </Field>
               <Field tone="compact" className={FIELD} label={t('matchSetup.matchLevel')}>
                 <Select aria-label={t('matchSetup.matchLevel')} block value={type3} onChange={e => setType3(e.target.value)}>
+                  {!type3 && <option value="">{t('matchSetup.chooseMatchFormat')}</option>}
                   <option value="senior">{t('matchSetup.senior')}</option>
                   <option value="U23">U23</option>
                   <option value="U21">U21</option>
@@ -5242,6 +5271,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               {t('access.officialMatchLocalOnly')}
             </p>
           )}
+          {!canCreateMatch && <MissingInfo id="missing-confirmMatchInfo" items={[...getMissingFieldsList(), ...(scorerDobMissing ? [t('matchSetup.scorerDobForCoinToss')] : [])]} />}
           <Button
             variant="positive"
             size="xl"
@@ -5263,15 +5293,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           >
             {matchInfoConfirmed ? t('matchSetup.save') : t('matchSetup.createMatch')}
             </Button>
-          {!canCreateMatch && (() => {
-            const createMissing = [...getMissingFieldsList(), ...(scorerDobMissing ? [t('matchSetup.scorerDobForCoinToss')] : [])]
-            return (
-              <>
-                <WarningIndicator id="confirmMatchInfo" missingItems={createMissing} position="above" />
-                <MissingNote id="confirm-match-info-missing" items={createMissing} className="basis-full text-right" />
-              </>
-            )
-          })()}
         </div>
 
         {/* Color Picker Modal for Match Info view */}
@@ -7216,7 +7237,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   const awayConfigured = awayRosterExists && awayRoster.length <= ROSTER_MAX && awayCounts.hasCaptain && awayCounts.hasCoach && (awayCounts.liberosOk || twoLiberosOff) && awayWithoutNumber === 0
 
   // All 4 cards must be complete before proceeding to coin toss
-  const canProceedToCoinToss = matchInfoConfirmed && officialsConfigured && homeConfigured && awayConfigured
+  const canProceedToCoinToss = matchInfoConfirmed && officialsConfigured && homeConfigured && awayConfigured && backupReady
 
   // The game PIN notice (opened by Create match): OK or × marks it shown on
   // this device, so it never comes again for this match
@@ -7235,6 +7256,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
   // Returns missing items for the "Proceed to Coin Toss" button (for WarningIndicator)
   const getCoinTossMissingItems = () => {
     const missing = []
+    if (!backupReady) missing.push(t('warnings.backupMissing', 'Backup: turn one on'))
     if (!matchInfoConfirmed) missing.push(t('warnings.matchInfoNotConfirmed'))
     if (!officialsConfigured) {
       if (!ref1Last || !ref1First) missing.push(t('warnings.firstRefereeMissing'))
@@ -7537,7 +7559,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             {t('matchSetup.guestNote', 'New match without an account: it stays on this device, with a backup under its backup code. Saved teams, club lists and the referee directory need a sign-in (SV match).')}
           </p>
         )}
-        {backup && <div className="ov-kit mb-3"><BackupTargetsPanel backup={backup} test={match?.test === true} globalKey={usesKeyStore(match) ? (match.globalKey || null) : null} globalPin={usesKeyStore(match) ? (match.refereePin || null) : null} /></div>}
+        {backup && <div className="ov-kit mb-3"><BackupTargetsPanel backup={backup} test={match?.test === true} offlineMode={offlineMode} cloud={!!getCloudApiUrl('/api/auth/sign-in') && !match?.cloudBlock && (!!user || usesKeyStore(match))} onReady={setBackupReady} globalKey={usesKeyStore(match) ? (match.globalKey || null) : null} globalPin={usesKeyStore(match) ? (match.refereePin || null) : null} /></div>}
         {/* A Global match: the opt-in readable copy in the cloud (share link, organizer list) */}
         {match?.global === true && <GlobalCloudPanel match={match} />}
         {/* Why this match does not sync, if the server refused it for good */}
@@ -7662,7 +7684,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               {t('matchSetup.lockedAfterCoinToss')}
             </p>
           ) : (
-          <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <div className={cn('mt-4 gap-2', match?.global === true ? 'flex flex-wrap justify-end' : 'ml-auto grid w-fit max-w-full auto-cols-fr grid-flow-col max-sm:w-full')}>
             {/* opens the info page with the schedule on top: the snapshot for
                 Back is taken before a game is picked, so Back still discards it */}
             {match?.global === true ? (
@@ -7682,7 +7704,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
             {matchInfoConfirmed ? (
               <Button variant="secondary" size="xl" className="whitespace-nowrap max-sm:flex-auto max-sm:h-auto max-sm:min-h-11 max-sm:py-2 max-sm:whitespace-normal max-sm:text-center" onClick={() => setCurrentView('info')}>{t('common.edit')}</Button>
             ) : (
-              <Button variant="primary" size="xl" className="whitespace-nowrap max-sm:flex-auto max-sm:h-auto max-sm:min-h-11 max-sm:py-2 max-sm:whitespace-normal max-sm:text-center" onClick={() => setCurrentView('info')}>
+              <Button variant="dark" size="xl" className="whitespace-nowrap max-sm:flex-auto max-sm:h-auto max-sm:min-h-11 max-sm:py-2 max-sm:whitespace-normal max-sm:text-center" onClick={() => setCurrentView('info')}>
                 {t('matchSetup.createMatch')}
               </Button>
             )}
@@ -7941,7 +7963,9 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
         {isMatchOngoing && onReturn ? (
           <Button variant="dark" size="xl" onClick={onReturn}>{t('scoreboard.returnToMatch')}</Button>
         ) : (
-          <div className="flex items-center">
+          // what is missing behind the "!", Toss always at the right edge (owner 30.12.2026)
+          <div className="ml-auto flex items-center gap-2.5">
+          {!canProceedToCoinToss && <MissingInfo id="missing-proceedCoinToss" items={getCoinTossMissingItems()} />}
           <Button
             variant="primary"
             size="xl"
@@ -8119,12 +8143,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
                 }
               }
             }}>{t('matchSetup.coinToss')}</Button>
-          {!canProceedToCoinToss && (
-            <>
-              <WarningIndicator id="proceedCoinToss" missingItems={getCoinTossMissingItems()} />
-              <MissingNote id="proceed-coin-toss-missing" items={getCoinTossMissingItems()} className="basis-full text-right" />
-            </>
-          )}
           </div>
         )}
       </div>

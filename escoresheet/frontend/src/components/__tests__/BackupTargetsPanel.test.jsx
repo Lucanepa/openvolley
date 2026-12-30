@@ -15,7 +15,7 @@ vi.mock('../../utils/nativeBackup', () => ({ useNativeBackupStatus: () => ({ fol
 
 import BackupTargetsPanel from '../BackupTargetsPanel'
 
-const base = { platform: 'web', nativeMode: false, hasFileSystemAccess: false, autoBackupEnabled: true, backupDirName: null, needsReconnect: false, toggleAutoBackup: vi.fn(), selectBackupDir: vi.fn(), reconnectBackupDir: vi.fn() }
+const base = { platform: 'web', nativeMode: false, hasFileSystemAccess: false, autoBackupEnabled: true, backupDirName: null, needsReconnect: false, toggleAutoBackup: vi.fn(), setDeviceBackup: vi.fn(), selectBackupDir: vi.fn(), reconnectBackupDir: vi.fn() }
 
 describe('BackupTargetsPanel', () => {
   it('desktop: cloud is on without a switch, device folder and stick are shown', () => {
@@ -40,6 +40,40 @@ describe('BackupTargetsPanel', () => {
   it('Safari: downloads, no folder button', () => {
     render(<BackupTargetsPanel backup={base} />)
     expect(screen.getByText(/downloads a file at set end/)).toBeTruthy()
-    expect(screen.queryByTestId('backup-pick-folder')).toBeNull()
+    expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  describe('one copy has to work', () => {
+    const ready = (props) => { const onReady = vi.fn(); render(<BackupTargetsPanel onReady={onReady} {...props} />); return onReady.mock.calls.at(-1)[0] }
+    const desktop = { ...base, platform: 'tauri', nativeMode: true }
+    it('online the cloud is enough; offline this device or a USB stick', () => {
+      expect(ready({ backup: { ...desktop, autoBackupEnabled: false } })).toBe(true)
+      expect(ready({ backup: desktop, offlineMode: true })).toBe(true)
+      expect(ready({ backup: { ...desktop, autoBackupEnabled: false }, offlineMode: true })).toBe(false)
+      expect(screen.getByRole('alert')).toHaveTextContent('Turn one on')
+    })
+    it('Chrome offline: a folder has to be picked, or reconnected; Safari downloads', () => {
+      const chrome = { ...base, hasFileSystemAccess: true }
+      expect(ready({ backup: chrome, offlineMode: true })).toBe(false)
+      expect(ready({ backup: { ...chrome, backupDirName: 'USB', needsReconnect: true }, offlineMode: true })).toBe(false)
+      expect(ready({ backup: { ...chrome, backupDirName: 'USB' }, offlineMode: true })).toBe(true)
+      // a folder known but the backup off: nothing would be written
+      expect(ready({ backup: { ...chrome, backupDirName: 'USB', autoBackupEnabled: false }, offlineMode: true })).toBe(false)
+      expect(ready({ backup: base, offlineMode: true })).toBe(true)
+    })
+    it('a match the cloud does not take needs one of the others; a test match asks for nothing', () => {
+      expect(ready({ backup: { ...desktop, autoBackupEnabled: false }, cloud: false })).toBe(false)
+      expect(ready({ backup: { ...desktop, autoBackupEnabled: false }, test: true, offlineMode: true })).toBe(true)
+    })
+    it('the switch asks for the folder (setDeviceBackup)', () => {
+      const setDeviceBackup = vi.fn()
+      render(<BackupTargetsPanel backup={{ ...base, hasFileSystemAccess: true, autoBackupEnabled: false, setDeviceBackup }} />)
+      fireEvent.click(screen.getByRole('switch', { name: 'This device' }))
+      expect(setDeviceBackup).toHaveBeenCalledWith(true)
+    })
+    it('a phone or tablet: no removable drive', () => {
+      render(<BackupTargetsPanel backup={{ ...base, platform: 'capacitor', nativeMode: true }} />)
+      expect(screen.queryByText('Removable drive')).toBeNull()
+    })
   })
 })

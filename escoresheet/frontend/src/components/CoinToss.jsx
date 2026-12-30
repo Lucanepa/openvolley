@@ -44,7 +44,7 @@ import { useFormStack } from '../hooks/useFormStack'
 import { usePhoneWidth } from '../hooks/usePhoneWidth'
 import { focusLeaves, steadyOrder } from '../utils/rosterOrder'
 import { isShirtNumber, typedShirtNumber, shirtNumberProblem } from '../domain/roster'
-import MissingNote from './MissingNote'
+import MissingInfo from './MissingInfo'
 import { liberoChoices, liberoValueOf, newPlayerLibero, withLoneLiberoAsL1 } from '../domain/liberoChoices'
 import { isWalkthroughMatch } from './walkthrough/walkthroughStore'
 import { askConfirm } from '../utils/askConfirm.js'
@@ -1810,7 +1810,9 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
       {phone && <div style={{ display: 'flex', justifyContent: 'center', flexShrink: 0 }}>{scoresheetMenu}</div>}
       {/* The page's commit: emerald confirm (saves the toss); once confirmed,
           going back to the match is the neutral dark action. */}
-      <div className="ov-kit" data-help-id="cointoss-confirm-button" style={{ display: 'flex', justifyContent: 'center', flexShrink: 0 }}>
+      <div className="ov-kit" data-help-id="cointoss-confirm-button" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexShrink: 0, position: 'relative' }}>
+        {/* what the confirm still refuses, all at once, at its left */}
+        <MissingInfo id="confirm-coin-toss-missing" floating={!phone} items={generalMissing} />
         {isCoinTossConfirmed && !starting ? (
           <Button variant="dark" size="xl" onClick={handleReturnToMatch} style={{ padding: sizes.confirmButtonPadding, fontSize: sizes.confirmButtonFont, height: 'auto', width: phone ? '100%' : undefined }}>
             {t('coinToss.returnToMatch')}
@@ -1821,8 +1823,6 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
           </Button>
         )}
       </div>
-      {/* what the confirm still refuses, in words under it (all at once) */}
-      <MissingNote id="confirm-coin-toss-missing" className={`text-center ${phone ? '' : 'basis-full'}`} items={generalMissing} />
       </div>
 
       {/* Roster Modal */}

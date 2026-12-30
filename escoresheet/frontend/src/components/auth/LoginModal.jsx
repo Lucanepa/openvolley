@@ -7,6 +7,7 @@ import {
   anyPasskeyHere, deviceCanHoldPasskey, isPasskeyCancel, isSharedDevice, markPasskeyHere,
   markSharedDevice, passkeyHere, passkeyOfferDismissed, passkeysPossible
 } from '../../lib/passkeys'
+import { rememberedEmail, rememberEmail } from '../../lib/rememberedEmail'
 import { passkeyErrorText } from './passkeyErrors'
 import { showPasskeyOffer } from './passkeyOffer'
 import { apiAuth } from '../../lib/apiClient'
@@ -58,7 +59,8 @@ export default function LoginModal({ open, onClose, onSwitchToSignUp, initialFor
   const { t } = useTranslation()
   const { signIn, signInWithPasskey, resetPassword } = useAuth()
 
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(rememberedEmail)
+  const [remember, setRemember] = useState(() => !!rememberedEmail())
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -89,6 +91,7 @@ export default function LoginModal({ open, onClose, onSwitchToSignUp, initialFor
     }
     const userId = data?.user?.id
     if (canPasskey) markSharedDevice(sharedDevice)
+    rememberEmail(remember && !(canPasskey && sharedDevice) ? email.trim() : '')
     // Offered once per account and browser, and only where the device can
     // keep the key itself and is not a shared one; everyone else goes
     // straight in, as before.
@@ -259,10 +262,19 @@ export default function LoginModal({ open, onClose, onSwitchToSignUp, initialFor
                     type="password"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
+                    autoFocus={!!email && !passkeyFirst}
                     autoComplete="current-password"
                     required
                   />
                 </Field>
+                {!(canPasskey && sharedDevice) && (
+                  <Checkbox
+                    label={t('auth.rememberEmail', 'Remember my email')}
+                    checked={remember}
+                    onChange={e => setRemember(e.target.checked)}
+                    data-testid="remember-email"
+                  />
+                )}
                 {/* only where a passkey could be offered (web) */}
                 {canPasskey && (
                   <Checkbox

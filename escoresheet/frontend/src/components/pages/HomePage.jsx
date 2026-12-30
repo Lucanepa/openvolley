@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import SupportFeedbackModal from '../SupportFeedbackModal'
 import LoginModal from '../auth/LoginModal'
+import ClubNames from '../ClubNames'
 import { useToolMode } from '../../utils/toolMode'
 import { downloadGlobalTemplate } from '../../utils/globalTemplates'
 import PendingApprovalBanner from '../auth/PendingApprovalBanner'
@@ -60,6 +61,10 @@ export default function HomePage({
   signedIn = false,
   signInAvailable = false,
   onOfficialGame,
+  // its dialog is loading: the New match dialog stays until it shows (App)
+  scheduleLoading = false,
+  // the clubs whose home games the account scores
+  clubNames = [],
   createNewTestMatch,
   testMatchLoading,
   createEasyMatch,
@@ -375,24 +380,33 @@ export default function HomePage({
           onClose={() => setSupportFeedbackOpen(false)}
           currentPage="mainPage"
         />
-        {/* New match: Empty match or Scheduled match */}
-        <Modal open={newMatchOpen} onClose={() => setNewMatchOpen(false)} title={t('home.newMatch', 'New match')} closeLabel={t('common.close', 'Close')}>
+        {/* New match: Scheduled match (the usual one, in red), or Empty match */}
+        <Modal open={newMatchOpen || scheduleLoading} onClose={() => setNewMatchOpen(false)} title={t('home.newMatch', 'New match')} closeLabel={t('common.close', 'Close')}>
           <div className="space-y-3" data-testid="new-match-choice">
-            {[
-              { id: 'empty', icon: FilePlus2, label: t('home.emptyMatch', 'Empty match'), start: onEmptyMatch },
-              { id: 'scheduled', icon: CalendarDays, label: t('home.scheduledMatch', 'Scheduled match'), start: onOfficialGame }
-            ].map(({ id, icon: Icon, label, start }) => (
+            <div>
               <button
-                key={id}
                 type="button"
-                data-testid={`new-match-${id}`}
-                onClick={() => { setNewMatchOpen(false); start() }}
-                className={cn('flex w-full items-center gap-3 rounded-xl border border-stone-300 bg-white px-4 py-4 text-left transition-colors hover:bg-stone-50', FOCUS_RING)}
+                data-testid="new-match-scheduled"
+                disabled={scheduleLoading}
+                onClick={() => { setNewMatchOpen(false); onOfficialGame() }}
+                className={cn('flex w-full items-center gap-3 rounded-xl border border-red-600 bg-red-600 px-4 py-4 text-left text-white transition-colors hover:bg-red-700', FOCUS_RING)}
               >
-                <Icon size={20} aria-hidden="true" className="shrink-0 text-stone-500" />
-                <span className="min-w-0 text-base font-semibold text-stone-900">{label}</span>
+                {scheduleLoading ? <Loader2 size={20} aria-hidden="true" className="shrink-0 animate-spin" /> : <CalendarDays size={20} aria-hidden="true" className="shrink-0" />}
+                <span className="min-w-0 text-base font-semibold">{t('home.scheduledMatch', 'Scheduled match')}</span>
               </button>
-            ))}
+              {/* the clubs whose home games the account scores */}
+              {clubNames.length > 0 && <div className="mt-1.5 px-1"><ClubNames clubs={clubNames} /></div>}
+            </div>
+            <button
+              type="button"
+              data-testid="new-match-empty"
+              disabled={scheduleLoading}
+              onClick={() => { setNewMatchOpen(false); onEmptyMatch() }}
+              className={cn('flex w-full items-center gap-3 rounded-xl border border-stone-300 bg-white px-4 py-4 text-left transition-colors hover:bg-stone-50', FOCUS_RING)}
+            >
+              <FilePlus2 size={20} aria-hidden="true" className="shrink-0 text-stone-500" />
+              <span className="min-w-0 text-base font-semibold text-stone-900">{t('home.emptyMatch', 'Empty match')}</span>
+            </button>
           </div>
         </Modal>
         {testOnly && <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />}

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, CheckCircle2, ChevronDown, Circle, CloudDownload, Clapperboard, Info, Loader2, MinusCircle, WifiOff, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronDown, Circle, CloudDownload, Clapperboard, Info, Loader2, MinusCircle, RotateCw, WifiOff, XCircle } from 'lucide-react'
 import KitModal from './manage/KitModal'
 import { Button, cn, Notice, ProgressBar, Switch } from '../ui'
-import { timeLabel } from '../ui/format'
+import { dayTimeLabel, timeLabel } from '../ui/format'
 import { useBrowserOnline } from '../hooks/useBrowserOnline'
 import { useOfflinePrep } from '../hooks/useOfflinePrep'
 import { GUEST_PREP_ID, PREP_EXTRAS, PREP_ITEMS, PREP_TOOLS, prepareForOffline } from '../lib/prepareOffline'
@@ -11,8 +11,8 @@ import { formatBytes, removeHelpVideos, setWantsHelpVideos, wantsHelpVideos } fr
 import { readOfflinePrep, writeOfflinePrep } from '../lib/offlinePrep'
 
 /**
- * Home's "Prepare for offline" (owner 28.11.2026): the entry (a button and
- * the line under it), the dialog that runs it (lib/prepareOffline.js) and
+ * Home's "Prepare for offline" (owner 28.11.2026): the entry (a button, or
+ * what today's run found), the dialog that runs it (lib/prepareOffline.js) and
  * its checklist. Signed-in Swiss tool, a scorer (App decides).
  *
  * "Ready for offline" = the tools a new match needs with no connection are on
@@ -268,45 +268,57 @@ function PrepVerdict({ record, t }) {
 }
 
 /**
- * Home's entry: the button, and under it what today's run found or why the
- * button waits. Offline with a run of today it still opens the checklist
- * (what is on the device); offline without one it is disabled.
- * `compact`: in the today's games dialog (a quieter button).
+ * Home's entry: the button; after today's run, in its place, a row with what
+ * the run found, its date and time below, and a round arrow on the right that
+ * prepares again (owner 30.12.2026). Offline the arrow still opens the
+ * checklist (what is on the device); offline without a run the button is
+ * disabled, with the reason under it.
  */
-export function PrepareOfflineEntry({ userId, onOpen, compact = false, className }) {
+export function PrepareOfflineEntry({ userId, onOpen, className }) {
   const { t } = useTranslation()
   const online = useBrowserOnline()
   const record = useOfflinePrep(userId)
-  const missing = record ? missingOf(record.items).length : 0
-  let line = null
   if (record) {
-    const time = timeLabel(record.at)
-    line = missing
-      ? { icon: AlertTriangle, cls: 'text-amber-600', text: t('offlinePrep.lineMissing', { time, count: missing }) }
-      : { icon: CheckCircle2, cls: 'text-emerald-700', text: t('offlinePrep.lineReady', { time }) }
-  } else if (!online) {
-    line = { icon: WifiOff, cls: 'text-stone-400', text: t('offlinePrep.needsConnection') }
+    const missing = missingOf(record.items).length
+    const StateIcon = missing ? AlertTriangle : CheckCircle2
+    return (
+      <div className={cn('flex min-h-12 items-center gap-2.5 rounded-xl border border-stone-300 bg-white py-1 pl-3.5 pr-1', className)} data-testid="offline-prep-entry">
+        <StateIcon size={20} aria-hidden className={cn('shrink-0', missing ? 'text-amber-600' : 'text-emerald-700')} />
+        <div className="min-w-0 flex-1 text-left" data-testid="offline-prep-line">
+          <p className="m-0 text-base font-semibold leading-tight text-stone-900">{missing ? t('offlinePrep.notReady', { count: missing }) : t('offlinePrep.ready')}</p>
+          <p className="m-0 mt-0.5 text-xs tabular-nums text-stone-500">{dayTimeLabel(record.at)}</p>
+        </div>
+        <Button
+          variant="ghost"
+          icon={RotateCw}
+          onClick={onOpen}
+          aria-label={t('offlinePrep.again')}
+          title={t('offlinePrep.again')}
+          data-help-id="home-prepare-offline"
+          data-testid="offline-prep-open"
+          className="h-11 w-11 shrink-0 px-0"
+        />
+      </div>
+    )
   }
-  const LineIcon = line?.icon
   return (
-    <div className={cn(compact ? '' : 'space-y-1.5', className)} data-testid="offline-prep-entry">
+    <div className={cn('space-y-1.5', className)} data-testid="offline-prep-entry">
       <Button
-        variant={compact ? 'ghost' : 'secondary'}
-        size={compact ? 'lg' : undefined}
+        variant="secondary"
         block
         icon={CloudDownload}
-        disabled={!online && !record}
+        disabled={!online}
         onClick={onOpen}
         data-help-id="home-prepare-offline"
         data-testid="offline-prep-open"
-        className={compact ? 'bg-white' : 'h-12 rounded-xl text-base font-semibold'}
+        className="h-12 rounded-xl text-base font-semibold"
       >
         {t('offlinePrep.button')}
       </Button>
-      {line && (
-        <p className={cn('m-0 flex items-center justify-center gap-1.5 text-xs tabular-nums text-stone-500', compact && 'mt-1.5')} data-testid="offline-prep-line">
-          <LineIcon size={13} aria-hidden className={cn('shrink-0', line.cls)} />
-          <span className="min-w-0">{line.text}</span>
+      {!online && (
+        <p className="m-0 flex items-center justify-center gap-1.5 text-xs text-stone-500" data-testid="offline-prep-line">
+          <WifiOff size={13} aria-hidden className="shrink-0 text-stone-400" />
+          <span className="min-w-0">{t('offlinePrep.needsConnection')}</span>
         </p>
       )}
     </div>

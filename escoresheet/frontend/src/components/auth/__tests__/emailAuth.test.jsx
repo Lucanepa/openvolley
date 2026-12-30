@@ -62,6 +62,36 @@ describe('reset dialog (LoginModal)', () => {
   })
 })
 
+describe('Remember my email (LoginModal)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    auth.value = { signIn: vi.fn().mockResolvedValue({ data: { user: { id: 'u1' } }, error: null }), resetPassword: vi.fn() }
+  })
+  const signIn = async (tick) => {
+    const onClose = vi.fn()
+    const view = render(<LoginModal open onClose={onClose} />)
+    fireEvent.change(screen.getByLabelText('auth.email'), { target: { value: 'anna@example.ch' } })
+    fireEvent.change(screen.getByLabelText('auth.password'), { target: { value: 'pw' } })
+    if (tick) fireEvent.click(screen.getByTestId('remember-email'))
+    fireEvent.click(screen.getByRole('button', { name: 'auth.signIn' }))
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled())
+    view.unmount()
+  }
+  it('ticked: the next sign-in has the address; unticked again: gone. Never the password', async () => {
+    await signIn(false)
+    expect(localStorage.getItem('ov_sign_in_email')).toBeNull()
+    await signIn(true)
+    const view = render(<LoginModal open onClose={() => {}} />)
+    expect(screen.getByLabelText('auth.email')).toHaveValue('anna@example.ch')
+    expect(screen.getByLabelText('auth.password')).toHaveValue('')
+    expect(screen.getByTestId('remember-email')).toBeChecked()
+    expect(JSON.stringify({ ...localStorage })).not.toContain('pw')
+    view.unmount()
+    await signIn(true) // the tick off
+    expect(localStorage.getItem('ov_sign_in_email')).toBeNull()
+  })
+})
+
 describe('EmailConfirmBanner (profile)', () => {
   const user = { id: 'u-1', email: 'nina@example.ch', email_confirmed_at: null }
 

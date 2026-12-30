@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2, X } from 'lucide-react'
 import Modal from './Modal'
+import ClubNames from './ClubNames'
+import { useQuietOpen } from '../hooks/useQuietOpen'
 import { fetchTodayGames, refreshSponsorRegions } from '../lib/accountApi'
 import { refreshGameRosters } from '../db/gameRosters'
 import { mapSupabaseToMatchFormat, matchDataFromSchedule } from './LoadOfficialMatchModal'
@@ -25,7 +27,7 @@ const zurichToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Z
  * 2026-12-19) hands the same match data for a test match: the game scored for
  * practice beside the real one, never in the database.
  */
-export default function TodayGamesModal({ open, userId, onPick, onPickTest, onManual, onClose }) {
+export default function TodayGamesModal({ open, userId, onPick, onPickTest, onManual, onClose, onShown }) {
   const { t } = useTranslation()
   const [state, setState] = useState({ loading: true, data: null, failed: false, cached: false })
 
@@ -55,6 +57,8 @@ export default function TodayGamesModal({ open, userId, onPick, onPickTest, onMa
     return () => { gone = true }
   }, [open, userId])
 
+  const shown = useQuietOpen(!state.loading || !!state.data, onShown)
+
   // the copy "Prepare for offline" made today, if it is the one shown
   const prep = state.cached ? readOfflinePrep(userId) : null
   const preparedAt = prep?.items?.games?.state === 'ok' ? timeLabel(prep.at) : ''
@@ -63,13 +67,14 @@ export default function TodayGamesModal({ open, userId, onPick, onPickTest, onMa
   const dataOf = (row) => matchDataFromSchedule(mapSupabaseToMatchFormat(row))
   const pick = (row) => onPick(dataOf(row))
 
+  if (!shown) return null
   return (
     <Modal title="" open={open} onClose={onClose} width={520} hideCloseButton>
       <div className="ov-kit text-stone-800" data-testid="today-games">
         <div className="mb-3 flex items-center justify-between gap-3 border-b border-stone-200/70 py-2">
           <div className="min-w-0">
             <h2 className="text-lg font-bold text-stone-900">{t('home.todayGames.title')}</h2>
-            {clubs.length > 0 && <p className="truncate text-xs text-stone-500">{clubs.join(' · ')}</p>}
+            <ClubNames clubs={clubs} />
           </div>
           <IconButton variant="close" icon={X} label={t('common.close', 'Close')} onClick={onClose} />
         </div>

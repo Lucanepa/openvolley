@@ -364,7 +364,7 @@
     "lineJudges": "Giudici di linea",
     "startMatch": "Inizia gara",
     "testMatch": "Gara test",
-    "createMatch": "Crea gara",
+    "createMatch": "Crea nuova gara",
     "editRoster": "Modifica roster",
     "selectColour": "Seleziona colore",
     "alreadyAssigned": "già assegnato",
@@ -640,8 +640,7 @@
     "clubRequired": "Il tuo account non ha ancora una società. Un admin la aggiunge prima che tu possa refertare gare ufficiali.",
     "notYourClub": "{{home}} gioca in casa. Referti solo le gare in casa di {{clubs}}.",
     "gameNotInSchedule": "La gara {{game}} non è nel calendario ufficiale, quindi la squadra di casa è sconosciuta. Controlla il numero della gara.",
-    "refereeEmail": "E-mail (facoltativa)",
-    "refereeEmailHint": "Per il referto finale. La vedono solo i segnapunti di questa gara.",
+    "refereeEmail": "E-mail (per ricevere l’eScoresheet)",
     "teamContactEmail": "E-mail del contatto della squadra (facoltativa)",
     "teamContactEmailHint": "Riceve il referto finale per e-mail. La vedono solo i segnapunti di questa gara.",
     "sortPlayers": "Ordina",
@@ -1675,6 +1674,7 @@
       "unchecked": "Non verificata",
       "unsent": "Modifiche non inviate"
     },
+    "clubs": { "moreClubs": "+ {{count}} altre", "lessClubs": "Meno" },
     "todayGames": {
       "title": "Gare di oggi",
       "loading": "Caricamento delle gare di oggi…",
@@ -1692,6 +1692,8 @@
     }
   },
   "backupTargets": {
+    "needOne": "Attivane uno",
+    "savedAt": "salvato alle {{time}}",
     "cloudGlobal": "Attivo: il backup e il referto finito, senza account",
     "refereePin": "PIN arbitro", "cloudGlobalHint": "Salvato online con questo codice di backup, cifrato con il PIN arbitro. Conserva entrambi: insieme ripristinano la gara.",
     "copyCode": "Copia",
@@ -1714,9 +1716,6 @@
     "driveNone": "Nessuna chiavetta USB trovata. Inseriscine una: va bene qualsiasi.",
     "driveCopied": "copiato {{time}}",
     "driveHint": "Copiato su ogni chiavetta USB inserita.",
-    "driveBrowser": "Scegli sopra una cartella sull’unità.",
-    "driveAndroid": "Non ancora disponibile nelle app Android e iPhone/iPad.",
-    "driveDownload": "Questo browser non può scrivere su un’unità: usa i file scaricati.",
     "driveFailed": "La copia sulla chiavetta USB non è riuscita."
   },
   "savedBackups": {
@@ -2895,6 +2894,7 @@
     "profileUpdated": "Profilo aggiornato con successo",
     "haveAccount": "Hai già un account?",
     "noAccount": "Non hai un account?",
+    "rememberEmail": "Ricorda la mia e-mail",
     "forgotPassword": "Password dimenticata?",
     "resetPassword": "Reimposta password",
     "sendResetLink": "Invia link",
@@ -3389,8 +3389,8 @@
     },
     "matchSetup": {
       "q_matchInfo": "Come compilo le informazioni della gara?",
-      "a_matchInfo": "Sulla scheda «Info gara», tocca «Crea gara» (più tardi «Modifica»). Inserisci numero gara, data, ora, città, palestra e campionato, il formato della gara e i nomi delle due squadre. Servono tutti. Le e-mail degli arbitri e l'e-mail di contatto di ogni squadra sono facoltative. Dopo il sorteggio, Gara › «Modifica info gara» cambia i dati della gara, gli ufficiali di gara, i contatti delle squadre e il colore della maglia di ogni squadra; i nomi delle squadre restano come sono. Il numero gara contiene solo cifre (per esempio 991406). In una gara della regione SVRI (Svizzera centrale) le caselle «Sponsor sulle divise» compaiono sempre, senza spunta; altrove compaiono quando l'opzione è attiva.",
-      "tip_matchInfo": "Questa scheda contiene le informazioni della gara. Tocca «Crea gara» o «Modifica» per cambiarle.",
+      "a_matchInfo": "Sulla scheda «Info gara», tocca «Crea nuova gara» (più tardi «Modifica»). Inserisci numero gara, data, ora, città, palestra e campionato, il formato della gara e i nomi delle due squadre. Servono tutti. Le e-mail degli arbitri e l'e-mail di contatto di ogni squadra sono facoltative. Dopo il sorteggio, Gara › «Modifica info gara» cambia i dati della gara, gli ufficiali di gara, i contatti delle squadre e il colore della maglia di ogni squadra; i nomi delle squadre restano come sono. Il numero gara contiene solo cifre (per esempio 991406). In una gara della regione SVRI (Svizzera centrale) le caselle «Sponsor sulle divise» compaiono sempre, senza spunta; altrove compaiono quando l'opzione è attiva.",
+      "tip_matchInfo": "Questa scheda contiene le informazioni della gara. Tocca «Crea nuova gara» o «Modifica» per cambiarle.",
       "q_teamColors": "Come imposto nomi e colori delle squadre?",
       "a_teamColors": "I nomi delle squadre sono nelle info gara. Sulla scheda di ogni squadra tocca la maglia accanto a «Seleziona colore» per sceglierne il colore. L'app ti avvisa se i due colori sono troppo simili.",
       "tip_teamColors": "Tocca la maglia per scegliere il colore di questa squadra.",
@@ -3422,7 +3422,7 @@
       "q_rosterUpload": "L'allenatore può inviare il roster?",
       "a_rosterUpload": "Sì. In «Modifica roster», scegli «Remoto» in «Importazione rosa» e tocca «Genera PIN». Dai all'allenatore il numero gara e questo PIN per upload. L'allenatore apre roster.openvolley.app, sceglie la gara e la squadra, inserisce il PIN e carica il PDF del roster. Poi compare «Roster caricata» («Cerca rosa sul server» la controlla, e finché il pannello è aperto controlla di nuovo da solo): tocca «Anteprima», poi «Accetta» o «Rifiuta». L'allenatore scrive il numero gara (senza account: il codice gara mostrato nel pannello), sceglie la squadra e inserisce il PIN. Senza account, il roster caricato attende fino a 6 ore nella memoria del server, mai nel database.",
       "q_pins": "Dove sono i PIN per i tablet?",
-      "a_pins": "Il PIN gara è nella pagina delle info gara («Crea gara» o «Modifica»), dove «Invia PIN via email» te lo può inviare, e sulla home. Conservalo: serve per eliminare o ripristinare la gara. I PIN dell'arbitro e delle panchine sono in «Collega tablet». Durante la gara, Gara › Mostra PIN li mostra tutti.",
+      "a_pins": "Il PIN gara è nella pagina delle info gara («Crea nuova gara» o «Modifica»), dove «Invia PIN via email» te lo può inviare, e sulla home. Conservalo: serve per eliminare o ripristinare la gara. I PIN dell'arbitro e delle panchine sono in «Collega tablet». Durante la gara, Gara › Mostra PIN li mostra tutti.",
       "q_backups": "Cos'è la barra «Backup»?",
       "a_backups": "In cima alla configurazione della gara, tocca «Backup». «Cloud» è sempre attivo mentre referti con l'accesso (una gara test non viene mai inviata). «Questo dispositivo»: le app desktop, Android e iPhone/iPad tengono da sole un file della gara; in Chrome o Edge, «Seleziona cartella backup» ne tiene uno in una cartella che scegli tu; gli altri browser scaricano un file a fine set e a fine gara. «Unità rimovibile»: l'app desktop copia ogni backup su ogni chiavetta USB collegata; in Chrome o Edge, scegli una cartella sulla chiavetta. Anche una gara senza account ha il suo backup «Cloud», sotto il suo codice di backup.",
       "q_teamContact": "Le squadre possono ricevere il referto finale via e-mail?",
@@ -3437,10 +3437,10 @@
       "a_rosterSignatures": "Sì, se vuoi: «Modifica roster» › «Firme». Se i giocatori o la panchina di quella squadra cambiano dopo la firma, le sue firme vengono tolte e si firma di nuovo.",
       "q_back": "Come torno alla pagina iniziale dall'impostazione gara?",
       "a_back": "Tocca «← Indietro» in alto, accanto a «eScoresheet» e «Opzioni». La gara resta nella pagina iniziale: «Continua gara» la riapre.",
-      "q_gamePinNotice": "Cos'è la finestra con il PIN della gara dopo «Crea gara»?",
+      "q_gamePinNotice": "Cos'è la finestra con il PIN della gara dopo «Crea nuova gara»?",
       "a_gamePinNotice": "Per una nuova gara ufficiale, o una gara senza account, l'app mostra il suo PIN di gara. Annotalo: ti serve per ripristinare la gara, continuarla su un altro dispositivo ed eliminarla. Con l'accesso, «Invia alla mia email» lo invia all'indirizzo confermato del tuo account. Senza account, «Scarica PIN e info gara» salva un file di testo su questo dispositivo: tienilo come il PIN stesso, chi lo ha può aprire e modificare la gara. Per un altro indirizzo, scrivilo e tocca «Apri nell'app email» (allora non passa niente dal server).",
       "q_scorerLicence": "Perché non posso creare la gara?",
-      "a_scorerLicence": "Manca il numero di licenza del segnapunti (per chi non ha licenza, la data di nascita). Finché manca, «Crea gara» resta grigio e l'avviso accanto lo dice, con tutto ciò che manca ancora («Clicca per vedere cosa manca»).",
+      "a_scorerLicence": "Manca il numero di licenza del segnapunti (per chi non ha licenza, la data di nascita). Finché manca, «Crea nuova gara» resta grigio e l'avviso accanto lo dice, con tutto ciò che manca ancora («Clicca per vedere cosa manca»).",
       "q_showRosters": "Dove vedo le due rose insieme?",
       "a_showRosters": "«Mostra rose» sotto le schede delle squadre elenca le due rose con numeri, licenze, libero, capitano e ufficiali di panchina; «Nascondi rose» le chiude. Durante la gara: Gara › «Mostra rose» (sul telefono «Rose»).",
       "q_rosterWays": "Come inserisco la rosa di una squadra?",
@@ -3838,7 +3838,7 @@
       "q_switch": "Come passo da Svizzera a Globale?",
       "a_switch": "L'app lo sceglie a ogni avvio, finché sul dispositivo non c’è nessuna gara, in base a dove ti trovi; puoi cambiarlo in «Opzioni» › «Strumento». Puoi cambiare solo quando sul dispositivo non c'è nessuna gara, quindi eliminala prima.",
       "q_match": "Come avvio una gara?",
-      "a_match": "Tocca «Gara» sulla home. La configurazione della gara si apre vuota: importa la gara e i roster, o scrivili tu, poi tocca «Crea gara».",
+      "a_match": "Tocca «Gara» sulla home. La configurazione della gara si apre vuota: importa la gara e i roster, o scrivili tu, poi tocca «Crea nuova gara».",
       "q_importGames": "Come carico una gara da Excel?",
       "a_importGames": "Nella configurazione della gara, tocca «Importa gare (Excel)» e scegli un file Excel o CSV con una riga per gara (gara, data, ora, palestra, città, campionato, casa, ospite, al meglio di, arbitri). Poi tocca la gara. «Modello» scarica un file pronto.",
       "q_importRosters": "Come carico i roster?",
@@ -4013,6 +4013,7 @@
     "teamBHome": "Squadra B (casa)"
   },
   "warnings": {
+    "backupMissing": "Backup: attivane uno",
     "clickForDetails": "Clicca per vedere cosa manca",
     "missingRequired": "Campi obbligatori mancanti:",
     "stillMissing": "Ancora mancante: {{list}}",
@@ -7594,7 +7595,7 @@
     "applied": {"summary_one": "Dalla foto: {{count}} giocatore", "summary_other": "Dalla foto: {{count}} giocatori", "undo": "Annulla importazione", "undone": "La rosa è tornata com'era prima della foto."},
     "lang": {"label": "Lingua della lista", "other": "Altra", "hint": "Scegli prima la lingua dell'elenco."}
   },
-  "offlinePrep": {"button": "Prepara per offline", "title": "Prepara per offline", "intro": "Salva su questo dispositivo ciò che serve a una nuova gara senza internet.", "needsConnection": "Offline: prepara finché hai internet.", "offlineWithCopy": "Nessuna connessione: ecco cosa è stato preparato alle {{time}}.", "lineReady": "Pronto per offline · preparato alle {{time}}", "lineMissing_one": "Preparato alle {{time}} · manca {{count}} elemento", "lineMissing_other": "Preparato alle {{time}} · mancano {{count}} elementi", "running": "Preparazione…", "cancelled": "Interrotto. Ciò che è già stato caricato resta su questo dispositivo.", "again": "Prepara di nuovo", "done": "Fatto", "ready": "Pronto per offline", "notReady_one": "Manca ancora {{count}} elemento", "notReady_other": "Mancano ancora {{count}} elementi", "preparedAt": "preparato alle {{time}}", "againHint": "Prepara di nuovo finché hai internet: sotto ogni voce c'è ciò che le serve.", "fromCopy": "Dalla copia preparata alle {{time}}", "summary": {"games_one": "{{count}} gara", "games_other": "{{count}} gare", "rosters_one": "{{count}} rosa", "rosters_other": "{{count}} rose", "savedTeams_one": "{{count}} squadra salvata", "savedTeams_other": "{{count}} squadre salvate", "photo": "lettura della foto pronta", "guides_one": "{{count}} guida", "guides_other": "{{count}} guide", "videos_one": "{{count}} video", "videos_other": "{{count}} video"}, "item": {"games": "Gare di oggi", "rosters": "Rose delle gare di oggi", "savedTeams": "Squadre salvate", "clubLists": "Elenchi di licenze della società", "app": "L'app su questo dispositivo", "photo": "Lettura della foto", "scoresheet": "Referto in PDF", "pdfImport": "Importazione PDF", "helpFiles": "Guide", "helpFilesVideos": "Guide e video di aiuto"}, "state": {"ok": "fatto", "na": "fatto", "missing": "manca qualcosa", "failed": "non fatto", "cancelled": "interrotto", "running": "in corso", "waiting": "in attesa", "updated": "aggiornato", "notUpdated": "non aggiornato"}, "detail": {"running": "Caricamento…", "files": "{{done}} di {{total}} file", "cancelled": "Interrotto", "native": "Parte dell'app", "local": "Fornito dal server della palestra", "notForAccount": "Non per questo account", "offline": "Non caricato: nessuna connessione al server", "forbidden": "Non caricato: questo account non può leggerli", "failed": "Non caricato: il server non ha risposto", "gamesFromCopy_one": "Non caricato: resta la lista di prima ({{count}} gara)", "gamesFromCopy_other": "Non caricato: resta la lista di prima ({{count}} gare)", "noGames": "Oggi nessuna gara in casa della tua società", "noRosters": "Nessuna gara da preparare oggi", "rosters": "{{have}} di {{expected}} su questo dispositivo", "people_one": "{{count}} persona negli elenchi", "people_other": "{{count}} persone negli elenchi", "appSaved": "Salvata su questo dispositivo: si apre anche senza internet", "appNotReady": "Non ancora salvata: lascia la pagina aperta un momento, poi prepara di nuovo", "noWorker": "Questo browser non può conservarla: installa l'app, o usa Chrome, Edge, Firefox o Safari", "photoReady": "Pronta: i file sono su questo dispositivo", "photoFailed": "Non caricata: prepara di nuovo", "scoresheetReady": "Pronto: il PDF di fine gara si fa su questo dispositivo", "pdfReady": "Pronta: rose da un PDF senza internet", "toolFailed": "Non ancora salvato: prepara di nuovo", "helpNone": "Ancora nessuna su questo dispositivo", "noStore": "Questo dispositivo non può conservarle", "quota": "Spazio insufficiente su questo dispositivo", "quotaVideos": "Spazio insufficiente per i video", "partial_one": "{{count}} file non caricato: prepara di nuovo", "partial_other": "{{count}} file non caricati: prepara di nuovo"}, "missing": {"home": "Rosa di casa della gara {{game}} ({{team}}): non ancora inviata", "away": "Rosa ospite della gara {{game}} ({{team}}): non ancora inviata"}, "readyDetail": "Una nuova gara inizia e si segna senza internet", "alsoPrepared": "Preparato anche: {{list}}", "alsoPreparing": "Aggiorna anche le gare di oggi, le rose, le squadre salvate, gli elenchi di licenze e le guide…", "alsoNotUpdated": "Gare di oggi, rose e squadre salvate: non aggiornate", "size": {"kb": "{{size}} KB", "mb": "{{size}} MB"}, "videos": {"label": "Salva anche i video di aiuto", "hint": "Circa {{size}} in più su questo dispositivo. Poi si guardano nell'aiuto anche senza internet.", "hintOn_one": "Su questo dispositivo: {{count}} video, {{size}} con le guide. Disattivare elimina i video.", "hintOn_other": "Su questo dispositivo: {{count}} video, {{size}} con le guide. Disattivare elimina i video."}, "guides": {"title": "Guide", "onDevice_one": "{{count}} su questo dispositivo ({{size}}): si apre senza internet", "onDevice_other": "{{count}} su questo dispositivo ({{size}}): si aprono senza internet", "onSite": "Su openvolley.app", "howTo": "«Prepara per offline» nella home le salva su questo dispositivo finché hai internet.", "allOnSite": "Tutte le guide su openvolley.app", "pdf": "PDF", "video": "Video", "fromDevice": "da questo dispositivo", "pages_one": "{{count}} pagina", "pages_other": "{{count}} pagine", "page": "Pagina {{page}} di {{count}}", "opening": "Apertura della guida…", "zoom": "Zoom", "zoomIn": "Ingrandisci", "zoomOut": "Riduci", "gone": "Questo file non è più su questo dispositivo. Prepara di nuovo per offline finché hai internet.", "notShown": "Questa guida non può essere mostrata su questo dispositivo."}},
+  "offlinePrep": {"button": "Prepara per offline", "title": "Prepara per offline", "intro": "Salva su questo dispositivo ciò che serve a una nuova gara senza internet.", "needsConnection": "Offline: prepara finché hai internet.", "offlineWithCopy": "Nessuna connessione: ecco cosa è stato preparato alle {{time}}.", "running": "Preparazione…", "cancelled": "Interrotto. Ciò che è già stato caricato resta su questo dispositivo.", "again": "Prepara di nuovo", "done": "Fatto", "ready": "Pronto per offline", "notReady_one": "Manca ancora {{count}} elemento", "notReady_other": "Mancano ancora {{count}} elementi", "preparedAt": "preparato alle {{time}}", "againHint": "Prepara di nuovo finché hai internet: sotto ogni voce c'è ciò che le serve.", "fromCopy": "Dalla copia preparata alle {{time}}", "summary": {"games_one": "{{count}} gara", "games_other": "{{count}} gare", "rosters_one": "{{count}} rosa", "rosters_other": "{{count}} rose", "savedTeams_one": "{{count}} squadra salvata", "savedTeams_other": "{{count}} squadre salvate", "photo": "lettura della foto pronta", "guides_one": "{{count}} guida", "guides_other": "{{count}} guide", "videos_one": "{{count}} video", "videos_other": "{{count}} video"}, "item": {"games": "Gare di oggi", "rosters": "Rose delle gare di oggi", "savedTeams": "Squadre salvate", "clubLists": "Elenchi di licenze della società", "app": "L'app su questo dispositivo", "photo": "Lettura della foto", "scoresheet": "Referto in PDF", "pdfImport": "Importazione PDF", "helpFiles": "Guide", "helpFilesVideos": "Guide e video di aiuto"}, "state": {"ok": "fatto", "na": "fatto", "missing": "manca qualcosa", "failed": "non fatto", "cancelled": "interrotto", "running": "in corso", "waiting": "in attesa", "updated": "aggiornato", "notUpdated": "non aggiornato"}, "detail": {"running": "Caricamento…", "files": "{{done}} di {{total}} file", "cancelled": "Interrotto", "native": "Parte dell'app", "local": "Fornito dal server della palestra", "notForAccount": "Non per questo account", "offline": "Non caricato: nessuna connessione al server", "forbidden": "Non caricato: questo account non può leggerli", "failed": "Non caricato: il server non ha risposto", "gamesFromCopy_one": "Non caricato: resta la lista di prima ({{count}} gara)", "gamesFromCopy_other": "Non caricato: resta la lista di prima ({{count}} gare)", "noGames": "Oggi nessuna gara in casa della tua società", "noRosters": "Nessuna gara da preparare oggi", "rosters": "{{have}} di {{expected}} su questo dispositivo", "people_one": "{{count}} persona negli elenchi", "people_other": "{{count}} persone negli elenchi", "appSaved": "Salvata su questo dispositivo: si apre anche senza internet", "appNotReady": "Non ancora salvata: lascia la pagina aperta un momento, poi prepara di nuovo", "noWorker": "Questo browser non può conservarla: installa l'app, o usa Chrome, Edge, Firefox o Safari", "photoReady": "Pronta: i file sono su questo dispositivo", "photoFailed": "Non caricata: prepara di nuovo", "scoresheetReady": "Pronto: il PDF di fine gara si fa su questo dispositivo", "pdfReady": "Pronta: rose da un PDF senza internet", "toolFailed": "Non ancora salvato: prepara di nuovo", "helpNone": "Ancora nessuna su questo dispositivo", "noStore": "Questo dispositivo non può conservarle", "quota": "Spazio insufficiente su questo dispositivo", "quotaVideos": "Spazio insufficiente per i video", "partial_one": "{{count}} file non caricato: prepara di nuovo", "partial_other": "{{count}} file non caricati: prepara di nuovo"}, "missing": {"home": "Rosa di casa della gara {{game}} ({{team}}): non ancora inviata", "away": "Rosa ospite della gara {{game}} ({{team}}): non ancora inviata"}, "readyDetail": "Una nuova gara inizia e si segna senza internet", "alsoPrepared": "Preparato anche: {{list}}", "alsoPreparing": "Aggiorna anche le gare di oggi, le rose, le squadre salvate, gli elenchi di licenze e le guide…", "alsoNotUpdated": "Gare di oggi, rose e squadre salvate: non aggiornate", "size": {"kb": "{{size}} KB", "mb": "{{size}} MB"}, "videos": {"label": "Salva anche i video di aiuto", "hint": "Circa {{size}} in più su questo dispositivo. Poi si guardano nell'aiuto anche senza internet.", "hintOn_one": "Su questo dispositivo: {{count}} video, {{size}} con le guide. Disattivare elimina i video.", "hintOn_other": "Su questo dispositivo: {{count}} video, {{size}} con le guide. Disattivare elimina i video."}, "guides": {"title": "Guide", "onDevice_one": "{{count}} su questo dispositivo ({{size}}): si apre senza internet", "onDevice_other": "{{count}} su questo dispositivo ({{size}}): si aprono senza internet", "onSite": "Su openvolley.app", "howTo": "«Prepara per offline» nella home le salva su questo dispositivo finché hai internet.", "allOnSite": "Tutte le guide su openvolley.app", "pdf": "PDF", "video": "Video", "fromDevice": "da questo dispositivo", "pages_one": "{{count}} pagina", "pages_other": "{{count}} pagine", "page": "Pagina {{page}} di {{count}}", "opening": "Apertura della guida…", "zoom": "Zoom", "zoomIn": "Ingrandisci", "zoomOut": "Riduci", "gone": "Questo file non è più su questo dispositivo. Prepara di nuovo per offline finché hai internet.", "notShown": "Questa guida non può essere mostrata su questo dispositivo."}},
   "matchInfoFile": {
     "title": "Informazioni sulla gara",
     "gameNumber": "Numero della gara",

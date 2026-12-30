@@ -294,7 +294,7 @@ describe('officials in the cloud shape', () => {
 })
 
 describe('the match format', () => {
-  it('starts unset on a new match: Create match waits until a format is chosen', async () => {
+  it('starts unset on a new match, as its kind, on today\'s date: Create match waits until all are chosen', async () => {
     storeMatch({ matchInfoConfirmedAt: null, bestOf: undefined })
     render(<Setup matchId={1} />)
     fireEvent.click(await screen.findByRole('button', { name: 'matchSetup.createMatch' }))
@@ -303,6 +303,12 @@ describe('the match format', () => {
     const create = screen.getByRole('button', { name: 'matchSetup.createMatch' })
     expect(create).toBeDisabled()
     fireEvent.change(format, { target: { value: '3' } })
+    for (const [label, value] of [['matchType', 'championship'], ['championshipType', 'regional'], ['gender', 'women'], ['matchLevel', 'senior']]) {
+      const select = screen.getByLabelText(`matchSetup.${label}`)
+      expect(select).toHaveValue('')
+      expect(screen.getByRole('button', { name: 'matchSetup.createMatch' })).toBeDisabled()
+      fireEvent.change(select, { target: { value } })
+    }
     expect(screen.getByRole('button', { name: 'matchSetup.createMatch' })).not.toBeDisabled()
   })
 

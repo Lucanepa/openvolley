@@ -326,6 +326,8 @@ export default function App() {
   const [todayGamesOpen, setTodayGamesOpen] = useState(false)
   // a guest's Scheduled match: the public schedule, unfiltered (no account, no club list)
   const [guestSchedulePickerOpen, setGuestSchedulePickerOpen] = useState(false)
+  // one of the two is on screen (useQuietOpen): Home's New match dialog stays until then
+  const [scheduleShown, setScheduleShown] = useState(false)
   const [pendingOfficialGame, setPendingOfficialGame] = useState(null)
   const { user: signedInUser, access: signedInAccess } = useAuth()
   // Home's "Prepare for offline" (owner 28.11.2026, components/PrepareOffline)
@@ -3149,6 +3151,7 @@ export default function App() {
     : true)
   const prepareOfflineUserId = signedInUser?.id ?? GUEST_PREP_ID
   function openOfficialGame() {
+    setScheduleShown(false)
     if (signedInUser && signInAvailable) {
       setTodayGamesOpen(true)
       return
@@ -4516,6 +4519,8 @@ export default function App() {
                     signedIn={!!signedInUser}
                     signInAvailable={signInAvailable}
                     onOfficialGame={openOfficialGame}
+                    scheduleLoading={(todayGamesOpen || guestSchedulePickerOpen) && !scheduleShown}
+                    clubNames={signedInUser ? (signedInAccess?.clubs || []).map((c) => c.name) : []}
                     createNewTestMatch={() => openFromHome(createNewTestMatch)}
                     testMatchLoading={testMatchLoading}
                     createEasyMatch={() => openEasyMatch()}
@@ -4623,6 +4628,7 @@ export default function App() {
                 open={true}
                 access={null}
                 onClose={() => setGuestSchedulePickerOpen(false)}
+                onShown={() => setScheduleShown(true)}
                 onSelectMatch={(matchData) => {
                   setGuestSchedulePickerOpen(false)
                   createKeyStoreMatch('guest', matchData)
@@ -4634,6 +4640,7 @@ export default function App() {
                 open={true}
                 userId={signedInUser?.id ?? null}
                 onClose={() => setTodayGamesOpen(false)}
+                onShown={() => setScheduleShown(true)}
                 onPick={(game) => {
                   setTodayGamesOpen(false)
                   setPendingOfficialGame(game)
