@@ -1,0 +1,9 @@
+OpenVolley 26.12.20
+- Date and time on every page, a tap opens a big clock
+- Match setup: one backup has to work before the toss; choose your backup folder
+- New match: scheduled match first, with your clubs
+- A match outside the schedule can be created
+- Referee list of all regions, without full names
+- What is missing is behind a "!" beside the button
+- Remember my email at sign-in
+- Locked club tablets: whole screen, Quit in the menu
