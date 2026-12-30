@@ -1384,6 +1384,9 @@ button:disabled {
   width: 14px;
   height: 14px;
 }
+.clock-button[data-tight] .clock-button__icon {
+  display: none;
+}
 .clock-button[data-stacked] .clock-button__text {
   display: flex;
   flex-direction: column;
