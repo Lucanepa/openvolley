@@ -1,5 +1,5 @@
 // Set 1 start time (owner 18.12.2026): the scheduled time stays the default,
-// and 10+ minutes from the clock "Now" is offered beside it. No time is
+// and more than 3 minutes from the clock "Now" is offered beside it. No time is
 // refused (owner 30.12.2026).
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, fireEvent, screen, cleanup } from '@testing-library/react'
@@ -7,7 +7,7 @@ import '../../../i18n'
 import SetStartTimeModal from '../SetStartTimeModal'
 
 afterEach(cleanup)
-const NOW = new Date('2026-12-18T13:37:00Z') // 14:37 in Zürich
+const NOW = new Date('2026-12-18T13:37:40Z') // 14:37 in Zürich
 const button = (re) => screen.getAllByRole('button').find(b => re.test(b.textContent))
 
 describe('SetStartTimeModal', () => {
@@ -32,11 +32,17 @@ describe('SetStartTimeModal', () => {
     expect(onConfirm).toHaveBeenCalledWith('2026-12-18T13:37:00.000Z', 'Hall free early')
   })
 
-  it('scheduled 14:30 at 14:37: no choice, prefilled with the scheduled time', () => {
+  it('more than 3 minutes apart (14:33 at 14:37): both', () => {
+    render(<SetStartTimeModal setIndex={1} defaultTime="2026-12-18T13:33:00.000Z" fromSchedule now={NOW} onConfirm={() => {}} onCancel={() => {}} />)
+    expect(choices()).toEqual([['Scheduled 14:33', 'true'], ['Now 14:37', 'false']])
+  })
+
+  it.each([['14:34', '2026-12-18T13:34:00.000Z'], ['14:40', '2026-12-18T13:40:00.000Z']])('scheduled %s at 14:37, within 3 minutes: only the scheduled time', (clock, iso) => {
     const onConfirm = vi.fn()
-    render(<SetStartTimeModal setIndex={1} defaultTime="2026-12-18T13:30:00.000Z" fromSchedule now={NOW} onConfirm={onConfirm} onCancel={() => {}} />)
-    expect(screen.queryByTestId('set-start-choice')).toBeNull()
+    render(<SetStartTimeModal setIndex={1} defaultTime={iso} fromSchedule now={NOW} onConfirm={onConfirm} onCancel={() => {}} />)
+    expect(choices()).toEqual([[`Scheduled ${clock}`, 'true']])
+    expect(screen.queryByRole('textbox')).toBeNull()
     fireEvent.click(button(/^Confirm$/))
-    expect(onConfirm).toHaveBeenCalledWith('2026-12-18T13:30:00.000Z', '')
+    expect(onConfirm).toHaveBeenCalledWith(iso, '')
   })
 })

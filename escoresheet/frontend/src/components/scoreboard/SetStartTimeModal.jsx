@@ -17,9 +17,9 @@ function SbButton({ variant = 'secondary', className, ...rest }) {
 
 /**
  * "Set N start time". Set 1 proposed from the schedule keeps the scheduled
- * time as its default (owner 18.12.2026), but when the clock is more than 10
- * minutes from it two big buttons offer both, "Scheduled" first and chosen,
- * "Now" beside it. No time is refused and nothing is explained: another time
+ * time as its default (owner 18.12.2026), but when the clock is more than 3
+ * minutes from it a second button, "Now", is beside "Scheduled" (first and
+ * chosen), and any time can be typed; within 3 minutes only "Scheduled". No time is refused and nothing is explained: another time
  * than the scheduled one only asks for its reason (owner 30.12.2026).
  * `now` is for tests.
  */
@@ -56,9 +56,9 @@ export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule 
       hideCloseButton={true}
     >
       <div style={{ padding: '4px 0', textAlign: 'center' }}>
-        {choose && (
+        {fromSchedule && (
           <div className="ov-kit" data-testid="set-start-choice" style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
-            {[[scheduledClock, t('scoreboard.startChoiceScheduled', 'Scheduled')], [nowClock, t('scoreboard.startChoiceNow', 'Now')]].map(([clock, label]) => (
+            {[[scheduledClock, t('scoreboard.startChoiceScheduled', 'Scheduled')], ...(choose ? [[nowClock, t('scoreboard.startChoiceNow', 'Now')]] : [])].map(([clock, label]) => (
               <Button
                 key={label}
                 variant={time === clock ? 'dark' : 'secondary'}
@@ -72,9 +72,11 @@ export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule 
             ))}
           </div>
         )}
-        <div style={{ fontSize: '18px', fontWeight: 600, textAlign: 'center', color: 'var(--text)', marginBottom: '20px' }}>
-          <TimeInput24 value={time} onChange={setTime} style={{ fontSize: '18px', fontWeight: 600 }} />
-        </div>
+        {(choose || !fromSchedule) && (
+          <div style={{ fontSize: '18px', fontWeight: 600, textAlign: 'center', color: 'var(--text)', marginBottom: '20px' }}>
+            <TimeInput24 value={time} onChange={setTime} style={{ fontSize: '18px', fontWeight: 600 }} />
+          </div>
+        )}
         {changedFromSchedule && (
           <div style={{ textAlign: 'left', marginBottom: '20px' }}>
             <label htmlFor="set-start-reason" className="text-sm font-medium" style={{ display: 'block', marginBottom: '6px' }}>

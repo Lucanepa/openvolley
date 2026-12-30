@@ -154,8 +154,8 @@ export function typedStartNear(proposedIso, clock) {
   return new Date(d).toISOString()
 }
 
-/** Scheduled and current time further apart than this: the scorer picks one (owner 18.12.2026). */
-export const START_CHOICE_MINUTES = 10
+/** Scheduled and current time further apart than this: the dialog offers both, else the scheduled one only (owner 30.12.2026). */
+export const START_CHOICE_MINUTES = 3
 
 /**
  * Set 1 proposed from the schedule while the clock says otherwise by more than
@@ -164,5 +164,5 @@ export const START_CHOICE_MINUTES = 10
  */
 export function needsStartChoice(scheduledIso, now = new Date()) {
   const at = new Date(scheduledIso).getTime()
-  return Number.isFinite(at) && Math.abs(at - now.getTime()) > START_CHOICE_MINUTES * 60000
+  return Number.isFinite(at) && Math.abs(at - Math.floor(now.getTime() / 60000) * 60000) > START_CHOICE_MINUTES * 60000 // by the clock's minutes, as shown
 }
