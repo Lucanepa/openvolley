@@ -15,6 +15,8 @@ const NOISE = [
   /^Script error\.?$/i,
   // Safari / WebKit: a request cancelled because the page navigated
   /^cancelled$/i,
+  // Firefox and Chrome on iOS call their own injected helper before it is there (30.12.2026)
+  /__firefox__|__gCrWeb/,
   /Non-Error promise rejection captured with value: (undefined|Object Not Found Matching Id)/i
 ]
 

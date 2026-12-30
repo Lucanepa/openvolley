@@ -105,6 +105,12 @@ export function createTauriStore(invoke) {
     async read(dir, name) {
       return invoke('backup_read', { matchDir: dir, fileName: name })
     },
+    /** The system's folder dialog; the folder kept, or null (cancelled). */
+    async chooseFolder() {
+      const dir = await invoke('backup_choose_dir')
+      if (dir) folder = dir
+      return dir || null
+    },
     async openFolder() {
       await invoke('backup_open_dir')
       return true

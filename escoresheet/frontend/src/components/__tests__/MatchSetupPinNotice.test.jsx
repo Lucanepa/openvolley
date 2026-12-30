@@ -186,7 +186,7 @@ async function createMatch () {
   fireEvent.click(create)
 }
 
-const NEW = { matchInfoConfirmedAt: null, connectionPinsQueuedAt: null }
+const NEW = { matchInfoConfirmedAt: null, connectionPinsQueuedAt: null, match_type_1: 'championship', championshipType: 'regional', match_type_2: 'men', match_type_3: 'senior' }
 
 describe('the game PIN notice right after Create match', () => {
   it('a new official match: shown right after Create match, OK notes it, Coin toss then goes straight on', async () => {

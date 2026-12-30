@@ -6,6 +6,8 @@
   var reported = 0;
   function reportError(msg, file, line, col) {
     if (reported >= 5 || !window.JSON || !window.XMLHttpRequest) return;
+    // Firefox and Chrome on iOS call their own injected helper before it is there
+    if (/__firefox__|__gCrWeb/.test(String(msg))) return;
     reported++;
     try {
       var ua = String(navigator.userAgent || '');

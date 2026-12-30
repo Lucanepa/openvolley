@@ -198,8 +198,54 @@ pub fn backup_root<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
     if let Some(dir) = std::env::var_os("OPENVOLLEY_BACKUP_DIR").filter(|d| !d.is_empty()) {
         return Ok(PathBuf::from(dir));
     }
+    let own = own_folder(app)?;
+    Ok(chosen_root(&own).unwrap_or_else(|| own.join("backups")))
+}
+
+fn own_folder<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
     let data = app.path().data_dir().map_err(|e| format!("no data folder: {e}"))?;
-    Ok(data.join(crate::flavour::CURRENT.data_folder).join("backups"))
+    Ok(data.join(crate::flavour::CURRENT.data_folder))
+}
+
+/// The file that names the folder the scorer picked (backup_choose_dir).
+const CHOSEN_FILE: &str = "backup-folder.txt";
+
+/// The picked folder while it is there; gone (a drive unplugged, a folder
+/// deleted): None, the app's own folder takes the backups.
+fn chosen_root(own: &Path) -> Option<PathBuf> {
+    let dir = PathBuf::from(fs::read_to_string(own.join(CHOSEN_FILE)).ok()?.trim_end_matches(['\r', '\n']));
+    (dir.is_absolute() && dir.is_dir()).then_some(dir)
+}
+
+/// Keeps `dir` as the backup folder once a file could be written there.
+fn choose_root(own: &Path, dir: &Path) -> Result<(), String> {
+    let probe = dir.join(".openvolley-test");
+    fs::write(&probe, b"ok").map_err(|e| format!("cannot write to {}: {e}", dir.display()))?;
+    let _ = fs::remove_file(&probe);
+    let text = dir.to_str().ok_or("the folder's name cannot be stored")?;
+    create_private_dir(own).map_err(|e| format!("cannot create {}: {e}", own.display()))?;
+    fs::write(own.join(CHOSEN_FILE), text).map_err(|e| format!("cannot store the folder: {e}"))
+}
+
+/// The app's own folder too when another one was picked: the backups made
+/// before stay in the restore list.
+fn earlier_root<R: Runtime>(app: &AppHandle<R>, root: &Path) -> Option<PathBuf> {
+    let own = own_folder(app).ok()?.join("backups");
+    (std::env::var_os("OPENVOLLEY_BACKUP_DIR").is_none() && own != root).then_some(own)
+}
+
+fn list_both(root: &Path, earlier: Option<&Path>) -> Result<Vec<BackupDir>, String> {
+    let mut dirs = list_backups(root)?;
+    for old in earlier.map(list_backups).transpose()?.unwrap_or_default() {
+        match dirs.iter_mut().find(|d| d.dir == old.dir) {
+            Some(d) => {
+                let new: Vec<_> = old.files.into_iter().filter(|f| d.files.iter().all(|g| g.name != f.name)).collect();
+                d.files.extend(new);
+            }
+            None => dirs.push(old),
+        }
+    }
+    Ok(dirs)
 }
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
@@ -227,7 +273,8 @@ pub async fn backup_write<R: Runtime>(
 #[tauri::command]
 pub async fn backup_list<R: Runtime>(app: AppHandle<R>) -> Result<Vec<BackupDir>, String> {
     let root = backup_root(&app)?;
-    blocking(move || list_backups(&root)).await
+    let earlier = earlier_root(&app, &root);
+    blocking(move || list_both(&root, earlier.as_deref())).await
 }
 
 #[tauri::command]
@@ -282,7 +329,32 @@ pub fn read_backup(root: &Path, match_dir: &str, file_name: &str) -> Result<Stri
 #[tauri::command]
 pub async fn backup_read<R: Runtime>(app: AppHandle<R>, match_dir: String, file_name: String) -> Result<String, String> {
     let root = backup_root(&app)?;
-    blocking(move || read_backup(&root, &match_dir, &file_name)).await
+    let earlier = earlier_root(&app, &root);
+    blocking(move || {
+        read_backup(&root, &match_dir, &file_name).or_else(|e| match &earlier {
+            Some(old) => read_backup(old, &match_dir, &file_name),
+            None => Err(e),
+        })
+    })
+    .await
+}
+
+/// The "This device" switch turned on: the system's folder dialog, starting in
+/// the folder used now. Only this dialog names the folder, never the page.
+/// Returns the folder kept, or None when cancelled.
+#[tauri::command]
+pub async fn backup_choose_dir<R: Runtime>(app: AppHandle<R>) -> Result<Option<String>, String> {
+    let root = backup_root(&app)?;
+    let _ = create_private_dir(&root);
+    let own = own_folder(&app)?;
+    let dialog = app.dialog().clone();
+    blocking(move || {
+        let Some(picked) = dialog.file().set_directory(&root).blocking_pick_folder() else { return Ok(None) };
+        let dir = picked.into_path().map_err(|e| e.to_string())?;
+        choose_root(&own, &dir)?;
+        Ok(Some(dir.display().to_string()))
+    })
+    .await
 }
 
 /// Native "open file" dialog starting in the backup folder; returns the chosen
@@ -412,6 +484,27 @@ mod tests {
         assert!(read_backup(&root, "game7-seed", "../x.json").is_err());
         assert!(read_backup(&root, "game7-seed", "missing.json").is_err());
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_picked_folder_takes_the_backups_and_the_earlier_ones_stay_listed() {
+        let own = temp_root("own");
+        let picked = temp_root("picked");
+        fs::create_dir_all(&picked).unwrap();
+        assert_eq!(chosen_root(&own), None);
+        write_backup(&own.join("backups"), "g1", "a.json", "{}", false).unwrap();
+        choose_root(&own, &picked).unwrap();
+        assert_eq!(chosen_root(&own), Some(picked.clone()));
+        assert!(fs::read_dir(&picked).unwrap().next().is_none(), "the test file is gone");
+        write_backup(&picked, "g1", "b.json", "{}", false).unwrap();
+        let dirs = list_both(&picked, Some(&own.join("backups"))).unwrap();
+        assert_eq!(dirs.len(), 1);
+        assert_eq!(dirs[0].files.len(), 2);
+        // unplugged: the app's own folder again
+        fs::remove_dir_all(&picked).unwrap();
+        assert_eq!(chosen_root(&own), None);
+        assert!(choose_root(&own, &picked).is_err());
+        fs::remove_dir_all(&own).unwrap();
     }
 
     #[test]

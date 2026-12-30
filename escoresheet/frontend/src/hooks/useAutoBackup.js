@@ -381,6 +381,42 @@ export default function useAutoBackup(activeMatchId = null, { watchStatus = true
     saveBackupSettings({ autoBackupEnabled: enabled }, { native: nativeMode })
   }, [nativeMode])
 
+  // The "This device" switch (Match Setup, BackupTargetsPanel). On: asks for the
+  // folder (desktop: the system's dialog, starting in the folder used now;
+  // Chrome, Edge: the browser's), then writes the first backup at once, so its
+  // time or its error shows whether it saves. No folder picked: it stays off.
+  const setDeviceBackup = useCallback(async (on) => {
+    if (!on) { toggleAutoBackup(false); return true }
+    try {
+      setBackupError(null)
+      if (platform === 'tauri') {
+        const engine = await getNativeBackupEngine()
+        if (!(await engine?.store?.chooseFolder?.())) return false
+        await engine.loadFolder()
+      } else if (hasFileSystemAccess) {
+        const handle = await selectBackupDirectory()
+        setBackupDirHandle(handle)
+        setPendingDirHandle(null)
+        setBackupDirName(handle.name)
+        toggleAutoBackup(true)
+        if (activeMatchId != null && scorerPage) {
+          const result = await writeMatchBackup(activeMatchId, handle)
+          if (!result.success) { setBackupError(result.error); return false }
+          setLastBackup(new Date())
+        }
+        return true
+      }
+      toggleAutoBackup(true)
+      return activeMatchId == null ? true : await performBackup(activeMatchId)
+    } catch (error) {
+      if (error?.name !== 'AbortError') {
+        console.error('Backup folder:', error)
+        setBackupError(error?.message || String(error))
+      }
+      return false
+    }
+  }, [platform, hasFileSystemAccess, activeMatchId, scorerPage, performBackup, toggleAutoBackup])
+
   // Update backup frequency
   const updateBackupFrequency = useCallback((minutes) => {
     setBackupFrequency(minutes)
@@ -477,6 +513,7 @@ export default function useAutoBackup(activeMatchId = null, { watchStatus = true
     selectBackupDir: handleSelectBackupDir,
     clearBackupDir: handleClearBackupDir,
     toggleAutoBackup,
+    setDeviceBackup,
     updateBackupFrequency,
     triggerBackup,
     triggerEventBackup, // For Safari/Firefox event-based backup

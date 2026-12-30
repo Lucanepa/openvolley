@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "backup",
-  "description": "Automatic match backups: the scoretable window (loaded from the built-in server on http://localhost) may write, list, delete and open files in <data dir>/OpenVolley/backups only. LAN tablets are plain browsers and never get these commands.",
+  "description": "Automatic match backups: the scoretable window (loaded from the built-in server on http://localhost) may write, list, delete and open files in <data dir>/OpenVolley/backups or the folder the scorer picked in the app's own folder dialog only. LAN tablets are plain browsers and never get these commands.",
   "windows": ["main"],
   "remote": {
     "urls": ["http://localhost:*"]
@@ -13,6 +13,7 @@
     "allow-backup-remove",
     "allow-backup-open-dir",
     "allow-backup-pick-file",
+    "allow-backup-choose-dir",
     "allow-backup-read"
   ]
 }

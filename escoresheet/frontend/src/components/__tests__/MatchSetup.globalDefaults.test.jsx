@@ -149,12 +149,12 @@ describe('Global match: neutral defaults', () => {
     expect(values('matchSetup.matchLevel')).toEqual(expect.arrayContaining(['U16', 'U15', 'U14', 'School']))
   })
 
-  it('a Swiss match keeps its defaults: men, championship, CHE, no extras', async () => {
+  it('a new Swiss match asks for its kind (nothing chosen); CHE, no extras', async () => {
     await open({})
-    expect(screen.getByLabelText('matchSetup.gender')).toHaveValue('men')
-    expect(screen.getByLabelText('matchSetup.matchType')).toHaveValue('championship')
+    expect(screen.getByLabelText('matchSetup.gender')).toHaveValue('')
+    expect(screen.getByLabelText('matchSetup.matchType')).toHaveValue('')
     expect(screen.getAllByLabelText('matchSetup.country')[0]).toHaveValue('CHE')
-    expect(values('matchSetup.gender')).toEqual(['men', 'women'])
+    expect(values('matchSetup.gender')).toEqual(['', 'men', 'women'])
     expect(values('matchSetup.matchLevel')).not.toContain('School')
   })
 
