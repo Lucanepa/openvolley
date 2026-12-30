@@ -1,0 +1,7 @@
+OpenVolley 26.12.19
+- The score blinks twice when a team gets a point
+- Set 1 start: tap the scheduled time or now; no time is refused
+- Shorter texts and dialogs in every language
+- Line-up: tap a position, then a player
+- Weak tablets start with a light look: no blur, no animations
+- Android too old for the app: a button opens the update
