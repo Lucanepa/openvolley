@@ -1,0 +1,9 @@
+OpenVolley 26.12.20
+- Date et heure sur chaque page, un toucher ouvre la grande horloge
+- Préparation : une sauvegarde doit marcher avant le tirage ; dossier au choix
+- Nouveau match : match prévu d’abord, avec tes clubs
+- Match hors calendrier possible
+- Liste des arbitres de toutes les régions, sans nom complet
+- Ce qui manque est derrière le « ! »
+- Les membres du club voient le PIN de leurs matchs à domicile
+- Tablettes de club verrouillées : plein écran, Quitter dans le menu

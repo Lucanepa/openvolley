@@ -1,0 +1,9 @@
+OpenVolley 26.12.20
+- Data e ora su ogni pagina, un tocco apre l’orologio grande
+- Preparazione: un backup deve funzionare prima del sorteggio; cartella a scelta
+- Nuova gara: prima la gara in programma, con le tue società
+- Gara fuori calendario possibile
+- Lista degli arbitri di tutte le regioni, senza nome completo
+- Quello che manca è dietro il «!»
+- I membri della società vedono il PIN delle gare in casa
+- Tablet di società bloccati: schermo intero, Esci nel menu

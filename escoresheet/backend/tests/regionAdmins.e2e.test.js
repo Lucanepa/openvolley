@@ -178,7 +178,10 @@ describe('regional admins end to end', { skip: SKIP }, () => {
     const released = await call(users.ra, 'POST', `/api/admin/matches/${matches.be}/release-game`, { reason: 'played again' })
     assert.equal(released.status, 200, released.text)
     expectCode(await call(users.ra, 'POST', `/api/admin/matches/${matches.zh}/release-game`, { reason: 'played again' }), 403, 'OV_NOT_YOUR_REGION')
-    expectCode(await call(users.ra, 'GET', `/api/admin/matches/${matches.be}/pin`), 403, 'OV_FORBIDDEN')
+    // its game PIN (owner 30.12.2026), read only
+    assert.equal((await call(users.ra, 'GET', `/api/admin/matches/${matches.be}/pin`)).status, 200)
+    expectCode(await call(users.ra, 'GET', `/api/admin/matches/${matches.zh}/pin`), 403, 'OV_NOT_YOUR_REGION')
+    expectCode(await call(users.ra, 'POST', `/api/admin/matches/${matches.be}/pin`), 403, 'OV_FORBIDDEN')
   })
 
   // owner 2026-12-08: every list's region drop-down (?region=)

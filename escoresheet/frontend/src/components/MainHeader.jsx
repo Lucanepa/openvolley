@@ -1,3 +1,5 @@
+import ToolbarClock from './scoreboard/ToolbarClock'
+import { ClockButton } from './BigClock'
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
@@ -10,7 +12,7 @@ import ConnectTabletsModal from './connect/ConnectTabletsModal'
 import { useScaledLayout } from '../hooks/useScaledLayout'
 import { BellIcon, SatelliteDishIcon, ClipboardIcon, ZoomInIcon, HomeIcon } from './icons'
 import { ChevronDown, ChevronUp, Maximize, Menu, Minimize, Power, Tablet, Users, Whistle, Wifi, WifiOff, X } from 'lucide-react'
-import { isDesktopScoretable, requestDesktopQuit } from '../utils/appLifecycle'
+import { isAndroidScorer, isDesktopScoretable, requestAndroidQuit, requestDesktopQuit } from '../utils/appLifecycle'
 import { canOfferDashboards, openScorerDashboard } from '../utils/scorerDashboards'
 import { cn } from '../ui/cn.js'
 import { useCollapseTransition } from '../hooks/useCollapseTransition'
@@ -205,6 +207,8 @@ export default function MainHeader({
   // the menu off-screen; 2026-10-15: at 600-760 px it covered the tablet
   // status and the alarm bell). Also wider, where the full bar was measured
   // not to fit (fullBarFrom).
+  // a narrow phone with a match: the time alone, so the match number is not cut
+  const clockTight = !!matchId && viewportSize.width > 0 && viewportSize.width < 385
   const [fullBarFrom, setFullBarFrom] = useState(COMPACT_BAR_BELOW)
   const isCompactBar = viewportSize.width > 0 && viewportSize.width < fullBarFrom
 
@@ -585,8 +589,9 @@ export default function MainHeader({
 
   // Desktop app: closing the window only hides it to the tray (the tablets
   // stay connected), so quitting is a menu row that asks first
-  // (utils/appLifecycle.js, src-tauri/src/lifecycle.rs).
-  const quitRow = isDesktopScoretable() && (
+  // (utils/appLifecycle.js, src-tauri/src/lifecycle.rs). Android app: the same
+  // question as its Back button, which a locked tablet does not show.
+  const quitRow = (isDesktopScoretable() || isAndroidScorer()) && (
     <>
       <div className={MENU_SEP} />
       <button
@@ -594,7 +599,8 @@ export default function MainHeader({
         onClick={(e) => {
           e.stopPropagation()
           setActionsMenuOpen(false)
-          requestDesktopQuit()
+          if (isAndroidScorer()) requestAndroidQuit()
+          else requestDesktopQuit()
         }}
         className={MENU_ROW}
         data-testid="header-quit-app"
@@ -934,6 +940,16 @@ export default function MainHeader({
           alignSelf: 'stretch',
           position: 'relative'
         }}>
+          {/* date and time on every page (owner 30.12.2026); the scoring
+              screen has them in its own toolbar, except on a phone. Up to a
+              small tablet (960 px) the time is under the date: beside it, it ran
+              into the match chip */}
+          {(isCompactBar || currentPage !== 'scoreboard') && (
+            <span className={cn('toolbar-clock shrink-0 text-stone-500', isCompactBar || isCompactMode ? 'text-[10px] leading-tight' : 'text-xs')}>
+              <ClockButton data-testid="header-clock" data-stacked={isCompactBar || isCompactMode || undefined} data-tight={clockTight || undefined}><ToolbarClock date={!clockTight} /></ClockButton>
+            </span>
+          )}
+
           {/* Compact Mode: Collapsible Actions Menu */}
           {isCompactMode ? (
             <>
@@ -1244,8 +1260,6 @@ export default function MainHeader({
                       <span className={MENU_ICON}><ClipboardIcon size={14} /></span>
                       <span className="flex-1 tabular-nums">{t('header.versionLabel', 'Version {{version}}', { version: currentVersion })}</span>
                     </div>
-
-                    {quitRow && <div className={MENU_SEP} />}
 
                     {quitRow}
                   </MenuPopover>

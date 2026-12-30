@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key, fallback) => (typeof fallback === 'string' ? fallback : key) })
@@ -47,6 +47,21 @@ describe('scorer header menu', () => {
     auth.value = { user: null, profile: null, loading: false, signOut: async () => {} }
   })
 
+  it('date and time with seconds on every page; the scoring screen has its own, except on a phone', () => {
+    const { rerender } = render(<MainHeader {...baseProps} />)
+    expect(screen.getByTestId('header-clock').textContent).toMatch(/\d{4} \d{2}:\d{2}:\d{2}$/)
+    for (const page of ['matchSetup', 'coinToss', 'matchEnd', 'manualAdjustments']) {
+      rerender(<MainHeader {...baseProps} matchId={7} currentPage={page} />)
+      expect(screen.getByTestId('header-clock')).toBeInTheDocument()
+    }
+    rerender(<MainHeader {...baseProps} matchId={7} currentPage="scoreboard" />)
+    expect(screen.queryByTestId('header-clock')).toBeNull()
+    cleanup()
+    window.innerWidth = 390
+    render(<MainHeader {...baseProps} matchId={7} currentPage="scoreboard" />)
+    expect(screen.getByTestId('header-clock')).toBeInTheDocument()
+  })
+
   it('closes on Escape', () => {
     render(<MainHeader {...baseProps} />)
     fireEvent.click(menuButton())
@@ -70,6 +85,22 @@ describe('scorer header menu', () => {
     expect(menuIsOpen()).toBe(true)
     rerender(<MainHeader {...baseProps} matchId={7} showMatchSetup currentPage="setup" />)
     expect(menuIsOpen()).toBe(false)
+  })
+
+  it('offers Quit in the Android app, not in a browser', () => {
+    const { unmount } = render(<MainHeader {...baseProps} />)
+    fireEvent.click(menuButton())
+    expect(screen.queryByTestId('header-quit-app')).toBeNull()
+    unmount()
+    window.Capacitor = { getPlatform: () => 'android', isNativePlatform: () => true }
+    try {
+      render(<MainHeader {...baseProps} />)
+      fireEvent.click(menuButton())
+      fireEvent.click(screen.getByTestId('header-quit-app'))
+      expect(menuIsOpen()).toBe(false)
+    } finally {
+      delete window.Capacitor
+    }
   })
 
   it('opens Connect tablets for the current match, also without a local server', () => {

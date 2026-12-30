@@ -105,7 +105,7 @@ function emPx (box) {
  * is as wide as the time in any language (fr-CA writes "23 h 58 min 48 s"),
  * never cutting it, and one line tall, at any system font size.
  */
-export default function ToolbarClock () {
+export default function ToolbarClock ({ date = true } = {}) {
   const covered = useInAppViewOpen()
   const { clockSeconds: seconds } = useLook()
   const [parts, setParts] = useState(() => toolbarClockParts(new Date(), { seconds }))
@@ -175,7 +175,7 @@ export default function ToolbarClock () {
   }, [fit])
   return (
     <>
-      {parts.day}{' '}
+      {date && <>{parts.day}{' '}</>}
       <span ref={boxRef} className="toolbar-clock-time" data-seconds={seconds ? undefined : 'off'}>{parts.time}</span>
     </>
   )

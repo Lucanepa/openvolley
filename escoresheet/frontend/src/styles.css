@@ -1349,6 +1349,99 @@ button:disabled {
   width: 4.5ch;
 }
 
+/* The clock as a button (BigClock ClockButton): the icon, then the date and time
+   as they are around it; no look of a button from the legacy rule. */
+.clock-button {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* a finger's tap area around the small text */
+.clock-button::before {
+  content: '';
+  position: absolute;
+  inset: -12px -4px;
+}
+.clock-button__icon {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+.clock-button[data-stacked] .clock-button__icon {
+  width: 14px;
+  height: 14px;
+}
+.clock-button[data-tight] .clock-button__icon {
+  display: none;
+}
+.clock-button[data-stacked] .clock-button__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+/* The big clock over the whole screen: side by side, upright one above the other */
+.big-clock {
+  position: fixed;
+  inset: 0;
+  z-index: 10070;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5vmin;
+  padding: 5vmin;
+  background: #fff;
+  color: #1c1917;
+}
+.big-clock__face {
+  flex: none;
+  width: min(80vh, 42vw);
+  aspect-ratio: 1;
+}
+.big-clock__digital {
+  min-width: 0;
+  text-align: center;
+}
+.big-clock__time {
+  font-size: min(10.5vw, 34vh);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.big-clock__date {
+  margin-top: 0.7em;
+  font-size: min(2.6vw, 6vh);
+  color: #57534e;
+}
+@media (orientation: portrait) {
+  .big-clock {
+    flex-direction: column;
+  }
+  .big-clock__face {
+    width: min(84vw, 52vh);
+  }
+  .big-clock__time {
+    font-size: min(19vw, 16vh);
+  }
+  .big-clock__date {
+    font-size: min(5vw, 4vh);
+  }
+}
+
 .toolbar-center {
   display: flex;
   flex-direction: column;

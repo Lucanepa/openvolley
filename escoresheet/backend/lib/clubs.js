@@ -294,7 +294,8 @@ export function createClubs ({ pool, audit, access = null, logger = console } = 
    * GET /api/games/today: today's (Europe/Zurich) games whose HOME team is of
    * one of the account's clubs (owner, 2026-10-29: the club scores its home
    * games), each with the schedule fields the app fills the match from and
-   * whether a match claims it already (`claim`: { mine, closed } or null).
+   * whether a match claims it already (`claim`: { mine, closed, match_id while
+   * it is open } or null).
    * No referee's date of birth (db/048). `licences` (an admin or an indoor
    * scorer, lib/manageApi.js): the referees' licence numbers too (db/051),
    * never otherwise. No club: no games. [] without db/018.
@@ -318,7 +319,7 @@ export function createClubs ({ pool, audit, access = null, logger = console } = 
       const claims = new Map()
       if (numbers.length) {
         const { rows: ms } = await pool.query(
-          `SELECT m.game_n, m.created_by, m.closed_at, m.official_season FROM public.matches m
+          `SELECT m.id, m.game_n, m.created_by, m.closed_at, m.official_season FROM public.matches m
             WHERE m.test IS NOT TRUE AND NOT m.official_game_exempt AND m.game_n = ANY($1::int[])
               AND (m.sport_type IS NOT DISTINCT FROM 'beach') IS NOT TRUE`, [numbers])
         for (const m of ms) {
@@ -335,11 +336,35 @@ export function createClubs ({ pool, audit, access = null, logger = console } = 
           return {
             ...g,
             club: teams.get(String(g.team_home || '').trim().toLowerCase()) ?? null,
-            claim: m ? { mine: m.created_by === userId, closed: m.closed_at != null } : null
+            // match_id: its PIN, while it is open (GET /api/games/match/:id/pin)
+            claim: m ? { mine: m.created_by === userId, closed: m.closed_at != null, ...(m.closed_at == null ? { match_id: m.id } : {}) } : null
           }
         })
       })
     })
+  }
+
+  /**
+   * Is `matchId` an open official match of a HOME game of one of the account's
+   * clubs? Its members may see the game PIN, to go on with the match on
+   * another device when one fails (owner 30.12.2026). Throws on a DB error.
+   */
+  async function isHomeMatchOf (userId, matchId) {
+    if (!isUuid(userId) || !isUuid(matchId)) return false
+    try {
+      const { rows } = await pool.query(
+        `SELECT 1 FROM public.matches m
+           JOIN LATERAL (SELECT sg.team_home FROM public.svrz_games sg
+                          WHERE sg.game_number = m.game_n::text ORDER BY sg.id DESC LIMIT 1) g ON true
+           JOIN public.club_teams ct ON lower(btrim(ct.team_name)) = lower(btrim(g.team_home))
+           JOIN public.account_clubs ac ON ac.club_id = ct.club_id AND ac.user_id = $1
+          WHERE m.id = $2 AND m.closed_at IS NULL AND m.test IS NOT TRUE AND NOT m.official_game_exempt
+            AND m.sport_type IS DISTINCT FROM 'beach' LIMIT 1`, [userId, matchId])
+      return rows.length > 0
+    } catch (err) {
+      if (MISSING.has(err?.code)) return false
+      throw err
+    }
   }
 
   // ------------------------------------------------- the referee picker
@@ -1053,6 +1078,6 @@ export function createClubs ({ pool, audit, access = null, logger = console } = 
   return {
     list, create, update, remove, vmTeams, svClubs, setAccountClubs, setRule, setManagers, managerCandidates,
     clubDetail, setContact, members, removeMember, isManager,
-    clubsOf, clubsOfMany, managedClubsOf, namesOf, ruleOn, verdict, todayGames, referees, referee
+    clubsOf, clubsOfMany, managedClubsOf, namesOf, ruleOn, verdict, todayGames, isHomeMatchOf, referees, referee
   }
 }

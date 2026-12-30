@@ -1,0 +1,9 @@
+OpenVolley 26.12.20
+- Datum und Uhrzeit auf jeder Seite, ein Tipp öffnet die grosse Uhr
+- Spielvorbereitung: Ein Backup muss vor der Auslosung laufen; Ordner wählbar
+- Neues Spiel: geplantes Spiel zuerst, mit deinen Vereinen
+- Spiele ausserhalb des Spielplans möglich
+- Schiedsrichterliste aller Regionen, ohne volle Namen
+- Was fehlt, steht hinter dem «!» neben dem Knopf
+- Vereinsmitglieder sehen die PIN ihrer Heimspiele
+- Gesperrte Vereinstablets: ganzer Bildschirm, Beenden im Menü

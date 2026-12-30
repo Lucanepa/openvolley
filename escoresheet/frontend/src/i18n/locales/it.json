@@ -1492,6 +1492,7 @@
     "de-CH": "Svizzero tedesco"
   },
   "header": {
+    "bigClock": "Orologio grande",
     "versionLabel": "Versione {{version}}",
     "online": "Online",
     "notSynced": "Non sincronizzato",
@@ -4514,7 +4515,8 @@
         "hide": "Nascondi",
         "copy": "Copia",
         "copied": "PIN copiato.",
-        "audited": "Lo vedono solo gli admin. Ogni visualizzazione viene registrata nel registro.",
+        "audited": "Ogni visualizzazione viene registrata nel registro.",
+        "unavailable": "PIN non disponibile.",
         "howTo": "Sul tablet del segnapunti apri «Ripristina gara» e inserisci il numero gara {{game}} con questo PIN.",
         "hashed": "Questo PIN non si può mostrare. Impostane uno nuovo.",
         "none": "Questa gara non ha un PIN. Impostane uno per aprire la gara sul tablet del segnapunti.",

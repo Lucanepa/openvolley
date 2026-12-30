@@ -69,11 +69,16 @@ export function officialCheck({ game_n, scheduled_at = null, sport_type = 'indoo
 }
 
 /**
- * GET /api/games/today -> { day, clubs: [name], games: [svrz_games row + club, claim: { mine, closed } | null] }:
+ * GET /api/games/today -> { day, clubs: [name], games: [svrz_games row + club, claim: { mine, closed, match_id while open } | null] }:
  * today's home games of the account's clubs (the home screen's Official game).
  */
 export function fetchTodayGames({ timeoutMs, signal } = {}) {
   return apiRequest('GET', '/api/games/today', undefined, timeoutMs || signal ? { ...(timeoutMs ? { timeoutMs } : {}), ...(signal ? { signal } : {}) } : undefined)
+}
+
+/** The game PIN of an open match of the account's club's home games (audited): { pin }. */
+export function fetchClubMatchPin(matchId) {
+  return apiRequest('GET', `/api/games/match/${encodeURIComponent(matchId)}/pin`)
 }
 
 /**

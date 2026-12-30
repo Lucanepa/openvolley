@@ -1349,9 +1349,11 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
    * owner 2026-11-15: to open a reopened match on a scorer device). Never in
    * listMatches or any other answer. Every read is audited (match.pin_viewed,
    * without the PIN), before the answer: no audit row, no PIN.
-   * A PIN stored as its HMAC (lib/pinHash.js, OV_PIN_SECRET) cannot be read
-   * back: `stored` says which ('plain' with the PIN, 'hashed' or 'none'
-   * without), and resetGamePin gives the match a new one.
+   * A PIN stored as its HMAC (lib/pinHash.js, OV_PIN_SECRET) is worked out
+   * with the server's secret; `stored` 'hashed' without a PIN: not possible
+   * (another secret), and resetGamePin gives the match a new one. Also for a
+   * regional admin's matches and, GET /api/games/match/:id/pin, the members of
+   * the home club (owner 30.12.2026).
    */
   async function readGamePin ({ actorId, matchId } = {}) {
     if (!isUuid(matchId)) return notFound()
@@ -1361,8 +1363,9 @@ export function createAccounts ({ pool, db, restore, access, clubs: clubsOf = ()
       if (!m) return notFound()
       const value = m.game_pin == null ? '' : String(m.game_pin).trim()
       const stored = !value ? 'none' : isHashedPin(value) ? 'hashed' : 'plain'
-      await audit(pool, { actorId, action: 'match.pin_viewed', matchId, details: { external_id: m.external_id, game_n: m.game_n, shown: stored === 'plain' } })
-      return ok({ pin: stored === 'plain' ? value : null, stored, game_n: m.game_n ?? null })
+      const pin = await pinHasher.reveal('game', value)
+      await audit(pool, { actorId, action: 'match.pin_viewed', matchId, details: { external_id: m.external_id, game_n: m.game_n, shown: pin !== null } })
+      return ok({ pin, stored, game_n: m.game_n ?? null })
     })
   }
 

@@ -5,8 +5,9 @@
  * secret, as in production:
  *
  *   GET  /api/admin/matches/:id/pin   admins only, audited (match.pin_viewed,
- *                                     no PIN); a hashed PIN cannot be read back,
- *                                     a legacy plaintext one is shown
+ *                                     no PIN); a hashed PIN is worked out with
+ *                                     the secret, a plaintext one shown as it is
+ *   GET  /api/games/match/:id/pin     the home club's members, while it is open
  *   POST /api/admin/matches/:id/pin   admins only: a new game PIN, answered once,
  *                                     stored hashed, audited (match.pin_reset);
  *                                     the scorer app's restore (game number +
@@ -106,16 +107,16 @@ describe('the game PIN in the manage console', { skip: SKIP }, () => {
     assert.match(await storedPin(), /^h1:/)
   })
 
-  it('an admin reads it: a hashed PIN cannot be read back, the read is audited without it', async () => {
+  it('an admin reads it: a hashed PIN is worked out, the read is audited without it', async () => {
     const r = await call(users.admin, 'GET', `/api/admin/matches/${matchId}/pin`)
     assert.equal(r.status, 200, r.text)
-    assert.deepEqual(r.json.data, { pin: null, stored: 'hashed', game_n: GAME_N })
+    assert.deepEqual(r.json.data, { pin: GAME_PIN, stored: 'hashed', game_n: GAME_N })
     assert.match(r.headers.get('cache-control') || '', /no-store/)
     const entries = await auditOf('match.pin_viewed')
     assert.equal(entries.length, 1)
     assert.equal(entries[0].actor_id, users.admin.id)
     assert.equal(entries[0].match_id, matchId)
-    assert.deepEqual(entries[0].details, { external_id: ext, game_n: GAME_N, shown: false })
+    assert.deepEqual(entries[0].details, { external_id: ext, game_n: GAME_N, shown: true })
   })
 
   it('an admin sets a new PIN: answered once, stored hashed, audited without it, the match stays closed', async () => {
@@ -163,6 +164,40 @@ describe('the game PIN in the manage console', { skip: SKIP }, () => {
     assert.equal(sel.status, 200, sel.text)
     assert.equal(sel.text.includes(newPin), false)
     assert.equal('game_pin' in (sel.json.data[0] || {}), false)
+  })
+
+  it('the home club\'s members and a regional admin of the game\'s region read the PIN of an open match, nobody else', async () => {
+    const member = await account('member', [])
+    const guestClub = await account('guestclub', ['scorer'])
+    const regional = await account('regional', ['scorer'])
+    const elsewhere = await account('elsewhere', ['scorer'])
+    await sql.query("INSERT INTO public.svrz_games (game_number, team_home, team_away, datetime, region) VALUES ($1, 'Home VC', 'Away VC', '2026-12-30T18:00:00', 'SVRZ')", [String(GAME_N)])
+    for (const [name, user] of [['Home VC', member], ['Away VC', guestClub]]) {
+      const { rows: [c] } = await sql.query('INSERT INTO public.clubs (name) VALUES ($1) RETURNING id', [name])
+      await sql.query('INSERT INTO public.club_teams (club_id, team_name) VALUES ($1, $2)', [c.id, name])
+      await sql.query('INSERT INTO public.account_clubs (user_id, club_id) VALUES ($1, $2)', [user.id, c.id])
+    }
+    for (const [u, region] of [[regional, 'SVRZ'], [elsewhere, 'SVRI']]) {
+      const r = await call(users.admin, 'PUT', `/api/admin/accounts/${u.id}/regions`, { regions: [region] })
+      assert.equal(r.status, 200, r.text)
+    }
+    const clubPath = `/api/games/match/${matchId}/pin`
+    const adminPath = `/api/admin/matches/${matchId}/pin`
+    const r = await call(member, 'GET', clubPath)
+    assert.equal(r.status, 200, r.text)
+    assert.equal(r.json.data.pin, newPin)
+    assert.match(r.headers.get('cache-control') || '', /no-store/)
+    assert.ok((await auditOf('match.pin_viewed')).some((a) => a.actor_id === member.id))
+    assert.equal((await call(regional, 'GET', adminPath)).json.data.pin, newPin)
+    assert.equal((await call(null, 'GET', clubPath)).status, 401)
+    assert.equal((await call(guestClub, 'GET', clubPath)).status, 403, 'the away club')
+    assert.equal((await call(elsewhere, 'GET', adminPath)).status, 403, 'another region')
+    assert.equal((await call(member, 'GET', adminPath)).status, 403)
+    assert.equal((await call(regional, 'POST', adminPath)).status, 403, 'a new PIN stays with the admins')
+    const closed = await dbCall(users.scorer, 'matches', 'update', { data: { status: 'final', approval: { ok: true } }, filters: [{ type: 'eq', column: 'external_id', value: ext }] })
+    assert.equal(closed.status, 200, closed.text)
+    assert.ok((await sql.query('SELECT closed_at FROM public.matches WHERE id = $1', [matchId])).rows[0].closed_at)
+    assert.equal((await call(member, 'GET', clubPath)).status, 403, 'closed')
   })
 
   it('a PIN stored before the secret (plaintext) is shown; an unknown match is 404', async () => {

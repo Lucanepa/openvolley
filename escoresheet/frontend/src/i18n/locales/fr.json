@@ -1491,6 +1491,7 @@
     "de-CH": "Suisse allemand"
   },
   "header": {
+    "bigClock": "Grande horloge",
     "versionLabel": "Version {{version}}",
     "online": "En ligne",
     "notSynced": "Non synchronisé",
@@ -4508,7 +4509,8 @@
         "hide": "Masquer",
         "copy": "Copier",
         "copied": "PIN copié.",
-        "audited": "Seuls les admins le voient. Chaque affichage est consigné dans le journal.",
+        "audited": "Chaque affichage est consigné dans le journal.",
+        "unavailable": "PIN non disponible.",
         "howTo": "Sur la tablette du marqueur, ouvre « Restaurer le match » et saisis le numéro de match {{game}} avec ce PIN.",
         "hashed": "Ce PIN ne peut pas être affiché. Définis-en un nouveau.",
         "none": "Ce match n’a pas de PIN. Définis-en un pour ouvrir le match sur la tablette du marqueur.",

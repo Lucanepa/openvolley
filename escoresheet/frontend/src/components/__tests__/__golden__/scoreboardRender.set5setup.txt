@@ -4,9 +4,14 @@
       <div class="match-toolbar shadow-card">
         <div>
           <span class="toolbar-clock">
-            "<date>"
-            <span class="toolbar-clock-time">
-              "19:30:00"
+            <button aria-label="Big clock" class="clock-button focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1" title="Big clock" type="button">
+              <svg aria-hidden="true" class="lucide lucide-clock clock-button__icon" fill="none" height="24" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="12" r="10">
+                <path d="M12 6v6l4 2">
+              <span class="clock-button__text">
+                "<date>"
+                <span class="toolbar-clock-time">
+                  "19:30:00"
           <button aria-expanded="true" aria-label="Hide toolbar" class="relative inline-flex items-center justify-center rounded-md border-0 bg-transparent text-stone-400 hover:bg-stone-200/70 hover:text-stone-600 transition-colors cursor-pointer before:absolute before:-inset-x-4 before:-inset-y-3.5 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:ring-offset-1" data-testid="toolbar-toggle" title="Hide toolbar" type="button">
             "▲"
         <div>

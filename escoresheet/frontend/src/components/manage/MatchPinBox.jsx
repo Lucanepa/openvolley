@@ -10,12 +10,12 @@ import { Button, Notice, confirmDialog, toast } from '../../ui'
  * match pin here? ... otherwise how can i reopen the game from thin air?").
  * Hidden until "Show PIN": each read is its own audited request (GET
  * /api/admin/matches/:id/pin), never part of the match list. The PIN is the
- * one the scorer app's Restore match asks for with the game number. The
- * server keeps a PIN only as its HMAC (production), so it usually cannot
- * show it: "Set new PIN" then gives the match a new one (audited, confirmed
- * first: a device with the old PIN needs the new one).
+ * one the scorer app's Restore match asks for with the game number. When the
+ * server has none to show, "Set new PIN" gives the match a new one (audited,
+ * confirmed first: a device with the old PIN needs the new one); not for a
+ * regional admin (canReset false).
  */
-export default function MatchPinBox({ match: m, online }) {
+export default function MatchPinBox({ match: m, online, canReset = true }) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   // null: hidden; else { pin, stored }
@@ -68,14 +68,14 @@ export default function MatchPinBox({ match: m, online }) {
             <Button variant="secondary" size="sm" icon={Copy} onClick={copy} data-testid="match-pin-copy">{t('manage.matches.pin.copy')}</Button>
             <Button variant="ghost" size="sm" icon={EyeOff} onClick={() => setShown(null)} data-testid="match-pin-hide">{t('manage.matches.pin.hide')}</Button>
           </>
-        ) : shown ? (
+        ) : shown ? canReset && (
           <Button variant="secondary" size="sm" icon={KeyRound} disabled={!online || busy} onClick={reset} data-testid="match-pin-reset">{t('manage.matches.pin.reset')}</Button>
         ) : (
           <Button variant="secondary" size="sm" icon={Eye} disabled={!online || busy} onClick={show} data-testid="match-pin-show">{t('manage.matches.pin.show')}</Button>
         )}
       </div>
       {shown && !shown.pin && (
-        <Notice tone="warning" className="mt-2">{t(shown.stored === 'hashed' ? 'manage.matches.pin.hashed' : 'manage.matches.pin.none')}</Notice>
+        <Notice tone="warning" className="mt-2">{t(!canReset ? 'manage.matches.pin.unavailable' : shown.stored === 'hashed' ? 'manage.matches.pin.hashed' : 'manage.matches.pin.none')}</Notice>
       )}
       <p className="mt-2 text-xs text-stone-500">
         {shown?.pin ? t('manage.matches.pin.howTo', { game }) : t('manage.matches.pin.audited')}

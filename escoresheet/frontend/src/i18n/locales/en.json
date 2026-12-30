@@ -1493,6 +1493,7 @@
     "de-CH": "Swiss German"
   },
   "header": {
+    "bigClock": "Big clock",
     "versionLabel": "Version {{version}}",
     "online": "Online",
     "notSynced": "Not synced",
@@ -4515,7 +4516,8 @@
         "hide": "Hide",
         "copy": "Copy",
         "copied": "PIN copied.",
-        "audited": "Only admins see it. Every view is recorded in the audit log.",
+        "audited": "Every view is recorded in the audit log.",
+        "unavailable": "PIN not available.",
         "howTo": "On the scoring device, open “Restore match” and enter game number {{game}} with this PIN.",
         "hashed": "This PIN cannot be shown. Set a new one.",
         "none": "This match has no game PIN. Set one to open the match on a scoring device.",
