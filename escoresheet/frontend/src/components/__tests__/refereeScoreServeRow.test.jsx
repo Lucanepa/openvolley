@@ -58,7 +58,9 @@ describe('referee score row: the SERVE block', () => {
     // not the whole slot (owner 21.11: "not too wide but automatic width")
     expect(block.style.width).toBe('auto')
     expect(block.style.maxWidth).toBe('100%')
-    expect(block.style.height).toBe(`${vmin(SCORE_ROW.largeScoreVmin)}px`)
+    // a little lower than the digits (owner 30.12.2026)
+    expect(block.style.height).toBe(`${vmin(SERVE_BLOCK.largeHeightVmin)}px`)
+    expect(SERVE_BLOCK.largeHeightVmin).toBeLessThan(SCORE_ROW.largeScoreVmin)
     expect(SERVE_BLOCK.largeNumberVmin).toBeGreaterThan(SERVE_BLOCK.numberVmin)
     // the number box (two digits + padding + border) stays inside a narrow slot
     expect(SERVE_BLOCK.largeNumberCqi).toBeLessThanOrEqual(SERVE_BLOCK.numberCqi)
@@ -67,6 +69,13 @@ describe('referee score row: the SERVE block', () => {
     // the referee view passes it upright only (landscape: the row is 15 % of the height)
     const src = readFileSync(resolve(__dirname, '../Referee.jsx'), 'utf8')
     expect(src).toMatch(/large=\{!wide\}/)
+  })
+
+  it('the colon stands in the middle, in the digits\' colour (owner 30.12.2026)', () => {
+    const score = renderRow('right').querySelector('[data-score]')
+    expect(score.style.gridTemplateColumns).toBe('1fr auto 1fr')
+    expect(score.children[1].textContent).toBe(':')
+    expect(score.children[1].style.color).toBe(score.children[0].style.color)
   })
 
   it('reserves the same room on both sides, served or not, so the score never moves', () => {
@@ -96,8 +105,8 @@ describe('referee score row: the SERVE block', () => {
       expect(left.style.fontSize, String(large)).toBe(`${vmin(score)}px`)
       expect(right.style.fontSize, String(large)).toBe(`${vmin(score)}px`)
       expect(colon.style.fontSize, String(large)).toBe(`${vmin(large ? SCORE_ROW.largeColonVmin : SCORE_ROW.colonVmin)}px`)
-      // the serve block and both slots: exactly the digits' height
-      expect(c.querySelector('[data-serve-block]').style.height, String(large)).toBe(`${vmin(score)}px`)
+      // both slots: exactly the digits' height; the serve block too, upright a little lower
+      expect(c.querySelector('[data-serve-block]').style.height, String(large)).toBe(`${vmin(large ? SERVE_BLOCK.largeHeightVmin : score)}px`)
       for (const side of ['left', 'right']) expect(c.querySelector(`[data-serve-slot="${side}"]`).style.height, String(large)).toBe(`${vmin(score)}px`)
     }
   })
