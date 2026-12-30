@@ -4,6 +4,7 @@ import Modal from '../Modal'
 import { Banner, Button, Checkbox } from '../../ui'
 import { useAuth } from '../../contexts/AuthContext'
 import { isSharedDevice, markSharedDevice, passkeysPossible } from '../../lib/passkeys'
+import { rememberEmail } from '../../lib/rememberedEmail'
 import { removeDeviceMatches, unsentOnDevice } from '../../utils/deviceWipe'
 
 /**
@@ -39,6 +40,7 @@ export default function SignOutDialog({ open, onClose, unsentOf = unsentOnDevice
     if (busy || !ready) return
     setBusy(true)
     if (canShared) markSharedDevice(shared)
+    if (canShared && shared) rememberEmail('')
     const wipeToo = remove
     await signOut()
     if (wipeToo) {

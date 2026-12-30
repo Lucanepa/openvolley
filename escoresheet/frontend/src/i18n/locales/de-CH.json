@@ -1745,6 +1745,7 @@
       "unchecked": "Nöd prüeft",
       "unsent": "Nöd gschickti Änderige"
     },
+    "clubs": { "moreClubs": "+ {{count}} wiiteri", "lessClubs": "Weniger" },
     "todayGames": {
       "title": "Spiil vo hüt",
       "loading": "D Spiil vo hüt werded glade…",
@@ -2966,6 +2967,7 @@
     "profileUpdated": "Profil erfolgriich aktualisiert",
     "haveAccount": "Scho es Konto?",
     "noAccount": "No kei Konto?",
+    "rememberEmail": "E-Mail merke",
     "forgotPassword": "Passwort vergässe?",
     "resetPassword": "Passwort zruggsetze",
     "sendResetLink": "Link schicke",
@@ -7950,9 +7952,6 @@
     "intro": "Speicheret uf däm Grät, was es neus Spiil ohni Internet bruucht.",
     "needsConnection": "Offline: Bereit vor, solang du Internet häsch.",
     "offlineWithCopy": "Kei Verbindig: Das isch um {{time}} vorbereitet worde.",
-    "lineReady": "Bereit für offline · vorbereitet um {{time}}",
-    "lineMissing_one": "Vorbereitet um {{time}} · {{count}} Sach fehlt",
-    "lineMissing_other": "Vorbereitet um {{time}} · {{count}} Sache fehled",
     "running": "Wird vorbereitet…",
     "cancelled": "Abbroche. Was scho glade isch, bliibt uf däm Grät.",
     "again": "Nomal vorbereite",

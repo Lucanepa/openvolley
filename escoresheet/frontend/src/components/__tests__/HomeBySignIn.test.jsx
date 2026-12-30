@@ -41,6 +41,17 @@ describe('Home by sign-in', () => {
     expect(btn('Easy match')).toBeInTheDocument()
   })
 
+  it('Scheduled match first, with the account\'s clubs under it; the dialog stays while the schedule loads', () => {
+    home({ signInAvailable: true, signedIn: true, onEmptyMatch: noop, onOfficialGame: noop, clubNames: ['VBC A', 'VBC B', 'VBC C', 'VBC D'], scheduleLoading: true })
+    const choice = screen.getByTestId('new-match-choice')
+    expect([...choice.querySelectorAll('[data-testid^="new-match-"]')].map((b) => [b.dataset.testid, b.disabled])).toEqual([['new-match-scheduled', true], ['new-match-empty', true]])
+    const clubs = screen.getByTestId('club-names')
+    expect(clubs).toHaveTextContent('VBC A · VBC B')
+    expect(clubs).not.toHaveTextContent('VBC C')
+    fireEvent.click(clubs)
+    expect(clubs).toHaveTextContent('VBC A · VBC B · VBC C · VBC D')
+  })
+
   it('signed out: Restore match and a soft sign-in hint; signed in: no hint', () => {
     const { unmount } = home({ signInAvailable: true, signedIn: false, onEmptyMatch: noop })
     expect(btn('home.restoreMatch')).toBeInTheDocument() // a broken device's match comes back signed out too

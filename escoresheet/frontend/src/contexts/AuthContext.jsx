@@ -11,6 +11,7 @@ import { clearGameRosters, refreshGameRosters, GAME_ROSTERS_REFRESH_MS } from '.
 import { clearClubPlayers, refreshClubPlayers } from '../db/clubPlayers'
 import { TODAY_GAMES_CACHE_KEY } from '../lib/todayGamesCache'
 import { OFFLINE_PREP_KEY } from '../lib/offlinePrep'
+import { rememberEmail } from '../lib/rememberedEmail'
 import i18n from 'i18next'
 import PasskeyOfferHost from '../components/auth/PasskeyOfferHost'
 import LicenceAskHost from '../components/auth/LicenceAskHost'
@@ -557,6 +558,7 @@ export function AuthProvider({ children, app = null }) {
       setUser(null)
       setProfile(null)
       clearLocalAccountData()
+      rememberEmail('')
 
       return { error: null }
     } catch (err) {

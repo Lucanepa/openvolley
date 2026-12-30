@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import Modal from './Modal'
+import { useQuietOpen } from '../hooks/useQuietOpen'
 import { getCloudApiUrl } from '../utils/backendConfig'
 import { useAlert } from '../contexts/AlertContext'
 import { useScaledLayout } from '../hooks/useScaledLayout'
@@ -226,7 +227,7 @@ export function matchDataFromSchedule(match) {
  * of their clubs' teams, and a game of another club is never applied (the
  * ICAL fallback, a stale list). Admins and test matches (no `access`) see all.
  */
-export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, access = null }) {
+export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, access = null, onShown }) {
   const { t } = useTranslation()
   const { showAlert } = useAlert()
   const { scaleFactor } = useScaledLayout()
@@ -234,7 +235,8 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
 
   // Dynamic leagues
   const [allLeagues, setAllLeagues] = useState([])
-  const [loadingConfig, setLoadingConfig] = useState(false)
+  const [loadingConfig, setLoadingConfig] = useState(!!open)
+  const shown = useQuietOpen(!loadingConfig, onShown)
   const [dataSource, setDataSource] = useState(null) // 'supabase' | 'ical' | null
 
   // Filter state: region (db/062, remembered on this device), gender, league.
@@ -593,6 +595,7 @@ export default function LoadOfficialMatchModal({ open, onClose, onSelectMatch, a
     </div>
   )
 
+  if (!shown) return null
   return (
     <Modal
       title=""

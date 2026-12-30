@@ -8,7 +8,7 @@ import { render, screen, fireEvent, waitFor, act, cleanup, within } from '@testi
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    // the key, with what it was given: "offlinePrep.lineReady|time=14:05"
+    // the key, with what it was given: "offlinePrep.preparedAt|time=14:05"
     t: (key, opts) => {
       if (typeof opts === 'string') return opts
       const args = opts && typeof opts === 'object' ? Object.entries(opts).filter(([k]) => k !== 'defaultValue').map(([k, v]) => `${k}=${v}`).join(',') : ''
@@ -103,20 +103,26 @@ describe('Home\'s entry', () => {
     expect(screen.getByTestId('offline-prep-line')).toHaveTextContent('offlinePrep.needsConnection')
   })
 
-  it('after a run today: "Ready for offline · prepared at 14:05", or what is missing; offline it still opens the checklist', () => {
+  it('after a run today: "Ready for offline" with its date and time, or what is missing, in the button\'s place; the arrow prepares again, offline it opens the checklist', () => {
     writeOfflinePrep(record(READY))
-    const { unmount } = render(<PrepareOfflineEntry userId="u1" onOpen={() => {}} />)
-    expect(screen.getByTestId('offline-prep-line')).toHaveTextContent('offlinePrep.lineReady|time=14:05')
+    const onOpen = vi.fn()
+    const { unmount } = render(<PrepareOfflineEntry userId="u1" onOpen={onOpen} />)
+    expect(screen.getByTestId('offline-prep-line')).toHaveTextContent(/^offlinePrep\.ready\d\d\.\d\d\.\d{4} 14:05$/)
+    expect(screen.queryByText('offlinePrep.button')).toBeNull()
+    const again = screen.getByRole('button', { name: 'offlinePrep.again' })
+    expect(again).toHaveAttribute('data-help-id', 'home-prepare-offline')
+    fireEvent.click(again)
+    expect(onOpen).toHaveBeenCalled()
     unmount()
     // a roster not sent yet: still ready
     writeOfflinePrep(record(NOT_SENT))
     const second = render(<PrepareOfflineEntry userId="u1" onOpen={() => {}} />)
-    expect(screen.getByTestId('offline-prep-line')).toHaveTextContent('offlinePrep.lineReady|time=14:05')
+    expect(screen.getByTestId('offline-prep-line')).toHaveTextContent('offlinePrep.ready')
     second.unmount()
     writeOfflinePrep(record(MISSING))
     setOnline(false)
     render(<PrepareOfflineEntry userId="u1" onOpen={() => {}} />)
-    expect(screen.getByTestId('offline-prep-line')).toHaveTextContent('offlinePrep.lineMissing|time=14:05,count=1')
+    expect(screen.getByTestId('offline-prep-line')).toHaveTextContent('offlinePrep.notReady|count=1')
     expect(screen.getByTestId('offline-prep-open')).not.toBeDisabled()
   })
 
