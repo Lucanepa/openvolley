@@ -160,12 +160,12 @@
                       <span>
                         "1"
             <div>
-              <span class="score-box" data-testid="score-left">
+              <span data-testid="score-left">
                 <span>
                   "12"
               <span>
                 ":"
-              <span class="score-box" data-testid="score-right">
+              <span data-testid="score-right">
                 <span>
                   "14"
             <div class="serve-side">

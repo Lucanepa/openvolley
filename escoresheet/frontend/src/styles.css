@@ -2608,7 +2608,7 @@ button:disabled {
 .score-row__grid {
   /* the digits: the row's height less the 1R line, and never so wide that
      the sides have no room for SERVE */
-  --score-size: calc(min(14.4cqw, 100cqh - 20px) * var(--cqf, 1));
+  --score-size: calc(min(15.2cqw, 100cqh - 20px) * var(--cqf, 1));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
@@ -2616,18 +2616,6 @@ button:disabled {
   align-items: center;
   width: 100%;
   height: 100%;
-}
-
-/* One team's points: white on a full black box (owner 30.12.2026), as high as
-   the digits, the same width for 5 and 25 */
-.score-box {
-  box-sizing: border-box;
-  width: 100%;
-  height: 1em;
-  border-radius: 0.1em;
-  background: #000;
-  color: #fff;
-  print-color-adjust: exact;
 }
 
 /* The points of the team that got the point (ScorePoints): two blinks */
