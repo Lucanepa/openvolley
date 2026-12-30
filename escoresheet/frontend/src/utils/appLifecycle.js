@@ -527,26 +527,37 @@ export function pushBackHandler(handler) {
   return () => { const i = backHandlers.lastIndexOf(handler); if (i >= 0) backHandlers.splice(i, 1) }
 }
 
+/** The Android app: the menu's Quit row asks as its Back button does. */
+let androidQuit = null
+export const isAndroidScorer = (win = typeof window !== 'undefined' ? window : undefined) => win?.Capacitor?.getPlatform?.() === 'android'
+export function requestAndroidQuit() {
+  androidQuit?.()
+}
+
 function installAndroid(win, ask) {
   let open = false
-  // MainActivity: Back with no page to go back to. Returns true when handled
-  // (the app then neither exits nor goes to the background by itself).
-  win.__ovAndroidBack = () => {
-    if (closeOpenDialog(win)) return true
-    const screen = backHandlers[backHandlers.length - 1]
-    if (screen && screen() !== false) return true
-    if (open) return true // a second Back while it asks: keep asking
+  androidQuit = () => {
+    if (open) return // it asks already
     open = true
     Promise.resolve(ask(exitQuestion({ live })))
       // the match's last backup file first (bounded, as on the desktop)
       .then((ok) => (ok ? flushNativeBackups(QUIT_BACKUP_WAIT_MS).then(() => androidExit(win)) : undefined))
       .catch((e) => console.error('[app] exit failed', e))
       .finally(() => { open = false })
+  }
+  // MainActivity: Back with no page to go back to. Returns true when handled
+  // (the app then neither exits nor goes to the background by itself).
+  win.__ovAndroidBack = () => {
+    if (closeOpenDialog(win)) return true
+    const screen = backHandlers[backHandlers.length - 1]
+    if (screen && screen() !== false) return true
+    androidQuit()
     return true
   }
   const stopBackground = flushOnBackground(win)
   return () => {
     delete win.__ovAndroidBack
+    androidQuit = null
     stopBackground()
   }
 }
