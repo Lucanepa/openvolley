@@ -3067,7 +3067,7 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
         {(() => {
           const counter = (label, value, tone) => (
             <div data-counter={label} data-tone={tone || undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', ...(wide ? {} : { alignItems: 'stretch', textAlign: 'center', minWidth: 0 }) }}>
-              <span style={{ fontWeight: 600, color: 'var(--muted)', fontSize: wide ? '0.6em' : 'clamp(11px, calc(min(9cqw, 20cqh) * var(--cqf, 1)), 28px)', lineHeight: wide ? undefined : 1.2 }}>{label}</span>
+              <span style={{ fontWeight: 600, color: 'var(--muted)', fontSize: wide ? '0.6em' : 'clamp(11px, min(9cqw * var(--cqf, 1), 20cqh * var(--cqf, 1)), 28px)', lineHeight: wide ? undefined : 1.2 }}>{label}</span>
               <span style={{
                 // upright: the box fills its half of the panel, the number with it
                 ...(wide ? { padding: '7px 14px', aspectRatio: '1' } : {
@@ -3076,7 +3076,7 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: 'calc(min(34cqw, 56cqh) * var(--cqf, 1))',
+                  fontSize: 'min(34cqw * var(--cqf, 1), 56cqh * var(--cqf, 1))',
                   lineHeight: 1
                 }),
                 background: tone === 'max' ? 'rgba(239, 68, 68, 0.3)' : tone === 'near' ? 'rgba(234, 179, 8, 0.3)' : 'var(--panel)',
