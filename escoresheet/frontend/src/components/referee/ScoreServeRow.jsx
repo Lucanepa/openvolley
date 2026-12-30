@@ -6,10 +6,10 @@
  * corner, while the space between it and the score stayed empty. Now each
  * side of the score is a slot of the same width (1fr | score | 1fr), both
  * always rendered, so the score never moves when the serve changes side;
- * the block sits next to the score, as wide as its content (the label, the
+ * the block is as wide as its content (the label, the
  * server's number with its padding: owner, 3.0.16 "auto width is fine"; it
- * filled the slot up to 26 vmin before) and exactly as tall as the score
- * digits, so the row (and the court under it) keeps its height. The number
+ * filled the slot up to 26 vmin before) and as tall as the score
+ * digits (upright a little lower), so the row (and the court under it) keeps its height. The number
  * box is two digits wide whatever the number, so #1 -> #12 moves nothing.
  * It is green like the scorer's SERVE indicator (Scoreboard.jsx
  * renderServeSide, owner 2026-11-09): the green SERVE label over a
@@ -64,10 +64,12 @@ export const SERVE_BLOCK = {
    * the slot as on a landscape screen, so its box never spills out of a
    * narrow upright slot either (a phone at 25 : 25).
    */
-  largeNumberVmin: 14,
+  largeNumberVmin: 10,
   largeNumberCqi: 64,
   /** upright: the SERVE label, vmin (still held to the slot width by serveLabelCqi) */
-  largeLabelVmin: 4
+  largeLabelVmin: 3.4,
+  /** upright: lower than the digits, with air around it (owner 30.12.2026: "looks squished") */
+  largeHeightVmin: 15.5
 }
 
 /** The label's largest font size as a share (cqi) of the slot width. */
@@ -112,7 +114,7 @@ export default function ScoreServeRow({ leftScore, rightScore, servingSide, serv
       }}
     >
       {servingSide === side && (
-        <ServeBlock side={side} label={serveLabel} number={serverNumber} vmin={vmin} heightVmin={scoreVmin} large={large} />
+        <ServeBlock side={side} label={serveLabel} number={serverNumber} vmin={vmin} heightVmin={large ? SERVE_BLOCK.largeHeightVmin : scoreVmin} large={large} />
       )}
     </div>
   )
