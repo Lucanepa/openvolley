@@ -118,10 +118,13 @@ export default function ScoreServeRow({ leftScore, rightScore, servingSide, serv
   )
 
   const digits = { fontFamily: scoreFont, fontSize: vmin(scoreVmin), fontWeight: 600, lineHeight: 1 }
+  // Equal columns for the two scores: the colon stands in the middle of the
+  // screen whatever the scores (12 : 8), in the digits' colour and at their
+  // half height (`top`; owner 30.12.2026)
   const score = (
-    <div data-score="" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'clamp(4px, 1vw, 12px)' }}>
+    <div data-score="" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', columnGap: 'clamp(4px, 1vw, 12px)' }}>
       <span style={{ ...digits, textAlign: 'right' }}>{leftScore}</span>
-      <span style={{ fontFamily: scoreFont, fontSize: vmin(large ? SCORE_ROW.largeColonVmin : SCORE_ROW.colonVmin), fontWeight: 800, color: 'var(--accent)', lineHeight: 1, marginTop: vmin(-0.5) }}>:</span>
+      <span style={{ fontFamily: scoreFont, fontSize: vmin(large ? SCORE_ROW.largeColonVmin : SCORE_ROW.colonVmin), fontWeight: 800, lineHeight: 1, position: 'relative', top: '-0.08em' }}>:</span>
       <span style={{ ...digits, textAlign: 'left' }}>{rightScore}</span>
     </div>
   )

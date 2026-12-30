@@ -69,6 +69,13 @@ describe('referee score row: the SERVE block', () => {
     expect(src).toMatch(/large=\{!wide\}/)
   })
 
+  it('the colon stands in the middle, in the digits\' colour (owner 30.12.2026)', () => {
+    const score = renderRow('right').querySelector('[data-score]')
+    expect(score.style.gridTemplateColumns).toBe('1fr auto 1fr')
+    expect(score.children[1].textContent).toBe(':')
+    expect(score.children[1].style.color).toBe(score.children[0].style.color)
+  })
+
   it('reserves the same room on both sides, served or not, so the score never moves', () => {
     const row = renderRow('left').querySelector('[data-score-row]')
     // two equal slots that never grow to their content
