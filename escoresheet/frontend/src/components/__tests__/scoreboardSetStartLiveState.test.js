@@ -81,7 +81,7 @@ describe('Set 1 start from the schedule (owner 2026-10-08)', () => {
     expect(modal).toMatch(/const changedFromSchedule = fromSchedule && !!time && time !== scheduledClock/)
     expect(modal).toMatch(/const reasonMissing = changedFromSchedule && !reason\.trim\(\)/)
     expect(modal).toMatch(/onConfirm\(startIso, changedFromSchedule \? reason\.trim\(\) : ''\)/)
-    expect(modal).toMatch(/disabled=\{!time \|\| reasonMissing \|\| !!problem\}/)
+    expect(modal).toMatch(/disabled=\{!time \|\| reasonMissing\}/)
     expect(modal).toContain("t('scoreboard.actualStartReasonLabel')")
     // without a scheduled time the dialog says why it proposes now
     expect(modal).toContain("t('scoreboard.noScheduledStartHint')")

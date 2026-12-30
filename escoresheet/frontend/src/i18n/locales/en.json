@@ -1072,12 +1072,9 @@
     "readyToConfirm": "Ready to confirm",
     "incomplete": "Incomplete",
     "actualStartTime": "Actual start time",
-    "scheduledStartHint": "Scheduled time. Change it if the match started at another time.",
-    "actualStartRemarkHint": "Scheduled: {{scheduled}}. Your reason goes to the remarks.",
     "actualStartReasonLabel": "Why did the match start at another time?",
     "startChoiceScheduled": "Scheduled",
     "startChoiceNow": "Now",
-    "startInFuture": "{{time}} has not come yet (it is {{now}}). Enter the time of the first service.",
     "actualStartReasonPlaceholder": "E.g. team bus late, hall not free",
     "actualStartReasonRequired": "Enter the reason to confirm.",
     "noScheduledStartHint": "No scheduled time: this is the time now.",
@@ -6733,8 +6730,7 @@
       "setScoreInvalid": "Set {{set}} ended {{score}}: not a possible final score.",
       "setWinnerChanged": "Set {{set}} is now won by {{team}} ({{score}}).",
       "matchNotDecided": "The match is over but no team has won {{n}} sets ({{result}}).",
-      "setsAfterMatchWon": "Set {{set}} is played after the match was already won ({{result}}).",
-      "setStartAfterEnd": "Set {{set}} starts at {{start}} but ends at {{end}}: correct the set times (Corrections › Set times)."
+      "setsAfterMatchWon": "Set {{set}} is played after the match was already won ({{result}})."
     }
   },
   "correctionBoard": {

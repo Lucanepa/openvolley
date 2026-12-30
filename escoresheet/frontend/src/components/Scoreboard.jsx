@@ -130,6 +130,7 @@ import { isNativeApp } from '../utils/backendConfig'
 import { liteGraphicsOn, privacyCoverFill } from '../utils/liteGraphics'
 import { useLook } from '../utils/lookSettings'
 import PhoneScoreboard from './scoreboard/PhoneScoreboard.jsx'
+import ScorePoints from './scoreboard/ScorePoints.jsx'
 import NewScore from './NewScore'
 import SubstitutionDialog from './scoreboard/SubstitutionPicker.jsx'
 import SubstitutionList from './scoreboard/SubstitutionList.jsx'
@@ -17595,7 +17596,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   fontWeight: 500,
                   lineHeight: 1,
                   textAlign: 'center'
-                }}>{pointsBySide.left}</span>
+                }}><ScorePoints team={leftIsHome ? 'home' : 'away'} points={pointsBySide.left} /></span>
 
                 {/* Colon */}
                 <span style={{
@@ -17615,7 +17616,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   fontWeight: 500,
                   lineHeight: 1,
                   textAlign: 'center'
-                }}>{pointsBySide.right}</span>
+                }}><ScorePoints team={leftIsHome ? 'away' : 'home'} points={pointsBySide.right} /></span>
               </div>
 
               {renderServeSide('right')}

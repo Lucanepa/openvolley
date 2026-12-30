@@ -173,8 +173,7 @@ const ISSUE_DEFAULTS = {
   setScoreInvalid: 'Set {{set}} ended {{score}}: not a possible final score.',
   setWinnerChanged: 'Set {{set}} is now won by {{team}} ({{score}}).',
   matchNotDecided: 'The match is over but no team has won {{n}} sets ({{result}}).',
-  setsAfterMatchWon: 'Set {{set}} is played after the match was already won ({{result}}).',
-  setStartAfterEnd: 'Set {{set}} starts at {{start}} but ends at {{end}}: correct the set times (Corrections › Set times).'
+  setsAfterMatchWon: 'Set {{set}} is played after the match was already won ({{result}}).'
 }
 
 /** The English sentence of an issue key (the panel translates `key`). */

@@ -1070,12 +1070,9 @@
     "readyToConfirm": "Prêt à confirmer",
     "incomplete": "Incomplet",
     "actualStartTime": "Heure de début effective",
-    "scheduledStartHint": "Heure prévue. Change-la si le match a commencé à une autre heure.",
-    "actualStartRemarkHint": "Prévu : {{scheduled}}. Ta raison va dans les remarques.",
     "actualStartReasonLabel": "Pourquoi le match a-t-il commencé à une autre heure ?",
     "startChoiceScheduled": "Prévu",
     "startChoiceNow": "Maintenant",
-    "startInFuture": "Il n'est pas encore {{time}} (il est {{now}}). Saisis l'heure du premier service.",
     "actualStartReasonPlaceholder": "P. ex. bus de l'équipe en retard, salle pas libre",
     "actualStartReasonRequired": "Saisis la raison pour confirmer.",
     "noScheduledStartHint": "Pas d'heure prévue : voici l'heure actuelle.",
@@ -6726,8 +6723,7 @@
       "setScoreInvalid": "Le set {{set}} s’est terminé {{score}} : ce n’est pas un score final possible.",
       "setWinnerChanged": "Le set {{set}} est maintenant gagné par {{team}} ({{score}}).",
       "matchNotDecided": "Le match est terminé mais aucune équipe n’a gagné {{n}} sets ({{result}}).",
-      "setsAfterMatchWon": "Le set {{set}} est joué alors que le match était déjà gagné ({{result}}).",
-      "setStartAfterEnd": "Le set {{set}} commence à {{start}} mais se termine à {{end}} : corrige les heures du set (Corrections › Heures du set)."
+      "setsAfterMatchWon": "Le set {{set}} est joué alors que le match était déjà gagné ({{result}})."
     }
   },
   "correctionBoard": {

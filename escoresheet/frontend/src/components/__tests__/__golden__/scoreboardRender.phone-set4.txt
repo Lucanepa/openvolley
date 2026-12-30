@@ -30,10 +30,12 @@
             <span>
               "Sets won: 1"
           <span data-testid="phone-score-left">
-            "12"
+            <span>
+              "12"
         <div>
           <span data-testid="phone-score-right">
-            "14"
+            <span>
+              "14"
           <div>
             <div class="" title="VBC Musterau">
               "A · VBC Musterau"

@@ -1075,12 +1075,9 @@
     "readyToConfirm": "Parat zum Bestätige",
     "incomplete": "Unvollständig",
     "actualStartTime": "Tatsächlichi Startziit",
-    "scheduledStartHint": "Planti Ziit. Änder si, falls s Spiil zunere andere Ziit aagfange hät.",
-    "actualStartRemarkHint": "Plant: {{scheduled}}. Dini Begründig chunnt i d Bemerkige.",
     "actualStartReasonLabel": "Wieso hät s Spiil zu ere andere Ziit aagfange?",
     "startChoiceScheduled": "Planet",
     "startChoiceNow": "Jetzt",
-    "startInFuture": "{{time}} isch nonig (es isch {{now}}). Gib d Ziit vom erschte Ufschlag ii.",
     "actualStartReasonPlaceholder": "Z. B. Teambus z spaat, Halle nöd frei",
     "actualStartReasonRequired": "Gib d Begründig ii, zum bestätige.",
     "noScheduledStartHint": "Kei planti Ziit: Das isch d Ziit jetzt.",
@@ -6831,8 +6828,7 @@
       "setScoreInvalid": "Satz {{set}} hät {{score}} gändet: kein mögliche Endstand.",
       "setWinnerChanged": "Satz {{set}} gwünnt jetzt {{team}} ({{score}}).",
       "matchNotDecided": "S Spiil isch fertig, aber kei Team hät {{n}} Sätz gwunne ({{result}}).",
-      "setsAfterMatchWon": "Satz {{set}} isch gspielt worde, nachdem s Spiil scho gwunne gsi isch ({{result}}).",
-      "setStartAfterEnd": "Satz {{set}} fangt am {{start}} a, hört aber am {{end}} uf: Korrigier d Satzziite (Korrekture › Satzziite)."
+      "setsAfterMatchWon": "Satz {{set}} isch gspielt worde, nachdem s Spiil scho gwunne gsi isch ({{result}})."
     }
   },
   "correctionBoard": {

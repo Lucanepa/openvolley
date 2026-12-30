@@ -5,7 +5,7 @@ import { cn } from '../../ui/cn.js'
 import { Button } from '../../ui/Button.jsx'
 import { TimeInput24 } from '../TimeInput24'
 import { splitLocalDateTime, parseLocalDateTimeToISO, roundToMinute } from '../../utils/timeUtils'
-import { typedStartNear, startTimeProblem, needsStartChoice } from '../../utils/setStartTime'
+import { typedStartNear, needsStartChoice } from '../../utils/setStartTime'
 
 function SbButton({ variant = 'secondary', className, ...rest }) {
   return (
@@ -18,11 +18,9 @@ function SbButton({ variant = 'secondary', className, ...rest }) {
 /**
  * "Set N start time". Set 1 proposed from the schedule keeps the scheduled
  * time as its default (owner 18.12.2026), but when the clock is more than 10
- * minutes from it two big buttons offer both, "Scheduled" first and chosen
- * (a scheduled time still ahead: "Now" chosen), "Now" beside it (owner
- * 30.12.2026). A start that has not happened yet
- * (more than 15 minutes after now) cannot be confirmed: the set would end
- * before it starts ("Start 21:00 · End 14:37", final tests 18.12.2026).
+ * minutes from it two big buttons offer both, "Scheduled" first and chosen,
+ * "Now" beside it. No time is refused and nothing is explained: another time
+ * than the scheduled one only asks for its reason (owner 30.12.2026).
  * `now` is for tests.
  */
 export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule = false, onConfirm, onCancel, now = null }) {
@@ -34,8 +32,7 @@ export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule 
   // the reason (owner 2026-11-17: a change must be explained)
   const scheduledClock = fromSchedule ? splitLocalDateTime(defaultTime).time : null
   const choose = fromSchedule && needsStartChoice(defaultTime, opened)
-  // a scheduled time still ahead cannot be confirmed: "Now" is chosen then
-  const [time, setTime] = useState(() => (choose && startTimeProblem(defaultTime, opened) === 'future' ? nowClock : splitLocalDateTime(defaultTime).time))
+  const [time, setTime] = useState(() => splitLocalDateTime(defaultTime).time)
   const [reason, setReason] = useState('')
   const changedFromSchedule = fromSchedule && !!time && time !== scheduledClock
   const reasonMissing = changedFromSchedule && !reason.trim()
@@ -44,10 +41,9 @@ export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule 
   // under a proposed 23:30 of the day before is today)
   const isoOf = (clock) => typedStartNear(defaultTime, clock) ?? parseLocalDateTimeToISO(splitLocalDateTime(defaultTime).date, clock)
   const startIso = time ? isoOf(time) : null
-  const problem = startIso ? startTimeProblem(startIso, opened) : null
 
   const handleConfirm = () => {
-    if (!time || reasonMissing || problem) return
+    if (!time || reasonMissing) return
     onConfirm(startIso, changedFromSchedule ? reason.trim() : '')
   }
 
@@ -76,22 +72,10 @@ export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule 
             ))}
           </div>
         )}
-        <div style={{ fontSize: '18px', fontWeight: 600, textAlign: 'center', color: 'var(--text)', marginBottom: '24px' }}>
+        <div style={{ fontSize: '18px', fontWeight: 600, textAlign: 'center', color: 'var(--text)', marginBottom: '20px' }}>
           <TimeInput24 value={time} onChange={setTime} style={{ fontSize: '18px', fontWeight: 600 }} />
         </div>
-        {problem === 'future' && (
-          <p role="alert" className="text-sm font-medium text-red-700" style={{ marginTop: '-12px', marginBottom: '16px' }} data-testid="set-start-future">
-            {t('scoreboard.startInFuture', { time, now: nowClock, defaultValue: '{{time}} has not come yet (it is {{now}}). Enter the time of the first service.' })}
-          </p>
-        )}
-        {fromSchedule && time && !problem && (changedFromSchedule || !choose) && (
-          <p className="text-sm text-stone-600" style={{ marginTop: '-12px', marginBottom: changedFromSchedule ? '12px' : '20px' }} aria-live="polite">
-            {changedFromSchedule
-              ? t('scoreboard.actualStartRemarkHint', { label: t('scoreboard.actualStartTime'), time, scheduled: scheduledClock })
-              : t('scoreboard.scheduledStartHint')}
-          </p>
-        )}
-        {changedFromSchedule && !problem && (
+        {changedFromSchedule && (
           <div style={{ textAlign: 'left', marginBottom: '20px' }}>
             <label htmlFor="set-start-reason" className="text-sm font-medium" style={{ display: 'block', marginBottom: '6px' }}>
               {t('scoreboard.actualStartReasonLabel')}
@@ -120,7 +104,7 @@ export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule 
           </p>
         )}
         <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-          <SbButton variant="positive" onClick={handleConfirm} disabled={!time || reasonMissing || !!problem}>
+          <SbButton variant="positive" onClick={handleConfirm} disabled={!time || reasonMissing}>
             {t('common.confirm')}
           </SbButton>
           <SbButton onClick={onCancel}>

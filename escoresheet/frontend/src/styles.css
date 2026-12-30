@@ -2618,14 +2618,23 @@ button:disabled {
   height: 100%;
 }
 
-/* One team's points: a box as high as the digits, the same width for 5 and 25 */
+/* One team's points: white on a full black box (owner 30.12.2026), as high as
+   the digits, the same width for 5 and 25 */
 .score-box {
   box-sizing: border-box;
   width: 100%;
   height: 1em;
-  border: 1px solid var(--border);
   border-radius: 0.1em;
-  background: var(--ov-card);
+  background: #000;
+  color: #fff;
+  print-color-adjust: exact;
+}
+
+/* The points of the team that got the point (ScorePoints): two blinks */
+.score-blink { animation: score-blink 0.35s steps(1, end) 2; }
+@keyframes score-blink { 0% { opacity: 0; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .score-blink { animation: none; }
 }
 
 /* One side of that row (Scoreboard renderServeSide): the SERVE box in the
