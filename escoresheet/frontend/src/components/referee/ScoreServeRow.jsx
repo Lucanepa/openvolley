@@ -117,16 +117,17 @@ export default function ScoreServeRow({ leftScore, rightScore, servingSide, serv
     </div>
   )
 
-  const digits = { fontFamily: scoreFont, fontSize: vmin(scoreVmin), fontWeight: 600, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }
+  const digits = { fontFamily: scoreFont, fontSize: vmin(scoreVmin), fontWeight: 600, lineHeight: 1, fontVariantNumeric: 'tabular-nums', display: 'flex', justifyContent: 'center' }
   // As the scoring screen (Scoreboard.jsx, .score-row__grid; owner 30.12.2026):
   // equal columns, so the colon stands in the middle of the screen whatever
   // the scores (12 : 8), as big as the digits, in their colour, at their half
-  // height (`top`), with the same room to the number on each side
+  // height (`top`). Each number has the width of two digits, one digit in the
+  // middle of it: both sides mirror each other at any score
   const score = (
     <div data-score="" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center' }}>
-      <span style={{ ...digits, textAlign: 'right' }}>{leftScore}</span>
-      <span style={{ ...digits, fontWeight: 700, position: 'relative', top: '-0.09em', padding: '0 0.18em' }}>:</span>
-      <span style={{ ...digits, textAlign: 'left' }}>{rightScore}</span>
+      <span style={{ ...digits, width: '2ch' }}>{leftScore}</span>
+      <span style={{ ...digits, fontWeight: 700, position: 'relative', top: '-0.09em', padding: '0 0.12em' }}>:</span>
+      <span style={{ ...digits, width: '2ch' }}>{rightScore}</span>
     </div>
   )
   return (

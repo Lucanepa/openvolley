@@ -75,6 +75,7 @@ describe('referee score row: the SERVE block', () => {
     const score = renderRow('right').querySelector('[data-score]')
     expect(score.style.gridTemplateColumns).toBe('1fr auto 1fr')
     expect(score.children[1].textContent).toBe(':')
+    for (const i of [0, 2]) expect(score.children[i].style.width).toBe('2ch')
     expect(score.children[1].style.color).toBe(score.children[0].style.color)
   })
 

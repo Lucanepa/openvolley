@@ -13,7 +13,7 @@ export default function NewScore({ t, left, right, service, className = '' }) {
       <span className="text-xs font-medium text-stone-500">{t('scoreboard.teamSanctionConfirm.newScore', 'New score')}</span>
       <span className="flex items-center justify-center gap-2.5 text-2xl font-bold tabular-nums">
         {badge(left)}
-        <span>{left.points}</span><span style={{ transform: 'translateY(-0.08em)' }}>:</span><span>{right.points}</span>
+        <span className="flex w-[2ch] justify-center">{left.points}</span><span style={{ transform: 'translateY(-0.08em)' }}>:</span><span className="flex w-[2ch] justify-center">{right.points}</span>
         {badge(right)}
       </span>
       <span className="flex items-center gap-1.5 text-sm font-semibold">

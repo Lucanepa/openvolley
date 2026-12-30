@@ -187,6 +187,10 @@ const SERVE_NUMBER_PAD_EM = 0.18
 // when its new page loads within this long of the old one going away
 const SCORING_TAB_RELOAD_MS = 60000
 
+// A score's number: the width of two digits, one digit in its middle (flex: a
+// font whose digits are a little wider than its ch stays centred too)
+const TWO_DIGITS = { display: 'flex', justifyContent: 'center', width: '2ch', fontVariantNumeric: 'tabular-nums' }
+
 // A scorer action started by a tap or a key: nothing waits for its promise.
 // Its failure is shown to the scorer already (runAction's onError); left to
 // reject, it was an unhandled rejection too, reported again as an app error
@@ -17578,12 +17582,12 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 gridColumn: 2,
                 gridRow: 1,
                 // the colon in the middle whatever the digits (owner, 15.11:
-                // 11 : 5 looked off), each number right next to it, like a
-                // scoreboard (owner 22.11.2026: a single digit centred in its
-                // column left a wider gap to the colon than 12; boxes around
-                // them were tried and dropped, owner 30.12.2026)
+                // 11 : 5 looked off). Each number has the width of two digits,
+                // one digit in the middle of it, so both sides mirror each
+                // other at any score (owner 30.12.2026, instead of the number
+                // right next to the colon, 22.11.2026)
                 display: 'grid',
-                gridTemplateColumns: '1.3em auto 1.3em',
+                gridTemplateColumns: 'auto auto auto',
                 alignItems: 'center',
                 justifyItems: 'center',
                 justifySelf: 'center',
@@ -17592,13 +17596,11 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               }}>
                 {/* Left Score */}
                 <span data-testid="score-left" style={{
-                  justifySelf: 'end',
+                  ...TWO_DIGITS,
                   fontFamily: getScoreFont(),
-                  fontVariantNumeric: 'tabular-nums',
                   fontSize: 'var(--score-size)',
                   fontWeight: 500,
-                  lineHeight: 1,
-                  textAlign: 'center'
+                  lineHeight: 1
                 }}><ScorePoints team={leftIsHome ? 'home' : 'away'} points={pointsBySide.left} /></span>
 
                 {/* Colon */}
@@ -17608,18 +17610,16 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   fontWeight: 700,
                   lineHeight: 1,
                   transform: 'translateY(-0.06em)',
-                  padding: '0 0.3em'
+                  padding: '0 0.15em'
                 }}>:</span>
 
                 {/* Right Score */}
                 <span data-testid="score-right" style={{
-                  justifySelf: 'start',
+                  ...TWO_DIGITS,
                   fontFamily: getScoreFont(),
-                  fontVariantNumeric: 'tabular-nums',
                   fontSize: 'var(--score-size)',
                   fontWeight: 500,
-                  lineHeight: 1,
-                  textAlign: 'center'
+                  lineHeight: 1
                 }}><ScorePoints team={leftIsHome ? 'away' : 'home'} points={pointsBySide.right} /></span>
               </div>
 
@@ -21715,9 +21715,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                     borderRadius: '6px',
                     ...teamBoxStyle(requestingTeamColor)
                   }}>{requestingTeamLabel}</span>
-                  <span>{requestingTeamScore}</span>
+                  <span style={TWO_DIGITS}>{requestingTeamScore}</span>
                   <span style={{ transform: 'translateY(-0.08em)' }}>:</span>
-                  <span>{otherTeamScore}</span>
+                  <span style={TWO_DIGITS}>{otherTeamScore}</span>
                   <span style={{
                     fontSize: '16px',
                     fontWeight: 700,
@@ -23444,9 +23444,9 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                         borderRadius: '6px',
                         ...teamBoxStyle(requestingTeamColor)
                       }}>{requestingTeamLabel}</span>
-                      <span>{requestingTeamScore}</span>
+                      <span style={TWO_DIGITS}>{requestingTeamScore}</span>
                       <span style={{ transform: 'translateY(-0.08em)' }}>:</span>
-                      <span>{otherTeamScore}</span>
+                      <span style={TWO_DIGITS}>{otherTeamScore}</span>
                       <span style={{
                         fontSize: '16px',
                         fontWeight: 700,
