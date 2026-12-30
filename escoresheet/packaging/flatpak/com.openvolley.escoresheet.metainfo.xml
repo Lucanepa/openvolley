@@ -71,6 +71,21 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.20" date="2026-12-30">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.20</url>
+      <description>
+        <ul>
+          <li>Date and time on every page, a tap opens a big clock</li>
+          <li>Match setup: one backup has to work before the toss; choose your backup folder</li>
+          <li>New match: scheduled match first, with your clubs</li>
+          <li>A match outside the schedule can be created</li>
+          <li>Referee list of all regions, without full names</li>
+          <li>What is missing is behind a "!" beside the button</li>
+          <li>Club members see the PIN of their home games</li>
+          <li>Locked club tablets: whole screen, Quit in the menu</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.19" date="2026-12-30">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.19</url>
       <description>
