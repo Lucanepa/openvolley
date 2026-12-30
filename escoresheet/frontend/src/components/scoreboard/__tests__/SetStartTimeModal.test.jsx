@@ -1,5 +1,5 @@
 // Set 1 start time (owner 18.12.2026): the scheduled time stays the default,
-// but 10+ minutes from the clock the scorer picks "Now" or "Scheduled"; a
+// and 10+ minutes from the clock "Now" is offered beside it; a
 // start that has not happened yet cannot be confirmed (final tests 18.12.2026:
 // "Start 21:00 · End 14:37 · Duration empty" was approvable).
 import { describe, it, expect, vi, afterEach } from 'vitest'
@@ -12,12 +12,11 @@ const NOW = new Date('2026-12-18T13:37:00Z') // 14:37 in Zürich
 const button = (re) => screen.getAllByRole('button').find(b => re.test(b.textContent))
 
 describe('SetStartTimeModal', () => {
-  it('scheduled 21:00 at 14:37: two big choices, nothing prefilled; Scheduled cannot be confirmed, Now can', () => {
+  it('scheduled 21:00 at 14:37: two big choices, Scheduled first and chosen; it cannot be confirmed, Now can', () => {
     const onConfirm = vi.fn()
     render(<SetStartTimeModal setIndex={1} defaultTime="2026-12-18T20:00:00.000Z" fromSchedule now={NOW} onConfirm={onConfirm} onCancel={() => {}} />)
     expect(screen.getByTestId('set-start-choice')).toBeTruthy()
-    expect(button(/^Confirm$/)).toBeDisabled()
-    fireEvent.click(button(/^Scheduled 21:00$/))
+    expect([...screen.getByTestId('set-start-choice').children].map(b => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([['Scheduled 21:00', 'true'], ['Now 14:37', 'false']])
     expect(screen.getByTestId('set-start-future').textContent).toContain('21:00')
     expect(button(/^Confirm$/)).toBeDisabled()
     fireEvent.click(button(/^Now 14:37$/))

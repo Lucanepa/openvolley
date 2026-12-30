@@ -2332,10 +2332,6 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
               </StatusPill>
             </div>
 
-            <p className="mx-auto mt-4 max-w-sm text-sm text-stone-600">
-              {t('refereeDashboard.awaitingCoinTossDesc', 'The match will begin once the toss has been confirmed on the scoresheet.')}
-            </p>
-
             {/* Loading indicator */}
             <Loader2 size={28} className="mx-auto mt-6 animate-spin text-stone-400" aria-hidden />
 

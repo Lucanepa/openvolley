@@ -162,10 +162,10 @@ export function NarrowScreenOverlay({ t, reason = 'width' }) {
           {reason === 'upright'
             // The referee dashboard on a phone or tablet: upright only, so
             // turning the device is no way out (it gets the turn-upright notice)
-            ? t('common.screenTooSmallUpright', 'The court does not fit on this screen held upright. Please leave split screen or use a larger screen.')
+            ? t('common.screenTooSmallUpright', 'Leave split screen or use a larger screen.')
             : reason === 'court'
-              ? t('common.screenTooShortMessage', 'The court does not fit on this screen. Turn the tablet sideways, leave split screen or use a larger screen. Nothing happens when you turn it? Turn off rotation lock in the quick settings.')
-              : t('common.screenTooSmallMessage', 'This screen is too narrow (at least 357 px). Turn the device sideways or use a larger screen. Nothing happens when you turn it? Turn off rotation lock in the quick settings.')}
+              ? t('common.screenTooShortMessage', 'Turn the tablet sideways (rotation lock off), leave split screen or use a larger screen.')
+              : t('common.screenTooSmallMessage', 'Turn the device sideways (rotation lock off) or use a larger screen.')}
         </p>
         <Button
           variant="dark"

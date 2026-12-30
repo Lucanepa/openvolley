@@ -65,7 +65,7 @@ export default function EventLogAdvanced({ events, filterSet, ctx, readOnly, onR
       {open && (
         <div className="px-4 pb-4">
           <p className="text-xs text-stone-500 mb-3">
-            {tr(t, 'corrections.hint.advancedAll', 'Every entry of the match log. Edit or remove any entry: what belongs to it goes with it and everything after it is recalculated. Use the cards above to add entries.')}
+            {tr(t, 'corrections.hint.advancedAll', 'Removing an entry also removes what belongs to it.')}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
             <SegmentedControl

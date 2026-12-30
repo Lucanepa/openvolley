@@ -348,7 +348,7 @@ export default function StartupConnectivityModal({
         {/* Venue mode: the local server carries the match, the cloud copy waits */}
         {primaryOk && !supabaseOk && connectionStatuses.supabase === 'offline' && (
           <p className="mt-4 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-center text-xs leading-snug text-stone-600">
-            {t('startupConnectivity.cloudWaits', 'No internet: cloud sync starts as soon as this device is online. Matches are kept here and on the local server.')}
+            {t('startupConnectivity.cloudWaits', 'No internet: the matches are kept here and sent later.')}
           </p>
         )}
 

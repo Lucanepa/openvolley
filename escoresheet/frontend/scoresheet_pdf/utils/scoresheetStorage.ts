@@ -166,7 +166,7 @@ export type Translate = TFunction
 const LOAD_TEXT = {
   signin: {
     title: 'Sign-in required',
-    message: 'Approved scoresheets can only be opened by the scorer account that uploaded them. Sign in to the scorer app with that account and open the match from My matches.'
+    message: 'Sign in to the scorer app with the account that uploaded it, then open it from My matches.'
   },
   forbidden: {
     title: 'Not your scoresheet',
@@ -174,7 +174,7 @@ const LOAD_TEXT = {
   },
   notfound: {
     title: 'Scoresheet not found',
-    message: 'No scoresheet uploaded by this account was found: {{path}}. Only the scorer account that approved the match can open it.'
+    message: 'This account has not uploaded this scoresheet: {{path}}'
   },
   offline: {
     title: 'Server not reachable',

@@ -78,7 +78,7 @@ describe('Scoresheet archive (standalone site)', () => {
     window.history.pushState({}, '', '/?date=2026-10-06&game=992404')
     render(<ScoresheetApp />)
     expect(await screen.findByRole('heading', { name: 'Sign in to open this scoresheet' })).toBeInTheDocument()
-    expect(screen.getByText(/only for the scorer account that uploaded them/)).toBeInTheDocument()
+    expect(screen.getByText(/Only the scorer account that uploaded a scoresheet/)).toBeInTheDocument()
 
     state.signInResult = { error: { message: 'Invalid login credentials' } }
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'scorer@example.ch' } })
@@ -98,7 +98,7 @@ describe('Scoresheet archive (standalone site)', () => {
     render(<ScoresheetApp />)
     expect(await screen.findByText('Scoresheet not found')).toBeInTheDocument()
     // the redacted path, in the page's words: "<date>, game <n>"
-    expect(screen.getByText(/found: 2026-10-06, game 111111\./)).toBeInTheDocument()
+    expect(screen.getByText(/this scoresheet: 2026-10-06, game 111111/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Sign in with another account' }))
     expect(await screen.findByRole('heading', { name: 'Sign in to open this scoresheet' })).toBeInTheDocument()
   })
@@ -106,7 +106,7 @@ describe('Scoresheet archive (standalone site)', () => {
   it('the list says who may open scoresheets and offers sign-in; signed in it shows the account', async () => {
     render(<ScoresheetApp />)
     expect(await screen.findByText('Scoresheet archive')).toBeInTheDocument()
-    expect(screen.getByText(/only for the scorer account that uploaded them/)).toBeInTheDocument()
+    expect(screen.getByText(/Only the scorer account that uploaded a scoresheet/)).toBeInTheDocument()
     const signIn = screen.getByRole('button', { name: 'Sign in' })
     expect(signIn).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(signIn)
@@ -115,7 +115,7 @@ describe('Scoresheet archive (standalone site)', () => {
     fireEvent.submit(screen.getByRole('form', { name: 'Sign in' }))
     await waitFor(() => expect(screen.getByRole('button', { name: /Sign out/ })).toBeInTheDocument())
     expect(screen.getByText('scorer@example.ch')).toBeInTheDocument()
-    expect(screen.queryByText(/only for the scorer account that uploaded them/)).toBeNull()
+    expect(screen.queryByText(/Only the scorer account that uploaded a scoresheet/)).toBeNull()
   })
 
   it('speaks the page\'s language: German and French words, the sheet itself untouched', async () => {
@@ -123,7 +123,7 @@ describe('Scoresheet archive (standalone site)', () => {
     const { unmount } = render(<ScoresheetApp />)
     expect(await screen.findByRole('heading', { name: 'Archiv der Matchblätter' })).toBeInTheDocument()
     expect(screen.getByText('1 Matchblatt verfügbar')).toBeInTheDocument()
-    expect(screen.getByText(/nur für das Schreiberkonto/)).toBeInTheDocument()
+    expect(screen.getByText(/Nur das Schreiber-Konto/)).toBeInTheDocument()
     // the archive's groups in Match Setup's words
     expect(screen.getByRole('button', { name: /Senior/ })).toBeInTheDocument()
     expect(screen.getByText('Archiv der Matchblätter').closest('[lang]')).toHaveAttribute('lang', 'de')

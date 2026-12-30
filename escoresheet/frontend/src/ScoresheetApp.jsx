@@ -66,7 +66,7 @@ const langOf = (i18n) => i18n?.language || 'en'
 // Scoresheets open only for the account that uploaded them (backend README
 // "Who can read a scoresheet"). The session is per origin (localStorage), so
 // this site signs in on its own; the scorer app's session does not reach it.
-const ownerOnlyNote = (t) => t('scoresheetSite.ownerOnly', 'Scoresheets open only for the scorer account that uploaded them. Sign in with that account to view or download yours.')
+const ownerOnlyNote = (t) => t('scoresheetSite.ownerOnly', 'Only the scorer account that uploaded a scoresheet can open it.')
 // "<date>, game <n>": the scoresheet a load error names
 const gamePath = (t, date, game) => t('scoresheetSite.gamePath', { date, game, defaultValue: '{{date}}, game {{game}}' })
 

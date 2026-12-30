@@ -1044,9 +1044,9 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
   // removed) after the first post-match signature: asked first, then written
   // together with the cleared signatures, here and on the server, and logged as a change after the match (as a
   // correction in Corrections does). Resolves to false when declined.
-  const confirmSignedSheetChange = async (message) => await askConfirm({
+  const confirmSignedSheetChange = async () => await askConfirm({
     title: t('matchEnd.signedSheetChange.title'),
-    message,
+    message: t('matchEnd.signedSheetChange.body'),
     confirmLabel: t('matchEnd.signedSheetChange.confirm'),
     tone: 'danger'
   })
@@ -1057,7 +1057,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
     const next = remarksText.trim()
     if (next !== before.trim()) {
       if (signedAfterMatch(current)) {
-        if (!(await confirmSignedSheetChange(t('matchEnd.signedSheetChange.remarks')))) return
+        if (!(await confirmSignedSheetChange())) return
         try {
           await writeSignedSheetChange(db, matchId, { remarks: next }, {
             action: 'editRemarks', before, after: next, text: t('matchEnd.signedSheetChange.logRemarks')
@@ -1100,7 +1100,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
       await saveMatchSignature(db, matchId, 'remarksSignatures', next)
       return
     }
-    if (!(await confirmSignedSheetChange(t('matchEnd.signedSheetChange.remarksSignature')))) return
+    if (!(await confirmSignedSheetChange())) return
     const removed = remarksSignaturesOf(current?.remarksSignatures)[index]
     const caption = removed ? remarksSignatureCaption(removed) : ''
     try {
@@ -1124,7 +1124,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
     const patch = sponsorsPatch(current, team, ticked)
     try {
       if (signedAfterMatch(current)) {
-        if (!(await confirmSignedSheetChange(t('matchEnd.signedSheetChange.sponsors')))) return
+        if (!(await confirmSignedSheetChange())) return
         const before = sponsorsOf(current)[team] ? SPONSOR_MARK_YES : SPONSOR_MARK_NO
         const after = ticked ? SPONSOR_MARK_YES : SPONSOR_MARK_NO
         const teamName = (team === 'home' ? homeTeam?.name : awayTeam?.name) || t(team === 'home' ? 'common.homeTeam' : 'common.awayTeam')
@@ -2358,7 +2358,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
               <p className="text-sm text-stone-700" style={{ margin: '0 0 4px 0' }}>
                 {t(`matchEnd.export.reason.${['closed', 'stalled', 'timeout', 'blocked'].includes(pdfFailure.reason) ? pdfFailure.reason : 'failed'}`)}
               </p>
-              <p className="text-xs text-stone-500" style={{ margin: '0 0 20px 0' }}>{t(pdfFailure.canSkip ? 'matchEnd.export.cancelKeepsUnapproved' : 'matchEnd.pdfMissing.cancelKeepsMissing')}</p>
+              <p className="text-xs text-stone-500" style={{ margin: '0 0 20px 0' }}>{t('matchEnd.pdfMissing.cancelKeepsMissing')}</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '8px' }}>
                 <Button variant="secondary" size="md" onClick={() => choosePdfFailure('cancel')}>{t('matchEnd.export.cancel')}</Button>
                 {pdfFailure.canSkip && (
@@ -2421,11 +2421,8 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
             width: '90%'
           }}>
             <h3 className={DIALOG_TITLE} style={{ margin: '0 0 8px 0' }}>{t('matchEnd.reopenSetConfirmTitle', 'Reopen last set?')}</h3>
-            <p className="text-sm text-stone-600" style={{ margin: '0 0 12px 0' }}>
-              {t('matchEnd.reopenSetConfirmBody', 'This will reopen the last set for corrections and allow you to continue scoring.')}
-            </p>
             <p className={NOTICE.warning} style={{ margin: '0 0 24px 0' }}>
-              {t('matchEnd.reopenSetWarning', 'Warning: All collected signatures will be cleared and must be collected again after approval.')}
+              {t('matchEnd.reopenSetWarning', 'All signatures are cleared.')}
             </p>
             {/* Footer: Cancel left, the destructive commit right (red). */}
             <div style={{ display: 'flex', gap: '8px' }}>
@@ -2552,7 +2549,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
       {remarksSigForm && !remarksSigPad && (
         <Modal title={t('matchEnd.remarksSignature.title', 'Signature in the remarks')} open={true} onClose={() => setRemarksSigForm(null)} width={460}>
           <div className="ov-kit grid gap-4" style={{ padding: '8px 0 0' }}>
-            <p className="text-sm text-stone-600">{t('matchEnd.remarksSignature.intro', 'For an official who has no signature box on the scoresheet, such as a referee coach. The signature is printed in the remarks.')}</p>
+            <p className="text-sm text-stone-600">{t('matchEnd.remarksSignature.intro', 'For an official without a signature box, such as a referee coach. Printed in the remarks.')}</p>
             <Field label={t('matchEnd.remarksSignature.role', 'Role')}>
               <Input id="remarks-signature-role" value={remarksSigForm.role} maxLength={REMARKS_ROLE_MAX} onChange={e => setRemarksSigForm(f => ({ ...f, role: e.target.value }))} />
             </Field>
@@ -2589,7 +2586,7 @@ export default function MatchEnd({ matchId, onGoHome, onReopenLastSet, onManualA
           width={560}
         >
           <div className="ov-kit space-y-3" style={{ padding: '8px 0 0' }}>
-            <p className="m-0 text-sm text-stone-600">{t('matchEnd.technicalRemarks.intro', 'Kept with the match and sent with the final scoresheet, not printed on it. The signatures stay.')}</p>
+            <p className="m-0 text-sm text-stone-600">{t('matchEnd.technicalRemarks.intro', 'Sent with the final scoresheet, not printed on it.')}</p>
             <Textarea
               rows={4}
               prose

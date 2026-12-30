@@ -1861,7 +1861,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
     const was = o && (side === 'home' ? [o.homeRoster, o.benchHome] : [o.awayRoster, o.benchAway])
     if (was && JSON.stringify(now) !== JSON.stringify(was)) {
       const discard = await askConfirm({
-        title: t('rosterLeave.title'), message: t('rosterLeave.message'),
+        title: t('rosterLeave.title'),
         confirmLabel: t('rosterLeave.discard'), cancelLabel: t('rosterLeave.stay'), tone: 'danger'
       })
       if (!discard) return
@@ -2731,7 +2731,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
       if (await numberInUse(gameN).catch(() => false)) {
         const continueThere = await confirmDialog({
           title: t('matchSetup.numberInUseTitle', { game: gameN }),
-          message: t('matchSetup.numberInUseBody', { game: gameN }),
           confirmLabel: t('matchSetup.numberInUseContinue'),
           cancelLabel: t('matchSetup.numberInUseNew')
         })
@@ -4416,7 +4415,6 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
           if (players.length > 0) {
             const ok = await confirmDialog({
               title: t('roster.confirmDeleteRoster', { count: players.length, team: (side === 'home' ? home : away) || t(side === 'home' ? 'common.homeTeam' : 'common.awayTeam') }),
-              message: t('roster.confirmDeleteRosterMessage'),
               confirmLabel: t('roster.confirmDeleteRosterLabel'),
               cancelLabel: t('common.cancel'),
               tone: 'danger'
@@ -5882,7 +5880,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               const recordEvents = await db.events.where('matchId').equals(matchId).toArray()
               const missing = recordNumbersMissingFrom(recordEvents, 'home', homeRoster)
               if (missing.length > 0) {
-                validationErrors.push(t('matchSetup.validation.numbersInRecord', { numbers: missing.join(', '), defaultValue: "These numbers appear in the match record and cannot be changed or removed here: {{numbers}}. Change a player's number in Corrections → Player numbers: it then changes for the whole match." }))
+                validationErrors.push(t('matchSetup.validation.numbersInRecord', { numbers: missing.join(', '), defaultValue: "{{numbers}}: already in the match record. Change them in Corrections → Player numbers." }))
               }
             }
 
@@ -6795,7 +6793,7 @@ export default function MatchSetup({ onStart, matchId, onReturn, onHome, onOpenO
               const recordEvents = await db.events.where('matchId').equals(matchId).toArray()
               const missing = recordNumbersMissingFrom(recordEvents, 'away', awayRoster)
               if (missing.length > 0) {
-                validationErrors.push(t('matchSetup.validation.numbersInRecord', { numbers: missing.join(', '), defaultValue: "These numbers appear in the match record and cannot be changed or removed here: {{numbers}}. Change a player's number in Corrections → Player numbers: it then changes for the whole match." }))
+                validationErrors.push(t('matchSetup.validation.numbersInRecord', { numbers: missing.join(', '), defaultValue: "{{numbers}}: already in the match record. Change them in Corrections → Player numbers." }))
               }
             }
 

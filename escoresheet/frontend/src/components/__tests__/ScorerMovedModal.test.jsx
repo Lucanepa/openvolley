@@ -31,7 +31,7 @@ describe('ScorerMovedModal', () => {
     const onTakeBack = vi.fn(async () => {})
     const onClose = vi.fn()
     render(<ScorerMovedModal scorer={{ platform: 'android', at }} onTakeBack={onTakeBack} onClose={onClose} />)
-    expect(screen.getByRole('alert').textContent).toBe('This match is now scored on another device (Android phone or tablet, 19:54). This device no longer scores it.')
+    expect(screen.getByRole('alert').textContent).toBe('This match is now scored on another device (Android phone or tablet, 19:54).')
     expect(screen.queryByRole('button', { name: /close/i })).not.toBeNull()
     expect(actionButtons().map(b => b.textContent)).toEqual(['Close', 'Take back scoring here'])
     fireEvent.click(screen.getByRole('button', { name: 'Take back scoring here' }))
@@ -137,7 +137,7 @@ describe('ScorerMovedModal', () => {
 
   it('without a known platform or time: the plain sentence', () => {
     render(<ScorerMovedModal scorer={null} onTakeBack={() => {}} onClose={() => {}} />)
-    expect(screen.getByRole('alert').textContent).toBe('This match is now scored on another device. This device no longer scores it.')
+    expect(screen.getByRole('alert').textContent).toBe('This match is now scored on another device.')
   })
 
   it('another day shows the date too; a bad time none', () => {

@@ -390,7 +390,7 @@ describe('a bench request card goes through the court tap\'s checks (FIVB 15.6.2
 // disqualification with no legal substitution) takes no further part in the
 // match, and every dialog on the way says so.
 describe('exceptional substitution: out for the match (owner 22.11.2026)', () => {
-  const OUT_FOR_MATCH = 'Player #3 cannot take part in the game anymore.'
+  const OUT_FOR_MATCH = '#3 cannot play again in this match.'
   const sanctionFromMenu = async (pattern) => {
     fireEvent.click(court(3))
     await waitFor(() => expect(playerMenu()).toBeTruthy())

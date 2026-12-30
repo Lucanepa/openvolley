@@ -151,7 +151,7 @@ describe('bench opened through its match link', () => {
     await new Promise(r => setTimeout(r, 100))
     expect(JSON.parse(sessionStorage.getItem('bench_session'))).toMatchObject({ matchId: SEED, team: 'home', pin: PIN })
     expect(sync.getMatchData).not.toHaveBeenCalled()
-    expect(screen.getByText('The server is back. The bench rejoins its match as soon as the scoresheet has reconnected.')).toBeTruthy()
+    expect(screen.getByText('The server is back. Waiting for the scoresheet.')).toBeTruthy()
 
     // the scorer published it again: the bench joins
     sync.validatePin.mockResolvedValue({ success: true, match: { id: SEED, gameNumber: 12, homeTeamConnectionEnabled: true, status: 'live' } })

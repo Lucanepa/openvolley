@@ -241,7 +241,7 @@ export default function ConnectTabletsModal({ open, onClose, match = null, fetch
       const network = hs.status.leavesNetwork || t('connectTablets.confirm.itsWifi', 'its Wi-Fi')
       const ok = await confirmCut(
         t('connectTablets.confirm.leaveTitle', 'Leave the hall Wi-Fi?'),
-        t('connectTablets.confirm.leaveMessage', 'This computer leaves {{network}}: tablets on it disconnect and cloud sync pauses until the computer is back on it (or on a network cable).', { network }) + tabletsGone(tabletsOnMatch),
+        t('connectTablets.confirm.leaveMessage', 'Tablets on {{network}} disconnect, and cloud sync pauses.', { network }) + tabletsGone(tabletsOnMatch),
         t('connectTablets.hotspotStart', 'Create Wi-Fi')
       )
       if (!ok) return

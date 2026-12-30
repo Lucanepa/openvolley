@@ -146,9 +146,8 @@ export const NOTE_DEFAULTS = {
   winnerWouldChange: 'This changes who won set {{set}}.',
   invalidFinalScore: '{{score}} is not a possible final score of set {{set}}.',
   liberoInLineup: '#{{n}} is a libero: a libero is not in the starting line-up.',
-  recalculated: 'Everything after it is recalculated: rotations, serve, libero replacements and the score.',
-  coinTossRedone: 'Set 1 has not started: the coin toss is done again, team A starts on the left.',
-  penaltyWithPoint: 'The sanction of {{team}} it was given for ({{sanction}}) is removed with it: a penalty always gives its point.'
+  coinTossRedone: 'Team A starts set 1 on the left.',
+  penaltyWithPoint: 'The sanction of {{team}} ({{sanction}}) is removed too.'
 }
 
 /** A planner failure. `text` is the English sentence (UI translates `error`). */
@@ -980,7 +979,6 @@ export function planEditEntry(events, id, values = {}, ctx = {}) {
   const after = applyPlanToEvents(events, plan)
   const from = describeEvent(ev, events, ctx)?.text || ''
   plan.log = makeLog(`edit${camel(ev.type)}`, after.find(e => e.id === id), after, ctx, { from })
-  if (setHasPointAfter(events, ev)) plan.notes.push(note('recalculated', {}, ctx.t))
   return done(events, plan, ctx)
 }
 
@@ -1015,10 +1013,6 @@ function benchInjuriesWithoutRemark(events, team) {
     .map(e => String(e.payload.playerNumber))
 }
 
-function setHasPointAfter(events, ev) {
-  return (events || []).some(e => e.type === 'point' && setOf(e) === setOf(ev) && compareBySeq(e, ev) > 0)
-}
-
 /**
  * Give a point to the other team (the point stays where it is): the old
  * team's rotation goes, the new team's is written if it won the serve, and
@@ -1040,7 +1034,6 @@ export function planSetPointTeam(events, id, team, ctx = {}) {
   plan.affectedSets = [setOf(ev)]
   const after = applyPlanToEvents(events, plan)
   plan.log = makeLog('editPoint', after.find(e => e.id === id), after, ctx, { from: describeEvent(ev, events, ctx)?.text || '' })
-  if (setHasPointAfter(events, ev)) plan.notes.push(note('recalculated', {}, ctx.t))
   return done(events, plan, ctx)
 }
 
@@ -1116,7 +1109,6 @@ export function planSetLineup(events, { setIndex, team, lineup, id = null } = {}
     : tr(ctx.t, 'corrections.log.added', 'Added: {{what}}', { what })
   if (ctx.mode === 'review') text += tr(ctx.t, 'corrections.log.afterMatchSuffix', ' (entered after the match)')
   plan.log = { action: target ? 'editLineup' : 'addLineup', setIndex: set, team, before: from || null, after: what, text }
-  if (setEvents(events, set).some(e => e.type === 'point')) plan.notes.push(note('recalculated', {}, ctx.t))
   return done(events, plan, ctx)
 }
 
@@ -1198,7 +1190,6 @@ export function planCoinToss(events, { teamA, firstServe } = {}, ctx = {}) {
     after: { teamA: a, firstServe: serve },
     text
   }
-  if (patch.firstServe && (events || []).some(e => e.type === 'point')) plan.notes.push(note('recalculated', {}, ctx.t))
   if (redone) plan.notes.push(note('coinTossRedone', {}, ctx.t))
   return done(events, plan, ctx)
 }
@@ -1222,7 +1213,6 @@ export function planSet5CoinToss(events, { firstServe } = {}, ctx = {}) {
   let text = tr(ctx.t, 'corrections.log.set5CoinToss', 'Coin toss of the deciding set corrected: {{serve}} serves first', { serve: nameWithLetter(serveKey, ctx) })
   if (ctx.mode === 'review') text += tr(ctx.t, 'corrections.log.afterMatchSuffix', ' (entered after the match)')
   plan.log = { action: 'set5CoinToss', setIndex: 5, team: null, before: { set5FirstServe: cur }, after: { set5FirstServe: firstServe }, text }
-  if ((events || []).some(e => e.type === 'point' && setOf(e) === 5)) plan.notes.push(note('recalculated', {}, ctx.t))
   return done(events, plan, ctx)
 }
 
@@ -1782,8 +1772,7 @@ export function planRemoveEntry(events, id, ctx = {}) {
       plan.notes.push(note('penaltyWithPoint', { team: teamLabel(penalty.payload?.team, ctx)?.name || '?', sanction: sanctionLabel(penalty.payload?.type, ctx.t) }, ctx.t))
     }
     plan.affectedSets = [setIndex]
-    if (setHasPointAfter(events, ev)) plan.notes.push(note('recalculated', {}, ctx.t))
-  } else if (ev.type === 'decision_change') {
+    } else if (ev.type === 'decision_change') {
     // the point goes back to the team the decision took it from
     const point = (events || []).find(e => e.id === ev.payload?.pointEventId && e.type === 'point')
     const back = ev.payload?.fromTeam
@@ -1795,8 +1784,7 @@ export function planRemoveEntry(events, id, ctx = {}) {
     }
   } else {
     plan.remove = entryGroupIds(events, ev)
-    if (setHasPointAfter(events, ev) && (ev.type === 'lineup' || ev.type.startsWith('libero_'))) plan.notes.push(note('recalculated', {}, ctx.t))
-  }
+    }
   const removed = new Set(plan.remove)
   const fx = removalSideEffects(events, (events || []).filter(e => removed.has(e.id)), ctx)
   plan.remarkRemove = fx.remarkRemove

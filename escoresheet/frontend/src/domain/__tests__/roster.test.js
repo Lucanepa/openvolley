@@ -53,7 +53,7 @@ describe('validateReopenedRoster', () => {
   it('refuses removing a player in the record and points to the corrections', () => {
     const refs = new Set(['2'])
     const err = validateReopenedRoster([P(1, 1), P(3, 3)], original, refs).errors.join()
-    expect(err).toMatch(/cannot be removed/)
+    expect(err).toMatch(/is in the match record/)
     expect(err).toMatch(/in the corrections/)
   })
 
@@ -68,7 +68,7 @@ describe('validateReopenedRoster', () => {
     // 2 -> 1 and 1 -> 2 (a swap): both targets are in the record
     const r = validateReopenedRoster([P(1, 2), P(2, 1), P(3, 3)], original, refs)
     expect(r.valid).toBe(false)
-    expect(r.errors.join()).toMatch(/already used in the match record/)
+    expect(r.errors.join()).toMatch(/already in the match record/)
     expect(r.errors.join()).toMatch(/in the corrections/)
   })
 

@@ -144,7 +144,7 @@ describe('SubstitutionPicker', () => {
 
   it('6 of 6: the note and Injury / exceptional, which takes the injured player', () => {
     const { onInjury } = renderPicker({ made: 6 })
-    expect(tid('sub-dialog-full-note').textContent).toMatch(/^6 of 6: no regular substitution left this set/)
+    expect(tid('sub-dialog-full-note').textContent).toMatch(/^6 of 6 used/)
     expect(tid('sub-dialog-in-full').textContent).toBe('No regular substitution left.')
     fireEvent.click(tid('sub-dialog-injury'))
     expect(tid('sub-dialog-step').textContent).toMatch(/Tap the injured player/)

@@ -69,12 +69,12 @@ describe('referee reloading during an outage', () => {
   it('keeps its credentials and joins once the server and the scorer are back', async () => {
     offline()
     render(<RefereeApp />)
-    await screen.findByText('No connection to the server. The referee dashboard reconnects to its match as soon as it is back.')
+    await screen.findByText('No connection. Reconnects by itself.')
     expect(screen.queryByTestId('dashboard')).toBeNull()
 
     // the server is back, the scorer not yet: the credentials stay
     unknownMatch()
-    await screen.findByText('The server is back. The referee dashboard rejoins its match as soon as the scoresheet has reconnected.', {}, { timeout: 8000 })
+    await screen.findByText('The server is back. Waiting for the scoresheet.', {}, { timeout: 8000 })
     expect(sessionStorage.getItem('refereeMatchId')).toBe(SEED)
     expect(sessionStorage.getItem('refereePin')).toBe(PIN)
 

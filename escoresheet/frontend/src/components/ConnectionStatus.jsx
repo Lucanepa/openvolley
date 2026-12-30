@@ -170,8 +170,8 @@ export default function ConnectionStatus({
                       <div className="flex flex-col gap-1.5 text-amber-800">
                         <span>
                           {updatesByReload()
-                            ? t('connectionStatus.updateNeededHint', 'Update needed: reload the app after this rally. This version is too old for the server; the changes stay on this device and are sent after the update.')
-                            : t('connectionStatus.updateNeededAppHint', 'Update needed: install the app update after this match. This version is too old for the server; the changes stay on this device and are sent after the update.')}
+                            ? t('connectionStatus.updateNeededHint', 'Update needed: reload the app after this rally. The changes are safe on this device.')
+                            : t('connectionStatus.updateNeededAppHint', 'Update needed: install the app update after this match. The changes are safe on this device.')}
                         </span>
                         {updatesByReload() && (
                           <button
@@ -211,7 +211,7 @@ export default function ConnectionStatus({
                           <span>{t('connectionStatus.waitingForServerUpdate', 'Waiting for a server update:')}</span>
                           <span className="font-bold tabular-nums">{stats.serverBehind}</span>
                         </div>
-                        <span>{t('connectionStatus.waitingForServerUpdateHint', 'The server does not know some data of this app version yet. The changes stay on this device and are sent again every hour.')}</span>
+                        <span>{t('connectionStatus.waitingForServerUpdateHint', 'The server cannot take some changes yet. They are safe on this device and sent again every hour.')}</span>
                       </div>
                     )}
                     {errorCount > 0 && (

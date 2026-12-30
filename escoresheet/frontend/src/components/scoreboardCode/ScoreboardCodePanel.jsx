@@ -69,7 +69,7 @@ export default function ScoreboardCodePanel({ match, onClose, codes = scoreboard
     try { await codes.renew({ matchId, relayKey: match.relayKey }) } finally { setBusy(false) }
   }
   const stop = async () => {
-    const ok = await confirmDialog({ title: t('scoreboardCode.stopTitle'), message: t('scoreboardCode.stopBody'), confirmLabel: t('scoreboardCode.stop'), tone: 'danger' })
+    const ok = await confirmDialog({ title: t('scoreboardCode.stopTitle'), confirmLabel: t('scoreboardCode.stop'), tone: 'danger' })
     if (!ok) return
     setBusy(true)
     try {

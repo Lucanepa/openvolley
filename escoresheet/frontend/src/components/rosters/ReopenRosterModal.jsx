@@ -298,7 +298,7 @@ export default function ReopenRosterModal({ teamKey, teamName, players, bench, o
           {liberosKept && (
             <p role="note" data-testid="libero-slots-kept" className={cn(NOTICE.info, 'mb-6')}>
               <Info size={14} aria-hidden="true" className="shrink-0" />
-              {t('scoreboard.reopenRoster.liberoSlotsKept', 'The liberos keep L1 and L2: the match record already refers to them.')}
+              {t('scoreboard.reopenRoster.liberoSlotsKept', 'The liberos keep L1 and L2.')}
             </p>
           )}
 

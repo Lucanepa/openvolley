@@ -270,11 +270,11 @@ async function confirmStartTime(ctx) {
     return resolveTarget(T.startTimeDialog, ctx)[0] || null
   }, { timeoutMs: 8000, everyMs: 150 })
   if (!dialog) return false
-  // scheduled and current time far apart: the dialog asks Now or Scheduled
+  // scheduled and current time far apart: the dialog offers Scheduled (chosen) and Now
   // (owner 18.12.2026); the demo takes Now (a start not reached yet is refused)
-  const choice = dialog.querySelector('[data-testid="set-start-choice"] button')
-  if (choice && !dialog.querySelector('[data-testid="set-start-choice"] [aria-pressed="true"]')) {
-    choice.click()
+  const now = dialog.querySelector('[data-testid="set-start-choice"] button:last-child')
+  if (now) {
+    now.click()
     await sleep(150)
   }
   const reason = dialog.querySelector('#set-start-reason')

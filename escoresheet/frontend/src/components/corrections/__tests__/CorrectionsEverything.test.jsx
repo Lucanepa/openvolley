@@ -67,7 +67,7 @@ describe('Corrections: every entry correctable', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^Edit Point for / })[0])
     expect(screen.getByRole('heading', { name: 'Edit point' })).toBeTruthy()
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Point to' })).getByRole('radio', { name: /Volley Talberg/ }))
-    expect(screen.getByText(/goes to Volley Talberg \(B\); the serve, the rotations and the score after it are recalculated\./)).toBeTruthy()
+    expect(screen.getByText(/goes to Volley Talberg \(B\)\.$/)).toBeTruthy()
     confirm()
     await vi.waitFor(() => expect(applied.plans).toHaveLength(1))
     const plan = applied.plans[0]
@@ -103,7 +103,7 @@ describe('Corrections: every entry correctable', () => {
     expect(screen.getByText('#6 is already the number of Home 6 (VC Seehafen). Choose another number.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Confirm' }).disabled).toBe(true)
     fireEvent.change(input, { target: { value: '15' } })
-    expect(screen.getByText(/^#5 becomes #15 in the roster and in every entry of the match/)).toBeTruthy()
+    expect(screen.getByText(/^#5 becomes #15 in the whole match/)).toBeTruthy()
     confirm()
     await vi.waitFor(() => expect(applied.plans).toHaveLength(1))
     expect(applied.plans[0].log.text).toBe('Player #5 of VC Seehafen renumbered to #15 (entered after the match)')

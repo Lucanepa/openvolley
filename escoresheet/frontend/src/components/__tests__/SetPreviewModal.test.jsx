@@ -230,7 +230,7 @@ describe('the Match menu row', () => {
 
   it('has its texts in all five languages', () => {
     for (const [lng, dict] of Object.entries({ en, de, 'de-CH': deCH, fr, it: it_ })) {
-      for (const key of ['menu', 'title', 'description', 'sets', 'setTab', 'zoomOut', 'zoomIn', 'fit', 'loading']) {
+      for (const key of ['menu', 'title', 'sets', 'setTab', 'zoomOut', 'zoomIn', 'fit', 'loading']) {
         expect(typeof dict.setPreview?.[key], `${lng}: setPreview.${key}`).toBe('string')
       }
       expect(dict.setPreview.setTab, lng).toContain('{{n}}')
