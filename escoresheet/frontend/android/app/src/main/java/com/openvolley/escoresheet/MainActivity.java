@@ -1,5 +1,6 @@
 package com.openvolley.escoresheet;
 
+import android.app.ActivityManager;
 import android.os.Bundle;
 import android.os.Environment;
 import android.view.View;
@@ -170,8 +171,12 @@ public class MainActivity extends BridgeActivity {
      * height, so the web app showed its "use a larger screen" notice. Without
      * the bars the page is 962x601. A swipe from the screen's edge shows them
      * over the page for a few seconds; the page keeps its size.
+     *
+     * On a tablet locked to this app (lock task mode, set up by a kiosk app)
+     * they are hidden on every screen.
      */
-    void setSystemBarsHidden(boolean hidden) {
+    void setSystemBarsHidden(boolean hide) {
+        boolean hidden = hide || isLockedToApp();
         systemBarsHidden = hidden;
         WindowInsetsControllerCompat controller =
             WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
@@ -185,9 +190,17 @@ public class MainActivity extends BridgeActivity {
         ViewCompat.requestApplyInsets((View) getBridge().getWebView().getParent());
     }
 
+    // Not the user's own app pinning (LOCK_TASK_MODE_PINNED): its way out is
+    // the navigation bar
+    private boolean isLockedToApp() {
+        ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        return manager != null && manager.getLockTaskModeState() == ActivityManager.LOCK_TASK_MODE_LOCKED;
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && !systemBarsHidden && isLockedToApp()) setSystemBarsHidden(true);
         // Back from the notification shade, a system dialog or another app:
         // Android may have shown the bars again
         if (hasFocus && systemBarsHidden) {

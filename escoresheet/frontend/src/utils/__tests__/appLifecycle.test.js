@@ -7,7 +7,7 @@ import {
   closeNotice,
   exitQuestion,
   getLiveMatch,
-  installAppLifecycle,
+  requestAndroidQuit, installAppLifecycle,
   pushBackHandler,
   isDesktopScoretable,
   liveOf,
@@ -544,6 +544,21 @@ describe('Android app', () => {
     win.Capacitor = { isNativePlatform: () => true, registerPlugin: vi.fn(() => ({ exitApp })) }
     return { win, exitApp }
   }
+
+  it("the menu's Quit asks as Back does, once", async () => {
+    const { win, exitApp } = androidWin()
+    const ask = vi.fn().mockResolvedValue(true)
+    const uninstall = installAppLifecycle({ win, ask })
+    requestAndroidQuit()
+    requestAndroidQuit()
+    await flush()
+    expect(ask).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(exitApp).toHaveBeenCalledTimes(1))
+    uninstall()
+    requestAndroidQuit()
+    await flush()
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
 
   it('Back on the first page asks; only Exit exits', async () => {
     const { win, exitApp } = androidWin()

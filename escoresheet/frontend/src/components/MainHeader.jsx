@@ -10,7 +10,7 @@ import ConnectTabletsModal from './connect/ConnectTabletsModal'
 import { useScaledLayout } from '../hooks/useScaledLayout'
 import { BellIcon, SatelliteDishIcon, ClipboardIcon, ZoomInIcon, HomeIcon } from './icons'
 import { ChevronDown, ChevronUp, Maximize, Menu, Minimize, Power, Tablet, Users, Whistle, Wifi, WifiOff, X } from 'lucide-react'
-import { isDesktopScoretable, requestDesktopQuit } from '../utils/appLifecycle'
+import { isAndroidScorer, isDesktopScoretable, requestAndroidQuit, requestDesktopQuit } from '../utils/appLifecycle'
 import { canOfferDashboards, openScorerDashboard } from '../utils/scorerDashboards'
 import { cn } from '../ui/cn.js'
 import { useCollapseTransition } from '../hooks/useCollapseTransition'
@@ -585,8 +585,9 @@ export default function MainHeader({
 
   // Desktop app: closing the window only hides it to the tray (the tablets
   // stay connected), so quitting is a menu row that asks first
-  // (utils/appLifecycle.js, src-tauri/src/lifecycle.rs).
-  const quitRow = isDesktopScoretable() && (
+  // (utils/appLifecycle.js, src-tauri/src/lifecycle.rs). Android app: the same
+  // question as its Back button, which a locked tablet does not show.
+  const quitRow = (isDesktopScoretable() || isAndroidScorer()) && (
     <>
       <div className={MENU_SEP} />
       <button
@@ -594,7 +595,8 @@ export default function MainHeader({
         onClick={(e) => {
           e.stopPropagation()
           setActionsMenuOpen(false)
-          requestDesktopQuit()
+          if (isAndroidScorer()) requestAndroidQuit()
+          else requestDesktopQuit()
         }}
         className={MENU_ROW}
         data-testid="header-quit-app"

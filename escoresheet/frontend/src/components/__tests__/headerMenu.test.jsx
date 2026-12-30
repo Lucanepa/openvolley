@@ -72,6 +72,22 @@ describe('scorer header menu', () => {
     expect(menuIsOpen()).toBe(false)
   })
 
+  it('offers Quit in the Android app, not in a browser', () => {
+    const { unmount } = render(<MainHeader {...baseProps} />)
+    fireEvent.click(menuButton())
+    expect(screen.queryByTestId('header-quit-app')).toBeNull()
+    unmount()
+    window.Capacitor = { getPlatform: () => 'android', isNativePlatform: () => true }
+    try {
+      render(<MainHeader {...baseProps} />)
+      fireEvent.click(menuButton())
+      fireEvent.click(screen.getByTestId('header-quit-app'))
+      expect(menuIsOpen()).toBe(false)
+    } finally {
+      delete window.Capacitor
+    }
+  })
+
   it('opens Connect tablets for the current match, also without a local server', () => {
     render(<MainHeader {...baseProps} currentMatch={{ id: 7, seed_key: 'match_1_abc' }} />)
     fireEvent.click(menuButton())

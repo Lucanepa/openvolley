@@ -310,6 +310,9 @@ The app is prepared for f-droid.org, which builds it from source itself:
   962×601. A swipe from the screen's edge shows the bars over the page for a
   few seconds; the page keeps its size. Leaving the scoring screen shows them
   again.
+- **A tablet locked to the app** (lock task mode, set by a kiosk app that is
+  the device owner): no bars on any screen. The way out is **Quit OpenVolley…**
+  in the header menu (every Android device has it; the same question as Back).
 - **Back button**: goes back inside the app first (out of the scoresheet's
   in-app view, referee view → scorer). On the first page (home, match setup,
   scoreboard) it asks in the in-app dialog **"Exit OpenVolley?"**; with a live
