@@ -1527,9 +1527,6 @@ export default function UploadRosterApp() {
                 </div>
               ) : (
                 <>
-                  <p className="mb-6 text-center text-sm text-stone-600">
-                    {t('uploadRoster.confirmMessage')}
-                  </p>
                   <div className="flex gap-2">
                     <Button variant="secondary" size="xl" className="flex-1" onClick={() => setShowConfirmModal(false)}>
                       {t('common.no')}

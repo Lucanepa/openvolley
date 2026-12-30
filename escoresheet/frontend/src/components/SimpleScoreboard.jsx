@@ -58,7 +58,7 @@ export default function SimpleScoreboard({ onExit, isFullscreen = false, toggleF
     busy.current = true
     const ok = await confirmDialog({
       title: t('simpleBoard.resetTitle', 'Start a new game?'),
-      message: t('simpleBoard.resetMessage', 'The points and sets go back to 0. The team names and colours stay.'),
+      message: t('simpleBoard.resetMessage', 'Points and sets go back to 0.'),
       confirmLabel: t('simpleBoard.resetConfirm', 'New game'),
       cancelLabel: t('common.cancel', 'Cancel'),
       tone: 'danger'

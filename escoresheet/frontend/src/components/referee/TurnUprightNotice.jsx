@@ -55,7 +55,7 @@ export default function TurnUprightNotice({ t }) {
         {t('refereeDashboard.upright.title', 'Please hold the device upright')}
       </h2>
       <p style={{ fontSize: '16px', color: '#e7e5e4', maxWidth: '420px', lineHeight: 1.5, margin: 0 }}>
-        {t('refereeDashboard.upright.body', 'The referee dashboard is made for portrait. Turn the tablet or phone upright to continue: the score, time-outs and countdowns keep going.')}
+        {t('refereeDashboard.upright.body', 'The match keeps running.')}
       </p>
       {canFullscreen && (
         <>

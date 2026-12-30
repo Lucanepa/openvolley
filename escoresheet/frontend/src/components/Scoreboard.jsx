@@ -130,6 +130,7 @@ import { isNativeApp } from '../utils/backendConfig'
 import { liteGraphicsOn, privacyCoverFill } from '../utils/liteGraphics'
 import { useLook } from '../utils/lookSettings'
 import PhoneScoreboard from './scoreboard/PhoneScoreboard.jsx'
+import ScorePoints from './scoreboard/ScorePoints.jsx'
 import NewScore from './NewScore'
 import SubstitutionDialog from './scoreboard/SubstitutionPicker.jsx'
 import SubstitutionList from './scoreboard/SubstitutionList.jsx'
@@ -8454,7 +8455,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         const allEventsForDecision = await db.events.where('matchId').equals(matchId).toArray()
         const plan = planDecisionChangeReversal(lastEvent, allEventsForDecision)
         if (!plan) {
-          deferUi(() => showAlert(t('scoreboard.dialogs.decisionChangeNoUndo', 'This decision change cannot be undone automatically. Apply a second decision change to give the point back.'), 'warning'))
+          deferUi(() => showAlert(t('scoreboard.dialogs.decisionChangeNoUndo', 'This cannot be undone. To give the point back, change the decision again.'), 'warning'))
           return
         }
         const deleteIdSet = new Set(plan.deleteEventIds)
@@ -11864,7 +11865,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     // Get available players
     const availablePlayers = getAvailablePlayersForRedesignation(teamKey, liberoNumber)
     if (availablePlayers.length === 0) {
-      showAlert(t('scoreboard.dialogs.noPlayersForRedesignationDetail', 'No available players for libero re-designation. All players are on court, already liberos or may no longer play in this match.'), 'warning')
+      showAlert(t('scoreboard.dialogs.noPlayersForRedesignationDetail', 'No player can be re-designated as libero.'), 'warning')
       return
     }
 
@@ -12990,14 +12991,14 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
 
       // Prevent giving the same sanction type again
       if (check.reason === 'sameSanctionTwice') {
-        deferUi(() => showAlert(t('scoreboard.dialogs.sameSanctionTwice', { defaultValue: '{{who}} already has this sanction ({{sanction}}). A team member cannot receive the same sanction type twice.', who, sanction: t(`scoreboard.sanctions.${sanctionType}`, sanctionType) }), 'warning'))
+        deferUi(() => showAlert(t('scoreboard.dialogs.sameSanctionTwice', { defaultValue: '{{who}} already has this sanction ({{sanction}}).', who, sanction: t(`scoreboard.sanctions.${sanctionType}`, sanctionType) }), 'warning'))
         deferUi(() => setSanctionConfirmModal(null))
         return
       }
 
       // Never lighter than the member's heaviest earlier sanction (FIVB 21.4.2)
       if (check.reason === 'lighterSanction') {
-        deferUi(() => showAlert(t('scoreboard.dialogs.lighterSanction', { defaultValue: '{{who}} already has a heavier sanction ({{sanction}}). Each further sanction of a team member must be heavier.', who, sanction: t(`scoreboard.sanctions.${check.heaviest}`, check.heaviest) }), 'warning'))
+        deferUi(() => showAlert(t('scoreboard.dialogs.lighterSanction', { defaultValue: '{{who}} already has a heavier sanction ({{sanction}}).', who, sanction: t(`scoreboard.sanctions.${check.heaviest}`, check.heaviest) }), 'warning'))
         deferUi(() => setSanctionConfirmModal(null))
         return
       }
@@ -15719,13 +15720,13 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           fontSize: 13
         }}>
           {relayRejection.code === 'not-match-owner'
-            ? t('scoreboard.relayRejected.notOwner', 'Referee/bench link: another scoresheet holds this match on the server. Referee, bench and livescore do not receive this device\'s updates.')
+            ? t('scoreboard.relayRejected.notOwner', 'Referee, bench and livescore get no updates: another scoresheet holds this match.')
             : relayRejection.code === 'too-many-matches'
               ? t('scoreboard.relayRejected.tooMany', 'Referee/bench link: this device already drives too many matches on the server.')
               : relayRejection.code === 'scorer-moved'
-                ? t('scoreboard.relayRejected.scorerMoved', 'Referee/bench link: this match is now scored on another device. Referee, bench and livescore follow the other device, no longer this one.')
+                ? t('scoreboard.relayRejected.scorerMoved', 'This match is now scored on another device: referee, bench and livescore follow that one.')
                 : relayRejection.code === 'room-limit'
-                  ? t('scoreboard.relayRejected.roomLimit', 'Referee/bench link: the server has no room for this match right now. Referee, bench and livescore do not receive this device\'s updates.')
+                  ? t('scoreboard.relayRejected.roomLimit', 'Referee, bench and livescore get no updates: the server is full right now.')
                   : t('scoreboard.relayRejected.rateLimited', 'Referee/bench link: the server refused this scoresheet for a minute (too many failed attempts).')}
         </div>
       )}
@@ -16237,9 +16238,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           hideCloseButton={true}
         >
           <div style={{ padding: '4px 0', textAlign: 'center' }}>
-            <p style={{ marginBottom: '24px', fontSize: '14px', color: 'var(--text)', lineHeight: 1.5 }}>
-              {t('scoreboard.reopenRoster.confirmBody', 'Changes made after the toss will be automatically logged in the manual adjustments and remarks.')}
-            </p>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
               <SbButton variant="positive"
                 onClick={() => {
@@ -17581,7 +17579,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 // the colon in the middle whatever the digits (owner, 15.11:
                 // 11 : 5 looked off), each number right next to it, like a
                 // scoreboard (owner 22.11.2026: a single digit centred in its
-                // column left a wider gap to the colon than 12)
+                // column left a wider gap to the colon than 12; boxes around
+                // them were tried and dropped, owner 30.12.2026)
                 display: 'grid',
                 gridTemplateColumns: '1.3em auto 1.3em',
                 alignItems: 'center',
@@ -17599,7 +17598,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   fontWeight: 500,
                   lineHeight: 1,
                   textAlign: 'center'
-                }}>{pointsBySide.left}</span>
+                }}><ScorePoints team={leftIsHome ? 'home' : 'away'} points={pointsBySide.left} /></span>
 
                 {/* Colon */}
                 <span style={{
@@ -17620,7 +17619,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   fontWeight: 500,
                   lineHeight: 1,
                   textAlign: 'center'
-                }}>{pointsBySide.right}</span>
+                }}><ScorePoints team={leftIsHome ? 'away' : 'home'} points={pointsBySide.right} /></span>
               </div>
 
               {renderServeSide('right')}
@@ -21485,10 +21484,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 }}
                 className="w-full min-h-[300px] px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-900/40 resize-y"
               />
-              <div className="mt-3 text-xs text-stone-500 space-y-0.5">
-                <div>• {t('scoreboard.remarks.hintExisting')}</div>
-                <div>• {t('scoreboard.remarks.hintNewLine')}</div>
-                <div>• {t('scoreboard.remarks.hintSaved')}</div>
+              <div className="mt-3 text-xs text-stone-500">
+                {t('scoreboard.remarks.hintSaved')}
               </div>
             </section>
           </div>
@@ -21547,9 +21544,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           width={400}
         >
           <div style={{ padding: '4px 0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div className="text-sm text-stone-600">
-              {t('scoreboard.stopMatch.selectTeamPrompt', 'Which team is forfeiting?')}
-            </div>
             <button
               onClick={() => {
                 setStopMatchTeamSelect(null)
@@ -21602,13 +21596,13 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 <div style={{ marginBottom: '16px', fontSize: '16px' }}>
                   {stopMatchConfirm.rule === 'incomplete'
                     ? t('scoreboard.stopMatch.confirmIncompleteMessage',
-                      '{{team}} is incomplete and loses the match. The opponent is given the points and sets needed to win; {{team}} keeps its points and sets.', {
+                      '{{team}} loses the match and keeps its points and sets.', {
                       team: stopMatchConfirm.team === 'home'
                         ? (data?.homeTeam?.name || t('common.homeTeam', 'Home'))
                         : (data?.awayTeam?.name || t('common.awayTeam', 'Away'))
                     })
                     : t('scoreboard.stopMatch.confirmForfeitMessage',
-                      '{{team}} is declared in default (refused to play or did not appear) and loses the match {{result}}, 0:25 in every set, including the sets already played.', {
+                      '{{team}} loses {{result}} (0:25 in every set, also the ones already played).', {
                       team: stopMatchConfirm.team === 'home'
                         ? (data?.homeTeam?.name || t('common.homeTeam', 'Home'))
                         : (data?.awayTeam?.name || t('common.awayTeam', 'Away')),
@@ -21620,13 +21614,10 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               <>
                 <div style={{ marginBottom: '16px', fontSize: '16px' }}>
                   {t('scoreboard.stopMatch.confirmImpossibilityMessage',
-                    'The match will end with current scores. No winner will be declared.')}
+                    'The match ends at this score, without a winner.')}
                 </div>
               </>
             )}
-            <div style={{ marginBottom: '16px', fontSize: '14px', color: 'var(--muted)' }}>
-              {t('scoreboard.stopMatch.addRemarksPrompt', 'Please record remarks explaining the match stoppage.')}
-            </div>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
               <SbButton variant="secondary" onClick={() => setStopMatchConfirm(null)}>
                 {t('common.cancel', 'Cancel')}
@@ -23308,11 +23299,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         >
           <div style={{ padding: '4px 0', textAlign: 'center' }}>
             <div style={{ marginBottom: '16px', color: '#f59e0b' }}><WarningIcon size={48} /></div>
-            <p style={{ marginBottom: '8px', fontSize: '14px', fontWeight: 600 }}>
+            <p style={{ marginBottom: '24px', fontSize: '14px', fontWeight: 600 }}>
               {t('scoreboard.confirm.rallyStartedQuickly')}
-            </p>
-            <p style={{ marginBottom: '24px', fontSize: '12px', color: 'var(--muted)' }}>
-              {t('scoreboard.confirm.areYouSureRallyStarted')}
             </p>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
               <SbButton variant="positive"
@@ -23692,7 +23680,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         >
           <div style={{ padding: '4px 0', textAlign: 'center' }}>
             <p style={{ marginBottom: '24px', fontSize: '16px' }}>
-              {t('scoreboard.dialogs.reopenSetBody', { defaultValue: 'Reopen set {{set}}? This will delete all subsequent sets and their events.', set: reopenSetConfirm.setIndex })}
+              {t('scoreboard.dialogs.reopenSetBody', { defaultValue: 'Reopen set {{set}}? The later sets are deleted.', set: reopenSetConfirm.setIndex })}
             </p>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
               <SbButton variant="positive"
@@ -24073,7 +24061,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 <>
                   {/* Redesignation Prompt */}
                   <div style={{ fontSize: '14px', color: '#6b7280', textAlign: 'center', marginBottom: '20px' }}>
-                    {t('scoreboard.dialogs.redesignateNowQuestion', 'The libero is now unable to play. Do you want to re-designate a new libero now?')}
+                    {t('scoreboard.dialogs.redesignateNowQuestion', 'Re-designate a new libero now?')}
                   </div>
                   <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
                     <SbButton variant="dark"
@@ -24169,11 +24157,11 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                       const courtText = liberoUnableModal.isOnCourt ? ' ' + t('scoreboard.dialogs.replacedReturns', 'The replaced player will return to court.') : ''
                       switch (liberoUnableModal.reason) {
                         case 'injury':
-                          return t('scoreboard.dialogs.liberoUnableInjury', 'The libero will be marked as injured. They may play again later (tap the libero: “Able to play again”), unless a new libero is re-designated in their place: then they cannot take part in the game anymore.') + courtText
+                          return t('scoreboard.dialogs.liberoUnableInjury', 'May play again later, unless a new libero is re-designated.') + courtText
                         case 'expulsion':
-                          return t('scoreboard.dialogs.liberoUnableExpulsion', 'The libero is expelled and cannot play for the remainder of this set. They may return in the next set.') + courtText
+                          return t('scoreboard.dialogs.liberoUnableExpulsion', 'Cannot play for the rest of this set.') + courtText
                         case 'disqualification':
-                          return t('scoreboard.dialogs.liberoUnableDisqualification', 'The libero is disqualified and cannot play for the remainder of the match.') + courtText
+                          return t('scoreboard.dialogs.liberoUnableDisqualification', 'Cannot play for the rest of the match.') + courtText
                         default: // 'declared'
                           return t('scoreboard.dialogs.liberoUnableDeclared', 'The libero will be declared unable to play.') + courtText
                       }
@@ -24534,8 +24522,8 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         // disqualified player does not count (Swiss exam Q226; getForfaitScope)
         const forfaitScopeNow = getForfaitScope(team, reason, playerOut)
         const forfaitText = forfaitScopeNow === 'match'
-          ? t('scoreboard.dialogs.forfaitMatchText', { defaultValue: 'Team {{team}} cannot field six players for the next set: it is declared incomplete for the MATCH. The opponent wins this set and all remaining sets, and the match ends.', team: teamLabel })
-          : t('scoreboard.dialogs.forfaitSetText', { defaultValue: 'Team {{team}} is declared incomplete for this SET: the opponent gets the points needed to win it (Team {{team}} keeps its points), then the next set is played.', team: teamLabel })
+          ? t('scoreboard.dialogs.forfaitMatchText', { defaultValue: 'The opponent wins this set, the sets left and the match.', team: teamLabel })
+          : t('scoreboard.dialogs.forfaitSetText', { defaultValue: 'The opponent wins this set. Team {{team}} keeps its points.', team: teamLabel })
 
         return (
           <Modal
@@ -24576,7 +24564,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                         {t('scoreboard.modals.exceptionalSubstitution')}
                       </div>
                       <div style={{ fontSize: '13px', opacity: 0.8 }}>
-                        {t('scoreboard.modals.substituteWithEligible')} {t('scoreboard.dialogs.exceptionalSubDetail', { defaultValue: '(excluding liberos, expelled/disqualified players, and player #{{number}}). Player #{{number}} cannot take part in the game anymore.', number: playerOut })}
+                        {t('scoreboard.dialogs.exceptionalSubDetail', { defaultValue: '#{{number}} cannot play again in this match.', number: playerOut })}
                       </div>
                     </button>
                     {/* Title + explanation: the kit button's fixed h-11 and nowrap would
@@ -24978,10 +24966,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 {t('scoreboard.dialogs.decisionAfterSanction')}
               </p>
             )}
-            <p style={{ marginBottom: '16px', fontSize: '16px' }}>
-              {t('scoreboard.modals.undoQuestion')}
-            </p>
-            <p style={{ marginBottom: '24px', fontSize: '14px', color: 'var(--muted)', fontStyle: 'italic' }}>
+            <p style={{ marginBottom: '24px', fontSize: '16px' }}>
               {undoConfirm.description}
             </p>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
@@ -25614,10 +25599,19 @@ function LineupModal({ team, teamData, players, matchId, setIndex, knownEvents, 
     newLineup[index] = numValue
     setLineup(newLineup)
     setSaveFailed(false)
+    setTappedPosition(null)
   }
 
-  // Handle click on available player - SINGLE click assigns to first available position
+  // Tap a position, then a player: the player goes there, also over the one in
+  // it (the way without dragging). A number typed in ends it (handleInputChange).
+  const [tappedPosition, setTappedPosition] = useState(null)
+
+  // Handle click on available player - SINGLE click assigns to the tapped, else the first available position
   const handlePlayerClick = (playerNumber) => {
+    if (tappedPosition !== null) {
+      handleInputChange(tappedPosition, String(playerNumber))
+      return
+    }
     // Find first empty box (I to VI order: indices 5, 2, 1, 0, 3, 4 for I, II, III, IV, V, VI)
     const positionOrder = [5, 2, 1, 0, 3, 4] // I, II, III, IV, V, VI
     for (const idx of positionOrder) {
@@ -25895,7 +25889,7 @@ function LineupModal({ team, teamData, players, matchId, setIndex, knownEvents, 
         key={pos}
         className="lineup-pos"
         data-error={error ? '' : undefined}
-        data-over={dragOverPosition === idx && !error ? '' : undefined}
+        data-over={(dragOverPosition === idx || tappedPosition === idx) && !error ? '' : undefined}
         onDragOver={(e) => handleDragOver(e, idx)}
         onDragLeave={handleDragLeave}
         onDrop={(e) => handleDrop(e, idx)}
@@ -25913,6 +25907,7 @@ function LineupModal({ team, teamData, players, matchId, setIndex, knownEvents, 
             aria-invalid={error ? true : undefined}
             aria-describedby={msgId}
             value={value}
+            onClick={() => setTappedPosition(idx)}
             onChange={e => {
               const val = e.target.value.replace(/[^0-9]/g, '')
               if (val === '' || (Number(val) >= 1 && Number(val) <= 99)) {
@@ -26143,7 +26138,7 @@ function LineupModal({ team, teamData, players, matchId, setIndex, knownEvents, 
             )}
 
             <p className="lineup-hint">
-              {t('scoreboard.lineupModal.dragInstruction', 'Please write the number, drag and drop it, or click on available player to fill each of the available positions')}
+              {t('scoreboard.lineupModal.dragInstruction', 'Type the numbers, or drag or tap a player.')}
             </p>
 
             {/* Edit tools: always there (disabled when there is nothing to do), so the modal keeps its size.

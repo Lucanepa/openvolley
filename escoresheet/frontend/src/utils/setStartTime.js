@@ -154,29 +154,15 @@ export function typedStartNear(proposedIso, clock) {
   return new Date(d).toISOString()
 }
 
-/** A set start may lie at most this far after now (the interval proposal runs a few minutes ahead). */
-export const START_AHEAD_MAX_MINUTES = 15
-/** Scheduled and current time further apart than this: the scorer picks one (owner 18.12.2026). */
-export const START_CHOICE_MINUTES = 10
-
-/**
- * Why a set start cannot be confirmed, or null: a start more than
- * START_AHEAD_MAX_MINUTES after now has not happened yet, and the set would
- * end before it starts (final tests 18.12.2026: "Start 21:00 · End 14:37").
- * @returns {null|'future'}
- */
-export function startTimeProblem(startIso, now = new Date()) {
-  const at = new Date(startIso).getTime()
-  if (!Number.isFinite(at)) return null
-  return at - now.getTime() > START_AHEAD_MAX_MINUTES * 60000 ? 'future' : null
-}
+/** Scheduled and current time further apart than this: the dialog offers both, else the scheduled one only (owner 30.12.2026). */
+export const START_CHOICE_MINUTES = 3
 
 /**
  * Set 1 proposed from the schedule while the clock says otherwise by more than
  * START_CHOICE_MINUTES: the dialog asks "Now" or "Scheduled" with two buttons
- * instead of prefilling the scheduled time (owner 18.12.2026).
+ * with the scheduled time chosen (owner 30.12.2026).
  */
 export function needsStartChoice(scheduledIso, now = new Date()) {
   const at = new Date(scheduledIso).getTime()
-  return Number.isFinite(at) && Math.abs(at - now.getTime()) > START_CHOICE_MINUTES * 60000
+  return Number.isFinite(at) && Math.abs(at - Math.floor(now.getTime() / 60000) * 60000) > START_CHOICE_MINUTES * 60000 // by the clock's minutes, as shown
 }

@@ -293,7 +293,7 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
         <div className="flex flex-col gap-3">
           {model.full && !blocked && (
             <div data-testid="sub-dialog-full-note" className="rounded-lg border border-red-100 bg-red-50 px-3 py-2.5 text-sm text-red-800">
-              {t('scoreboard.subDialog.fullNote', { max, defaultValue: '{{max}} of {{max}}: no regular substitution left this set. For an injured or expelled/disqualified player use “Injury / exceptional”.' })}
+              {t('scoreboard.subDialog.fullNote', { max, defaultValue: '{{max}} of {{max}} used. Injured or sent off: “Injury / exceptional”.' })}
             </div>
           )}
           {blocked && (

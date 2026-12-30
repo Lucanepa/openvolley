@@ -105,7 +105,6 @@ export default function SetPreviewModal({ data, onClose }) {
         size="xl"
         icon={TableProperties}
         title={t('setPreview.title', 'Set preview')}
-        description={t('setPreview.description', 'The set as it prints on the scoresheet. It updates with every rally.')}
         closeLabel={t('common.close', 'Close')}
         className="max-w-[80rem]"
         bodyClassName="px-3 sm:px-5 [scrollbar-gutter:stable]"

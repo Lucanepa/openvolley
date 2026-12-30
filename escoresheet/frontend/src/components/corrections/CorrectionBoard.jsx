@@ -365,7 +365,7 @@ export default function CorrectionBoard({
       const sanctionSet = plan.add?.find(r => r.type === 'sanction')?.setIndex ?? setIndex
       const point = planAddPoint(after.events, after.sets, { setIndex: sanctionSet, team: plan.followUp.awardPointTo, penaltySeq: plan.followUp.penaltySeq ?? null }, { ...ctx, match: after.match })
       if (point.error) {
-        toast.error(tr(t, 'correctionBoard.penaltyPointRefused', 'The sanction gives a point the board cannot add ({{why}}). Record the sanction on the scoreboard instead.', { why: errorText(point, t) }))
+        toast.error(tr(t, 'correctionBoard.penaltyPointRefused', 'Record this sanction on the scoreboard instead ({{why}}).', { why: errorText(point, t) }))
         return false
       }
       next.push({ plan: point, withPrevious: true })
@@ -394,7 +394,6 @@ export default function CorrectionBoard({
   const resetAll = async () => {
     const ok = await confirmDialog({
       title: tr(t, 'correctionBoard.resetTitle', 'Undo every change?'),
-      message: tr(t, 'correctionBoard.resetMessage', 'The board goes back to the match as it was when you opened it.'),
       confirmLabel: tr(t, 'correctionBoard.reset', 'Undo all'),
       cancelLabel: tr(t, 'corrections.action.cancel', 'Cancel'),
       tone: 'danger'
@@ -407,7 +406,7 @@ export default function CorrectionBoard({
     if (steps.length) {
       const ok = await confirmDialog({
         title: tr(t, 'correctionBoard.discardTitle', 'Discard your changes?'),
-        message: tr(t, 'correctionBoard.discardMessage', '{{count}} changes are not saved. Close without saving them?', { count: lines.length }),
+        message: tr(t, 'correctionBoard.discardMessage', '{{count}} changes are not saved.', { count: lines.length }),
         confirmLabel: tr(t, 'correctionBoard.discard', 'Discard'),
         cancelLabel: tr(t, 'correctionBoard.keepEditing', 'Keep editing'),
         tone: 'danger'
@@ -422,7 +421,7 @@ export default function CorrectionBoard({
     if (steps.length) {
       const ok = await confirmDialog({
         title: tr(t, 'correctionBoard.discardTitle', 'Discard your changes?'),
-        message: tr(t, 'correctionBoard.discardMessage', '{{count}} changes are not saved. Close without saving them?', { count: lines.length }),
+        message: tr(t, 'correctionBoard.discardMessage', '{{count}} changes are not saved.', { count: lines.length }),
         confirmLabel: tr(t, 'correctionBoard.discard', 'Discard'),
         cancelLabel: tr(t, 'correctionBoard.keepEditing', 'Keep editing'),
         tone: 'danger'
@@ -435,7 +434,7 @@ export default function CorrectionBoard({
     if (steps.length) {
       const ok = await confirmDialog({
         title: tr(t, 'correctionBoard.discardTitle', 'Discard your changes?'),
-        message: tr(t, 'correctionBoard.discardForList', 'The list saves each correction on its own. {{count}} changes of the board are not saved yet: discard them?', { count: lines.length }),
+        message: tr(t, 'correctionBoard.discardMessage', '{{count}} changes are not saved.', { count: lines.length }),
         confirmLabel: tr(t, 'correctionBoard.discard', 'Discard'),
         cancelLabel: tr(t, 'correctionBoard.keepEditing', 'Keep editing'),
         tone: 'danger'
@@ -474,7 +473,7 @@ export default function CorrectionBoard({
       if (mode === 'review' && planChangesSheet(combined) && signedAfterMatch(await db.matches.get(matchId))) {
         const clear = await confirmDialog({
           title: tr(t, 'matchEnd.signedSheetChange.title', 'Clear the signatures?'),
-          message: tr(t, 'matchEnd.signedSheetChange.correction', 'The sheet was already signed or approved. This correction clears every signature and account approval of the match end: collect them again afterwards.'),
+          message: tr(t, 'matchEnd.signedSheetChange.body', 'All signatures of the match end must be collected again.'),
           confirmLabel: tr(t, 'matchEnd.signedSheetChange.confirm', 'Change and clear'),
           cancelLabel: tr(t, 'corrections.action.cancel', 'Cancel'),
           tone: 'danger'
@@ -864,7 +863,7 @@ export default function CorrectionBoard({
         <div className={cn('m-auto w-full max-w-6xl shrink-0 space-y-3', BOARD_ZOOM)}>
           {stale && (
             <Banner tone="warning" action={{ label: tr(t, 'correctionBoard.startAgain', 'Start again'), onClick: startAgain }}>
-              {tr(t, 'correctionBoard.stale', 'The match changed while the board was open. Start again from the match as it is now.')}
+              {tr(t, 'correctionBoard.stale', 'The match changed meanwhile. Start again.')}
             </Banner>
           )}
           {live && rallyInPlay && !stale && (
@@ -936,7 +935,7 @@ export default function CorrectionBoard({
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1">
             {lines.length === 0 ? (
-              <p className="text-sm text-stone-500">{tr(t, 'correctionBoard.noChanges', 'No changes yet. Nothing is saved until you tap Save.')}</p>
+              <p className="text-sm text-stone-500">{tr(t, 'correctionBoard.noChanges', 'No changes yet.')}</p>
             ) : (
               <details className="group">
                 <summary className="flex min-w-0 cursor-pointer list-none gap-2 text-sm font-medium text-stone-800">

@@ -137,9 +137,9 @@ export function windowsLine(titles = []) {
 export function quitQuestion({ live: liveNow = 'none', wifi = false, bluetooth = false, windows = [], pdfBusy = false } = {}) {
   const lines = []
   if (liveNow === 'official') {
-    lines.push(t('appLifecycle.quitMatchLive', 'A match is in progress. It is saved on this computer: start OpenVolley again and continue it from the home screen.'))
+    lines.push(t('appLifecycle.quitMatchLive', 'The match is saved on this computer.'))
   } else if (liveNow === 'test') {
-    lines.push(t('appLifecycle.quitTestMatchLive', 'A test match is in progress. It is saved on this computer: start OpenVolley again and continue it from the home screen.'))
+    lines.push(t('appLifecycle.quitTestMatchLive', 'The test match is saved on this computer.'))
   }
   lines.push(t('appLifecycle.quitTablets', "Tablets on this computer's network will disconnect."))
   if (wifi && bluetooth) lines.push(t('appLifecycle.quitWifiBluetooth', "The laptop's Wi-Fi and Bluetooth network for tablets will stop."))
@@ -169,14 +169,14 @@ export function closeNotice({ tray = true } = {}) {
   return tray
     ? {
         title: t('appLifecycle.closeNoticeTitle', 'Keep OpenVolley running in the tray?'),
-        message: t('appLifecycle.closeNoticeBody', 'Tablets stay connected while it runs. Open it again from the OpenVolley icon in the tray.'),
+        message: t('appLifecycle.closeNoticeBody', 'Tablets stay connected.'),
         confirmLabel: t('appLifecycle.closeNoticeHide', 'Hide window'),
         cancelLabel: t('appLifecycle.closeNoticeKeep', 'Keep open'),
         ...quit,
       }
     : {
         title: t('appLifecycle.closeNoticeTitleNoTray', 'Keep OpenVolley running?'),
-        message: t('appLifecycle.closeNoticeBodyNoTray', 'Tablets stay connected while it runs: the window is minimised.'),
+        message: t('appLifecycle.closeNoticeBodyNoTray', 'Tablets stay connected.'),
         confirmLabel: t('appLifecycle.closeNoticeMinimise', 'Minimise window'),
         cancelLabel: t('appLifecycle.closeNoticeKeep', 'Keep open'),
         ...quit,
@@ -191,7 +191,7 @@ export function exitQuestion({ live: liveNow = 'none' } = {}) {
       ? t('appLifecycle.exitTitleMatch', 'Exit OpenVolley during the match?')
       : t('appLifecycle.exitTitle', 'Exit OpenVolley?'),
     message: inMatch
-      ? t('appLifecycle.exitMatchBody', 'The match is saved on this device: open OpenVolley again to continue it.')
+      ? t('appLifecycle.exitMatchBody', 'The match is saved on this device.')
       : undefined,
     confirmLabel: t('appLifecycle.exitConfirm', 'Exit'),
     cancelLabel: t('appLifecycle.stay', 'Stay'),
@@ -219,8 +219,8 @@ export function trayLabels() {
     quitTitleMatch: t('appLifecycle.quitTitleMatch', 'Quit OpenVolley during the match?'),
     quitTitleTestMatch: t('appLifecycle.quitTitleTestMatch', 'Quit OpenVolley during the test match?'),
     quitBody: t('appLifecycle.quitTablets', "Tablets on this computer's network will disconnect."),
-    quitMatchBody: t('appLifecycle.quitMatchLive', 'A match is in progress. It is saved on this computer: start OpenVolley again and continue it from the home screen.'),
-    quitTestMatchBody: t('appLifecycle.quitTestMatchLive', 'A test match is in progress. It is saved on this computer: start OpenVolley again and continue it from the home screen.'),
+    quitMatchBody: t('appLifecycle.quitMatchLive', 'The match is saved on this computer.'),
+    quitTestMatchBody: t('appLifecycle.quitTestMatchLive', 'The test match is saved on this computer.'),
     quitConfirm: t('appLifecycle.quitConfirm', 'Quit OpenVolley'),
     keepRunning: t('appLifecycle.keepRunning', 'Keep running'),
     // a downloaded update (updater.rs): the tray item and the status line;

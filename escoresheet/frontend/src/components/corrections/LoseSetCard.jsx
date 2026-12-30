@@ -42,7 +42,7 @@ export default function LoseSetCard({ t, ctx, events, sets, setIndex, busy = fal
         <h2 className="min-w-0 flex-1 text-base font-bold text-stone-900">{tr(t, 'correctionBoard.loseSetTitle', 'Set {{set}} lost by the team at fault', { set })}</h2>
         <Button variant="ghost" size="md" icon={X} className={cn(HIT, 'w-9 px-0')} onClick={onClose} aria-label={tr(t, 'corrections.action.close', 'Close')} />
       </div>
-      <p className="text-sm text-stone-600">{tr(t, 'correctionBoard.loseSetHint', 'For a fault found after the set (a player not on the roster, an illegal substitution): the team at fault keeps its points at the score of the fault, the opponent gets the points it needs to win the set. Later sets stay.')}</p>
+      <p className="text-sm text-stone-600">{tr(t, 'correctionBoard.loseSetHint', 'The team at fault keeps its points at that score. The opponent wins the set.')}</p>
       <p className="mt-3 text-sm font-medium text-stone-800">{tr(t, 'correctionBoard.loseSetTeam', 'Team at fault')}</p>
       <SegmentedControl className="mt-1" value={team} onChange={pick}
         options={[aKey, otherTeam(aKey)].map(k => ({ value: k, label: `${k === aKey ? 'A' : 'B'} · ${teamLabel(k, ctx)?.name || ''}` }))} />
@@ -52,7 +52,7 @@ export default function LoseSetCard({ t, ctx, events, sets, setIndex, busy = fal
         options={moments.map(m => ({ value: m.key, label: m.label }))} />
       <div className="mt-4 rounded-xl border border-stone-200/70 bg-stone-50/60 p-3 text-sm" data-testid="board-lose-set-preview">
         {!plan ? (
-          <p className="text-stone-600">{tr(t, 'correctionBoard.loseSetPick', 'Choose the score at which the fault happened (for example when the illegal player came on court).')}</p>
+          <p className="text-stone-600">{tr(t, 'correctionBoard.loseSetPick', 'Choose the score at the fault.')}</p>
         ) : plan.error ? (
           <p className="text-red-700">{rectifyErrorText(plan, t)}</p>
         ) : (
@@ -66,7 +66,7 @@ export default function LoseSetCard({ t, ctx, events, sets, setIndex, busy = fal
                 { sets: plan.preview.match.dropped.map(i => displaySetNumber(i, ctx.match)).join(', ') })}`}
             </p>
             {plan.preview.match.goesOn && (
-              <p className="mt-1 text-amber-900">{tr(t, 'correctionBoard.loseSetGoesOn', 'The match is no longer decided: after saving, it goes on with the next set on the scoring screen; the approval and the signatures after the match are cleared.')}</p>
+              <p className="mt-1 text-amber-900">{tr(t, 'correctionBoard.loseSetGoesOn', 'The match goes on with the next set. The approval and signatures are cleared.')}</p>
             )}
           </>
         )}

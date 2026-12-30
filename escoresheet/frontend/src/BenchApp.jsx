@@ -331,14 +331,14 @@ export default function BenchApp() {
           setError(t('benchDashboard.tooManyAttempts', 'Too many wrong PINs from this network. Wait a few minutes, then try again.'))
         } else if (result?.noAnswer) {
           // Nothing compared: keep the session, check again shortly
-          setError(t('benchDashboard.reconnecting', 'No connection to the server. The bench reconnects to its match as soon as it is back.'))
+          setError(t('benchDashboard.reconnecting', 'No connection. Reconnects by itself.'))
           sawNoAnswer = true
           firstRefusalAt = null
           again = true
         } else if (keepRefusedBenchSession({ sawNoAnswer, firstRefusalAt: (firstRefusalAt ??= Date.now()) })) {
           // Refused right after an outage: the relay may not know the match
           // again yet (its scorer reconnects after it), check again shortly
-          setError(t('benchDashboard.waitingForScoresheet', 'The server is back. The bench rejoins its match as soon as the scoresheet has reconnected.'))
+          setError(t('benchDashboard.waitingForScoresheet', 'The server is back. Waiting for the scoresheet.'))
           again = true
         } else {
           writeBenchSession(null)

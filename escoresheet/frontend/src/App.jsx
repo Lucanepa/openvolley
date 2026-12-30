@@ -2989,10 +2989,10 @@ export default function App() {
   // changes have not reached the server (Delete match names them too)
   function officialMatchKeptMessage(step, unsent) {
     const why = step === 'ended'
-      ? t('home.modals.officialMatchNotClosed', 'The official match on this device has ended and is not closed. Continue it and close it with "Close match" on its match end, or delete it with "Delete match", before creating a new official match.')
+      ? t('home.modals.officialMatchNotClosed', 'The official match on this device is not closed yet. Close or delete it first.')
       : step === 'unsent'
-        ? t('home.modals.officialMatchUnsent', 'The official match on this device has changes the server does not have yet. Go online so they can be sent, or delete it with "Delete match", before creating a new official match.')
-        : t('home.modals.officialMatchStillRecording', 'An official match is still recording on this device. Continue it, or delete it with "Delete match", before creating a new official match.')
+        ? t('home.modals.officialMatchUnsent', 'The official match on this device has changes not sent yet. Go online or delete it first.')
+        : t('home.modals.officialMatchStillRecording', 'An official match is still open on this device. Continue or delete it first.')
     return unsent?.changes > 0 ? `${why} ${t('home.modals.officialMatchUnsentCount', { count: unsent.changes })}` : why
   }
 
@@ -3019,8 +3019,8 @@ export default function App() {
         message: currentMatch.test !== true
           ? t('home.modals.existingMatchWarning')
           : currentMatch.easy === true
-            ? t('home.modals.officialMatchReplaceEasy', 'The easy match on this device is replaced by the official match and its data deleted. Continue?')
-            : t('home.modals.officialMatchReplaceTest', 'The test match on this device is replaced by the official match and its data deleted. Continue?')
+            ? t('home.modals.officialMatchReplaceEasy', 'Replace the easy match on this device? It is deleted.')
+            : t('home.modals.officialMatchReplaceTest', 'Replace the test match on this device? It is deleted.')
       })
       return
     }
@@ -3518,8 +3518,8 @@ export default function App() {
     // one match slot: the open match is continued from here, or deleted with its PIN
     const action = { label: t('home.modals.continueOpenMatch', 'Continue it'), onClick: () => { setAlertModal(null); continueTestMatch() } }
     setAlertModal({ action, message: open.global === true
-      ? t('home.modals.globalMatchStillOpen', 'A Global match is still open on this device. Continue it, or delete it with "Delete match" (with its game PIN), before starting another match.')
-      : t('home.modals.guestMatchStillOpen', 'A match without an account is still open on this device. Continue it, or delete it with "Delete match" (with its game PIN), before starting another match.') })
+      ? t('home.modals.globalMatchStillOpen', 'A Global match is still open on this device. Continue or delete it first (game PIN).')
+      : t('home.modals.guestMatchStillOpen', 'A match without an account is still open on this device. Continue or delete it first (game PIN).') })
     return true
   }
 
@@ -3598,7 +3598,7 @@ export default function App() {
     if (easyMatchLoading || testMatchLoading) return
     const recording = matchStatus?.status === 'Match recording' && currentOfficialMatch && !isScorerMoved(matchStatus.match)
     if (recording) {
-      setAlertModal(t('home.modals.officialMatchStillRecording', 'An official match is still recording on this device. Continue it, or delete it with "Delete match", before creating a new official match.'))
+      setAlertModal(t('home.modals.officialMatchStillRecording', 'An official match is still open on this device. Continue or delete it first.'))
       return
     }
     if (await keyStoreMatchBlocks()) return
@@ -3731,7 +3731,7 @@ export default function App() {
 
     setConfirmModal({
       message: currentTestMatch?.easy === true
-        ? t('home.modals.deleteEasyMatchConfirm', 'This will delete the easy match and all its data. Continue?')
+        ? t('home.modals.deleteEasyMatchConfirm', 'Delete the easy match?')
         : t('home.modals.deleteTestMatchConfirm'),
       onConfirm: async () => {
         setConfirmModal(null)
@@ -3810,10 +3810,10 @@ export default function App() {
       return
     }
     const message = officialMatchRecording
-      ? t('home.modals.easyMatchOverwriteWarning', 'An official match is still recording. An easy match replaces the test or easy match on this device. Continue?')
+      ? t('home.modals.easyMatchOverwriteWarning', 'An official match is still open. Start an easy match? The test or easy match on this device is deleted.')
       : previous.easy === true
-        ? t('home.modals.easyMatchReplaceEasy', 'The easy match on this device is replaced by the new one and its data deleted. Continue?')
-        : t('home.modals.easyMatchReplaceTest', 'The test match on this device is replaced by the easy match and its data deleted. Continue?')
+        ? t('home.modals.easyMatchReplaceEasy', 'Replace the easy match on this device? It is deleted.')
+        : t('home.modals.easyMatchReplaceTest', 'Replace the test match on this device? It is deleted.')
     setEasyMatchForm(null)
     setConfirmModal({
       message,
@@ -4143,8 +4143,8 @@ export default function App() {
       <div className="mb-6 flex shrink-0 flex-col" data-testid="restore-global">
         <h3 className="text-sm font-semibold text-stone-800">{globalTool ? t('restoreGlobal.title', 'Restore from the online backup') : t('restoreGlobal.titleCode', 'Restore with the backup code')}</h3>
         <p className="mt-1 mb-3 text-xs text-stone-500">{globalTool
-          ? t('restoreGlobal.desc', 'Enter the backup code of the match (Match Setup, Backups). The app then asks for its referee PIN.')
-          : t('restoreGlobal.descGuest', 'A match without an account (New match while signed out): enter its backup code (Match Setup, Backups). The app then asks for its referee PIN.')}</p>
+          ? t('restoreGlobal.desc', 'Enter the backup code (match setup, backups).')
+          : t('restoreGlobal.descGuest', 'Match without an account: enter its backup code (match setup, backups).')}</p>
         <input
           type="text"
           value={globalRestoreCode}
@@ -4692,7 +4692,7 @@ export default function App() {
                         : deleteMatchModal.moved
                           ? t('cloudBlock.removeMovedLocalOnly')
                           : deleteMatchModal.deviceOnly
-                            ? t('deleteMatch.deviceOnlyBody', 'This deletes all sets, events, players and team data of this match on this device.')
+                            ? t('deleteMatch.deviceOnlyBody', 'It is on this device only.')
                             : t('deleteMatch.cloudBody')}
                   </p>
 
@@ -5092,7 +5092,7 @@ export default function App() {
                         onClick={() => setConfirmModal({
                           message: t('settings.backup.olderConfirm', {
                             count: restorePreviewData.serverAhead.more,
-                            defaultValue: 'Restore this older copy? The {{count}} newer actions on the server are deleted, also for the other devices of this match.'
+                            defaultValue: 'Restore this older copy? {{count}} newer actions are deleted on every device.'
                           }),
                           onConfirm: () => { setConfirmModal(null); runHomeRestore(false, { allowOlder: true }) },
                           onCancel: () => setConfirmModal(null)
@@ -5127,7 +5127,7 @@ export default function App() {
                           message: t('settings.backup.liveOlderConfirm', {
                             live: `${room.set ? `${t('scoreboard.set', 'Set')} ${room.set}, ` : ''}${room.home}:${room.away}`,
                             backup: `${mine.set ? `${t('scoreboard.set', 'Set')} ${mine.set}, ` : ''}${mine.home}:${mine.away}`,
-                            defaultValue: 'The other device is at {{live}} now, this copy only at {{backup}}. Restore this older copy anyway? That device then stops scoring this match, and what only it has is lost.'
+                            defaultValue: 'Restore this older copy? Other device: {{live}}. This copy: {{backup}}. The other device stops, and what only it has is lost.'
                           }),
                           onConfirm: () => { setConfirmModal(null); runHomeRestore() },
                           onCancel: () => setConfirmModal(null)
@@ -5167,10 +5167,10 @@ export default function App() {
                   </p>
                   <div className="mt-6 flex justify-end gap-2">
                     <Button variant="secondary" size="xl" onClick={cancelNewMatch} className="rounded-lg font-medium">
-                      Cancel
+                      {t('common.cancel', 'Cancel')}
                     </Button>
                     <Button variant="dark" size="xl" onClick={confirmNewMatch} className="rounded-lg">
-                      Yes
+                      {t('common.yes', 'Yes')}
                     </Button>
                   </div>
                 </div>

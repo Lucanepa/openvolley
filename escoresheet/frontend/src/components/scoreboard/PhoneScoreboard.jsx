@@ -15,6 +15,7 @@ import { lineupHiddenUntilBoth } from '../../domain/lineupPrivacy'
 import CountdownSeconds from './CountdownSeconds.jsx'
 import PhonePairDock from '../phonePair/PhonePairDock.jsx'
 import { SubstitutionPicker } from './SubstitutionPicker.jsx'
+import ScorePoints from './ScorePoints.jsx'
 
 /**
  * The scoring screen on a phone held upright (owner-approved mockup, 390x844).
@@ -199,7 +200,7 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
     )
     const score = (
       <span data-testid={`phone-score-${team.side}`} style={{ flex: 'none', fontSize: 'clamp(40px, calc(12cqw * var(--cqf, 1)), 52px)', lineHeight: 1, letterSpacing: '-0.02em', fontWeight: 800, fontVariantNumeric: 'tabular-nums', fontFamily: scoreFont }}>
-        {team.points}
+        <ScorePoints team={team.teamKey} points={team.points} />
       </span>
     )
     return (

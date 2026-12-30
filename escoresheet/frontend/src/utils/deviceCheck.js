@@ -93,6 +93,8 @@
 // still be starting up.
 import { useEffect, useSyncExternalStore } from 'react'
 import { detectAppPlatform } from './openAppWindow'
+import { isWeakDevice } from './liteGraphics'
+import { getLook, readStoredSwitch, setLook } from './lookSettings'
 
 /**
  * Raise when the work, the limits or the recommendations change: every device
@@ -524,7 +526,21 @@ export function changesFor(result, look) {
  */
 export function cardChanges(result, look) {
   if (!isResult(result) || result.v !== CHECK_VERSION || result.answer) return []
-  return changesFor(result, look)
+  const changes = changesFor(result, look)
+  // a weak device started with the light look (lookDefaults): no card to undo it
+  return isWeakDevice() ? changes.filter((c) => !c.value) : changes
+}
+
+/**
+ * The automatic check found a slow device: its light look at once, without a
+ * card (owner 30.12.2026). A switch the scorer set stays as it is; Options
+ * still shows what the check recommends.
+ */
+export function applySlowLook(result) {
+  if (result?.tier !== 'slow') return
+  const changes = changesFor(result, getLook()).filter((c) => readStoredSwitch(c.name) === null)
+  if (changes.length) setLook(Object.fromEntries(changes.map((c) => [c.name, c.value])))
+  answerDeviceCheck('applied')
 }
 
 // The result of this page (useDeviceCheck): read once, then kept in step
@@ -653,7 +669,7 @@ export function useAutoDeviceCheck(ready, { matchOpen = () => false, onResult = 
     const keepGoing = () => !stopped && !win?.document?.hidden && !matchOpen()
     const start = () => {
       idle = null
-      if (keepGoing()) checkDeviceNow({ keepGoing, win, run, onResult })
+      if (keepGoing()) checkDeviceNow({ keepGoing, win, run, onResult: (kept) => { applySlowLook(kept); onResult?.(kept) } })
     }
     const timer = setTimeout(() => {
       if (typeof win?.requestIdleCallback === 'function') idle = win.requestIdleCallback(start, { timeout: AUTO_CHECK_IDLE_TIMEOUT_MS })

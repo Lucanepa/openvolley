@@ -182,7 +182,7 @@ describe('Scoreboard idle', () => {
     mount(matchId)
     await until(() => !!document.querySelector('.toolbar-clock'))
     await until(() => !!relayUser)
-    const banner = () => [...document.querySelectorAll('[role="alert"]')].find((el) => el.textContent.includes('Referee/bench link'))
+    const banner = () => [...document.querySelectorAll('[role="alert"]')].find((el) => el.textContent.includes('Referee, bench and livescore get no updates'))
     expect(banner()).toBeUndefined()
     act(() => { relayUser.onMessage({ type: 'error', code: 'not-match-owner', message: 'held elsewhere' }) })
     await settle()

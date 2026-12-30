@@ -87,10 +87,10 @@ export default function UpdateBanner({ whenUpdateNeeded = false } = {}) {
   }
   const title = updateNeeded ? t('update.neededTitle', 'Update needed') : t('options.updateAvailable', 'Update available!')
   const description = updateNeeded === UPDATE_NEEDED_SERVER
-    ? t('update.neededServer', 'This version is too old for the server: your changes stay on this device and are sent after the update. Refresh after this rally.')
+    ? t('update.neededServer', 'Refresh after this rally. Your changes are safe on this device.')
     : updateNeeded
-      ? t('update.neededFiles', 'A newer version of OpenVolley is out, and a part of this one could not be loaded. Refresh after this rally.')
-      : t('options.updateDescription', 'A new version is available. Refresh to get the latest features and fixes.')
+      ? t('update.neededFiles', 'Refresh after this rally.')
+      : t('options.updateDescription', 'A new version is available.')
 
   // Kit content dialog (UpdateNotice look): stone scrim with blur, white
   // rounded-2xl panel, sky info disc, the version change as a mono chip, and

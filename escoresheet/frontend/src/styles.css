@@ -2618,6 +2618,13 @@ button:disabled {
   height: 100%;
 }
 
+/* The points of the team that got the point (ScorePoints): two blinks */
+.score-blink { animation: score-blink 0.35s steps(1, end) 2; }
+@keyframes score-blink { 0% { opacity: 0; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .score-blink { animation: none; }
+}
+
 /* One side of that row (Scoreboard renderServeSide): the SERVE box in the
    outer corner, always at the same place. */
 .serve-side {

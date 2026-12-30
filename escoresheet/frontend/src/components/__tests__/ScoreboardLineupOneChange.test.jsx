@@ -65,7 +65,14 @@ describe('Scoreboard: confirming a starting line-up', () => {
     await waitFor(() => expect(document.querySelector('[role=dialog]')).toBeTruthy())
     const dialog = () => document.querySelector('[role=dialog]')
     const chip = (text) => [...dialog().querySelectorAll('*')].filter(e => e.textContent.replace(/\s+/g, '') === text).pop()
-    for (const n of ['C1', '2', '3', '4', '5', '6']) { fireEvent.click(chip(n)); await new Promise(r => setTimeout(r, 30)) }
+    // a tapped position takes the next player tapped, also over the one in it
+    const posIV = dialog().querySelectorAll('.lineup-pos__input')[0]
+    for (const n of ['7', '2']) {
+      fireEvent.click(posIV)
+      fireEvent.click(chip(n))
+      await waitFor(() => expect(posIV.value).toBe(n))
+    }
+    for (const n of ['C1', '3', '4', '5', '6']) { fireEvent.click(chip(n)); await new Promise(r => setTimeout(r, 30)) }
 
     // what each committed change shows: the line-up dialog, the line-up saved
     const states = []

@@ -491,7 +491,7 @@ export default function RefereeApp() {
         } else if (sawNoAnswer && Date.now() - (firstRefusalAt ??= Date.now()) < REFEREE_RESTORE_GRACE_MS) {
           // Refused right after an outage: the relay may not know the match
           // again yet (its scorer reconnects after it), check again shortly
-          setError(t('refereeDashboard.errors.waitingForScoresheet', 'The server is back. The referee dashboard rejoins its match as soon as the scoresheet has reconnected.'))
+          setError(t('refereeDashboard.errors.waitingForScoresheet', 'The server is back. Waiting for the scoresheet.'))
           again = true
         } else {
           clearRefereeSession()
@@ -504,7 +504,7 @@ export default function RefereeApp() {
         if (err?.rateLimited) {
           setError(t('refereeDashboard.errors.tooManyAttempts', 'Too many wrong PINs from this network. Wait a few minutes, then try again.'))
         } else {
-          setError(t('refereeDashboard.errors.reconnecting', 'No connection to the server. The referee dashboard reconnects to its match as soon as it is back.'))
+          setError(t('refereeDashboard.errors.reconnecting', 'No connection. Reconnects by itself.'))
           sawNoAnswer = true
           firstRefusalAt = null
           again = true

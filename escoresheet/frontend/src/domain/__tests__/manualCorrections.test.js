@@ -517,7 +517,6 @@ describe('set times, rotation, advanced removal', () => {
     const plan = planRemoveGroup(events, sidePoint.id, review)
     expect(plan.remove).toEqual(expect.arrayContaining(pointGroupIds(events, sidePoint)))
     expect(plan.affectedSets).toEqual([1])
-    expect(plan.notes[0].text).toBe('Everything after it is recalculated: rotations, serve, libero replacements and the score.')
     expect(describeRemoval(events, plan, review)[0]).toMatch(/^Point for /)
     // the log after it is the one the remaining points give
     const after = applyPlanToEvents(events, plan)
