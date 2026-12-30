@@ -1491,6 +1491,7 @@
     "de-CH": "Suisse allemand"
   },
   "header": {
+    "bigClock": "Grande horloge",
     "versionLabel": "Version {{version}}",
     "online": "En ligne",
     "notSynced": "Non synchronisé",

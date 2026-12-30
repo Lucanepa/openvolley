@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key, fallback) => (typeof fallback === 'string' ? fallback : key) })
@@ -45,6 +45,21 @@ describe('scorer header menu', () => {
     window.innerWidth = 1280
     window.innerHeight = 800
     auth.value = { user: null, profile: null, loading: false, signOut: async () => {} }
+  })
+
+  it('date and time with seconds on every page; the scoring screen has its own, except on a phone', () => {
+    const { rerender } = render(<MainHeader {...baseProps} />)
+    expect(screen.getByTestId('header-clock').textContent).toMatch(/\d{4} \d{2}:\d{2}:\d{2}$/)
+    for (const page of ['matchSetup', 'coinToss', 'matchEnd', 'manualAdjustments']) {
+      rerender(<MainHeader {...baseProps} matchId={7} currentPage={page} />)
+      expect(screen.getByTestId('header-clock')).toBeInTheDocument()
+    }
+    rerender(<MainHeader {...baseProps} matchId={7} currentPage="scoreboard" />)
+    expect(screen.queryByTestId('header-clock')).toBeNull()
+    cleanup()
+    window.innerWidth = 390
+    render(<MainHeader {...baseProps} matchId={7} currentPage="scoreboard" />)
+    expect(screen.getByTestId('header-clock')).toBeInTheDocument()
   })
 
   it('closes on Escape', () => {

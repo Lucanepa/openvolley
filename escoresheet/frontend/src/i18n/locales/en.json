@@ -1493,6 +1493,7 @@
     "de-CH": "Swiss German"
   },
   "header": {
+    "bigClock": "Big clock",
     "versionLabel": "Version {{version}}",
     "online": "Online",
     "notSynced": "Not synced",

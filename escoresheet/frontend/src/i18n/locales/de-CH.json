@@ -1503,6 +1503,7 @@
     "de-CH": "Schwiizerdütsch"
   },
   "header": {
+    "bigClock": "Grossi Uhr",
     "versionLabel": "Version {{version}}",
     "online": "Online",
     "notSynced": "Nöd synchronisiert",

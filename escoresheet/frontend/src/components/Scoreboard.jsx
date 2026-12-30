@@ -64,6 +64,7 @@ import { isRelayErrorFor, liveStateTargets, mayPublishMatchData, publishLiveStat
 import { liveScreenFieldsFor } from '../utils/globalLive'
 import { pushGlobalLive, pushesGlobalLive } from '../utils/globalLivePush'
 import ToolbarClock from './scoreboard/ToolbarClock'
+import { ClockButton } from './BigClock'
 import { downloadMatchBackup, exportMatchData, getBackupSettings, saveBackupSettings } from '../utils/backupManager'
 import { setExtId, eventExtId } from '../utils/syncIds'
 import { openAppWindow, openFailedMessageKey, isInAppViewOpen, onInAppViewChange } from '../utils/openAppWindow'
@@ -15842,10 +15843,10 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         </div>
       )}
       {/* The phone layout has its own header (undo, match menu) */}
-      {!isPhoneView && <ScoreboardToolbar collapsed={headerCollapsed} onToggle={() => setHeaderCollapsed(!headerCollapsed)} clock={<ToolbarClock />}>
+      {!isPhoneView && <ScoreboardToolbar collapsed={headerCollapsed} onToggle={() => setHeaderCollapsed(!headerCollapsed)} clock={<ClockButton><ToolbarClock /></ClockButton>}>
         {/* Column 1: Date/Time (ticks by itself, not the whole screen), with the fold-away chevron right beside it */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '0.4cqw' }}>
-          <span className="toolbar-clock" style={{ fontSize: 'calc(1.28cqw * var(--cqf, 1))' }}><ToolbarClock /></span>
+          <span className="toolbar-clock" style={{ fontSize: 'calc(1.28cqw * var(--cqf, 1))' }}><ClockButton><ToolbarClock /></ClockButton></span>
           <ToolbarChevron collapsed={false} onToggle={() => setHeaderCollapsed(true)} />
           <NativeBackupAlert onOpen={() => setShowOptionsInMenu(true)} />
         </div>

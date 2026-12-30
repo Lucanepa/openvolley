@@ -1485,6 +1485,7 @@
     "de-CH": "Schweizerdeutsch"
   },
   "header": {
+    "bigClock": "Grosse Uhr",
     "versionLabel": "Version {{version}}",
     "online": "Online",
     "notSynced": "Nicht synchronisiert",

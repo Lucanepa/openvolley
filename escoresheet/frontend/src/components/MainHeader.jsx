@@ -1,3 +1,5 @@
+import ToolbarClock from './scoreboard/ToolbarClock'
+import { ClockButton } from './BigClock'
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
@@ -934,6 +936,15 @@ export default function MainHeader({
           alignSelf: 'stretch',
           position: 'relative'
         }}>
+          {/* date and time on every page (owner 30.12.2026); the scoring
+              screen has them in its own toolbar, except on a phone. There the
+              time is under the date */}
+          {(isCompactBar || currentPage !== 'scoreboard') && (
+            <span className={cn('toolbar-clock shrink-0 text-stone-500', isCompactBar ? 'text-[10px] leading-tight' : 'text-xs')}>
+              <ClockButton data-testid="header-clock" data-stacked={isCompactBar || undefined}><ToolbarClock /></ClockButton>
+            </span>
+          )}
+
           {/* Compact Mode: Collapsible Actions Menu */}
           {isCompactMode ? (
             <>
