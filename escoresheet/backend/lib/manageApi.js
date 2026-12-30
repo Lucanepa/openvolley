@@ -46,8 +46,9 @@
  *                                                    (lib/supportLogs.js, db/068; a download is audited)
  *   GET    /api/admin/matches/:id/revisions          isAdmin: undone / edited events (db/015)
  *   GET    /api/admin/matches/:id/closures           isAdmin: the closed record of each reopen, and the re-close (db/039)
- *   GET    /api/admin/matches/:id/pin                isAdmin: the match's game PIN (audited match.pin_viewed);
- *                                                    { pin, stored: plain|hashed|none }: a hashed one cannot be read back
+ *   GET    /api/admin/matches/:id/pin                isAdmin, or a regional admin of its region: the match's game PIN (audited match.pin_viewed);
+ *                                                    { pin, stored: plain|hashed|none }
+ *   GET    /api/games/match/:id/pin                  a member of the home club, while the match is open: the same
  *   POST   /api/admin/matches/:id/pin                isAdmin: a new game PIN, answered once (audited match.pin_reset)
  *   GET    /api/admin/matches/:id/final-mail         isAdmin: the final mail of the match's latest close: its
  *                                                    state, how many addresses (a count) and whether the PDF is there
@@ -167,6 +168,7 @@
  */
 
 import { fail, invalid, notFound, ok, unavailable } from './accounts.js'
+import { NOT_YOUR_CLUB } from './clubs.js'
 import { regionCode } from './regionAdmins.js'
 import { LICENCE_LISTS } from './licences.js'
 import { SPORTS, accessForSport, sportsWith } from './access.js'
@@ -204,7 +206,7 @@ const REGION_ADMIN_PATHS = [
   /^\/api\/admin\/accounts$/, new RegExp(`^/api/admin/accounts/${UUID_PART}/(roles|clubs)$`),
   /^\/api\/admin\/clubs$/, new RegExp(`^/api/admin/clubs/${UUID_PART}(/managers|/manager-candidates)?$`),
   /^\/api\/admin\/sv-clubs$/, /^\/api\/admin\/official-games$/, /^\/api\/admin\/matches$/,
-  new RegExp(`^/api/admin/matches/${UUID_PART}/(release-game|reopen)$`),
+  new RegExp(`^/api/admin/matches/${UUID_PART}/(release-game|reopen|pin)$`),
   // db/069: its regions' "Sponsors on clothing"
   /^\/api\/admin\/region-settings$/
 ]
@@ -230,7 +232,7 @@ export function manageFamilyOf (pathname) {
   if (pathname.startsWith('/api/beach/')) return 'beach'
   if (pathname === '/api/scoresheets' || pathname.startsWith('/api/scoresheets/')) return 'scoresheets'
   if (pathname.startsWith('/api/club/')) return 'club'
-  if (pathname === '/api/games/today' || pathname === '/api/games/calendar' || pathname === '/api/referees' || pathname === '/api/referees/picked') return 'games'
+  if (pathname.startsWith('/api/games/match/') || pathname === '/api/games/today' || pathname === '/api/games/calendar' || pathname === '/api/referees' || pathname === '/api/referees/picked') return 'games'
   if (pathname.startsWith('/api/team/')) return 'team'
   if (pathname === '/api/game-rosters' || pathname.startsWith('/api/game-rosters/')) return 'gameRosters'
   if (pathname === '/api/club-licences' || pathname.startsWith('/api/club-licences/')) return 'clubLicences'
@@ -434,6 +436,9 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     ['GET', /^\/api\/games\/today$/, 'any', (m, c) => club((cl) => cl.todayGames({
       userId: c.user.id, licences: c.access?.isAdmin === true || accessForSport(c.access, 'indoor').canScore === true
     }))],
+    // the game PIN of an open match of the account's clubs' home games (owner 30.12.2026)
+    ['GET', new RegExp(`^/api/games/match/${ID}/pin$`), async (m, c) => ((await clubs?.isHomeMatchOf(c.user.id, m[1])) ? null : NOT_YOUR_CLUB()),
+      (m, c) => accounts.readGamePin({ actorId: c.user.id, matchId: m[1] })],
     // the referee picker of an official match: the accounts that fill its officials (admins, indoor scorers)
     ['GET', /^\/api\/referees$/, fillsIndoorOfficials, (m, c) => club((cl) => cl.referees({ region: regionParam(c), q: q(c.query, 'q') }))],
     ['GET', /^\/api\/referees\/picked$/, fillsIndoorOfficials, (m, c) => club((cl) => cl.referee({ key: q(c.query, 'key') }))],
@@ -510,7 +515,7 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     ['POST', new RegExp(`^/api/admin/matches/${ID}/editors$`), 'admin', (m, c) => accounts.addMatchEditor({ actorId: c.user.id, matchId: m[1], body: c.body })],
     ['POST', new RegExp(`^/api/admin/matches/${ID}/release-game$`), adminOr(matchOfRegion), (m, c) => accounts.releaseGame({ actorId: c.user.id, matchId: m[1], body: c.body })],
     // the game PIN the scorer app's restore asks for (read audited; a hashed one cannot be read: a new one)
-    ['GET', new RegExp(`^/api/admin/matches/${ID}/pin$`), 'admin', (m, c) => accounts.readGamePin({ actorId: c.user.id, matchId: m[1] })],
+    ['GET', new RegExp(`^/api/admin/matches/${ID}/pin$`), adminOr(matchOfRegion), (m, c) => accounts.readGamePin({ actorId: c.user.id, matchId: m[1] })],
     ['POST', new RegExp(`^/api/admin/matches/${ID}/pin$`), 'admin', (m, c) => accounts.resetGamePin({ actorId: c.user.id, matchId: m[1] })],
     // The final scoresheet mail of one close now (lib/finalMail.js; owner 2026-11-15: the matches closed before the switch)
     ['GET', new RegExp(`^/api/admin/matches/${ID}/final-mail$`), 'admin', (m) => (finalMail ? finalMail.status({ matchId: m[1] }) : notFound())],

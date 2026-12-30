@@ -91,9 +91,10 @@ describe('today\'s home games of the account\'s clubs', { skip: SKIP }, () => {
   })
 
   it('a game a match claims says whose', async () => {
-    assert.equal((await insertMatch(users.musterdorf, { game_n: 930001, scheduled_at: `${today}T16:00:00Z` })).status, 200)
+    const ins = await insertMatch(users.musterdorf, { game_n: 930001, scheduled_at: `${today}T16:00:00Z` })
+    assert.equal(ins.status, 200, ins.text)
     const mine = (await call(users.musterdorf, 'GET', '/api/games/today')).json.data.games.find((g) => g.game_number === '930001')
-    assert.deepEqual(mine.claim, { mine: true, closed: false })
+    assert.deepEqual(mine.claim, { mine: true, closed: false, match_id: ins.json.data.id })
     const r = await call(users.other, 'GET', '/api/games/today')
     assert.deepEqual(r.json.data.games.map((g) => g.game_number), ['930005', '930003'], 'the other club\'s home games')
   })

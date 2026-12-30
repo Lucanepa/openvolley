@@ -24,11 +24,13 @@
  * with the old one). Treat it like a password: keep it in the secret store.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { Worker } from 'node:worker_threads'
 
 export const PIN_HASH_PREFIX = 'h1:'
 const HASH_RE = /^h1:[A-Za-z0-9_-]{43}$/
 export const CONNECTION_PIN_KINDS = Object.freeze(['referee', 'bench_home', 'bench_away', 'upload_home', 'upload_away'])
 export const MIN_SECRET_LENGTH = 32
+const REVEALED_MAX = 500
 
 /** True for a value written by hash() (any secret). */
 export const isHashedPin = (v) => typeof v === 'string' && HASH_RE.test(v)
@@ -120,7 +122,34 @@ export function createPinHasher (secret) {
     return out
   }
 
-  return { enabled: !!key, hash, matches, matcher, candidates, hashMatchRow }
+  const revealed = new Map() // stored form -> PIN, the last REVEALED_MAX
+  let queue = Promise.resolve() // one worker at a time
+
+  /**
+   * The PIN behind a stored value, for the people who may see it (admins, the
+   * club's members; owner 30.12.2026), or null: only this server can, with
+   * its secret, by trying every 6-digit PIN (pinReveal.worker.js).
+   */
+  function reveal (kind, stored) {
+    const s = pinText(stored)
+    if (!isHashedPin(s)) return Promise.resolve(s || null)
+    if (!key) return Promise.resolve(null)
+    const id = `${kind}:${s}`
+    const run = queue.then(() => revealed.get(id) ?? new Promise((resolve, reject) => {
+      const w = new Worker(new URL('./pinReveal.worker.js', import.meta.url), { workerData: { secret: key, kind, stored: s } })
+      w.once('message', resolve)
+      w.once('error', reject)
+      w.once('exit', () => reject(new Error('the PIN worker ended without an answer')))
+    }))
+    queue = run.then((pin) => {
+      if (!pin) return
+      if (revealed.size >= REVEALED_MAX) revealed.delete(revealed.keys().next().value)
+      revealed.set(id, pin)
+    }, () => {})
+    return run
+  }
+
+  return { enabled: !!key, hash, matches, matcher, candidates, hashMatchRow, reveal }
 }
 
 /** The hasher for this process's environment (OV_PIN_SECRET). Throws on a too-short secret. */

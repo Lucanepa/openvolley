@@ -5,5 +5,5 @@ OpenVolley 26.12.20
 - Gara fuori calendario possibile
 - Lista degli arbitri di tutte le regioni, senza nome completo
 - Quello che manca è dietro il «!»
-- E-mail ricordata all’accesso
+- I membri della società vedono il PIN delle gare in casa
 - Tablet di società bloccati: schermo intero, Esci nel menu

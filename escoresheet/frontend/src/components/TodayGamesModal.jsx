@@ -4,7 +4,7 @@ import { Loader2, X } from 'lucide-react'
 import Modal from './Modal'
 import ClubNames from './ClubNames'
 import { useQuietOpen } from '../hooks/useQuietOpen'
-import { fetchTodayGames, refreshSponsorRegions } from '../lib/accountApi'
+import { fetchClubMatchPin, fetchTodayGames, refreshSponsorRegions } from '../lib/accountApi'
 import { refreshGameRosters } from '../db/gameRosters'
 import { mapSupabaseToMatchFormat, matchDataFromSchedule } from './LoadOfficialMatchModal'
 import { Button, Chip, cn, FOCUS_RING, IconButton, Notice } from '../ui'
@@ -21,7 +21,9 @@ const zurichToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Z
  * Official game, signed in: today's HOME games of the account's clubs
  * (GET /api/games/today). Picking one hands its match data (the schedule
  * picker's, matchDataFromSchedule) to onPick; "Not in the list?" to onManual
- * (a blank match setup: schedule search, typing, Einsatzliste). Offline or on
+ * (a blank match setup: schedule search, typing, Einsatzliste). "PIN" on a
+ * started game shows its game PIN to every member of the club (owner
+ * 30.12.2026: to go on on another device when one fails). Offline or on
  * a failed request the day's last list is shown, else only the manual way.
  * ("Prepare for offline" is on Home, not here.) "As test" (onPickTest, owner
  * 2026-12-19) hands the same match data for a test match: the game scored for
@@ -31,8 +33,23 @@ export default function TodayGamesModal({ open, userId, onPick, onPickTest, onMa
   const { t } = useTranslation()
   const [state, setState] = useState({ loading: true, data: null, failed: false, cached: false })
 
+  // the game PINs asked for: match_id -> PIN, '' while it is on its way
+  const [pins, setPins] = useState({})
+  const [pinFailed, setPinFailed] = useState(false)
+
+  const showPin = async (id) => {
+    setPinFailed(false)
+    setPins((p) => ({ ...p, [id]: '' }))
+    const res = await fetchClubMatchPin(id).catch(() => null)
+    const pin = res?.data?.pin || undefined
+    setPins((p) => ({ ...p, [id]: pin }))
+    setPinFailed(!pin)
+  }
+
   useEffect(() => {
     if (!open) return
+    setPins({})
+    setPinFailed(false)
     let gone = false
     const cached = readCachedTodayGames(userId, zurichToday())
     // the copy shows at once; "No connection" only once the request failed
@@ -116,20 +133,38 @@ export default function TodayGamesModal({ open, userId, onPick, onPickTest, onMa
                     )}
                   </span>
                 </button>
-                {onPickTest && (
-                  <button
-                    type="button"
-                    onClick={() => onPickTest(dataOf(g))}
-                    data-testid="today-game-test"
-                    className={cn('shrink-0 border-l border-stone-200/70 px-3 text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-50', FOCUS_RING)}
-                  >
-                    {t('home.todayGames.asTest')}
-                  </button>
+                {(g.claim?.match_id || onPickTest) && (
+                  <div className="flex shrink-0 flex-col divide-y divide-stone-200/70 border-l border-stone-200/70">
+                    {g.claim?.match_id && (pins[g.claim.match_id] ? (
+                      <output data-testid="today-game-pin-value" className="flex min-h-11 flex-1 select-all items-center justify-center px-3 text-sm font-bold tabular-nums text-stone-900">{pins[g.claim.match_id]}</output>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => pins[g.claim.match_id] === undefined && showPin(g.claim.match_id)}
+                        data-testid="today-game-pin"
+                        className={cn('min-h-11 min-w-16 flex-1 px-3 text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-50', FOCUS_RING)}
+                      >
+                        {pins[g.claim.match_id] === '' ? <Loader2 size={16} className="mx-auto animate-spin text-stone-400" aria-label="PIN" /> : 'PIN'}
+                      </button>
+                    ))}
+                    {onPickTest && (
+                      <button
+                        type="button"
+                        onClick={() => onPickTest(dataOf(g))}
+                        data-testid="today-game-test"
+                        className={cn('min-h-11 flex-1 px-3 text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-50', FOCUS_RING)}
+                      >
+                        {t('home.todayGames.asTest')}
+                      </button>
+                    )}
+                  </div>
                 )}
               </li>
             ))}
           </ul>
         )}
+
+        {pinFailed && <Notice className="mt-3">{t('manage.matches.pin.unavailable')}</Notice>}
 
         <div className="mt-4 flex flex-col gap-2 border-t border-stone-200/70 pt-3">
           <p className="text-xs text-stone-500">{t('home.todayGames.notListed')}</p>

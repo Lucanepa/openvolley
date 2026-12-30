@@ -5,5 +5,5 @@ OpenVolley 26.12.20
 - Spiele ausserhalb des Spielplans möglich
 - Schiedsrichterliste aller Regionen, ohne volle Namen
 - Was fehlt, steht hinter dem «!» neben dem Knopf
-- E-Mail beim Anmelden merken
+- Vereinsmitglieder sehen die PIN ihrer Heimspiele
 - Gesperrte Vereinstablets: ganzer Bildschirm, Beenden im Menü

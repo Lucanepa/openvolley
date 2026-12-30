@@ -5,5 +5,5 @@ OpenVolley 26.12.20
 - Match hors calendrier possible
 - Liste des arbitres de toutes les régions, sans nom complet
 - Ce qui manque est derrière le « ! »
-- E-mail mémorisé à la connexion
+- Les membres du club voient le PIN de leurs matchs à domicile
 - Tablettes de club verrouillées : plein écran, Quitter dans le menu

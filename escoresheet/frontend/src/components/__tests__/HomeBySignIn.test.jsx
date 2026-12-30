@@ -11,8 +11,8 @@ vi.mock('../SupportFeedbackModal', () => ({ default: () => null }))
 vi.mock('../auth/PendingApprovalBanner', () => ({ default: () => null }))
 vi.mock('../auth/LoginModal', () => ({ default: ({ open }) => (open ? <div role="dialog" data-testid="login-modal" /> : null) }))
 vi.mock('../../utils/backendConfig', async (orig) => ({ ...(await orig()), isServedFromLocalServer: () => true }))
-const api = vi.hoisted(() => ({ fetchTodayGames: vi.fn() }))
-vi.mock('../../lib/accountApi', async (orig) => ({ ...(await orig()), fetchTodayGames: (...a) => api.fetchTodayGames(...a) }))
+const api = vi.hoisted(() => ({ fetchTodayGames: vi.fn(), fetchClubMatchPin: vi.fn() }))
+vi.mock('../../lib/accountApi', async (orig) => ({ ...(await orig()), fetchTodayGames: (...a) => api.fetchTodayGames(...a), fetchClubMatchPin: (...a) => api.fetchClubMatchPin(...a) }))
 
 import HomePage from '../pages/HomePage'
 import TodayGamesModal, { readCachedTodayGames } from '../TodayGamesModal'
@@ -116,6 +116,20 @@ describe('TodayGamesModal', () => {
       gameN: '930001', home: 'VBC Musterdorf H1', away: 'VBC Other H1', league: '2L', hall: 'Halle Musterdorf', city: 'Zürich',
       date: TODAY, time: '18:00', bestOf: 5, referee1First: 'Rita'
     }))
+  })
+
+  it('"PIN" shows the game PIN of a started game, only when asked', async () => {
+    api.fetchTodayGames.mockResolvedValue(answer({ day: TODAY, clubs: ['VBC Musterdorf'], games: [GAME, { ...GAME, game_number: '930002', claim: { mine: false, closed: false, match_id: 'm1' } }, { ...GAME, game_number: '930003', claim: { mine: true, closed: true } }] }))
+    api.fetchClubMatchPin.mockResolvedValueOnce({ data: null, error: { status: 0 } }).mockResolvedValueOnce(answer({ pin: '012345' }))
+    render(<TodayGamesModal open userId="u1" onPick={noop} onManual={noop} onClose={noop} />)
+    const pin = await screen.findByTestId('today-game-pin')
+    expect(api.fetchClubMatchPin).not.toHaveBeenCalled()
+    fireEvent.click(pin)
+    expect(await screen.findByText('manage.matches.pin.unavailable')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('today-game-pin'))
+    expect(await screen.findByText('012345')).toBeInTheDocument()
+    expect(api.fetchClubMatchPin).toHaveBeenLastCalledWith('m1')
+    expect(screen.queryByText('manage.matches.pin.unavailable')).toBeNull()
   })
 
   it('"As test" hands the same match data to onPickTest, and shows only with it', async () => {

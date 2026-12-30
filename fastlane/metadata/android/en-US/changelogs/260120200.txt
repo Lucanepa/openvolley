@@ -5,5 +5,5 @@ OpenVolley 26.12.20
 - A match outside the schedule can be created
 - Referee list of all regions, without full names
 - What is missing is behind a "!" beside the button
-- Remember my email at sign-in
+- Club members see the PIN of their home games
 - Locked club tablets: whole screen, Quit in the menu

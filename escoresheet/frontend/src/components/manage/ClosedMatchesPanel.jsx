@@ -214,8 +214,8 @@ function MatchPage({ match: m, online, onBack, onReopen, onShowActivity, limited
             {activity && <Button variant="secondary" disabled={!online} onClick={() => onShowActivity(m.external_id)} data-testid="match-activity">{t('manage.matches.activity')}</Button>}
           </div>
         )}
-        {/* the game PIN a scorer device asks for (admins, each read audited) */}
-        {!limited && <MatchPinBox match={m} online={online} />}
+        {/* the game PIN a scorer device asks for (admins, regional ones too; each read audited) */}
+        <MatchPinBox match={m} online={online} canReset={!limited} />
         {/* the final scoresheet mail of a closed indoor match, sent now (admins, audited) */}
         {!limited && m.closed_at && m.sport !== 'beach' && <FinalMailBox match={m} online={online} />}
       </div>
