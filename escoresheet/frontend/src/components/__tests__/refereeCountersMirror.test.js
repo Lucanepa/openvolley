@@ -15,8 +15,8 @@ describe('referee strip: mirrored counters, sanctions only when there are some',
     expect(hasTeamSanctions({ delayWarning: true })).toBe(true)
   })
   it('the right team\'s counters are mirrored (SUB before TO), the left\'s are not', () => {
-    expect(src).toContain("{counters(stats, side, true, side === 'right')}")
-    const body = src.slice(src.indexOf('const counters = (stats, area, row, mirrored = false) => ('), src.indexOf("const sanctionsTitle"))
+    expect(src).toContain("{counters(stats, side, side === 'right')}")
+    const body = src.slice(src.indexOf('const counters = (stats, area, mirrored = false) => ('), src.indexOf("const sanctionsTitle"))
     const subFirst = body.indexOf("{mirrored && counter('SUB'")
     const to = body.indexOf("{counter('TO'")
     const subLast = body.indexOf("{!mirrored && counter('SUB'")

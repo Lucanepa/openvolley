@@ -3066,15 +3066,23 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
             side columns beside the court (grid areas). */}
         {(() => {
           const counter = (label, value, tone) => (
-            <div data-counter={label} data-tone={tone || undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-              <span style={{ fontWeight: 600, color: 'var(--muted)', fontSize: '0.6em' }}>{label}</span>
+            <div data-counter={label} data-tone={tone || undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', ...(wide ? {} : { alignItems: 'stretch', textAlign: 'center', minWidth: 0 }) }}>
+              <span style={{ fontWeight: 600, color: 'var(--muted)', fontSize: wide ? '0.6em' : 'clamp(11px, min(9cqw * var(--cqf, 1), 20cqh * var(--cqf, 1)), 28px)', lineHeight: wide ? undefined : 1.2 }}>{label}</span>
               <span style={{
+                // upright: the box fills its half of the panel, the number with it
+                ...(wide ? { padding: '7px 14px', aspectRatio: '1' } : {
+                  flex: '1 1 0',
+                  minHeight: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 'min(34cqw * var(--cqf, 1), 56cqh * var(--cqf, 1))',
+                  lineHeight: 1
+                }),
                 background: tone === 'max' ? 'rgba(239, 68, 68, 0.3)' : tone === 'near' ? 'rgba(234, 179, 8, 0.3)' : 'var(--panel)',
-                padding: '7px 14px',
                 borderRadius: '6px',
                 border: tone === 'max' ? '1px solid rgba(239, 68, 68, 0.6)' : tone === 'near' ? '1px solid rgba(234, 179, 8, 0.6)' : '1px solid var(--border)',
                 minWidth: '42px',
-                aspectRatio: '1',
                 textAlign: 'center',
                 fontVariantNumeric: 'tabular-nums',
                 color: tone === 'max' ? '#ef4444' : tone === 'near' ? '#eab308' : 'var(--text)'
@@ -3082,16 +3090,13 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
             </div>
           )
           // TO SUB | SUB TO upright: the right team's counters mirror the
-          // left's, time-outs at the outer edges (owner 15.11)
-          const counters = (stats, area, row, mirrored = false) => (
+          // left's, time-outs at the outer edges (owner 15.11). They fill what
+          // the sanctions leave of the panel (owner 30.12.2026)
+          const counters = (stats, area, mirrored = false) => (
             <div data-team-counters={area} style={{
-              ...(wide ? { gridArea: area, ...sideCell, justifyContent: 'flex-start', padding: '10px 6px 6px' } : {}),
-              display: 'flex',
-              flexDirection: row ? 'row' : 'column',
-              alignItems: 'center',
-              justifyContent: row ? 'center' : undefined,
-              gap: row ? 'clamp(8px, 2vw, 16px)' : '10px',
-              fontSize: row ? 'clamp(18px, 3.6vw, 34px)' : vmin(4),
+              ...(wide
+                ? { gridArea: area, ...sideCell, justifyContent: 'flex-start', padding: '10px 6px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', fontSize: vmin(4) }
+                : { flex: '1 1 auto', minHeight: 'clamp(58px, 10vw, 96px)', containerType: 'size', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 'clamp(8px, 2vw, 16px)' }),
               fontWeight: 700
             }}>
               {mirrored && counter('SUB', stats.substitutions, subCounterTone(stats))}
@@ -3138,14 +3143,14 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
           if (wide) {
             return (
               <>
-                {counters(leftStats, 'lcnt', false)}
+                {counters(leftStats, 'lcnt')}
                 {sanctions(leftTeamSanctions, 'lsan')}
                 {/* Countdown under the court, only while one runs */}
                 <div style={{ gridArea: 'center', padding: countdown ? '6px 0' : 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', alignSelf: 'center' }}>
                   {countdown}
                 </div>
                 {sanctions(rightTeamSanctions, 'rsan')}
-                {counters(rightStats, 'rcnt', false)}
+                {counters(rightStats, 'rcnt')}
               </>
             )
           }
@@ -3153,8 +3158,6 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
             <div data-team-panel={side} style={{
               display: 'flex',
               flexDirection: 'column',
-              // without sanctions the counters alone, centred in the panel
-              justifyContent: hasTeamSanctions(teamSanctions) ? 'flex-start' : 'center',
               gap: '10px',
               minWidth: 0,
               minHeight: 0,
@@ -3164,7 +3167,7 @@ export default function Referee({ matchId, onExit, isMasterMode }) {
               borderRadius: '10px',
               overflow: 'hidden'
             }}>
-              {counters(stats, side, true, side === 'right')}
+              {counters(stats, side, side === 'right')}
               {hasTeamSanctions(teamSanctions) && (
                 <>
                   <div style={{ borderTop: '1px solid var(--border)' }} />

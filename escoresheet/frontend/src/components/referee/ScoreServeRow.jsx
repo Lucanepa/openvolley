@@ -22,18 +22,16 @@
 export const SCORE_ROW = {
   /**
    * score digits, vmin (line height 1: the row's height). 3 % smaller than
-   * the 15 / 11 (20 / 14 upright) they were (owner, 22.11.2026: "scorer on
+   * the 15 (20 upright) they were (owner, 22.11.2026: "scorer on
    * ref tablet can be 3% smaller"); the serve block follows the height.
    */
   scoreVmin: 14.55,
-  colonVmin: 10.67,
   /**
    * upright (`large`): the row has the height to spare (the court below is
    * limited by the screen's width), so the score and the serve block are a
    * third bigger (owner, 15.11, phone: "the numbers can then be bigger")
    */
-  largeScoreVmin: 19.4,
-  largeColonVmin: 13.58
+  largeScoreVmin: 19.4
 }
 
 export const SERVE_BLOCK = {
@@ -119,14 +117,15 @@ export default function ScoreServeRow({ leftScore, rightScore, servingSide, serv
     </div>
   )
 
-  const digits = { fontFamily: scoreFont, fontSize: vmin(scoreVmin), fontWeight: 600, lineHeight: 1 }
-  // Equal columns for the two scores: the colon stands in the middle of the
-  // screen whatever the scores (12 : 8), in the digits' colour and at their
-  // half height (`top`; owner 30.12.2026)
+  const digits = { fontFamily: scoreFont, fontSize: vmin(scoreVmin), fontWeight: 600, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }
+  // As the scoring screen (Scoreboard.jsx, .score-row__grid; owner 30.12.2026):
+  // equal columns, so the colon stands in the middle of the screen whatever
+  // the scores (12 : 8), as big as the digits, in their colour, at their half
+  // height (`top`), with the same room to the number on each side
   const score = (
-    <div data-score="" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', columnGap: 'clamp(4px, 1vw, 12px)' }}>
+    <div data-score="" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center' }}>
       <span style={{ ...digits, textAlign: 'right' }}>{leftScore}</span>
-      <span style={{ fontFamily: scoreFont, fontSize: vmin(large ? SCORE_ROW.largeColonVmin : SCORE_ROW.colonVmin), fontWeight: 800, lineHeight: 1, position: 'relative', top: '-0.08em' }}>:</span>
+      <span style={{ ...digits, fontWeight: 700, position: 'relative', top: '-0.09em', padding: '0 0.18em' }}>:</span>
       <span style={{ ...digits, textAlign: 'left' }}>{rightScore}</span>
     </div>
   )
