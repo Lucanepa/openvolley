@@ -1,0 +1,7 @@
+OpenVolley 26.12.19
+- Il punteggio lampeggia due volte quando una squadra fa punto
+- Inizio del set 1: tocca l’ora prevista o adesso; nessun orario viene rifiutato
+- Testi e finestre più brevi in tutte le lingue
+- Formazione: tocca una posizione, poi un giocatore
+- Tablet lenti: aspetto leggero fin dall’inizio, senza sfocatura né animazioni
+- Android troppo vecchio per l’app: un pulsante apre l’aggiornamento

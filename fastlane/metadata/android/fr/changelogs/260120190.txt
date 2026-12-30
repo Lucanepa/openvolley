@@ -1,0 +1,7 @@
+OpenVolley 26.12.19
+- Le score clignote deux fois quand une équipe marque un point
+- Début du set 1 : touche l’heure prévue ou maintenant ; aucune heure n’est refusée
+- Textes et fenêtres plus courts dans toutes les langues
+- Formation : touche une position, puis un joueur
+- Tablettes lentes : affichage léger dès le départ, sans flou ni animations
+- Android trop ancien pour l’app : un bouton ouvre la mise à jour

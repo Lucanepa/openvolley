@@ -1,0 +1,7 @@
+OpenVolley 26.12.19
+- Der Spielstand blinkt zweimal, wenn ein Team punktet
+- Start von Satz 1: geplante Zeit oder jetzt antippen; keine Zeit wird abgelehnt
+- Kürzere Texte und Fenster in allen Sprachen
+- Aufstellung: Position antippen, dann Spieler
+- Schwache Tablets starten mit leichter Darstellung: ohne Unschärfe und Animationen
+- Android zu alt für die App: Ein Knopf öffnet das Update
