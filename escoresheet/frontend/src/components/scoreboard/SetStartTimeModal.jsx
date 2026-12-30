@@ -18,8 +18,9 @@ function SbButton({ variant = 'secondary', className, ...rest }) {
 /**
  * "Set N start time". Set 1 proposed from the schedule keeps the scheduled
  * time as its default (owner 18.12.2026), but when the clock is more than 10
- * minutes from it two big buttons offer both, "Scheduled" first and chosen,
- * "Now" beside it (owner 30.12.2026). A start that has not happened yet
+ * minutes from it two big buttons offer both, "Scheduled" first and chosen
+ * (a scheduled time still ahead: "Now" chosen), "Now" beside it (owner
+ * 30.12.2026). A start that has not happened yet
  * (more than 15 minutes after now) cannot be confirmed: the set would end
  * before it starts ("Start 21:00 · End 14:37", final tests 18.12.2026).
  * `now` is for tests.
@@ -33,7 +34,8 @@ export default function SetStartTimeModal({ setIndex, defaultTime, fromSchedule 
   // the reason (owner 2026-11-17: a change must be explained)
   const scheduledClock = fromSchedule ? splitLocalDateTime(defaultTime).time : null
   const choose = fromSchedule && needsStartChoice(defaultTime, opened)
-  const [time, setTime] = useState(() => splitLocalDateTime(defaultTime).time)
+  // a scheduled time still ahead cannot be confirmed: "Now" is chosen then
+  const [time, setTime] = useState(() => (choose && startTimeProblem(defaultTime, opened) === 'future' ? nowClock : splitLocalDateTime(defaultTime).time))
   const [reason, setReason] = useState('')
   const changedFromSchedule = fromSchedule && !!time && time !== scheduledClock
   const reasonMissing = changedFromSchedule && !reason.trim()

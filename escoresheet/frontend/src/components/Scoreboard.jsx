@@ -17575,12 +17575,12 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
               <div style={{
                 gridColumn: 2,
                 gridRow: 1,
-                // the colon in the middle whatever the digits (owner, 15.11:
-                // 11 : 5 looked off), each number right next to it, like a
-                // scoreboard (owner 22.11.2026: a single digit centred in its
-                // column left a wider gap to the colon than 12)
+                // two equal boxes around the colon, each number centred in
+                // its box: the same picture left and right of the net
+                // whatever the digits (owner 30.12.2026; before, the numbers
+                // sat right next to the colon, without boxes)
                 display: 'grid',
-                gridTemplateColumns: '1.3em auto 1.3em',
+                gridTemplateColumns: '1.45em auto 1.45em',
                 alignItems: 'center',
                 justifyItems: 'center',
                 justifySelf: 'center',
@@ -17588,8 +17588,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                 pointerEvents: 'none'
               }}>
                 {/* Left Score */}
-                <span data-testid="score-left" style={{
-                  justifySelf: 'end',
+                <span data-testid="score-left" className="score-box" style={{
                   fontFamily: getScoreFont(),
                   fontVariantNumeric: 'tabular-nums',
                   fontSize: 'var(--score-size)',
@@ -17605,12 +17604,11 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
                   fontWeight: 700,
                   lineHeight: 1,
                   transform: 'translateY(-0.06em)',
-                  padding: '0 0.3em'
+                  padding: '0 0.18em'
                 }}>:</span>
 
                 {/* Right Score */}
-                <span data-testid="score-right" style={{
-                  justifySelf: 'start',
+                <span data-testid="score-right" className="score-box" style={{
                   fontFamily: getScoreFont(),
                   fontVariantNumeric: 'tabular-nums',
                   fontSize: 'var(--score-size)',

@@ -150,11 +150,11 @@
               <div class="serve-side__indicator">
                 <img alt="Serving team" src="/src/ball_fallback.png">
             <div>
-              <span data-testid="score-left">
+              <span class="score-box" data-testid="score-left">
                 "0"
               <span>
                 ":"
-              <span data-testid="score-right">
+              <span class="score-box" data-testid="score-right">
                 "0"
             <div class="serve-side">
               <div class="serve-side__indicator">
