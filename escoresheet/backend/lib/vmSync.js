@@ -1463,19 +1463,12 @@ export function gameCenterRegionsFromEnv(env = process.env) {
   }))]
 }
 
-/**
- * The regions whose games keep the referees' licence numbers (db/051). Owner
- * 2026-12-04: elsewhere (Bern-Solothurn first) the referees as the schedule
- * names them, first and last name only.
- */
-export const REFEREE_LICENCE_REGIONS = Object.freeze(['SVRZ'])
-
 /** A Game Center referee as the person refereeLicenceOf reads (its refereeId is the SV number). */
-const gcReferee = (r, withLicence) => {
+const gcReferee = (r) => {
   if (!r || typeof r !== 'object') return { name: '', firstName: '', lastName: '', licence: null }
   const firstName = String(r.firstName ?? '').trim()
   const lastName = String(r.lastName ?? '').trim()
-  const licence = withLicence ? refereeLicenceOf({ associationId: r.refereeId }) : null
+  const licence = refereeLicenceOf({ associationId: r.refereeId })
   return { name: `${firstName} ${lastName}`.trim(), firstName, lastName, licence }
 }
 
@@ -1485,8 +1478,8 @@ const gcReferee = (r, withLicence) => {
  * (licence), the group letter, the street with its number and the best-of
  * format all come with it. Not published there: line judges (SVRZ has none)
  * and the supervision marks. `g.region` is the region fetchGames read it from
- * (db/062); the licences only for REFEREE_LICENCE_REGIONS (a game without a
- * region, from a caller before db/062, keeps them).
+ * (db/062). Every region's games keep the referees' licence numbers (owner
+ * 30.12.2026; from 04.12.2026 only SVRZ's did).
  */
 // A Swiss Volley club number or team id (Game Center clubId "907926", teamId "7644"), or null: db/063's and db/064's checks
 const svNumber = (v) => (/^[0-9]{1,10}$/.test(String(v ?? '').trim()) ? String(v).trim() : null)
@@ -1506,9 +1499,8 @@ export function gameCenterGameToRow(g, { syncedAt = new Date() } = {}) {
   // 1L names its groups with the bare letter ("D")
   const letter = groupDisplay.match(/(?:Gruppe|Groupe|Gruppo)\s+([A-Z0-9]+(?:-[A-Z0-9]+)?)\b/) || groupDisplay.match(/\|\s*([A-Z0-9]+)\s*$/) || groupDisplay.match(/^([A-Z])$/)
   const region = typeof g.region === 'string' && /^[A-Z]{2,8}$/.test(g.region) ? g.region : null
-  const withLicence = region == null || REFEREE_LICENCE_REGIONS.includes(region)
-  const r1 = gcReferee(g.referees?.['1'], withLicence)
-  const r2 = gcReferee(g.referees?.['2'], withLicence)
+  const r1 = gcReferee(g.referees?.['1'])
+  const r2 = gcReferee(g.referees?.['2'])
   return {
     game_number: str(g.gameId),
     date, time,

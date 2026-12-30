@@ -73,3 +73,22 @@ describe('ui/useMatchTz', () => {
     cleanup()
   })
 })
+
+describe('a match outside the official schedule', () => {
+  it('its number travels in match_info, never as the server\'s game number; the sheet prints it', async () => {
+    const { cloudGameN, sheetInputsFromMatchInfo, sheetInputsToMatchInfo } = await import('../sheetInputs')
+    const { gameNumberOf } = await import('../../../scoresheet_pdf/utils/sheetFormat')
+    const { scoresheetGameId } = await import('../../../scoresheet_pdf/utils/scoresheetStorage')
+    const match = { game_n: 78493, gameNumber: '78493', offScheduleGame: '78493', seed_key: 'match_1_ab' }
+    expect(cloudGameN(match)).toBeNull()
+    expect(cloudGameN({ game_n: 78493 })).toBe(78493)
+    expect(cloudGameN({ gameN: '12' })).toBe(12)
+    expect(cloudGameN({})).toBeNull()
+    expect(sheetInputsToMatchInfo(match)).toEqual({ off_schedule_game: '78493' })
+    expect(sheetInputsFromMatchInfo({ off_schedule_game: '78493' })).toEqual({ offScheduleGame: '78493' })
+    expect(sheetInputsFromMatchInfo({ off_schedule_game: '<b>' })).toEqual({})
+    expect(gameNumberOf(match)).toBe('78493')
+    // the stored file goes by the match's own id, as the server looks for it
+    expect(scoresheetGameId(match)).toBe(scoresheetGameId({ external_id: 'match_1_ab' }))
+  })
+})

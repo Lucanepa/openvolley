@@ -82,6 +82,8 @@
  *                                                    regional admin (its regions): one region's
  *                                                    schedule of a month view (region required),
  *                                                    schedule columns only
+ *   GET    /api/referees?region=&q=, /api/referees/picked?key=  admins, indoor scorers: the referee picker (first name,
+ *                                                    initial, licence; the full name of the one picked)
  *   GET    /api/games/today                          any signed-in account: today's home games of
  *                                                    its clubs (the scorer app's Official game);
  *                                                    no referee's date of birth (db/048); the
@@ -228,7 +230,7 @@ export function manageFamilyOf (pathname) {
   if (pathname.startsWith('/api/beach/')) return 'beach'
   if (pathname === '/api/scoresheets' || pathname.startsWith('/api/scoresheets/')) return 'scoresheets'
   if (pathname.startsWith('/api/club/')) return 'club'
-  if (pathname === '/api/games/today' || pathname === '/api/games/calendar') return 'games'
+  if (pathname === '/api/games/today' || pathname === '/api/games/calendar' || pathname === '/api/referees' || pathname === '/api/referees/picked') return 'games'
   if (pathname.startsWith('/api/team/')) return 'team'
   if (pathname === '/api/game-rosters' || pathname.startsWith('/api/game-rosters/')) return 'gameRosters'
   if (pathname === '/api/club-licences' || pathname.startsWith('/api/club-licences/')) return 'clubLicences'
@@ -289,6 +291,7 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
   }
   const anyRegion = () => true
   // ?region= of a list (its region drop-down, owner 2026-12-08): a region code or nothing
+  const fillsIndoorOfficials = (m, c) => (c.access?.isAdmin === true || accessForSport(c.access, 'indoor').canScore === true ? null : SCORER_REQUIRED())
   const regionParam = (c) => { const r = q(c.query, 'region'); return typeof r === 'string' && /^[A-Z]{2,8}$/.test(r) ? r : null }
   // the regions a list shows: the drop-down's, within a regional admin's own
   const listRegions = (c) => {
@@ -431,6 +434,9 @@ export function createManageApi ({ accounts, savedTeams, beach = null, revisions
     ['GET', /^\/api\/games\/today$/, 'any', (m, c) => club((cl) => cl.todayGames({
       userId: c.user.id, licences: c.access?.isAdmin === true || accessForSport(c.access, 'indoor').canScore === true
     }))],
+    // the referee picker of an official match: the accounts that fill its officials (admins, indoor scorers)
+    ['GET', /^\/api\/referees$/, fillsIndoorOfficials, (m, c) => club((cl) => cl.referees({ region: regionParam(c), q: q(c.query, 'q') }))],
+    ['GET', /^\/api\/referees\/picked$/, fillsIndoorOfficials, (m, c) => club((cl) => cl.referee({ key: q(c.query, 'key') }))],
     // db/020: a club manager's own club
     ['GET', new RegExp(`^/api/club/${ID}$`), clubManagerOf, (m) => club((cl) => cl.clubDetail({ id: m[1] }))],
     ['PATCH', new RegExp(`^/api/club/${ID}$`), clubManagerOf, (m, c) => club((cl) => cl.setContact({ actorId: c.user.id, id: m[1], body: c.body }))],

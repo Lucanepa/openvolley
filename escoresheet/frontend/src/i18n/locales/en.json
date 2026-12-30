@@ -315,14 +315,18 @@
     "pinWrong": "Wrong PIN. Enter this match's game PIN."
   },
   "refereeSelector": {
+    "allRegions": "All regions",
+    "failed": "No connection.",
     "title": "Referee database",
     "searchReferees": "Search referees...",
-    "connectToInternet": "Connect to internet to see referee history",
     "noRefereesFound": "No referees found",
-    "noRefereeHistory": "No referee history yet. Enter referees manually and they will be saved for future matches.",
     "typeToSearch": "Type a name to find more referees."
   },
   "matchSetup": {
+    "offScheduleTitle": "Game {{game}} is not in the schedule",
+    "offScheduleBody": "It will not count as an official game.",
+    "offScheduleConfirm": "Create anyway",
+    "offScheduleCancel": "Check the number",
     "numberInUseTitle": "Match {{game}} already exists",
     "numberInUseContinue": "Continue it here (game PIN)",
     "numberInUseNew": "Start a new match with this number",

@@ -314,14 +314,18 @@
     "pinWrong": "Falschi PIN. Gib d Spiil-PIN vo däm Spiil ii."
   },
   "refereeSelector": {
+    "allRegions": "Alli Regione",
+    "failed": "Kei Verbindig.",
     "title": "Schiri-Datebank",
     "searchReferees": "Schiri sueche...",
-    "connectToInternet": "Mit em Internet verbinde, zum d Schiri-Historie gseh",
     "noRefereesFound": "Kei Schiri gfunde",
-    "noRefereeHistory": "No kei Schiri-Historie. Gib d Schiris manuell ii, dänn werded si für zuekünftigi Spiil gspeicheret.",
     "typeToSearch": "Tipp en Name ii, dänn findsch meh Schiris."
   },
   "matchSetup": {
+    "offScheduleTitle": "Spiil {{game}} isch nöd im Spielplan",
+    "offScheduleBody": "Es zellt nöd als offiziells Spiil.",
+    "offScheduleConfirm": "Trotzdem erstelle",
+    "offScheduleCancel": "Nummere prüefe",
     "numberInUseTitle": "Spiel {{game}} gits scho",
     "numberInUseContinue": "Da wiiterfüehre (Spiel-PIN)",
     "numberInUseNew": "Neus Spiel mit dere Nummere",

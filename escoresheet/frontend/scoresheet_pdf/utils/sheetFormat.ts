@@ -109,7 +109,7 @@ export function formatClockHoursMinutes(value: unknown): string {
  * gameNumber, game_n, externalId, external_id).
  */
 export function gameNumberOf(match: any): string {
-  return scoresheetGameId(match) || ''
+  return match?.offScheduleGame || match?.match_info?.off_schedule_game || scoresheetGameId(match) || ''
 }
 
 /** Placeholder team names that must never name a file or a roster (field-spec 13.4). */

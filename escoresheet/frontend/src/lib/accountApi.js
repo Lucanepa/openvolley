@@ -76,6 +76,19 @@ export function fetchTodayGames({ timeoutMs, signal } = {}) {
   return apiRequest('GET', '/api/games/today', undefined, timeoutMs || signal ? { ...(timeoutMs ? { timeoutMs } : {}), ...(signal ? { signal } : {}) } : undefined)
 }
 
+/**
+ * GET /api/referees -> { more, referees: [{ key, first_name, last_initial, licence, regions }] }:
+ * Match setup's referee picker, every region. No full last name in the list.
+ */
+export function fetchReferees({ region, q } = {}) {
+  return apiRequest('GET', `/api/referees${query({ region, q })}`)
+}
+
+/** GET /api/referees/picked?key= -> { referee: { first_name, last_name, licence, country } }: the one picked. */
+export function fetchReferee(key) {
+  return apiRequest('GET', `/api/referees/picked${query({ key })}`)
+}
+
 /** GET /api/games/calendar -> { regions: [code] | null, cut, games: [schedule row] }: the manager site's Calendar tab. */
 export function fetchGameCalendar({ from, to, region } = {}) {
   return apiRequest('GET', `/api/games/calendar${query({ from, to, region })}`)

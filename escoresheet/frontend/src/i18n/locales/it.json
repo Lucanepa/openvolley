@@ -314,14 +314,18 @@
     "pinWrong": "PIN errato. Inserisci il PIN di questa gara."
   },
   "refereeSelector": {
+    "allRegions": "Tutte le regioni",
+    "failed": "Nessuna connessione.",
     "title": "Database arbitri",
     "searchReferees": "Cerca arbitri...",
-    "connectToInternet": "Connettiti a internet per vedere lo storico degli arbitri",
     "noRefereesFound": "Nessun arbitro trovato",
-    "noRefereeHistory": "Nessuno storico arbitri. Inserisci gli arbitri manualmente e verranno salvati per le prossime gare.",
     "typeToSearch": "Digita un nome per trovare altri arbitri."
   },
   "matchSetup": {
+    "offScheduleTitle": "La gara {{game}} non è nel calendario",
+    "offScheduleBody": "Non conterà come gara ufficiale.",
+    "offScheduleConfirm": "Crea comunque",
+    "offScheduleCancel": "Controlla il numero",
     "numberInUseTitle": "La gara {{game}} esiste già",
     "numberInUseContinue": "Continuala qui (PIN della gara)",
     "numberInUseNew": "Nuova gara con questo numero",

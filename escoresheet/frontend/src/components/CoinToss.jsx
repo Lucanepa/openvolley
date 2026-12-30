@@ -10,6 +10,7 @@ import { apiFrom } from '../lib/apiClient'
 import SignaturePad from './SignaturePad'
 import { saveMatchSignature, clearMatchSignatures } from '../utils/saveSignature'
 import { rosterSignatureKey, staleSignatureFields, signaturesClearedRemark, signatureReplacedRemark } from '../domain/rosterSignatures'
+import { cloudGameN } from '../domain/sheetInputs'
 import { phoneSignContext, signatureSource, signatureUpdate, SLOT_OF_ROLE, PRE_MATCH_SIGNATURE_FIELD as SIGNATURE_FIELD_OF_ROLE } from '../domain/phoneSignature'
 import { coinTossConfirmIssues, rosterNumberIssues } from '../domain/coinTossChecks'
 import { coinTossChoiceOf, coinTossDraftOf } from '../domain/coinTossDraft'
@@ -1102,7 +1103,7 @@ export default function CoinToss({ matchId, onConfirm, onBack, lfpTrackingEnable
               set_results: [],
               match_status: 'starting',
               // Match metadata
-              game_n: match.gameN || match.game_n || null,
+              game_n: cloudGameN(match),
               league: match.league || null,
               gender: match.match_type_2 || null,
               updated_at: new Date().toISOString()

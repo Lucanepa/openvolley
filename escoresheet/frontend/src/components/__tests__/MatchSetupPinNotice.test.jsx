@@ -18,8 +18,14 @@ vi.mock('react-i18next', () => ({
   })
 }))
 vi.mock('../../contexts/AlertContext', () => ({ useAlert: () => ({ showAlert: vi.fn(), showConfirm: vi.fn() }) }))
-const auth = vi.hoisted(() => ({ user: null }))
-vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: auth.user, profile: null, getCachedProfile: () => null }) }))
+const auth = vi.hoisted(() => ({ user: null, access: undefined }))
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: auth.user, access: auth.access, profile: null, getCachedProfile: () => null }) }))
+
+const official = vi.hoisted(() => ({ check: null }))
+vi.mock('../../lib/accountApi', async (orig) => {
+  const real = await orig()
+  return { ...real, officialCheck: (...a) => (official.check ? official.check(...a) : real.officialCheck(...a)) }
+})
 
 vi.mock('dexie-react-hooks', async () => {
   const React = await import('react')
@@ -162,6 +168,7 @@ beforeEach(() => {
   store.updates = []
   schedule.game = null
   auth.user = null
+  auth.access = undefined
   ui.confirm.mockReset()
   ui.confirm.mockImplementation(async () => true)
   globalThis.ResizeObserver ||= class { observe() {} unobserve() {} disconnect() {} }
@@ -289,5 +296,48 @@ describe('the game PIN notice right after Create match', () => {
     expect(screen.queryByTestId('pin-notice-send-account')).toBeNull()
     // Match setup has no address field for the scorer official: the account's
     expect(screen.getByTestId('pin-notice-email')).toHaveValue('sina@example.ch')
+  })
+})
+
+// owner 30.12.2026: a number the official schedule does not know blocked the match
+describe('a game number outside the official schedule', () => {
+  const start = async (club) => {
+    official.check = vi.fn(async () => ({ data: { taken: false, club }, error: null }))
+    auth.access = { canScore: true, known: true, clubRule: true, clubs: [{ id: 'c', name: 'Alpha', teams: ['Alpha VC'] }] }
+    storeMatch(NEW)
+    render(<Setup matchId={1} onOpenCoinToss={() => {}} />)
+    await createMatch()
+  }
+  const insert = () => queued().find((j) => j.resource === 'match' && j.action === 'insert')
+  afterEach(() => { official.check = null })
+
+  it('"Create anyway": the match keeps its number, the server gets none (no official game claimed)', async () => {
+    await start({ ok: false, code: 'OV_GAME_NOT_IN_SCHEDULE', home_team: null, clubs: ['Alpha'] })
+    await waitFor(() => expect(store.tables.matches.get(1).matchInfoConfirmedAt).toEqual(expect.any(String)))
+    expect(ui.confirm).toHaveBeenCalledTimes(1)
+    expect(store.tables.matches.get(1)).toMatchObject({ game_n: 991501, offScheduleGame: '991501' })
+    expect(insert().payload.game_n).toBeNull()
+    expect(insert().payload.match_info.off_schedule_game).toBe('991501')
+  })
+
+  it('"Check the number": nothing is created', async () => {
+    ui.confirm.mockImplementation(async () => false)
+    await start({ ok: false, code: 'OV_GAME_NOT_IN_SCHEDULE', home_team: null, clubs: ['Alpha'] })
+    await waitFor(() => expect(ui.confirm).toHaveBeenCalled())
+    await sleep(200)
+    expect(store.tables.matches.get(1).matchInfoConfirmedAt).toBeNull()
+    expect(insert()).toBeUndefined()
+  })
+
+  it('another club\'s game stays refused; a scheduled one is claimed as before', async () => {
+    await start({ ok: false, code: 'OV_NOT_YOUR_CLUB', home_team: 'Gamma VC', clubs: ['Alpha'] })
+    await sleep(300)
+    expect(ui.confirm).not.toHaveBeenCalled()
+    expect(insert()).toBeUndefined()
+    cleanup()
+    await start({ ok: true, home_team: 'Alpha VC' })
+    await waitFor(() => expect(insert()).toBeTruthy())
+    expect(insert().payload.game_n).toBe(991501)
+    expect(insert().payload.match_info).not.toHaveProperty('off_schedule_game')
   })
 })
