@@ -1,0 +1,5 @@
+OpenVolley 26.12.21
+- Tablet dell’arbitro: punteggio ben distribuito, due punti al centro
+- Tablet dell’arbitro: tempi e sostituzioni più grandi, servizio più piccolo
+- I membri della società vedono il PIN delle gare in casa, per continuare su un altro dispositivo
+- Data e ora su ogni pagina, un tocco apre l’orologio grande
