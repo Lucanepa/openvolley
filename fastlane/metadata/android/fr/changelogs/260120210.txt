@@ -1,0 +1,5 @@
+OpenVolley 26.12.21
+- Tablette de l’arbitre : score bien réparti, deux-points au milieu
+- Tablette de l’arbitre : temps morts et remplacements plus grands, service plus petit
+- Les membres du club voient le PIN de leurs matchs à domicile, pour continuer sur un autre appareil
+- Date et heure sur chaque page, un toucher ouvre la grande horloge

@@ -1,0 +1,5 @@
+OpenVolley 26.12.21
+- Referee tablet: score evenly spaced, the colon in the middle
+- Referee tablet: bigger time-out and substitution boxes, smaller serve box
+- Club members see the PIN of their home games, to go on on another device
+- Date and time on every page, a tap opens a big clock

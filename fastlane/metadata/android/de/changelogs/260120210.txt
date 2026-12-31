@@ -1,0 +1,5 @@
+OpenVolley 26.12.21
+- Schiedsrichter-Tablet: Spielstand gleichmässig verteilt, Doppelpunkt in der Mitte
+- Schiedsrichter-Tablet: Auszeiten und Wechsel grösser, Aufschlag kleiner
+- Vereinsmitglieder sehen die PIN ihrer Heimspiele, um auf einem anderen Gerät weiterzumachen
+- Datum und Uhrzeit auf jeder Seite, ein Tipp öffnet die grosse Uhr
