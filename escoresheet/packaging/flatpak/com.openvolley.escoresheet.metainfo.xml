@@ -71,6 +71,17 @@
   </screenshots>
 
   <releases>
+    <release version="26.12.21" date="2026-12-31">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.21</url>
+      <description>
+        <ul>
+          <li>Referee tablet: score evenly spaced, the colon in the middle</li>
+          <li>Referee tablet: bigger time-out and substitution boxes, smaller serve box</li>
+          <li>Club members see the PIN of their home games, to go on on another device</li>
+          <li>Date and time on every page, a tap opens a big clock</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.20" date="2026-12-30">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.20</url>
       <description>
