@@ -53,6 +53,10 @@ describe('noise rules', () => {
     expect(classifyError({ message: 'x is undefined', source: 'chrome-extension://abc/inject.js', kind: 'js.error' }).action).toBe('drop')
     expect(classifyError({ message: 'Script error.', kind: 'js.error' })).toMatchObject({ action: 'report', level: 'warn' })
     expect(classifyError({ message: 'Failed to fetch', kind: 'js.unhandledrejection' })).toEqual({ action: 'report', level: 'warn', kind: 'net.fail' })
+    // sw.js not fetched: the connection; a broken sw.js stays an error
+    const sw = "Failed to register a ServiceWorker for scope ('https://app.openvolley.app/') with script ('https://app.openvolley.app/sw.js'): "
+    expect(classifyError({ message: sw + 'An unknown error occurred when fetching the script.', kind: 'js.unhandledrejection' })).toEqual({ action: 'report', level: 'warn', kind: 'net.fail' })
+    expect(classifyError({ message: sw + 'A bad HTTP response code (404) was received when fetching the script.', kind: 'js.unhandledrejection' }).level).toBe('error')
     // Google's page renderer (its crawler) rejects serviceWorker.register: no person sees it (21.11.2026)
     expect(classifyError({ message: 'Rejected', stack: 'Error: Rejected\n    at wrsParams.serviceWorkers.navigator.serviceWorker.register (<anonymous>:13:648)\n    at /registerSW.js:1:98', kind: 'js.unhandledrejection' }).action).toBe('drop')
     expect(classifyError({ message: 'Rejected', stack: 'Error: Rejected\n    at /registerSW.js:1:98', kind: 'js.unhandledrejection' })).toMatchObject({ action: 'report', level: 'error' })

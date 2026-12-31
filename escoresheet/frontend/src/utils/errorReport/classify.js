@@ -28,6 +28,8 @@ const NETWORK = [
   /network error/i,
   /Network request failed/i,
   /ERR_(INTERNET_DISCONNECTED|NETWORK_CHANGED|CONNECTION_(RESET|REFUSED|CLOSED|TIMED_OUT)|NAME_NOT_RESOLVED)/,
+  // the connection broke while the browser fetched sw.js; it tries again at the next visit
+  /Failed to register a ServiceWorker.*unknown error occurred when fetching the script/i,
   /timeout of \d+ms exceeded/i,
   /The operation timed out/i
 ]
