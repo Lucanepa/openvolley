@@ -55,6 +55,19 @@ describe('the admin passkey card', () => {
     expect(state.reloadAccess).not.toHaveBeenCalled()
   })
 
+  it('a passkey that does not work here (its app never answers): one is added on this device with the mailed code', async () => {
+    reauth.mockReturnValue(new Promise(() => {}))
+    render(<AdminPasskeyCard />)
+    fireEvent.click(screen.getByRole('button', { name: 'Use passkey' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add a passkey on this device' }))
+    fireEvent.change(screen.getByLabelText('Your password'), { target: { value: 'pw-1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send code' }))
+    fireEvent.change(await screen.findByLabelText('Code from the mail'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Set up passkey' }))
+    await waitFor(() => expect(state.reloadAccess).toHaveBeenCalled())
+    expect(addPasskey).toHaveBeenCalledWith({ password: 'pw-1', code: '123456', lang: expect.any(String) }, expect.any(Function))
+  })
+
   it('without a passkey: first the password and "Send code", then the mailed code', async () => {
     state.access = { adminLocked: true, hasPasskey: false }
     render(<AdminPasskeyCard />)

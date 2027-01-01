@@ -25,8 +25,12 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse
 } from '@simplewebauthn/server'
-import { isoBase64URL, isoUint8Array } from '@simplewebauthn/server/helpers'
+import { COSEALG, isoBase64URL, isoUint8Array } from '@simplewebauthn/server/helpers'
 import { randomBytes } from 'node:crypto'
+
+/** The key types asked for. The library's default puts ML-DSA-44 first, and
+ *  Proton Pass makes such a key but cannot sign with it (ProtonMail/WebClients#565). */
+const KEY_ALGORITHMS = [COSEALG.ES256, COSEALG.EdDSA, COSEALG.RS256]
 
 /** How long the device's sheet may stay open. */
 export const PASSKEY_CEREMONY_MS = 2 * 60 * 1000
@@ -239,6 +243,7 @@ export function createPasskeyCeremonies(config, now = Date.now) {
         attestationType: 'none',
         excludeCredentials: (existing || []).map((p) => ({ id: p.credentialId, transports: p.transports })),
         authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
+        supportedAlgorithmIDs: KEY_ALGORITHMS,
         preferredAuthenticatorType: 'localDevice'
       })
       const challengeId = issue({ challenge: options.challenge, purpose: 'register', userId: String(userId) }, `user:${userId}`)

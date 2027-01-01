@@ -235,6 +235,7 @@ whether it was proven with a passkey (`auth.app_sessions.passkey_at`).
    `docker compose up -d`. From then on a session without a passkey proof has
    no admin power: an admin with a password sign-in still scores, and the manager
    console shows the **Use passkey** card instead of the admin tabs. The log shows `[Config] ADMIN_PASSKEY_REQUIRED=on`.
+   Where the passkey does not work on a device, **Add a passkey on this device** on the same card adds one with the password and the mailed code.
 6. **Back out** (the emergency way in): set it to `off` (or remove the line)
    and `docker compose up -d`. Nothing else changes.
 

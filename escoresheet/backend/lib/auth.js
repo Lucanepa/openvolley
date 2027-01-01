@@ -2877,7 +2877,8 @@ export function createAuth(options = {}) {
     )
     return rows[0] ? null : CODE_INVALID()
   }
-  /** POST passkey/setup-code { access_token, password }: mails the code an admin with no passkey sets one up with. */
+  /** POST passkey/setup-code { access_token, password }: mails the code an admin sets a passkey up with, when there
+   *  is none yet or the one there is does not work on this device (a locked session). */
   async function passkeySetupCode(body, ctx) {
     const blocked = limit('sessionIp', ipKey(ctx.ip))
     if (blocked) return blocked
@@ -2894,7 +2895,7 @@ export function createAuth(options = {}) {
     }
     if (!check.ok) return fail(401, 'Wrong password.', 'invalid_password')
     const { rows: keys } = await pool.query(`SELECT 1 FROM ${T.passkeys} WHERE user_id = $1 LIMIT 1`, [userId])
-    if (!cfg.adminPasskeyRequired || keys.length || !holdsLockedRole(await rolesOf(userId))) return fail(400, 'No code is needed.', 'code_not_needed')
+    if (!cfg.adminPasskeyRequired || (keys.length && v.user.passkeyProven) || !holdsLockedRole(await rolesOf(userId))) return fail(400, 'No code is needed.', 'code_not_needed')
     if (isUnconfirmed(v.user, await usersColumns())) return fail(403, 'Confirm your e-mail address first.', 'address_unconfirmed')
     const blockedSend = limit('passkeyCodeSend', userId)
     if (blockedSend) return blockedSend
@@ -2936,19 +2937,20 @@ export function createAuth(options = {}) {
     if (!check.ok) return fail(401, 'Wrong password.', 'invalid_password')
     const { rows } = await pool.query(`SELECT credential_id, transports FROM ${T.passkeys} WHERE user_id = $1`, [userId])
     if (rows.length >= PASSKEYS_PER_USER_MAX) return PASSKEY_LIMIT()
-    // ADMIN_PASSKEY_REQUIRED: an admin adds a passkey on a proven session, or, with none yet, with the mailed code
-    if (cfg.adminPasskeyRequired && holdsLockedRole(await rolesOf(userId))) {
-      if (rows.length) {
-        if (!v.user.passkeyProven) return PASSKEY_PROOF_REQUIRED()
-      } else {
-        const refusal = await takeSetupCode(userId, body.code)
-        if (refusal) return refusal
-      }
+    // ADMIN_PASSKEY_REQUIRED: an admin adds a passkey on a proven session, or with the mailed code. The code is no
+    // weaker with a passkey there: the password alone removes that one (passkey/delete), then the code is due anyway.
+    let byCode = false
+    if (cfg.adminPasskeyRequired && !(rows.length && v.user.passkeyProven) && holdsLockedRole(await rolesOf(userId))) {
+      if (rows.length && !body.code) return PASSKEY_PROOF_REQUIRED()
+      const refusal = await takeSetupCode(userId, body.code)
+      if (refusal) return refusal
+      byCode = true
     }
     return ok(await ceremonies.registrationOptions({
       userId,
       email: v.user.email,
-      existing: rows.map((r) => ({ credentialId: r.credential_id, transports: cleanTransports(r.transports) }))
+      // by code the old key may sit, broken, in this very device's store: not excluded, so the new one replaces it
+      existing: byCode ? [] : rows.map((r) => ({ credentialId: r.credential_id, transports: cleanTransports(r.transports) }))
     }))
   }
 

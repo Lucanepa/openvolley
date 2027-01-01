@@ -91,6 +91,8 @@ describe('passkey ceremonies with a software authenticator', () => {
     const reg = await c.registrationOptions({ userId: 'user-1', email: 'a@example.ch', existing: [] })
     assert.equal(reg.options.rp.id, 'openvolley.app')
     assert.equal(reg.options.authenticatorSelection.userVerification, 'required')
+    // no ML-DSA: Proton Pass makes such a key and cannot sign with it
+    assert.deepEqual(reg.options.pubKeyCredParams.map((p) => p.alg), [-7, -8, -257])
     const added = await c.finishRegistration({ challengeId: reg.challengeId, userId: 'user-1', response: device.create(reg.options, APP) })
     assert.equal(added.credentialId, device.id)
     assert.deepEqual(added.transports, ['internal'])
