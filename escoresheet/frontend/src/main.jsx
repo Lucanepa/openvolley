@@ -31,7 +31,7 @@ import { installDiagnostics } from './diagnostics'
 import { initTheme } from './utils/theme'
 import { isNativeApp } from './utils/backendConfig'
 import { initLook } from './utils/lookSettings'
-import { unlockOrientation } from './utils/nativeOrientation'
+import { restOrientation } from './utils/nativeOrientation'
 import { startNativeFileHousekeeping } from './utils/nativeBackup'
 import { startDobCleanup } from './db/dobCleanup'
 
@@ -109,9 +109,10 @@ initLook()
 
 // The Android app: the referee view locks the activity upright
 // (components/referee/upright.js) and is left by a page load (back), which
-// keeps that lock: rotate freely again before anything mounts. The
-// scoreboard locks landscape on its own when it opens, after this.
-if (isNativeApp()) unlockOrientation()
+// keeps that lock: rotate freely again before anything mounts (a phone stays
+// upright outside the scoreboard). The scoreboard sets its own when it opens,
+// after this.
+if (isNativeApp()) restOrientation()
 
 initTheme()
 createRoot(document.getElementById('root')).render(

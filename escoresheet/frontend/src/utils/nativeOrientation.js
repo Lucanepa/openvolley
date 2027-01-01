@@ -6,7 +6,8 @@
  * landscape-only, so it locks the activity while it is mounted
  * (lockLandscape on mount, unlockOrientation on unmount), and the referee
  * view is portrait-only (lockPortrait while it is open,
- * components/referee/upright.js).
+ * components/referee/upright.js). A phone is upright everywhere but on the
+ * scoreboards (restOrientation).
  * Android's WebView ignores screen.orientation.lock(), hence the native
  * plugin.
  *
@@ -17,6 +18,7 @@
  * flight (scoreboard mounted and left at once) is never overtaken by it.
  */
 import { isNativeApp } from './backendConfig'
+import { isPhoneScreen } from '../components/scoreboard/phoneLayout'
 
 let queue = Promise.resolve()
 
@@ -91,4 +93,12 @@ export function unlockOrientation() {
     const so = (await pluginModule()).ScreenOrientation
     await so.unlock()
   })
+}
+
+/**
+ * Away from a scoreboard: a phone is held upright (only the scoreboards turn,
+ * owner 01.01.2027), a tablet rotates freely. @returns {Promise<void>}
+ */
+export function restOrientation() {
+  return isPhoneScreen() ? lockPortrait() : unlockOrientation()
 }

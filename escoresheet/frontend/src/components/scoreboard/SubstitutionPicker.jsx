@@ -265,7 +265,7 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
   const countFull = model.total >= max
 
   return (
-    <div className="ov-kit flex flex-col gap-3.5" data-testid="sub-dialog" data-side={side}>
+    <div className="ov-kit relative flex flex-col gap-3.5 phone-wide:gap-1.5" data-testid="sub-dialog" data-side={side}>
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <SegmentedControl
           variant="joined"
@@ -302,7 +302,7 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
             </div>
           )}
           {step && (
-            <div data-testid="sub-dialog-step" className="flex min-h-[22px] items-center text-[15px] font-semibold text-stone-900">
+            <div data-testid="sub-dialog-step" className="flex min-h-[22px] items-center text-[15px] font-semibold text-stone-900 phone-wide:absolute phone-wide:left-1/2 phone-wide:top-2.5 phone-wide:-translate-x-1/2">
               {stepNumber && (
                 <span aria-hidden="true" className="mr-1.5 inline-flex h-[22px] w-[22px] items-center justify-center rounded-full bg-stone-900 text-xs text-white">{stepNumber}</span>
               )}
@@ -311,11 +311,11 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
           )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <section className={column('in')} aria-label={t('scoreboard.subDialog.colIn', 'In · bench')}>
-              <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-stone-500">{t('scoreboard.subDialog.colIn', 'In · bench')}</h4>
+              <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-stone-500 phone-wide:hidden">{t('scoreboard.subDialog.colIn', 'In · bench')}</h4>
               <div className="flex min-h-[66px] flex-wrap content-start gap-2">{benchBody}</div>
             </section>
             <section className={column('out')} aria-label={t('scoreboard.subDialog.colOut', 'Out · on court')}>
-              <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-stone-500">{t('scoreboard.subDialog.colOut', 'Out · on court')}</h4>
+              <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-stone-500 phone-wide:hidden">{t('scoreboard.subDialog.colOut', 'Out · on court')}</h4>
               {/* the net: the thick line on the front-row side */}
               <div
                 data-testid="sub-dialog-court"
@@ -353,7 +353,9 @@ export function SubstitutionPicker({ side = 'right', court = [], bench = [], leg
         </div>
       )}
 
-      {/* always in sight: on a low screen the players scroll under it */}
+      {/* always in sight: on a low screen the players scroll under it. A phone
+          held sideways: the step between the tabs and the count, no headings,
+          so both columns fit */}
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2.5 bg-white py-1 shadow-[0_1.5rem_0_#fff]">
         <Button
           variant={model.full || blocked ? 'danger-outline' : 'secondary'}

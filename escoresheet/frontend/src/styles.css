@@ -2136,8 +2136,9 @@ button:disabled {
    the pool as tall as the roster needs (its room cells, no fixed two or
    three rows with an empty band below), six chips a row at 360px; the
    rotate and edit buttons on one row; tighter gaps and footer; the hint in
-   small type. 44px touch targets kept. */
-@media (max-width: 600px) {
+   small type. 44px touch targets kept. A phone held sideways the same, with
+   the court and the players side by side (below). */
+@media (max-width: 600px), (orientation: landscape) and (max-width: 940px) and (max-height: 480px) {
   .lineup-modal {
     --lineup-gap: 8px;
     gap: 12px;
@@ -2260,6 +2261,37 @@ button:disabled {
 @media (max-width: 600px) and (max-height: 860px) {
   .lineup-hint {
     display: none;
+  }
+}
+
+/* A phone held sideways: the court on the left, the players on the right */
+@media (orientation: landscape) and (max-width: 940px) and (max-height: 480px) {
+  .lineup-modal {
+    --lineup-col: 96px;
+    gap: 8px;
+  }
+  .lineup-modal__body {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: stretch;
+    gap: 16px;
+  }
+  .lineup-court {
+    gap: 6px;
+  }
+  .lineup-pos__label {
+    height: 18px;
+  }
+  .lineup-pos__field {
+    height: 44px;
+  }
+  .lineup-pos__msg {
+    height: 22px;
+  }
+  .lineup-hint {
+    display: none;
+  }
+  .lineup-modal__footer {
+    padding: 8px 20px 10px;
   }
 }
 

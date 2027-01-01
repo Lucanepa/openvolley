@@ -4,7 +4,7 @@ import ballImage from '../../ball_fallback.png'
 import { Undo2, Menu, Pencil, Pin } from 'lucide-react'
 import { ActionSheet } from '../../ui/Modal.jsx'
 import { COURT_SURFACE, HEADER_SURFACE, normaliseColour, teamBoxStyle, teamTextPaint } from '../../utils/teamColours'
-import { COURT_CELLS, PHONE_COUNTER_HEIGHT_PX, PHONE_COURT_MIN_PX, PHONE_RECENT_MIN_PX, PHONE_SQUARE_MIN_PX, PHONE_SQUARE_RESERVE_PX, officialRoleShort, recentLinesFor, tintOf } from './phoneLayout'
+import { COURT_CELLS, PHONE_COUNTER_HEIGHT_PX, PHONE_COURT_MIN_PX, PHONE_COURT_SIDEWAYS_MIN_PX, PHONE_RECENT_MIN_PX, PHONE_SQUARE_MIN_PX, PHONE_SQUARE_RESERVE_PX, officialRoleShort, recentLinesFor, tintOf } from './phoneLayout'
 import { captainRingStyle } from './captainRing'
 import { FitText } from '../../../scoresheet_pdf/components/FitText'
 import RallyTapNotice from './RallyTapNotice'
@@ -33,6 +33,12 @@ import ScorePoints from './ScorePoints.jsx'
  * / the deciding-set setup, as the desktop centre column shows them), and a
  * grid of the other actions.
  *
+ * Held sideways (`sideways`) the same parts are laid out wide: the last
+ * actions in the header, the court in the middle with each team's score and
+ * counters on its own side, the point buttons across the width and the other
+ * actions in one row. Turning the phone only moves them: nothing remounts but
+ * the last actions, so a countdown or an open picker stays.
+ *
  * Teams come as `left` / `right`: their court sides, so the cards, the court,
  * the team actions and the point buttons all line up with the court.
  *
@@ -58,6 +64,7 @@ import ScorePoints from './ScorePoints.jsx'
  * @param {string} [props.scoreFont] CSS font family of scores and countdowns
  * @param {{ timeouts: number, subs: number }} [props.limits] time-outs and substitutions per set
  * @param {object} props.actions the Scoreboard's handlers (see Scoreboard.jsx)
+ * @param {boolean} [props.sideways] the phone is held sideways
  *
  * TeamVM: { side, teamKey, label ('A'|'B'), name (the full name), color, setsWon,
  *   points, timeouts, subs (every substitution of the set, exceptional
@@ -84,7 +91,7 @@ import ScorePoints from './ScorePoints.jsx'
  *   or { state: 'kept', number }: "Keep as game captain" is on; a button
  *   under the court opens the Game captain dialog, actions.gameCaptain) }
  */
-export default function PhoneScoreboard({ setNumber, teams, serving, rally, centre, recent, canUndo, scoreFont = 'inherit', limits = DEFAULT_LIMITS, actions }) {
+export default function PhoneScoreboard({ setNumber, teams, serving, rally, centre, recent, canUndo, scoreFont = 'inherit', limits = DEFAULT_LIMITS, actions, sideways = false }) {
   const { t } = useTranslation()
   // The phone's own pickers: { kind: 'sub', side } | { kind: 'sanction' } | { kind: 'libero' }
   const [sheet, setSheet] = useState(null)
@@ -114,7 +121,7 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
     const observer = new ResizeObserver(measure)
     observer.observe(box)
     return () => observer.disconnect()
-  }, [])
+  }, [sideways])
   const inPlay = rally.status === 'in_play'
   // Continuous play: the point squares from the set's start (Start set
   // before), no Start rally between the rallies
@@ -135,13 +142,35 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
   }
   const paint = { left: paintOf(left), right: paintOf(right) }
   const teamTitle = (team) => `${team.label} · ${team.name}`
+  // Sideways the root is a grid and each part names its place in it; a section
+  // of both teams steps aside (display: contents) for its two halves
+  const area = (gridArea) => (sideways ? { gridArea } : null)
+  const fitKey = sideways ? 'sideways' : 'upright'
+  const perTeam = (style) => (sideways ? { display: 'contents' } : style)
   // The header names the match as it is listed, home – away, and counts the
   // sets in that order: it does not swap with the court sides (the cards do)
   const [home, away] = right.teamKey === 'home' ? [right, left] : [left, right]
 
+  // ---- last actions -------------------------------------------------------
+  // Upright it grows into the height left over (from nothing: what it shows
+  // never sizes it): the screen is filled, no gap. Sideways it sits in the header.
+  const recentBox = (
+    <section ref={recentRef} aria-label={t('scoreboard.phone.recentActions')} data-testid="phone-recent" style={{ flex: '1 1 0px', ...(sideways ? { minWidth: 0, height: 42, padding: '5px 10px' } : { margin: '4px 14px 8px', padding: '6px 10px', minHeight: PHONE_RECENT_MIN_PX }), boxSizing: 'border-box', overflow: 'hidden', borderRadius: 10, background: 'var(--ov-sunken-strong)', display: 'flex', flexDirection: 'column', gap: sideways ? 1 : 3 }}>
+      {recent.length === 0 ? (
+        <span style={{ fontSize: 12, color: 'var(--ov-text-muted)' }}>{t('scoreboard.phone.noActions')}</span>
+      ) : recent.slice(0, sideways ? 2 : recentLines).map((r, i) => (
+        // the time first, small and muted, so the action's text keeps the line
+        <span key={r.id} title={r.time ? `${r.time} ${r.text}` : r.text} style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0, fontSize: 12, lineHeight: '15px', color: i === 0 ? 'var(--ov-text)' : 'var(--ov-text-muted)', fontWeight: i === 0 ? 700 : 500 }}>
+          {r.time && <span data-testid="phone-recent-time" style={{ flex: 'none', fontSize: 10, fontWeight: 600, color: 'var(--ov-text-muted)', fontVariantNumeric: 'tabular-nums' }}>{r.time}</span>}
+          <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.text}</span>
+        </span>
+      ))}
+    </section>
+  )
+
   // ---- header -------------------------------------------------------------
   const header = (
-    <header style={{ flex: 'none', height: 52, display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px 0 14px', borderBottom: '1px solid var(--ov-hairline)', background: 'var(--ov-card)' }}>
+    <header style={{ ...area('header'), ...(sideways ? { margin: '0 -10px' } : null), flex: 'none', height: sideways ? 48 : 52, display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px 0 14px', borderBottom: '1px solid var(--ov-hairline)', background: 'var(--ov-card)' }}>
       {/* "Phone keyboard" while a phone is paired or awaited (PhonePairHost):
           in the header, not over the actions at the bottom; at its left, as
           the middle takes the folded app header's taps (MainHeader
@@ -151,10 +180,12 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
         <span data-testid="phone-header-sets" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--ov-text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {t('scoreboard.phone.setInfo', { set: setNumber, home: home.setsWon, away: away.setsWon })}
         </span>
-        <FitText max={14} min={5} data-testid="phone-header-teams" style={{ fontWeight: 700 }}>
+        {/* key: fitted again when the phone is turned (FitText only fits when its props change) */}
+        <FitText key={fitKey} max={14} min={5} data-testid="phone-header-teams" style={{ fontWeight: 700 }}>
           {home.name} – {away.name}
         </FitText>
       </div>
+      {sideways && recentBox}
       <IconSquare label={t('scoreboard.buttons.undo')} onClick={() => actions.undo()} disabled={!canUndo}>
         <Undo2 size={20} aria-hidden="true" />
       </IconSquare>
@@ -182,7 +213,7 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
       <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, overflow: 'hidden', alignItems: team.side === 'left' ? 'flex-start' : 'flex-end' }}>
         {/* the full name on up to two lines, smaller until it fits the card
             (the short name is retired, 26.11.2026) */}
-        <FitText max={12} min={5} multiline title={team.name} style={{ width: '100%', height: 29, lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: team.side === 'left' ? 'flex-start' : 'flex-end', textAlign: team.side === 'left' ? 'left' : 'right', fontWeight: 700, color: p.ink }}>{teamTitle(team)}</FitText>
+        <FitText key={fitKey} max={12} min={5} multiline title={team.name} style={{ width: '100%', height: 29, lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: team.side === 'left' ? 'flex-start' : 'flex-end', textAlign: team.side === 'left' ? 'left' : 'right', fontWeight: 700, color: p.ink }}>{teamTitle(team)}</FitText>
         <span
           aria-hidden={!isServing}
           data-testid={isServing ? 'phone-serve-pill' : undefined}
@@ -193,9 +224,10 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
           {/* "#" and two digits wide whatever the number: the pill keeps its width from #1 to #12 */}
           {server && <span data-testid="phone-server-number" style={{ flex: 'none', fontVariantNumeric: 'tabular-nums', minWidth: '3.2ch', textAlign: 'left' }}>#{server}</span>}
         </span>
-        <span style={{ ...line, fontSize: 11, fontWeight: 600, color: 'var(--ov-text-muted)' }}>
+        {/* sideways the header's sets do: the height is the court's */}
+        {!sideways && <span style={{ ...line, fontSize: 11, fontWeight: 600, color: 'var(--ov-text-muted)' }}>
           {t('scoreboard.phone.setsWon', { count: team.setsWon })}
-        </span>
+        </span>}
       </div>
     )
     const score = (
@@ -204,7 +236,7 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
       </span>
     )
     return (
-      <div key={team.side} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4, padding: '6px 10px', minWidth: 0, borderRadius: 14, background: isServing ? p.tint : 'var(--ov-card)', border: '1px solid var(--ov-hairline)' }}>
+      <div key={team.side} style={{ ...area(`score-${team.side}`), display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4, padding: '6px 10px', minWidth: 0, borderRadius: 14, background: isServing ? p.tint : 'var(--ov-card)', border: '1px solid var(--ov-hairline)' }}>
         {team.side === 'left' ? <>{info}{score}</> : <>{score}{info}</>}
       </div>
     )
@@ -229,7 +261,10 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
           gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
           gridTemplateRows: 'repeat(3, minmax(0, 1fr))',
           gap: 2,
-          padding: team.side === 'left' ? '6px 12px 6px 8px' : '6px 8px 6px 12px',
+          // (sideways more on the outside: the ball beside a ringed server)
+          padding: sideways
+            ? (team.side === 'left' ? '2px 4px 2px 14px' : '2px 14px 2px 4px')
+            : (team.side === 'left' ? '6px 12px 6px 8px' : '6px 8px 6px 12px'),
           borderRight: team.side === 'left' ? '4px solid var(--ov-text)' : undefined
         }}
       >
@@ -340,11 +375,11 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
         onClick={onClick}
         disabled={disabled}
         style={{
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: PHONE_COUNTER_HEIGHT_PX, minWidth: 0,
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: sideways ? 44 : PHONE_COUNTER_HEIGHT_PX, minWidth: 0,
           // 6px above and below: at Android's larger text (1.3) the label
           // touched the top border with none; at 1.0 the content (37px)
           // still fits the 56px, so the tiles only grow at large text
-          padding: '6px 4px',
+          padding: sideways ? '2px 4px' : '6px 4px',
           borderRadius: 14,
           border: `2px solid ${disabled ? 'var(--ov-hairline-strong)' : p.ink}`,
           background: disabled ? 'var(--ov-sunken-strong)' : p.soft,
@@ -361,7 +396,7 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
     )
   }
   const teamActions = (team) => (
-    <div key={team.side} style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
+    <div key={team.side} style={{ ...area(`counters-${team.side}`), display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
       {counter(team, { label: t('scoreboard.phone.timeOut'), value: team.timeouts, state: countState(team.timeouts, limits.timeouts), disabled: toDisabled(team), onClick: () => actions.timeout(team.side), testId: `phone-timeout-${team.side}` })}
       {/* SUB: the substitution picker (the tablet's dialog, owner 23.11.2026);
           at 6 of 6 it says so and keeps "Injury / exceptional" */}
@@ -376,7 +411,7 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
   const countdown = ({ countdown: value, countdownText, total }, warnAt, size = 48) => (
     <>
       <div data-testid="phone-countdown" style={{ flex: 'none', fontSize: size, lineHeight: 1, fontWeight: 800, fontFamily: scoreFont, fontVariantNumeric: 'tabular-nums', color: value <= warnAt ? 'var(--danger)' : 'var(--ov-text)' }}>{countdownText ?? value}</div>
-      <div style={{ flex: 'none', width: '70%', height: 6, borderRadius: 3, overflow: 'hidden', background: 'var(--ov-hairline)' }}>
+      <div style={{ ...(sideways ? { flex: '1 1 0px' } : { flex: 'none', width: '70%' }), height: 6, borderRadius: 3, overflow: 'hidden', background: 'var(--ov-hairline)' }}>
         <div style={{ width: `${total > 0 ? Math.max(0, Math.min(1, value / total)) * 100 : 0}%`, height: '100%', marginLeft: 'auto', borderRadius: 3, background: value <= warnAt ? 'var(--danger)' : 'var(--accent)', transition: 'width 1s linear' }} />
       </div>
     </>
@@ -394,10 +429,11 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
   // shorter screen their row grows to them (the view scrolls) rather than
   // them running over the rest. At 154px, and 172px when "Time-out: <long
   // team name>" took two lines, they scrolled on a 375x740 phone (2026-10-20).
-  const countdownCard = { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, flex: 1, padding: 8, boxSizing: 'border-box', borderRadius: 16, background: 'var(--ov-card)', border: '1px solid var(--ov-hairline)' }
+  // Sideways there is width and no height: title, countdown and button in one line.
+  const countdownCard = { display: 'flex', flexDirection: sideways ? 'row' : 'column', alignItems: 'center', justifyContent: 'center', gap: sideways ? 16 : 4, flex: 1, padding: sideways ? '4px 16px' : 8, boxSizing: 'border-box', borderRadius: 16, background: 'var(--ov-card)', border: '1px solid var(--ov-hairline)' }
   const cardButton = { ...outlineButton, minHeight: 40, width: 'auto', padding: '0 24px' }
   // One line, cut short: a second line pushed the card past the point buttons
-  const cardTitle = { maxWidth: '100%', fontSize: 14, lineHeight: 1.2, fontWeight: 700, color: 'var(--ov-text-secondary)', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
+  const cardTitle = { maxWidth: sideways ? '35%' : '100%', fontSize: 14, lineHeight: 1.2, fontWeight: 700, color: 'var(--ov-text-secondary)', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
   if (centre?.kind === 'timeout') {
     overlay = (
       <div style={countdownCard}>
@@ -412,14 +448,14 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
     // The two switches side by side, as the two point buttons they stand for
     const switchButton = { ...darkButton, minHeight: 44, padding: '2px 6px', fontSize: 14, lineHeight: 1.15, textAlign: 'center', gap: 6 }
     overlay = (
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8, flex: 1 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+      <div style={{ display: 'flex', flexDirection: sideways ? 'row' : 'column', alignItems: sideways ? 'center' : undefined, justifyContent: 'center', gap: 8, flex: 1 }}>
+        <div style={{ ...(sideways ? { flex: '2 1 0px' } : null), display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
           <button type="button" style={switchButton} onClick={() => actions.set5SwitchSides()}><span aria-hidden="true">⇄</span>{t('scoreboard.buttons.switchSides')}</button>
           <button type="button" style={switchButton} onClick={() => actions.set5SwitchServe()}>{t('scoreboard.buttons.switchServe')}</button>
         </div>
-        <button type="button" style={{ ...bigButton, background: 'var(--ov-success)', color: '#ffffff' }} onClick={() => actions.set5Confirm()}>{centre.confirmLabel}</button>
+        <button type="button" style={{ ...bigButton, ...(sideways ? { flex: '1.5 1 0px', width: 'auto' } : null), background: 'var(--ov-success)', color: '#ffffff' }} onClick={() => actions.set5Confirm()}>{centre.confirmLabel}</button>
         {typeof centre.countdown === 'number' && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>{breakCountdown(centre, 30, 32)}</div>
+          <div style={{ ...(sideways ? { flex: '1 1 0px' } : null), display: 'flex', flexDirection: sideways ? 'row' : 'column', alignItems: 'center', gap: sideways ? 8 : 4 }}>{breakCountdown(centre, 30, 32)}</div>
         )}
       </div>
     )
@@ -453,21 +489,23 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
   // not narrower, then the court gets lower, so they and the action grid stay
   // on screen without scrolling; the root is the size container that
   // measures what is left (phoneLayout.js has the heights).
-  const squareClass = 'phone-square'
+  // Sideways they are wide, as high as their row.
+  const squareClass = sideways ? undefined : 'phone-square'
+  const squareSize = sideways ? { minHeight: PHONE_SQUARE_MIN_PX } : null
   const pointLabel = (team) => t('scoreboard.buttons.pointTeam', { team: team.label })
   // Continuous play: held about 2 s, its fill and "Hold" in the square
   const holdPointButton = (team) => (
     <HoldToConfirmButton
       key={team.side}
       data-help-id={`scoreboard-point-${team.side}`}
-      className={`${squareClass} hold-hint`}
+      className={sideways ? 'hold-hint' : `${squareClass} hold-hint`}
       label={pointLabel(team)}
       caption={t('scoreboard.holdCaption')}
       ariaLabel={t('scoreboard.holdPointLabel', { point: pointLabel(team), seconds: rally.holdSeconds ?? 2 })}
       onConfirm={() => actions.holdPoint?.(team.side)}
       onShortPress={() => actions.pointHeldTooShort?.()}
       apiRef={actions.pointHoldRef?.(team.side) ?? null}
-      style={{ minWidth: 0, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', ...paint[team.side].fill }}
+      style={{ minWidth: 0, ...squareSize, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', ...paint[team.side].fill }}
       contentStyle={{ fontSize: 24, fontWeight: 800, lineHeight: 1.1 }}
     />
   )
@@ -479,7 +517,7 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
       aria-label={t('scoreboard.buttons.pointTeam', { team: team.label })}
       onClick={(e) => actions.point(team.side, e)}
       className={squareClass}
-      style={{ minWidth: 0, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', ...paint[team.side].fill }}
+      style={{ minWidth: 0, ...squareSize, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', ...paint[team.side].fill }}
     >
       {/* "Point A", no "+1": a point is always one */}
       <span aria-hidden="true" style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.1 }}>{t('scoreboard.buttons.pointTeam', { team: team.label })}</span>
@@ -508,22 +546,37 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
     </button>
   )
 
+  const signaturesMissing = left.signaturesMissing?.length > 0 || right.signaturesMissing?.length > 0
+  const gameCaptains = !!(left.gameCaptain || right.gameCaptain)
+  const requestBlock = idle && rally.requestBlockText
+  // Sideways: the rows that are not always there, between the court and the point buttons
+  const extraRows = [signaturesMissing && 'signatures', gameCaptains && 'captains', requestBlock && 'block'].filter(Boolean)
+  const rootLayout = sideways
+    ? {
+        display: 'grid', columnGap: 8, rowGap: 6, padding: '0 10px 8px', boxSizing: 'border-box', maxWidth: 1000,
+        gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr)',
+        gridTemplateAreas: ['header header header', 'score-left court score-right', 'counters-left court counters-right', ...extraRows.map(r => `${r} ${r} ${r}`), 'points points points', 'more more more'].map(r => `"${r}"`).join(' '),
+        gridTemplateRows: ['auto', 'minmax(min-content, 2fr)', 'minmax(min-content, 1fr)', ...extraRows.map(() => 'auto'), 'minmax(min-content, 2fr)', 'auto'].join(' ')
+      }
+    : { display: 'flex', flexDirection: 'column', maxWidth: 600 }
+
   return (
     <div
       className="ov-kit phone-scoreboard"
+      data-sideways={sideways || undefined}
       data-testid="phone-scoreboard"
-      style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0, height: '100%', width: '100%', maxWidth: 600, margin: '0 auto', containerType: 'size', '--phone-square-reserve': `${PHONE_SQUARE_RESERVE_PX}px`, '--phone-square-min': `${PHONE_SQUARE_MIN_PX}px`, '--phone-court-min': `${PHONE_COURT_MIN_PX}px`, overflowY: 'auto', overflowX: 'hidden', background: 'var(--ov-page-top)', color: 'var(--ov-text)', fontFamily: 'var(--font-sans)' }}
+      style={{ ...rootLayout, flex: '1 1 auto', minHeight: 0, height: '100%', width: '100%', margin: '0 auto', containerType: 'size', '--phone-square-reserve': `${PHONE_SQUARE_RESERVE_PX}px`, '--phone-square-min': `${PHONE_SQUARE_MIN_PX}px`, '--phone-court-min': `${PHONE_COURT_MIN_PX}px`, overflowY: 'auto', overflowX: 'hidden', background: 'var(--ov-page-top)', color: 'var(--ov-text)', fontFamily: 'var(--font-sans)' }}
     >
       {header}
 
-      <section aria-label={t('scoreboard.phone.score')} style={{ flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, padding: '10px 12px 6px' }}>
+      <section aria-label={t('scoreboard.phone.score')} style={perTeam({ flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, padding: '10px 12px 6px' })}>
         {scoreCard(left)}
         {scoreCard(right)}
       </section>
 
-      <section aria-label={t('scoreboard.phone.court')} style={{ flex: 'none', padding: '6px 12px 4px' }}>
+      <section aria-label={t('scoreboard.phone.court')} style={sideways ? { gridArea: 'court', display: 'grid', minHeight: PHONE_COURT_SIDEWAYS_MIN_PX } : { flex: 'none', padding: '6px 12px 4px' }}>
         {/* 2:1, lower on a short screen (.phone-court in styles.css) */}
-        <div className="phone-court" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', borderRadius: 16, background: COURT_SURFACE, border: '2px solid var(--ov-hairline-strong)', overflow: 'hidden' }}>
+        <div className={sideways ? undefined : 'phone-court'} style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', borderRadius: 16, background: COURT_SURFACE, border: '2px solid var(--ov-hairline-strong)', overflow: 'hidden' }}>
           {courtHalf(left)}
           {courtHalf(right)}
         </div>
@@ -531,8 +584,8 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
 
       {/* A coach or captain has not signed yet: under its team's court half,
           until the match starts */}
-      {(left.signaturesMissing?.length > 0 || right.signaturesMissing?.length > 0) && (
-        <section aria-label={t('roster.signatures')} style={{ flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, padding: '4px 12px 0' }}>
+      {signaturesMissing && (
+        <section aria-label={t('roster.signatures')} style={{ ...area('signatures'), flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, padding: '4px 12px 0' }}>
           {[left, right].map(team => team.signaturesMissing?.length > 0 ? (
             <MissingSignatureButton
               key={team.side}
@@ -549,8 +602,8 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
       {/* The Game captain button, as on the tablet: while a game captain is
           needed, or quiet with the kept player's number while "Keep as game
           captain" is on (where the scorer turns it off) */}
-      {(left.gameCaptain || right.gameCaptain) && (
-        <section aria-label={t('scoreboard.captainOnCourt.selectTitle', 'Game captain')} style={{ flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, padding: '4px 12px 0' }}>
+      {gameCaptains && (
+        <section aria-label={t('scoreboard.captainOnCourt.selectTitle', 'Game captain')} style={{ ...area('captains'), flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, padding: '4px 12px 0' }}>
           {[left, right].map(team => team.gameCaptain ? (
             <button
               key={team.side}
@@ -578,32 +631,20 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
         </section>
       )}
 
-      {/* Grows into the height left over (from nothing: what it shows never
-          sizes it): the screen is filled, no gap */}
-      <section ref={recentRef} aria-label={t('scoreboard.phone.recentActions')} data-testid="phone-recent" style={{ flex: '1 1 0px', margin: '4px 14px 8px', padding: '6px 10px', minHeight: PHONE_RECENT_MIN_PX, boxSizing: 'border-box', overflow: 'hidden', borderRadius: 10, background: 'var(--ov-sunken-strong)', display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {recent.length === 0 ? (
-          <span style={{ fontSize: 12, color: 'var(--ov-text-muted)' }}>{t('scoreboard.phone.noActions')}</span>
-        ) : recent.slice(0, recentLines).map((r, i) => (
-          // the time first, small and muted, so the action's text keeps the line
-          <span key={r.id} title={r.time ? `${r.time} ${r.text}` : r.text} style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0, fontSize: 12, lineHeight: '15px', color: i === 0 ? 'var(--ov-text)' : 'var(--ov-text-muted)', fontWeight: i === 0 ? 700 : 500 }}>
-            {r.time && <span data-testid="phone-recent-time" style={{ flex: 'none', fontSize: 10, fontWeight: 600, color: 'var(--ov-text-muted)', fontVariantNumeric: 'tabular-nums' }}>{r.time}</span>}
-            <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.text}</span>
-          </span>
-        ))}
-      </section>
+      {!sideways && recentBox}
 
-      <section aria-label={t('scoreboard.phone.teamActions')} style={{ flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, padding: '0 12px 8px' }}>
+      <section aria-label={t('scoreboard.phone.teamActions')} style={perTeam({ flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, padding: '0 12px 8px' })}>
         {teamActions(left)}
         {teamActions(right)}
         {/* Why the time-outs / substitutions are closed: the set interval (a replay pending has no line) */}
-        {idle && rally.requestBlockText && (
-          <p data-testid="phone-request-block" style={{ gridColumn: '1 / -1', margin: '-2px 0 0', fontSize: 12, lineHeight: '15px', color: 'var(--ov-text-secondary)', textAlign: 'center' }}>
+        {requestBlock && (
+          <p data-testid="phone-request-block" style={{ ...(sideways ? { gridArea: 'block', margin: 0 } : { gridColumn: '1 / -1', margin: '-2px 0 0' }), fontSize: 12, lineHeight: '15px', color: 'var(--ov-text-secondary)', textAlign: 'center' }}>
             {rally.requestBlockText}
           </p>
         )}
       </section>
 
-      <section aria-label={t('scoreboard.phone.pointButtons')} style={{ flex: 'none', position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, padding: '0 12px 8px' }}>
+      <section aria-label={t('scoreboard.phone.pointButtons')} style={{ ...area('points'), flex: 'none', position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, padding: sideways ? 0 : '0 12px 8px' }}>
         <RallyTapNotice id={rally.tapNotice} message={rally.tapNoticeText} />
         {pointsOnScreen && !centre ? (
           <>{pointButton(left)}{pointButton(right)}</>
@@ -614,14 +655,14 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
                 the point buttons are low, the row grows to the centre's
                 height (the view scrolls) rather than a countdown or the
                 deciding set's setup running over the actions */}
-            <div aria-hidden="true" className={squareClass} style={{ gridRow: 1, gridColumn: 1 }} />
-            <div aria-hidden="true" className={squareClass} style={{ gridRow: 1, gridColumn: 2 }} />
+            <div aria-hidden="true" className={squareClass} style={{ ...squareSize, gridRow: 1, gridColumn: 1 }} />
+            <div aria-hidden="true" className={squareClass} style={{ ...squareSize, gridRow: 1, gridColumn: 2 }} />
             <div data-testid="phone-centre" style={{ gridRow: 1, gridColumn: '1 / -1', minWidth: 0, display: 'flex', flexDirection: 'column' }}>{overlay}</div>
           </>
         )}
       </section>
 
-      <section aria-label={t('scoreboard.phone.moreActions')} style={{ flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, padding: '0 12px 14px' }}>
+      <section aria-label={t('scoreboard.phone.moreActions')} style={{ ...area('more'), flex: 'none', display: 'grid', gridTemplateColumns: `repeat(${sideways ? 7 : 4}, minmax(0, 1fr))`, gap: 6, padding: sideways ? 0 : '0 12px 14px' }}>
         {gridButton('libero', t('scoreboard.phone.libero'), () => setSheet({ kind: 'libero' }), { disabled: !idle || rally.isRallyReplayed })}
         {gridButton('sanction', t('scoreboard.sanction'), () => setSheet({ kind: 'sanction' }), { disabled: rally.status !== 'idle' })}
         {/* Continuous play: one cell for the two, from the set's start (the
@@ -637,7 +678,7 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
           </>}
         {gridButton('rosters', t('scoreboard.rosters'), () => actions.rosters(), { muted: true })}
         {gridButton('scoresheet', t('scoreboard.phone.scoresheet'), () => actions.scoresheet(), { muted: true })}
-        {gridButton('remarks', t('scoreboard.phone.remarks'), () => actions.remarks(), { muted: true, span: 2 })}
+        {gridButton('remarks', t('scoreboard.phone.remarks'), () => actions.remarks(), { muted: true, span: sideways ? 1 : 2 })}
       </section>
 
       {sheet?.kind === 'sub' && (

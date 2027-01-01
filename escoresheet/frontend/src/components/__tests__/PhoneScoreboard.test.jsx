@@ -358,7 +358,7 @@ describe('Scoreboard: the phone layout', () => {
     await waitFor(() => expect(view.getByTestId('phone-score-right').textContent).toBe('2'))
   }, 60000)
 
-  it('a phone turned sideways keeps the phone layout, its dialogs and countdown, under a notice', async () => {
+  it('a phone turned sideways keeps the phone layout and its countdown, laid out wide with every action', async () => {
     const screenSize = { width: window.screen.width, height: window.screen.height }
     Object.defineProperty(window.screen, 'width', { value: 390, configurable: true })
     Object.defineProperty(window.screen, 'height', { value: 844, configurable: true })
@@ -378,21 +378,24 @@ describe('Scoreboard: the phone layout', () => {
       await waitFor(() => expect(view.getByTestId('phone-countdown')).toBeTruthy())
       const scoreboardRoot = document.querySelector('.match-record')
 
-      // turned sideways: same screen (not remounted), the notice over it
+      const actionsOf = () => [...phone().querySelectorAll('button')].map(b => b.getAttribute('data-testid') || b.getAttribute('aria-label') || b.textContent).sort()
+      const upright = actionsOf()
+
+      // turned sideways: same screen (not remounted), wide, no button lost
       setViewport(844, 390)
       fireEvent(window, new Event('resize'))
-      await waitFor(() => expect(screen.getByTestId('phone-sideways-notice')).toBeTruthy())
-      expect(phone()).toBeTruthy()
+      await waitFor(() => expect(phone().dataset.sideways).toBe('true'))
+      expect(actionsOf()).toEqual(upright)
       expect(document.querySelector('.match-record')).toBe(scoreboardRoot)
       expect(document.querySelector('.rally-controls')).toBeNull()
       // no "enable tablet mode" banner on a phone
       expect(screen.queryByText(/Small screen detected/)).toBeNull()
       expect(screen.getByTestId('phone-countdown')).toBeTruthy()
 
-      // upright again: the notice goes, the countdown is still running
+      // upright again: the countdown is still running
       setViewport(390, 844)
       fireEvent(window, new Event('resize'))
-      await waitFor(() => expect(screen.queryByTestId('phone-sideways-notice')).toBeNull())
+      await waitFor(() => expect(phone().dataset.sideways).toBeUndefined())
       expect(screen.getByTestId('phone-countdown')).toBeTruthy()
       expect(document.querySelector('.match-record')).toBe(scoreboardRoot)
     } finally {

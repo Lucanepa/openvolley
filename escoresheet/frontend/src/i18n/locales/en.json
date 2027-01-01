@@ -1264,8 +1264,6 @@
       "onCourt": "on court",
       "injured": "injured",
       "redesignate": "Re-designate libero",
-      "sidewaysTitle": "Hold the device upright, or zoom out.",
-      "sidewaysBody": "The match keeps running.",
       "sanctionOnePlayer": "Or one player",
       "lineupOptional": "{{team}} · optional"
     },

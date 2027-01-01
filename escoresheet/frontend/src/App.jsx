@@ -4015,8 +4015,8 @@ export default function App() {
   // The scoring screen in its phone layout (the display mode as the
   // Scoreboard reads it: its options write localStorage), and the match end
   // it leads to (signatures, approval): both get past the size gate on a phone
-  // It is kept on a phone turned sideways: the scoring screen stays mounted
-  // under its "hold the phone upright" notice, with its dialogs and countdowns
+  // It is kept on a phone turned sideways: the scoring screen stays mounted,
+  // with its dialogs and countdowns
   const phoneLayoutOn = phoneLayoutKept(readStoredDisplayMode(), viewportSize)
   // A copy closed on the server shows its dialog in place of the scoring
   // screen (closedCopyOpen): no phone scoring layout, no size gate over it

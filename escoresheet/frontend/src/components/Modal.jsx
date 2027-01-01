@@ -19,7 +19,7 @@ import { DialogHelpButton } from './help/HelpButton.jsx'
 // button sits in its own `.ov-kit` box, so the legacy `button` rule (scoring
 // green) cannot reach it.
 const OVERLAY = 'no-print fixed inset-0 bg-stone-900/50 backdrop-blur-sm'
-const PANEL = 'bg-white rounded-2xl shadow-2xl p-5 max-h-[85vh] overflow-auto text-stone-800'
+const PANEL = 'bg-white rounded-2xl shadow-2xl p-5 max-h-[85vh] phone-wide:max-h-[calc(var(--ov-vh100)-1rem)] overflow-auto text-stone-800'
 
 /** The overlay's padding that centres its panel in the left or right half. */
 export const halfOverlay = (side) => (side === 'left' ? { paddingRight: '50vw' } : side === 'right' ? { paddingLeft: '50vw' } : null)
@@ -56,7 +56,8 @@ export default function Modal({ title, open, onClose, children, width = 800, hid
   if (!open) return null
 
   // Modal dimensions should NOT be scaled - scaling is for scoreboard content, not UI chrome
-  const modalWidth = width === 'auto' ? 'auto' : `min(95vw,${width}px)`
+  // clear of the notch of a phone held sideways (100vw counts it)
+  const modalWidth = width === 'auto' ? 'auto' : `min(95vw,${width}px,calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)))`
 
   // Stop all clicks/touches on backdrop to prevent interaction with elements behind modal
   const handleBackdropClick = (e) => {

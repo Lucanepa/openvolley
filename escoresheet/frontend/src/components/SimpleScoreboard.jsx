@@ -7,6 +7,7 @@ import TeamShirt from './TeamShirt'
 import TeamColourPicker from './TeamColourPicker'
 import { Button, Field, Input, cn, FOCUS_RING, backdropDismiss, confirmDialog } from '../ui'
 import { readableText } from '../utils/teamColours'
+import { restOrientation, unlockOrientation } from '../utils/nativeOrientation'
 import {
   addPoint, removePoint, finishSet, canFinishSet, swapSides, undo, canUndo, setTeams, resetBoard,
   setsWon, currentSet, hasScore, sides, loadBoard, saveBoard, MAX_NAME
@@ -25,6 +26,11 @@ export default function SimpleScoreboard({ onExit, isFullscreen = false, toggleF
   const { t } = useTranslation()
   const [board, setBoard] = useState(() => loadBoard())
   const [teamsOpen, setTeamsOpen] = useState(false)
+  // A phone, upright elsewhere in the app, turns freely here
+  useEffect(() => {
+    unlockOrientation()
+    return () => { restOrientation() }
+  }, [])
   // Teams or the reset question is open: the keys stay off. Its own flag, not
   // a look for [role=dialog]: the help panel stays mounted (off screen) as one
   const busy = useRef(false)
