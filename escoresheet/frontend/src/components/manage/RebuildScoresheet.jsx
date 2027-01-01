@@ -129,7 +129,7 @@ export default function RebuildScoresheet({ matchData, remark, title, onDone, on
       aria-labelledby="rebuild-scoresheet-title"
       data-testid="rebuild-scoresheet"
       className="no-print"
-      style={{ position: 'fixed', inset: 0, zIndex: 990, display: 'flex', flexDirection: 'column', background: '#f3f4f6' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 990, paddingTop: 'env(safe-area-inset-top, 0px)', display: 'flex', flexDirection: 'column', background: '#f3f4f6' }}
     >
       <div className="ov-kit flex shrink-0 items-center gap-3 border-b border-stone-200/70 bg-white px-3" style={{ height: BAR_PX }}>
         <Button ref={cancelRef} variant="secondary" size="lg" icon={X} onClick={cancel} data-testid="rebuild-scoresheet-cancel" className="shrink-0">

@@ -96,7 +96,7 @@ export default function RefereeRosters({ bundle, onClose }) {
       aria-labelledby="referee-rosters-title"
       data-testid="referee-rosters-view"
       className="no-print"
-      style={{ position: 'fixed', inset: 0, zIndex: 990, display: 'flex', flexDirection: 'column', background: 'var(--bg, #f5f5f4)' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 990, paddingTop: 'env(safe-area-inset-top, 0px)', display: 'flex', flexDirection: 'column', background: 'var(--bg, #f5f5f4)' }}
     >
       <div
         className="ov-kit flex shrink-0 items-center gap-3 border-b border-stone-200/70 bg-white"

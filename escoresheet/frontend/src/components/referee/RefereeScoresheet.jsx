@@ -56,7 +56,7 @@ export default function RefereeScoresheet({ bundle, receivedAt = null, onClose }
       className="no-print"
       // Over the dashboard, under its dialogs (Modal: 1000): the "Recorded by
       // the scorer" popup and "Scorer needs attention" still show over the sheet
-      style={{ position: 'fixed', inset: 0, zIndex: 990, display: 'flex', flexDirection: 'column', background: '#f3f4f6' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 990, paddingTop: 'env(safe-area-inset-top, 0px)', display: 'flex', flexDirection: 'column', background: '#f3f4f6' }}
     >
       <div
         className="ov-kit flex shrink-0 items-center gap-3 border-b border-stone-200/70 bg-white"
