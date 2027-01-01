@@ -168,6 +168,13 @@ describe('openAppWindow in the Android app (Capacitor)', () => {
     spy.mockRestore()
   })
 
+  it('keeps the Back bar clear of the iPhone status bar and notch', () => {
+    open('/scoresheet/?matchId=7')
+    const { style } = document.querySelector('[data-testid="app-window"]')
+    expect(style.paddingTop).toBe('env(safe-area-inset-top, 0px)')
+    expect(style.paddingLeft).toBe('env(safe-area-inset-left, 0px)')
+  })
+
   it('keeps the screen underneath mounted and returns to it with Back', () => {
     const screen = document.createElement('div')
     screen.id = 'scoreboard'

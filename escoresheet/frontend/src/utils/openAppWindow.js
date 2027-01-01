@@ -290,7 +290,10 @@ export function showInAppView(href, { title, win = window } = {}) {
   // volleyui: white bar, stone hairline, dark text, red accent
   const root = el(doc, 'div', {
     position: 'fixed', inset: '0', zIndex: '2147483000', background: '#ffffff',
-    display: 'flex', flexDirection: 'column'
+    display: 'flex', flexDirection: 'column',
+    // iPhone / iPad: keep the Back bar out from under the status bar and the notch (as .app-root)
+    paddingTop: 'env(safe-area-inset-top, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)',
+    paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)'
   }, { role: 'dialog', 'aria-modal': 'true', 'data-testid': 'app-window' })
   const bar = el(doc, 'div', {
     flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', minHeight: '52px',
