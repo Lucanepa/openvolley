@@ -32,6 +32,17 @@ describe('PhoneScoreboard held sideways: the last action and the connection', ()
     expect(screen.getByTestId('phone-recent').textContent).toBe('20:05Point A20:00Set start')
   })
 
+  it('the scores stand beside Start rally and, in a rally, over the point buttons, one each', () => {
+    const { rerender } = render(<PhoneScoreboard {...base} teams={teams} sideways />)
+    for (const side of ['left', 'right']) {
+      const tile = screen.getByTestId(`phone-score-${side}`).parentElement
+      expect(tile.parentElement).toBe(screen.getByTestId('phone-centre').parentElement)
+      expect(tile.style.pointerEvents).toBe('none')
+    }
+    rerender(<PhoneScoreboard {...base} teams={teams} sideways rally={{ ...base.rally, status: 'in_play' }} />)
+    expect(screen.getByTestId('phone-score-left').parentElement.parentElement).toBe(screen.getByText('Point A').closest('section'))
+  })
+
   it('says under it that the connection is lost', () => {
     const view = (lost) => <ConnectionLostContext.Provider value={lost}><PhoneScoreboard {...base} teams={teams} recent={recent} sideways /></ConnectionLostContext.Provider>
     const { rerender } = render(view(false))
