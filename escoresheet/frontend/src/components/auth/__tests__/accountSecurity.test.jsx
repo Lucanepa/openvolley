@@ -12,7 +12,8 @@ vi.mock('react-i18next', () => ({
   })
 }))
 
-vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1', email: 'anna@example.ch' } }) }))
+const auth = vi.hoisted(() => ({ access: null }))
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1', email: 'anna@example.ch' }, access: auth.access }) }))
 
 const pk = vi.hoisted(() => ({ possible: true }))
 vi.mock('../../../lib/passkeys', async (importOriginal) => {
@@ -35,6 +36,7 @@ import { runPasskeySignIn } from '../../../lib/passkeys'
 
 beforeEach(() => {
   pk.possible = true
+  auth.access = null
   for (const fn of Object.values(api)) fn.mockReset()
   api.listPasskeys.mockResolvedValue({ data: { passkeys: [{ id: 'pk-1', label: 'iPhone · Safari', created_at: '2026-11-01T10:00:00Z', last_used_at: null }] }, error: null })
   api.listSessions.mockResolvedValue({ data: { sessions: [
@@ -69,6 +71,19 @@ describe('removing a passkey', () => {
     fireEvent.click(screen.getByRole('button', { name: 'accountSecurity.usePasskey' }))
     await waitFor(() => expect(api.removePasskey).toHaveBeenCalledWith('pk-1', { password: undefined }))
     expect(api.reauth).toHaveBeenCalledWith({}, runPasskeySignIn)
+  })
+})
+
+describe('adding a passkey', () => {
+  it('locked admin rights: the card above adds it, no second button here; unlocked, the list is read again and the button is back', async () => {
+    auth.access = { adminLocked: true }
+    const { rerender } = render(<PasskeySection />)
+    expect(await screen.findByText('iPhone · Safari')).toBeTruthy()
+    expect(screen.queryByTestId('passkey-add')).toBeNull()
+    auth.access = { adminLocked: false }
+    rerender(<PasskeySection />)
+    expect(screen.getByTestId('passkey-add')).toBeTruthy()
+    await waitFor(() => expect(api.listPasskeys).toHaveBeenCalledTimes(2))
   })
 })
 

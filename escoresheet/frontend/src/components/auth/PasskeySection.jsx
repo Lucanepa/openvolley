@@ -26,7 +26,8 @@ function shortDate(value, lang) {
  */
 export default function PasskeySection({ className }) {
   const { t, i18n } = useTranslation()
-  const { user } = useAuth()
+  const { user, access } = useAuth()
+  const locked = !!access?.adminLocked // then the card above adds one (AdminPasskeyCard): one button, not two
   const [possible] = useState(() => passkeysPossible())
   const [entries, setEntries] = useState(null)
   const [loadError, setLoadError] = useState('')
@@ -51,7 +52,7 @@ export default function PasskeySection({ className }) {
   useEffect(() => {
     if (possible && user) void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [possible, user?.id])
+  }, [possible, user?.id, locked])
 
   if (!possible || !user) return null
 
@@ -154,7 +155,7 @@ export default function PasskeySection({ className }) {
             </div>
           </form>
         )}
-        {adding ? (
+        {locked ? null : adding ? (
           <form onSubmit={add} className="mt-3 space-y-2">
             <Field label={t('passkeys.passwordPrompt')}>
               <Input size="lg" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
