@@ -1236,6 +1236,7 @@
       "setInfo": "Set {{set}} · sets {{home}} : {{away}}",
       "setsWon": "Sets : {{count}}",
       "serveNumber": "Service #{{number}}",
+      "connectionLost": "Pas de connexion, match enregistré",
       "timeOut": "Temps-mort",
       "courtPlayer": "Joueur {{number}}, équipe {{team}}",
       "markCaptain": "capitaine",
@@ -1262,8 +1263,6 @@
       "onCourt": "sur le terrain",
       "injured": "blessé",
       "redesignate": "Re-désigner le libéro",
-      "sidewaysTitle": "Tiens l’appareil à la verticale, ou réduis l’affichage.",
-      "sidewaysBody": "Le match continue.",
       "sanctionOnePlayer": "Ou un joueur",
       "lineupOptional": "{{team}} · facultative"
     },

@@ -1241,7 +1241,8 @@
       "setInfo": "Satz {{set}} · Sätz {{home}} : {{away}}",
       "setsWon": "Sätz: {{count}}",
       "serveNumber": "Ufschlag #{{number}}",
-      "timeOut": "Auszeit",
+      "connectionLost": "Kei Verbindig, Spiel gspeicheret",
+      "timeOut": "TO",
       "courtPlayer": "Spieler {{number}}, Team {{team}}",
       "markCaptain": "Kapitän",
       "markLibero": "Libero",
@@ -1267,8 +1268,6 @@
       "onCourt": "uf em Fäld",
       "injured": "verletzt",
       "redesignate": "Libero neu benenne",
-      "sidewaysTitle": "Grät ufrächt halte oder d Azeig verchleinere.",
-      "sidewaysBody": "S Spiil lauft wiiter.",
       "sanctionOnePlayer": "Oder en Spieler",
       "lineupOptional": "{{team}} · optional"
     },

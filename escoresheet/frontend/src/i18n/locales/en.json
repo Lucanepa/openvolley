@@ -1238,6 +1238,7 @@
       "setInfo": "Set {{set}} · sets {{home}} : {{away}}",
       "setsWon": "Sets won: {{count}}",
       "serveNumber": "Serve #{{number}}",
+      "connectionLost": "No connection, match saved",
       "timeOut": "Time-out",
       "courtPlayer": "Player {{number}}, team {{team}}",
       "markCaptain": "captain",
@@ -1264,8 +1265,6 @@
       "onCourt": "on court",
       "injured": "injured",
       "redesignate": "Re-designate libero",
-      "sidewaysTitle": "Hold the device upright, or zoom out.",
-      "sidewaysBody": "The match keeps running.",
       "sanctionOnePlayer": "Or one player",
       "lineupOptional": "{{team}} · optional"
     },

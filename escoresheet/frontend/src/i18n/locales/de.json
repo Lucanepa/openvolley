@@ -1230,7 +1230,8 @@
       "setInfo": "Satz {{set}} · Sätze {{home}} : {{away}}",
       "setsWon": "Sätze: {{count}}",
       "serveNumber": "Aufschlag #{{number}}",
-      "timeOut": "Auszeit",
+      "connectionLost": "Keine Verbindung, Spiel gespeichert",
+      "timeOut": "TO",
       "courtPlayer": "Spieler {{number}}, Team {{team}}",
       "markCaptain": "Kapitän",
       "markLibero": "Libero",
@@ -1256,8 +1257,6 @@
       "onCourt": "auf dem Feld",
       "injured": "verletzt",
       "redesignate": "Libero neu benennen",
-      "sidewaysTitle": "Gerät hochkant halten oder die Anzeige verkleinern.",
-      "sidewaysBody": "Das Spiel läuft weiter.",
       "sanctionOnePlayer": "Oder ein Spieler",
       "lineupOptional": "{{team}} · freiwillig"
     },

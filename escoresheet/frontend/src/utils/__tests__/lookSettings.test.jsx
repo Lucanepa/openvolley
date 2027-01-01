@@ -194,9 +194,9 @@ describe('the line-up cover follows the blur switch', () => {
     expect(cover.style.background).toBe('rgb(15, 23, 42)')
   })
 
-  it('the scoring screen\'s full-screen notices (turn the tablet, turn the phone back) only dim with the blur off', () => {
+  it('the scoring screen\'s full-screen notice (turn the tablet) only dims with the blur off', () => {
     const scoreboard = readFileSync(resolve(__dirname, '../../components/Scoreboard.jsx'), 'utf8')
-    expect(scoreboard.match(/\.\.\.\(liteGraphicsOn\(\) \? null : \{ backdropFilter: 'blur\(4px\)' \}\),/g)).toHaveLength(2)
+    expect(scoreboard.match(/\.\.\.\(liteGraphicsOn\(\) \? null : \{ backdropFilter: 'blur\(4px\)' \}\),/g)).toHaveLength(1)
     expect(scoreboard).not.toMatch(/^\s*backdropFilter: 'blur\(\d+px\)',$/m)
   })
 

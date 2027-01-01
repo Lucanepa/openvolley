@@ -439,6 +439,14 @@
   }
 }
 
+/* A phone held sideways: wide and low (a tablet's keyboard leaves it wider).
+   styles.css "Line-up entry modal" has the same query. */
+@custom-variant phone-wide {
+  @media screen and (orientation: landscape) and (max-width: 940px) and (max-height: 480px) {
+    @slot;
+  }
+}
+
 @custom-variant home-short {
   @media screen and (max-width: 899.98px) and (max-height: 820px) {
     @slot;

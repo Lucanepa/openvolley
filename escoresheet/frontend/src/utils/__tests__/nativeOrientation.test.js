@@ -16,7 +16,7 @@ const pluginProxy = new Proxy(so, {
 })
 vi.mock('@capacitor/screen-orientation', () => ({ ScreenOrientation: pluginProxy }))
 
-const { lockLandscape, lockPortrait, unlockOrientation } = await import('../nativeOrientation')
+const { lockLandscape, lockPortrait, restOrientation, unlockOrientation } = await import('../nativeOrientation')
 
 describe('nativeOrientation', () => {
   beforeEach(() => {
@@ -66,6 +66,20 @@ describe('nativeOrientation', () => {
       delete window.screen.orientation
       await lockPortrait()
       expect(so.lock).toHaveBeenLastCalledWith({ orientation: 'portrait' })
+    })
+
+    it('away from a scoreboard a phone is upright, a tablet rotates freely', async () => {
+      const size = { width: window.screen.width, height: window.screen.height }
+      const setScreen = (width, height) => {
+        Object.defineProperty(window.screen, 'width', { value: width, configurable: true })
+        Object.defineProperty(window.screen, 'height', { value: height, configurable: true })
+      }
+      setScreen(844, 390)
+      await restOrientation()
+      setScreen(1280, 800)
+      await restOrientation()
+      setScreen(size.width, size.height)
+      expect(calls).toEqual(['lock:portrait', 'unlock'])
     })
 
     it('an unlock sent while the lock is in flight runs after it', async () => {

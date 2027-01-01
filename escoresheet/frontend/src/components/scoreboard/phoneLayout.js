@@ -60,6 +60,8 @@ export const PHONE_SQUARE_RESERVE_PX = 52 + 89 + 10 + PHONE_RECENT_HEIGHT_PX + 1
 export const PHONE_SQUARE_MIN_PX = 56
 /** Below this height the court stops getting lower (three rows of shirt numbers still fit). */
 export const PHONE_COURT_MIN_PX = 132
+/** The same with the phone held sideways: the captain's ring (44px) in the lowest row stays whole. */
+export const PHONE_COURT_SIDEWAYS_MIN_PX = 128
 
 /**
  * The display mode the screen size asks for (the "auto" choice of the
@@ -105,9 +107,7 @@ export function phoneLayoutActive(displayMode, size) {
 
 /**
  * True for a phone-sized screen (its short side under PHONE_MAX_WIDTH),
- * whichever way it is held: such a device is not locked to landscape on the
- * scoring screen in the automatic mode, so it can be turned upright for the
- * phone layout.
+ * whichever way it is held.
  * @param {{ width?: number, height?: number }} [screenSize] window.screen
  */
 export function isPhoneScreen(screenSize = (typeof window !== 'undefined' ? window.screen : null)) {
@@ -121,8 +121,7 @@ export function isPhoneScreen(screenSize = (typeof window !== 'undefined' ? wind
  * True while the scoring screen keeps its phone layout: whenever it shows it
  * (phoneLayoutActive), and on a phone in the automatic mode turned sideways.
  * Turning the phone must not take the scoring screen down (it would lose a
- * running time-out countdown or an open dialog): it stays, under a notice to
- * hold the phone upright.
+ * running time-out countdown or an open dialog): it stays, laid out wide.
  * @param {string|null} displayMode 'auto' | 'desktop' | 'tablet' | 'phone' (null: 'auto')
  * @param {{ width: number, height: number }} size the viewport (CSS px)
  * @param {{ width?: number, height?: number }} [screenSize] window.screen
@@ -151,7 +150,7 @@ export function isPhoneDevice(screenSize, uaMobile) {
  * - 'phone': the phone layout. The Phone mode always; in the automatic mode a
  *   narrow portrait viewport (a phone, or a tablet zoomed in).
  * - 'phone-sideways': a phone in the automatic mode turned sideways keeps the
- *   phone layout under a notice to hold it upright (countdowns and dialogs stay up).
+ *   phone layout, laid out wide (countdowns and dialogs stay up).
  * - 'rotate': a tablet or computer held upright: asked to turn it sideways.
  * - 'normal': the landscape scoring layout.
  * Zoom only changes the viewport, so it is no input: a tablet at 150 % gets
@@ -162,21 +161,10 @@ export function isPhoneDevice(screenSize, uaMobile) {
 export function scorerScreenLayout({ displayMode, viewport, phone }) {
   const mode = displayMode || 'auto'
   const upright = viewport.height > viewport.width
-  if (mode === 'phone') return 'phone' // the Phone mode shows its layout itself, turned or not (no notice)
+  if (mode === 'phone') return 'phone' // the Phone mode shows its layout, turned or not
   if (mode === 'desktop' || mode === 'tablet') return upright ? 'rotate' : 'normal'
   if (upright) return viewport.width < PHONE_MAX_WIDTH || phone ? 'phone' : 'rotate'
   return phone ? 'phone-sideways' : 'normal'
-}
-
-/**
- * True when the phone layout is kept but the phone is held sideways: the
- * scoring screen shows a notice to turn it upright over the phone layout.
- * @param {string|null} displayMode
- * @param {{ width: number, height: number }} size the viewport (CSS px)
- * @param {{ width?: number, height?: number }} [screenSize] window.screen
- */
-export function phoneHeldSideways(displayMode, size, screenSize, uaMobile) {
-  return scorerScreenLayout({ displayMode, viewport: size, phone: isPhoneDevice(screenSize, uaMobile) }) === 'phone-sideways'
 }
 
 /**

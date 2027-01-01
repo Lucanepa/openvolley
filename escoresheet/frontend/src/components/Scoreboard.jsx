@@ -126,7 +126,7 @@ import { livePublicFields, liveSetCounters } from '../domain/livePublicFields'
 import { TimeInput24 } from './TimeInput24'
 import SetStartTimeModal from './scoreboard/SetStartTimeModal'
 import { uploadScoresheetAsync } from '../utils/scoresheetUploader'
-import { lockLandscape, unlockOrientation } from '../utils/nativeOrientation'
+import { lockLandscape, restOrientation } from '../utils/nativeOrientation'
 import { isNativeApp } from '../utils/backendConfig'
 import { liteGraphicsOn, privacyCoverFill } from '../utils/liteGraphics'
 import { useLook } from '../utils/lookSettings'
@@ -1427,23 +1427,16 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
-  // A phone in the automatic mode, or the Phone mode, is not locked: held
-  // upright it gets the phone layout (PhoneScoreboard); turned sideways it
-  // keeps it, under a notice to hold it upright. Tablets and computers are
-  // locked as before.
-  const keepOrientationFree = displayMode === 'phone' || (displayMode === 'auto' && isPhoneDevice(undefined, navigator.userAgentData?.mobile))
-
-  // Auto-lock orientation to landscape for scoreboard on mount. The Android
-  // app rotates freely everywhere else, so it locks natively here and unlocks
-  // when the scoreboard is left (its WebView ignores screen.orientation.lock).
+  // Auto-lock orientation to landscape for scoreboard on mount, a phone too:
+  // the app turns by itself after the coin toss and back upright when the
+  // scoreboard is left (owner 01.01.2027; restOrientation). The apps lock
+  // natively (Android's WebView ignores screen.orientation.lock); a browser
+  // that cannot lock (an iPhone's) keeps the upright phone layout until the
+  // phone is turned.
   useEffect(() => {
-    if (keepOrientationFree) {
-      if (isNativeApp()) unlockOrientation()
-      return
-    }
     if (isNativeApp()) {
       lockLandscape()
-      return () => { unlockOrientation() }
+      return () => { restOrientation() }
     }
     const lockLandscapeWeb = async () => {
       try {
@@ -1466,7 +1459,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
         }
       }
     }
-  }, [keepOrientationFree])
+  }, [])
 
   // Get the active display mode (either forced or auto-detected)
   const activeDisplayMode = displayMode === 'auto' ? detectedDisplayMode : displayMode
@@ -1475,10 +1468,10 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
   const officialChips = officialsAsRoles({ displayMode: activeDisplayMode, width: viewportWidth })
   // The phone layout (PhoneScoreboard) replaces the desktop / tablet body.
   // A phone in the automatic mode keeps it when turned sideways (the screen
-  // stays mounted, dialogs and countdowns included), under a notice to hold
-  // it upright, rather than falling back to the landscape layout.
+  // stays mounted, dialogs and countdowns included), laid out wide, rather
+  // than falling back to the landscape layout.
   // One rule for the viewport (phoneLayout.js scorerScreenLayout): the phone
-  // layout, a phone turned sideways (kept, under a notice), a tablet or computer
+  // layout, a phone turned sideways (the same, wide), a tablet or computer
   // held upright (asked to turn sideways), or the landscape layout.
   // the rotate hint names a tablet on a touch device, the screen on a computer
   const touchDevice = useMemo(() => isTouchDevice(), [])
@@ -1487,8 +1480,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     viewport: { width: viewportWidth, height: viewportHeight },
     phone: isPhoneDevice(undefined, navigator.userAgentData?.mobile)
   })
-  const isPhoneSideways = scorerLayout === 'phone-sideways'
-  const isPhoneView = scorerLayout === 'phone' || isPhoneSideways
+  const isPhoneView = scorerLayout === 'phone' || scorerLayout === 'phone-sideways'
   // Leaving the phone layout brings the header back open (A5-F11: it stayed
   // folded behind a 16 px chevron after a turn of the device).
   useEffect(() => { if (!isPhoneView) setHeaderCollapsed(false) }, [isPhoneView])
@@ -15809,39 +15801,6 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
           </SbButton>
         </div>
       )}
-      {/* A phone turned sideways: the phone layout stays underneath (its
-          dialogs and countdowns keep going), this asks to turn it back */}
-      {isPhoneSideways && (
-        <div
-          role="alert"
-          data-testid="phone-sideways-notice"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgb(28 25 23 / 0.6)',
-            // the blur switch off (ov-lite): it only dims; the clock under
-            // it is not blurred again every second
-            ...(liteGraphicsOn() ? null : { backdropFilter: 'blur(4px)' }),
-            zIndex: 99999,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '24px',
-            textAlign: 'center'
-          }}
-        >
-          <div style={{ marginBottom: '16px', color: '#ffffff' }}>
-            <PhoneIcon size={56} />
-          </div>
-          <h2 style={{ fontSize: '22px', fontWeight: 700, color: '#ffffff', margin: '0 0 8px' }}>
-            {t('scoreboard.phone.sidewaysTitle')}
-          </h2>
-          <p style={{ fontSize: '15px', color: '#e7e5e4', maxWidth: '420px', lineHeight: 1.5, margin: 0 }}>
-            {t('scoreboard.phone.sidewaysBody')}
-          </p>
-        </div>
-      )}
       {/* The phone layout has its own header (undo, match menu) */}
       {!isPhoneView && <ScoreboardToolbar collapsed={headerCollapsed} onToggle={() => setHeaderCollapsed(!headerCollapsed)} clock={<ClockButton><ToolbarClock /></ClockButton>}>
         {/* Column 1: Date/Time (ticks by itself, not the whole screen), with the fold-away chevron right beside it */}
@@ -16332,7 +16291,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
       )}
 
       {isPhoneView ? (
-        <PhoneScoreboard {...buildPhoneView()} />
+        <PhoneScoreboard {...buildPhoneView()} sideways={viewportWidth > viewportHeight} />
       ) : (
         <>
           {/* Tablet mode used to add a 40 px date bar and shrink this grid to
@@ -26296,8 +26255,7 @@ function SetEndTimeModal({ setIndex, winner, homePoints, awayPoints, defaultTime
           <span style={{ fontSize: '36px', fontWeight: 700 }}>{leftScore} : {rightScore}</span>
           <span style={{ fontSize: '20px', fontWeight: 700, ...teamTextStyle(rightColor, HEADER_SURFACE) }}>{rightLabel}</span>
         </div>
-        <p className="set-end-readout" style={{
-          marginBottom: '24px',
+        <p className="set-end-readout mb-6 phone-wide:mb-2" style={{
           fontSize: '16px',
           fontWeight: 700,
           ...teamBoxStyle(winnerColor),
@@ -26311,12 +26269,12 @@ function SetEndTimeModal({ setIndex, winner, homePoints, awayPoints, defaultTime
           {t('scoreboard.dialogs.confirmEndTime', 'Confirm the end time:')}
         </p>
         <div
+          className="mb-6 phone-wide:mb-3"
           style={{
             fontSize: '18px',
             fontWeight: 600,
             textAlign: 'center',
             color: 'var(--text)',
-            marginBottom: '24px',
           }}
         >
           <TimeInput24 value={time} onChange={setTime} style={{ fontSize: '18px', fontWeight: 600 }} />
