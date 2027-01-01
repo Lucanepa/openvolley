@@ -10,8 +10,9 @@ import { passkeyErrorText } from './passkeyErrors'
 /**
  * The console of an account whose admin rights need a passkey on this session
  * (ADMIN_PASSKEY_REQUIRED, backend db/072): "Use passkey" confirms the session
- * with one (reauth), "Set up passkey" adds the first one with the password and
- * the code mailed to the address. The access is read again after either.
+ * with one (reauth), "Set up passkey" adds one with the password and the code
+ * mailed to the address: the first one, or one for this device when the
+ * account's passkey does not work here. The access is read again after either.
  */
 export default function AdminPasskeyCard() {
   const { t, i18n } = useTranslation()
@@ -20,12 +21,15 @@ export default function AdminPasskeyCard() {
   const [code, setCode] = useState('')
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
+  // apart from `busy`: a broken passkey app may never answer, and the way out below must stay open
+  const [using, setUsing] = useState(false)
+  const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
   if (!access?.adminLocked || !user) return null
   const usePasskey = async () => {
-    if (busy) return
+    if (using) return
     setError('')
-    setBusy(true)
+    setUsing(true)
     try {
       const { error: refused } = await apiAuth.reauth({}, runPasskeySignIn)
       if (refused) setError(passkeyErrorText(t, refused))
@@ -33,7 +37,7 @@ export default function AdminPasskeyCard() {
     } catch (err) {
       if (!isPasskeyCancel(err)) setError(passkeyErrorText(t, err))
     } finally {
-      setBusy(false)
+      setUsing(false)
     }
   }
   const sendCode = async () => {
@@ -78,10 +82,13 @@ export default function AdminPasskeyCard() {
         {t('adminPasskey.title')}
       </h2>
       {error && <p role="alert" className="m-0 mt-2 text-sm text-red-700">{error}</p>}
-      {access.hasPasskey ? (
-        <div className="mt-3">
-          <Button variant="dark" size="xl" className="rounded-lg font-medium" onClick={usePasskey} disabled={busy} loading={busy} data-testid="admin-passkey-use">
+      {access.hasPasskey && !adding ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button variant="dark" size="xl" className="rounded-lg font-medium" onClick={usePasskey} disabled={using} loading={using} data-testid="admin-passkey-use">
             {t('adminPasskey.usePasskey')}
+          </Button>
+          <Button variant="ghost" size="xl" className="rounded-lg font-medium" onClick={() => { setError(''); setAdding(true) }} data-testid="admin-passkey-add">
+            {t('passkeys.add')}
           </Button>
         </div>
       ) : (

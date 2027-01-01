@@ -210,7 +210,32 @@ describe('admin rights need a passkey (Postgres)', { skip: PG_TEST_URL ? false :
       assert.equal(blocked.status, 429, 'the right code is refused for now too')
     })
 
-    it('the code is only for an admin with no passkey: a scorer, an admin with a key, a wrong password are refused', async () => {
+    it('an admin whose passkey does not work on this device adds one there with the mailed code', async () => {
+      const legacy = makeAuth(false)
+      const auth = makeAuth(true)
+      const jana = await account('jana', ['admin'])
+      const broken = softAuthenticator()
+      await addKey(legacy, await signIn(legacy, jana.email), broken)
+      const token = await signIn(auth, jana.email)
+      const asked = await auth.handleAuthRequest('passkey/setup-code', { access_token: token, password: PW }, ctx())
+      assert.equal(asked.status, 200, JSON.stringify(asked.body))
+      const code = await mailedCode(auth, jana.email)
+      const wrong = await auth.handleAuthRequest('passkey/register-options', { access_token: token, password: PW, code: wrongCodeOf(code) }, ctx())
+      assert.equal(wrong.status, 401)
+      const right = await auth.handleAuthRequest('passkey/register-options', { access_token: token, password: PW, code }, ctx())
+      assert.equal(right.status, 200, JSON.stringify(right.body))
+      assert.deepEqual(right.body.data.options.excludeCredentials, [], 'the store that holds the broken key may replace it')
+      const phone = softAuthenticator()
+      const reg = await auth.handleAuthRequest('passkey/register', {
+        access_token: token, challengeId: right.body.data.challengeId, response: phone.create(right.body.data.options, APP)
+      }, ctx())
+      assert.equal(reg.status, 200, JSON.stringify(reg.body))
+      assert.equal(await proven(auth, token), true)
+      assert.equal(await proven(auth, await passkeyLogin(auth, phone)), true)
+      assert.equal(await proven(auth, await passkeyLogin(auth, broken)), true, 'the other passkey stays')
+    })
+
+    it('the code is only for an admin on a locked session: a scorer, a proven session, a wrong password are refused', async () => {
       const legacy = makeAuth(false)
       const auth = makeAuth(true)
       const sam = await account('sam', ['scorer'])
@@ -220,7 +245,7 @@ describe('admin rights need a passkey (Postgres)', { skip: PG_TEST_URL ? false :
       const scorer = await auth.handleAuthRequest('passkey/setup-code', { access_token: await signIn(auth, sam.email), password: PW }, ctx())
       assert.equal(scorer.status, 400)
       assert.equal(scorer.body.error?.code ?? scorer.body.code, 'code_not_needed')
-      const keyed = await auth.handleAuthRequest('passkey/setup-code', { access_token: await signIn(auth, tamara.email), password: PW }, ctx())
+      const keyed = await auth.handleAuthRequest('passkey/setup-code', { access_token: await passkeyLogin(auth, device), password: PW }, ctx())
       assert.equal(keyed.status, 400)
       const adminWithKey = await signIn(auth, tamara.email)
       const badPw = await auth.handleAuthRequest('passkey/setup-code', { access_token: adminWithKey, password: 'not-the-password' }, ctx())
