@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useContext, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ballImage from '../../ball_fallback.png'
-import { Undo2, Menu, Pencil, Pin } from 'lucide-react'
+import { Undo2, Menu, Pencil, Pin, WifiOff } from 'lucide-react'
 import { ActionSheet } from '../../ui/Modal.jsx'
 import { COURT_SURFACE, HEADER_SURFACE, normaliseColour, teamBoxStyle, teamTextPaint } from '../../utils/teamColours'
 import { COURT_CELLS, PHONE_COUNTER_HEIGHT_PX, PHONE_COURT_MIN_PX, PHONE_COURT_SIDEWAYS_MIN_PX, PHONE_RECENT_MIN_PX, PHONE_SQUARE_MIN_PX, PHONE_SQUARE_RESERVE_PX, officialRoleShort, recentLinesFor, tintOf } from './phoneLayout'
@@ -16,6 +16,7 @@ import CountdownSeconds from './CountdownSeconds.jsx'
 import PhonePairDock from '../phonePair/PhonePairDock.jsx'
 import { SubstitutionPicker } from './SubstitutionPicker.jsx'
 import ScorePoints from './ScorePoints.jsx'
+import { ConnectionLostContext } from '../OfflineNotice.jsx'
 
 /**
  * The scoring screen on a phone held upright (owner-approved mockup, 390x844).
@@ -34,7 +35,7 @@ import ScorePoints from './ScorePoints.jsx'
  * grid of the other actions.
  *
  * Held sideways (`sideways`) the same parts are laid out wide: the last
- * actions in the header, the court in the middle with each team's score and
+ * action in the header, the court in the middle with each team's score and
  * counters on its own side, the point buttons across the width and the other
  * actions in one row. Turning the phone only moves them: nothing remounts but
  * the last actions, so a countdown or an open picker stays.
@@ -152,19 +153,11 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
   const [home, away] = right.teamKey === 'home' ? [right, left] : [left, right]
 
   // ---- last actions -------------------------------------------------------
-  // Upright it grows into the height left over (from nothing: what it shows
-  // never sizes it): the screen is filled, no gap. Sideways it sits in the header.
-  const recentBox = (
-    <section ref={recentRef} aria-label={t('scoreboard.phone.recentActions')} data-testid="phone-recent" style={{ flex: '1 1 0px', ...(sideways ? { minWidth: 0, height: 42, padding: '5px 10px' } : { margin: '4px 14px 8px', padding: '6px 10px', minHeight: PHONE_RECENT_MIN_PX }), boxSizing: 'border-box', overflow: 'hidden', borderRadius: 10, background: 'var(--ov-sunken-strong)', display: 'flex', flexDirection: 'column', gap: sideways ? 1 : 3 }}>
-      {recent.length === 0 ? (
-        <span style={{ fontSize: 12, color: 'var(--ov-text-muted)' }}>{t('scoreboard.phone.noActions')}</span>
-      ) : recent.slice(0, sideways ? 2 : recentLines).map((r, i) => (
-        // the time first, small and muted, so the action's text keeps the line
-        <span key={r.id} title={r.time ? `${r.time} ${r.text}` : r.text} style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0, fontSize: 12, lineHeight: '15px', color: i === 0 ? 'var(--ov-text)' : 'var(--ov-text-muted)', fontWeight: i === 0 ? 700 : 500 }}>
-          {r.time && <span data-testid="phone-recent-time" style={{ flex: 'none', fontSize: 10, fontWeight: 600, color: 'var(--ov-text-muted)', fontVariantNumeric: 'tabular-nums' }}>{r.time}</span>}
-          <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.text}</span>
-        </span>
-      ))}
+  const recentBox = sideways ? <LastAction action={recent[0]} /> : (
+    // Grows into the height left over (from nothing: what it shows never
+    // sizes it): the screen is filled, no gap
+    <section ref={recentRef} aria-label={t('scoreboard.phone.recentActions')} data-testid="phone-recent" style={{ flex: '1 1 0px', margin: '4px 14px 8px', padding: '6px 10px', minHeight: PHONE_RECENT_MIN_PX, boxSizing: 'border-box', overflow: 'hidden', borderRadius: 10, background: 'var(--ov-sunken-strong)', display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {recent.length === 0 ? <NoActions /> : recent.slice(0, recentLines).map((r, i) => <ActionLine key={r.id} action={r} first={i === 0} />)}
     </section>
   )
 
@@ -533,7 +526,7 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
       onClick={onClick}
       disabled={disabled}
       style={{
-        height: 44, minWidth: 0, padding: '0 4px', gridColumn: span > 1 ? `span ${span}` : undefined,
+        height: 44, minWidth: 0, padding: sideways ? '0 1px' : '0 4px', gridColumn: span > 1 ? `span ${span}` : undefined,
         borderRadius: 12, border: '1px solid var(--ov-hairline-strong)',
         background: disabled ? 'var(--ov-sunken-strong)' : muted ? 'var(--ov-sunken)' : 'var(--ov-card)',
         color: disabled ? 'var(--ov-text-faint)' : 'var(--ov-text)',
@@ -707,6 +700,43 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
         </ActionSheet>
       )}
     </div>
+  )
+}
+
+function NoActions() {
+  const { t } = useTranslation()
+  return <span style={{ fontSize: 12, color: 'var(--ov-text-muted)' }}>{t('scoreboard.phone.noActions')}</span>
+}
+
+// The time first, small and muted, so the action's text keeps the line
+function ActionLine({ action, first, size = 12 }) {
+  return (
+    <span title={action.time ? `${action.time} ${action.text}` : action.text} style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0, fontSize: size, lineHeight: `${size + 3}px`, color: first ? 'var(--ov-text)' : 'var(--ov-text-muted)', fontWeight: first ? 700 : 500 }}>
+      {action.time && <span data-testid="phone-recent-time" style={{ flex: 'none', fontSize: 10, fontWeight: 600, color: 'var(--ov-text-muted)', fontVariantNumeric: 'tabular-nums' }}>{action.time}</span>}
+      <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{action.text}</span>
+    </span>
+  )
+}
+
+/**
+ * The sideways header's middle: the last action only, and under it the
+ * connection when it is lost (App shows no notice above the scoreboard then:
+ * the height is the court's). From the context, so that a lost connection
+ * does not render the Scoreboard again.
+ */
+function LastAction({ action }) {
+  const { t } = useTranslation()
+  const connectionLost = useContext(ConnectionLostContext)
+  return (
+    <section aria-label={t('scoreboard.phone.recentActions')} data-testid="phone-recent" style={{ flex: '1 1 0px', minWidth: 0, height: 42, padding: '0 10px', boxSizing: 'border-box', overflow: 'hidden', borderRadius: 10, border: `1px solid ${connectionLost ? '#fcd34d' : 'transparent'}`, background: connectionLost ? '#fffbeb' : 'var(--ov-sunken-strong)', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2 }}>
+      {action ? <ActionLine action={action} first size={14} /> : <NoActions />}
+      {connectionLost && (
+        <span role="status" data-testid="phone-connection-lost" style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, fontSize: 12, lineHeight: '15px', fontWeight: 600, color: '#92400e' }}>
+          <WifiOff size={13} aria-hidden="true" style={{ flex: 'none' }} />
+          <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('scoreboard.phone.connectionLost')}</span>
+        </span>
+      )}
+    </section>
   )
 }
 

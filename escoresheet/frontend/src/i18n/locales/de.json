@@ -1230,6 +1230,7 @@
       "setInfo": "Satz {{set}} · Sätze {{home}} : {{away}}",
       "setsWon": "Sätze: {{count}}",
       "serveNumber": "Aufschlag #{{number}}",
+      "connectionLost": "Keine Verbindung, Spiel gespeichert",
       "timeOut": "TO",
       "courtPlayer": "Spieler {{number}}, Team {{team}}",
       "markCaptain": "Kapitän",

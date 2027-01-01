@@ -6,6 +6,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import '../../i18n'
 import PhoneScoreboard from '../scoreboard/PhoneScoreboard.jsx'
+import { ConnectionLostContext } from '../OfflineNotice.jsx'
 
 afterEach(() => cleanup())
 
@@ -19,6 +20,26 @@ const base = {
   rally: { status: 'idle', isFirstRally: false, startDisabled: false, canReplayRally: false, isRallyReplayed: false },
   centre: null, recent: [], canUndo: false, actions: new Proxy({}, { get: () => () => {} })
 }
+
+describe('PhoneScoreboard held sideways: the last action and the connection', () => {
+  const teams = { left: team('left', 'home', 'VBC Rebberg', 2), right: team('right', 'away', 'VBC Klosterau', 0) }
+  const recent = [{ id: 2, text: 'Point A', time: '20:05' }, { id: 1, text: 'Set start', time: '20:00' }]
+
+  it('shows the last action only, upright all that fit', () => {
+    const { rerender } = render(<PhoneScoreboard {...base} teams={teams} recent={recent} sideways />)
+    expect(screen.getByTestId('phone-recent').textContent).toBe('20:05Point A')
+    rerender(<PhoneScoreboard {...base} teams={teams} recent={recent} />)
+    expect(screen.getByTestId('phone-recent').textContent).toBe('20:05Point A20:00Set start')
+  })
+
+  it('says under it that the connection is lost', () => {
+    const view = (lost) => <ConnectionLostContext.Provider value={lost}><PhoneScoreboard {...base} teams={teams} recent={recent} sideways /></ConnectionLostContext.Provider>
+    const { rerender } = render(view(false))
+    expect(screen.queryByTestId('phone-connection-lost')).toBeNull()
+    rerender(view(true))
+    expect(screen.getByRole('status').textContent).toBe('No connection, match saved')
+  })
+})
 
 describe('PhoneScoreboard: the header keeps home – away', () => {
   it('home on the left: home – away', () => {

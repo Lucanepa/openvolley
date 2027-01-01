@@ -54,7 +54,7 @@ import { isKnownClosedOnServer, isStaleClosedCopy, wasClosedOnServer } from './u
 import { readHomeMatchStatus } from './utils/homeMatchStatus'
 import { BACKGROUND_HOME_MS, SERVER_CHECK_TIMEOUT_MS, checkCopiesOnServer, cleanUpDuplicateCopies, clearOpenMatch, findDuplicateCopies, copyState, duplicateCopyIds, hasOtherLocalCopy, isOpenOfficialCopy, lastActivityAt, matchToReopen, newestEventOf, noteOpenMatch, readOpenMatch, readServerMatchRows, runDeviceSelfCheck, trackBackground, unsentOfMatch, withinTimeout } from './utils/deviceSelfCheck'
 import SyncSignInBanner from './components/auth/SyncSignInBanner'
-import OfflineNotice from './components/OfflineNotice'
+import OfflineNotice, { ConnectionLostContext, useConnectionLost } from './components/OfflineNotice'
 import useAutoBackup from './hooks/useAutoBackup'
 import { useLatestCallback } from './hooks/useLatestCallback'
 import { pickNativeBackupFile, removeNativeBackupsOfMatch } from './utils/nativeBackup'
@@ -4021,6 +4021,8 @@ export default function App() {
   // A copy closed on the server shows its dialog in place of the scoring
   // screen (closedCopyOpen): no phone scoring layout, no size gate over it
   const phoneScoringShown = phoneLayoutOn && !!matchId && !showCoinToss && !showMatchSetup && !showMatchEnd && !showManualAdjustments && !closedCopyOpen
+  const phoneSideways = phoneLayoutOn && viewportSize.width > viewportSize.height
+  const connectionLost = useConnectionLost({ connectionStatuses, offlineMode })
   const phoneMatchEndShown = phoneLayoutOn && !!matchId && showMatchEnd && !showManualAdjustments
   // the screens a phone cannot show (the size gate below). The corrections fit
   // a phone since 2.4.10; the gate had trapped a phone in them (no way back
@@ -4375,8 +4377,9 @@ export default function App() {
             helpPanelOpen={helpPanelOpen}
           />
           )}
-          {/* Phone only: the tablet header shows the connection pill, and the row would shrink the court */}
-          {phoneScoringShown && !simpleBoardShown && (
+          {/* Phone only: the tablet header shows the connection pill, and the row would shrink the court.
+              A phone held sideways says it in the scoreboard's own header (connectionLost) */}
+          {phoneScoringShown && !simpleBoardShown && !phoneSideways && (
             <OfflineNotice connectionStatuses={connectionStatuses} offlineMode={offlineMode} />
           )}
           <div className="container" style={{
@@ -4559,6 +4562,7 @@ export default function App() {
                 // ClosedOnServerModal below takes its place
                 null
               ) : (
+                <ConnectionLostContext.Provider value={connectionLost}>
                 <Scoreboard
                   matchId={matchId}
                   scorerAttentionTrigger={scorerAttentionTrigger}
@@ -4568,6 +4572,7 @@ export default function App() {
                   onOpenCoinToss={scoreboardOpenCoinToss}
                   onTriggerEventBackup={backup.triggerEventBackup}
                 />
+                </ConnectionLostContext.Provider>
               )}
               {/* The match screens: the update banner only while this build
                   cannot do its work (the server refuses its writes, its files
