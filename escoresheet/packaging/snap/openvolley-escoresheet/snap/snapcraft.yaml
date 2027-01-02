@@ -8,7 +8,7 @@
 # not work inside the snap.
 name: openvolley-escoresheet
 title: OpenVolley eScoresheet
-version: '26.12.21'
+version: '27.1.0'
 summary: Open Source Volleyball eScoresheet
 description: |
   Fully offline volleyball e-scoresheet. Runs the scoretable and a built-in
@@ -74,9 +74,9 @@ slots:
 parts:
   openvolley-escoresheet:
     plugin: dump
-    source: https://github.com/Lucanepa/openvolley/releases/download/desktop-v26.12.21/openvolley-escoresheet_26.12.21_amd64.deb
+    source: https://github.com/Lucanepa/openvolley/releases/download/desktop-v27.1.0/openvolley-escoresheet_27.1.0_amd64.deb
     source-type: deb
-    source-checksum: sha256/7aecedcfd88d7bd49ec93a2c90e8a64a6d541f6e61595ec8212bc86cb6f6e017
+    source-checksum: sha256/4954eb54d690282b5ce52d9fb328e45b2bf8b606a6bdb7ef1727ce117901356a
     # GTK 3, WebKitGTK 4.1, libsoup 3 and libayatana-appindicator3 (the
     # tray) all come from the gnome-46-2404 runtime: nothing is staged
     prime:

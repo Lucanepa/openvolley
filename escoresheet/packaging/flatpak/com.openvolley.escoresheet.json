@@ -33,8 +33,8 @@
       "sources": [
         {
           "type": "file",
-          "url": "https://github.com/Lucanepa/openvolley/releases/download/desktop-v26.12.21/openvolley-escoresheet_26.12.21_amd64.deb",
-          "sha256": "7aecedcfd88d7bd49ec93a2c90e8a64a6d541f6e61595ec8212bc86cb6f6e017",
+          "url": "https://github.com/Lucanepa/openvolley/releases/download/desktop-v27.1.0/openvolley-escoresheet_27.1.0_amd64.deb",
+          "sha256": "4954eb54d690282b5ce52d9fb328e45b2bf8b606a6bdb7ef1727ce117901356a",
           "dest-filename": "openvolley-escoresheet.deb",
           "only-arches": [
             "x86_64"

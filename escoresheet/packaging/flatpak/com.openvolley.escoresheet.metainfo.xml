@@ -71,6 +71,18 @@
   </screenshots>
 
   <releases>
+    <release version="27.1.0" date="2027-01-02">
+      <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v27.1.0</url>
+      <description>
+        <ul>
+          <li>Phone: the scoreboard is sideways, turns by itself after the coin toss and always fits the screen</li>
+          <li>Phone: score beside the start button, serve in green</li>
+          <li>Phone in the browser (Android): full screen without the address bar</li>
+          <li>iPhone: the Back button of the scoresheet is no longer under the clock</li>
+          <li>Less motion: team names no longer disappear</li>
+        </ul>
+      </description>
+    </release>
     <release version="26.12.21" date="2026-12-31">
       <url type="details">https://github.com/Lucanepa/openvolley/releases/tag/desktop-v26.12.21</url>
       <description>
