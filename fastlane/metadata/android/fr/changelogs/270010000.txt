@@ -1,0 +1,6 @@
+OpenVolley 27.1.0
+- Téléphone : tableau de marque en mode paysage, il tourne tout seul après le tirage au sort et tient toujours à l’écran
+- Téléphone : score à côté du bouton de départ, service en vert
+- Téléphone dans le navigateur (Android) : plein écran sans barre d’adresse
+- iPhone : le bouton Retour de la feuille n’est plus sous l’heure
+- Moins d’animations : les noms restent visibles

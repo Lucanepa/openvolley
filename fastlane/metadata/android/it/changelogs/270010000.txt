@@ -1,0 +1,6 @@
+OpenVolley 27.1.0
+- Telefono: tabellone in orizzontale, gira da solo dopo il sorteggio e sta sempre nello schermo
+- Telefono: punteggio accanto al pulsante di avvio, servizio in verde
+- Telefono nel browser (Android): schermo intero senza barra degli indirizzi
+- iPhone: il pulsante Indietro del referto non è più sotto l’ora
+- Meno animazioni: i nomi delle squadre restano visibili

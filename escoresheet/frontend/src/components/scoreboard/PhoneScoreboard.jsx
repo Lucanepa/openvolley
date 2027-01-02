@@ -174,6 +174,12 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
           the middle takes the folded app header's taps (MainHeader
           header-expand-target) and the right has Undo and Menu */}
       <PhonePairDock variant="phone" />
+      {/* at the left for the same reason */}
+      {fullscreen.offer && (
+        <IconSquare label={t('scoreboard.enterFullscreen')} onClick={fullscreen.enter} flash testId="phone-fullscreen">
+          <Maximize size={20} aria-hidden="true" />
+        </IconSquare>
+      )}
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
         <span data-testid="phone-header-sets" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--ov-text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {t('scoreboard.phone.setInfo', { set: setNumber, home: home.setsWon, away: away.setsWon })}
@@ -183,11 +189,6 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
         </FitText>
       </div>
       {sideways && recentBox}
-      {fullscreen.offer && (
-        <IconSquare label={t('scoreboard.enterFullscreen')} onClick={fullscreen.enter} flash testId="phone-fullscreen">
-          <Maximize size={20} aria-hidden="true" />
-        </IconSquare>
-      )}
       <IconSquare label={t('scoreboard.buttons.undo')} onClick={() => actions.undo()} disabled={!canUndo}>
         <Undo2 size={20} aria-hidden="true" />
       </IconSquare>
