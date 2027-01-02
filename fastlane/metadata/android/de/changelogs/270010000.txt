@@ -1,0 +1,6 @@
+OpenVolley 27.1.0
+- Handy: Spielstand im Querformat, dreht nach der Auslosung von selbst und passt immer auf den Bildschirm
+- Handy: Punkte neben dem Startknopf, Aufschlag in Grün
+- Handy im Browser (Android): Vollbild ohne Adressleiste
+- iPhone: Zurück-Knopf des Matchblatts nicht mehr unter der Uhrzeit
+- Weniger Bewegung: Teamnamen verschwinden nicht mehr

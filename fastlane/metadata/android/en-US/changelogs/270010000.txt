@@ -1,0 +1,6 @@
+OpenVolley 27.1.0
+- Phone: the scoreboard is sideways, turns by itself after the coin toss and always fits the screen
+- Phone: score beside the start button, serve in green
+- Phone in the browser (Android): full screen without the address bar
+- iPhone: the Back button of the scoresheet is no longer under the clock
+- Less motion: team names no longer disappear
