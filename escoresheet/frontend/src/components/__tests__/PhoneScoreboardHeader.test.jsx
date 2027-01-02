@@ -67,6 +67,22 @@ describe('PhoneScoreboard: never a scroll', () => {
   })
 })
 
+describe('PhoneScoreboard: the full screen button of a phone browser', () => {
+  // (the middle of the header opens the folded app header: MainHeader header-expand-target)
+  it('is at the left, clear of the tap area in the middle', () => {
+    const define = (object, key, value) => Object.defineProperty(object, key, { value, configurable: true })
+    define(window.screen, 'width', 411); define(window.screen, 'height', 914); define(document, 'fullscreenEnabled', true)
+    document.documentElement.requestFullscreen = () => Promise.reject(new TypeError('no tap'))
+    try {
+      render(<PhoneScoreboard {...base} teams={{ left: team('left', 'home', 'VBC Rebberg', 2), right: team('right', 'away', 'VBC Klosterau', 0) }} />)
+      const button = screen.getByTestId('phone-fullscreen')
+      expect(button.compareDocumentPosition(screen.getByTestId('phone-header-teams')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    } finally {
+      delete window.screen.width; delete window.screen.height; delete document.fullscreenEnabled; delete document.documentElement.requestFullscreen
+    }
+  })
+})
+
 describe('PhoneScoreboard: the header keeps home – away', () => {
   it('home on the left: home – away', () => {
     render(<PhoneScoreboard {...base} teams={{ left: team('left', 'home', 'VBC Rebberg', 2), right: team('right', 'away', 'VBC Klosterau', 0) }} />)
