@@ -1450,8 +1450,11 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     lockLandscapeWeb()
 
     return () => {
-      // Unlock orientation when leaving scoreboard
-      if (screen.orientation && screen.orientation.unlock) {
+      // Unlock orientation when leaving scoreboard. A phone's browser in full
+      // screen turns back upright, like the apps (usePhoneFullscreen)
+      if (document.fullscreenElement && isPhoneScreen() && screen.orientation?.lock) {
+        screen.orientation.lock('portrait').catch(() => {})
+      } else if (screen.orientation && screen.orientation.unlock) {
         try {
           screen.orientation.unlock()
         } catch (err) {

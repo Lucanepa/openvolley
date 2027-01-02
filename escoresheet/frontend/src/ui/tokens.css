@@ -188,8 +188,11 @@
   .animate-pulse,
   .animate-ping,
   .animate-bounce { animation: none !important; }
+  /* 0s, not 0.01ms: with that every element had a transition (of "all"), so a
+     size read right after a change was the old one: names that fit themselves
+     (FitText) stayed empty, the phone scoreboard shrank too far (02.01.2027) */
   *, *::before, *::after {
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }

@@ -55,15 +55,15 @@ describe('PhoneScoreboard held sideways: the last action and the connection', ()
 describe('PhoneScoreboard: never a scroll', () => {
   const teams = { left: team('left', 'home', 'VBC Rebberg', 2), right: team('right', 'away', 'VBC Klosterau', 0) }
   const sizes = (room, content) => {
-    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function () { return Math.floor(room / (Number(this.style?.zoom) || 1)) })
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function () { return Math.floor(room * (parseFloat(this.style?.height) || 100) / 100) })
     vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(content)
   }
   afterEach(() => vi.restoreAllMocks())
 
-  it.each([[264, 305, '0.865'], [356, 356, ''], [100, 305, '0.6']])('%i px of room for %i px: scale "%s"', (room, content, scale) => {
+  it.each([[264, 305, 'scale(0.865)'], [356, 356, ''], [100, 305, 'scale(0.6)']])('%i px of room for %i px: scale "%s"', (room, content, scale) => {
     sizes(room, content)
     render(<PhoneScoreboard {...base} teams={teams} sideways />)
-    expect(screen.getByTestId('phone-scoreboard').style.zoom).toBe(scale)
+    expect(screen.getByTestId('phone-scoreboard').style.transform).toBe(scale)
   })
 })
 

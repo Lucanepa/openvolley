@@ -1,7 +1,7 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ballImage from '../../ball_fallback.png'
-import { Undo2, Menu, Pencil, Pin, WifiOff } from 'lucide-react'
+import { Undo2, Maximize, Menu, Pencil, Pin, WifiOff } from 'lucide-react'
 import { ActionSheet } from '../../ui/Modal.jsx'
 import { COURT_SURFACE, HEADER_SURFACE, normaliseColour, teamBoxStyle, teamTextPaint } from '../../utils/teamColours'
 import { COURT_CELLS, PHONE_COUNTER_HEIGHT_PX, PHONE_COURT_MIN_PX, PHONE_COURT_SIDEWAYS_MIN_PX, PHONE_RECENT_MIN_PX, PHONE_SQUARE_MIN_PX, PHONE_SQUARE_RESERVE_PX, officialRoleShort, recentLinesFor, tintOf } from './phoneLayout'
@@ -17,6 +17,7 @@ import PhonePairDock from '../phonePair/PhonePairDock.jsx'
 import { SubstitutionPicker } from './SubstitutionPicker.jsx'
 import ScorePoints from './ScorePoints.jsx'
 import { ConnectionLostContext } from '../OfflineNotice.jsx'
+import { usePhoneFullscreen } from '../../hooks/usePhoneFullscreen'
 
 /**
  * The scoring screen on a phone held upright (owner-approved mockup, 390x844).
@@ -96,6 +97,7 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
   const { t } = useTranslation()
   // The phone's own pickers: { kind: 'sub', side } | { kind: 'sanction' } | { kind: 'libero' }
   const [sheet, setSheet] = useState(null)
+  const fullscreen = usePhoneFullscreen()
   const { left, right } = teams
   // The first line-up of a set stays hidden until the other is in (as on the tablet court)
   const [peekLineup, setPeekLineup] = useState(null) // 'left' | 'right' | null
@@ -146,7 +148,10 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
   // Sideways the root is a grid and each part names its place in it; a section
   // of both teams steps aside (display: contents) for its two halves
   const area = (gridArea) => (sideways ? { gridArea } : null)
-  const fitKey = sideways ? 'sideways' : 'upright'
+  // The names are fitted again when the room changes (FitText only fits when
+  // its props change): measured halfway through a turn they stayed tiny or empty
+  const [room, setRoom] = useState('')
+  const fitKey = `${sideways} ${room}`
   const perTeam = (style) => (sideways ? { display: 'contents' } : style)
   // The header names the match as it is listed, home – away, and counts the
   // sets in that order: it does not swap with the court sides (the cards do)
@@ -173,12 +178,16 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
         <span data-testid="phone-header-sets" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--ov-text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {t('scoreboard.phone.setInfo', { set: setNumber, home: home.setsWon, away: away.setsWon })}
         </span>
-        {/* key: fitted again when the phone is turned (FitText only fits when its props change) */}
         <FitText key={fitKey} max={14} min={5} data-testid="phone-header-teams" style={{ fontWeight: 700 }}>
           {home.name} – {away.name}
         </FitText>
       </div>
       {sideways && recentBox}
+      {fullscreen.offer && (
+        <IconSquare label={t('scoreboard.enterFullscreen')} onClick={fullscreen.enter} flash testId="phone-fullscreen">
+          <Maximize size={20} aria-hidden="true" />
+        </IconSquare>
+      )}
       <IconSquare label={t('scoreboard.buttons.undo')} onClick={() => actions.undo()} disabled={!canUndo}>
         <Undo2 size={20} aria-hidden="true" />
       </IconSquare>
@@ -594,21 +603,27 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
   // Sideways: the rows that are not always there, between the court and the point buttons
   const extraRows = [signaturesMissing && 'signatures', requestBlock && 'block'].filter(Boolean)
   // Never a scroll (owner 02.01.2027): what is taller than the screen (a
-  // browser's bars, the row of the game captain) is drawn smaller, all of it,
-  // just enough to fit. Measured when a row comes or goes and when the room
-  // changes, not on every render.
+  // browser's bars, one more row) is drawn smaller, all of it, just enough to
+  // fit: the root gets that much more room in its frame and is scaled back
+  // into it (not CSS zoom: the browsers disagree on container units in it).
+  // Measured when a row comes or goes and when the room changes, not on every
+  // render.
   const rootRef = useRef(null)
   useLayoutEffect(() => {
     const root = rootRef.current
     if (!root) return
+    const draw = (scale) => {
+      root.style.width = root.style.height = `${100 / scale}%`
+      root.style.transform = scale < 1 ? `scale(${scale})` : ''
+    }
     const fit = () => {
-      root.style.zoom = ''
       let scale = 1
-      // again until it fits: container units do not scale with it in every browser
+      draw(scale)
       for (let i = 0; i < 8 && scale > PHONE_MIN_SCALE && root.scrollHeight > root.clientHeight; i++) {
         scale = Math.max(PHONE_MIN_SCALE, Math.floor(scale * root.clientHeight / root.scrollHeight * 1000) / 1000)
-        root.style.zoom = String(scale)
+        draw(scale)
       }
+      setRoom(`${root.clientWidth}x${root.clientHeight}`)
     }
     fit()
     if (typeof ResizeObserver === 'undefined') return
@@ -620,20 +635,22 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
   const extraPx = (signaturesMissing ? 50 : 0) + (captainRow ? 40 : 0) + (requestBlock ? 24 : 0)
   const rootLayout = sideways
     ? {
-        display: 'grid', columnGap: 8, rowGap: 6, padding: '0 10px 8px', boxSizing: 'border-box', maxWidth: 1000,
+        display: 'grid', columnGap: 8, rowGap: 6, padding: '0 10px 8px', boxSizing: 'border-box',
         gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr)',
         gridTemplateAreas: ['header header header', 'score-left court score-right', 'counters-left court counters-right', ...extraRows.map(r => `${r} ${r} ${r}`), 'points points points', 'more more more'].map(r => `"${r}"`).join(' '),
         gridTemplateRows: ['auto', 'minmax(min-content, 2fr)', 'minmax(min-content, 1fr)', ...extraRows.map(() => 'auto'), 'minmax(min-content, 2fr)', 'auto'].join(' ')
       }
-    : { display: 'flex', flexDirection: 'column', maxWidth: 600 }
+    : { display: 'flex', flexDirection: 'column' }
 
   return (
+    <>
+    <div style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, height: '100%', width: '100%', maxWidth: sideways ? 1000 : 600, margin: '0 auto', overflow: 'hidden' }}>
     <div
       ref={rootRef}
       className="ov-kit phone-scoreboard"
       data-sideways={sideways || undefined}
       data-testid="phone-scoreboard"
-      style={{ ...rootLayout, flex: '1 1 auto', minHeight: 0, height: '100%', width: '100%', margin: '0 auto', containerType: 'size', '--phone-square-reserve': `${PHONE_SQUARE_RESERVE_PX + extraPx}px`, '--phone-square-min': `${PHONE_SQUARE_MIN_PX}px`, '--phone-court-min': `${PHONE_COURT_MIN_PX}px`, overflowY: 'auto', overflowX: 'hidden', background: 'var(--ov-page-top)', color: 'var(--ov-text)', fontFamily: 'var(--font-sans)' }}
+      style={{ ...rootLayout, position: 'absolute', top: 0, left: 0, height: '100%', width: '100%', transformOrigin: '0 0', containerType: 'size', '--phone-square-reserve': `${PHONE_SQUARE_RESERVE_PX + extraPx}px`, '--phone-square-min': `${PHONE_SQUARE_MIN_PX}px`, '--phone-court-min': `${PHONE_COURT_MIN_PX}px`, overflowY: 'auto', overflowX: 'hidden', background: 'var(--ov-page-top)', color: 'var(--ov-text)', fontFamily: 'var(--font-sans)' }}
     >
       {header}
 
@@ -730,7 +747,10 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
         {gridButton('scoresheet', t('scoreboard.phone.scoresheet'), () => actions.scoresheet(), { muted: true })}
         {gridButton('remarks', t('scoreboard.phone.remarks'), () => actions.remarks(), { muted: true, span: sideways ? 1 : 2 })}
       </section>
-
+    </div>
+    </div>
+    {/* outside the scaled root: they cover the whole screen */}
+    <div className="ov-kit" style={{ display: 'contents', color: 'var(--ov-text)', fontFamily: 'var(--font-sans)' }}>
       {sheet?.kind === 'sub' && (
         <ActionSheet open onClose={() => setSheet(null)} title={t('scoreboard.phone.subTitle', { team: teamTitle(teams[sheet.side]) })} closeLabel={t('common.close')} railOffset={false}>
           <div data-testid="phone-sub-sheet" style={{ padding: '4px 8px 8px' }}>
@@ -757,6 +777,7 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
         </ActionSheet>
       )}
     </div>
+    </>
   )
 }
 
@@ -797,15 +818,16 @@ function LastAction({ action }) {
   )
 }
 
-function IconSquare({ label, onClick, disabled = false, children }) {
+function IconSquare({ label, onClick, disabled = false, flash = false, testId, children }) {
   return (
     <button
       type="button"
+      data-testid={testId}
       aria-label={label}
       title={label}
       onClick={onClick}
       disabled={disabled}
-      style={{ flex: 'none', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 12, border: '1px solid var(--ov-hairline-strong)', background: 'var(--ov-card)', color: disabled ? 'var(--ov-text-faint)' : 'var(--ov-text)', cursor: disabled ? 'default' : 'pointer' }}
+      style={{ flex: 'none', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 12, border: '1px solid var(--ov-hairline-strong)', background: 'var(--ov-card)', color: disabled ? 'var(--ov-text-faint)' : 'var(--ov-text)', cursor: disabled ? 'default' : 'pointer', ...(flash ? { background: 'var(--ov-success)', borderColor: 'transparent', color: '#ffffff', animation: 'lineupFlash 1.6s ease-in-out infinite' } : null) }}
     >
       {children}
     </button>
