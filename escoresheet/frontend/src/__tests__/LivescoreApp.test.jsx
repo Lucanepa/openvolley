@@ -10,7 +10,7 @@ vi.mock('react-i18next', () => ({
         const forms = { 'livescore.gamesLive': ['{{count}} game live', '{{count}} games live'] }[key]
         if (forms) return (o.count === 1 ? forms[0] : forms[1]).replace('{{count}}', o.count)
       }
-      return o?.defaultValue || key
+      return (o?.defaultValue || key).replace(/\{\{(\w+)\}\}/g, (m, k) => o?.[k] ?? m)
     }
   })
 }))
@@ -158,7 +158,7 @@ describe('LivescoreApp', () => {
     render(<LivescoreApp />)
     await flush()
     expect(screen.queryByText('Home a')).toBeNull()
-    expect(screen.getByText("No match yet. Open the link or scan the code on the scorer's screen to follow a match.")).toBeInTheDocument()
+    expect(screen.getByText('No match live right now')).toBeInTheDocument()
 
     act(() => rt.handler({ eventType: 'UPDATE', new: { match_id: 'a', points_a: 1, last_event_type: 'point' }, old: {} }))
     expect(screen.getByText('Home a')).toBeInTheDocument()
@@ -202,7 +202,7 @@ describe('LivescoreApp', () => {
     act(() => rt.handler({ eventType: 'UPDATE', new: { match_id: 'a', last_event_type: 'undo' }, old: {} }))
     act(() => rt.handler({ eventType: 'UPDATE', new: { match_id: 'a', last_event_type: 'sanction' }, old: {} }))
     expect(screen.queryByText('Home a')).toBeNull()
-    expect(screen.getByText("No match yet. Open the link or scan the code on the scorer's screen to follow a match.")).toBeInTheDocument()
+    expect(screen.getByText('No match live right now')).toBeInTheDocument()
   })
 
   it('FINAL set scores arrive with the realtime matches UPDATE, before any refetch', async () => {
@@ -323,7 +323,7 @@ describe('LivescoreApp', () => {
     expect(api.filters.some((f) => f.column === 'updated_at')).toBe(true)
     // the restyled list row: set number in the status pill, sets in the meta line
     expect(screen.getByText('Set 3')).toBeInTheDocument()
-    expect(screen.getByText('Sets: 1 – 1')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Set 3 \(1 – 1\)/ })).toBeInTheDocument()
     expect(screen.queryByText('Home c')).toBeNull()
     expect(screen.getByTestId('header').textContent).toContain('1 game live')
     fireEvent.click(screen.getByText('Home b'))
@@ -344,6 +344,18 @@ describe('LivescoreApp', () => {
     expect(api.calls).toBe(1)
   })
 
+  it('shows each team on its colour, on its side, and the logo in the header', async () => {
+    api.responses = [[row('a', { points_a: 3, team_a_color: '#3b82f6', team_b_color: '#dc2626', side_a: 'right' })]]
+    render(<LivescoreApp />)
+    await flush()
+    const bar = (name) => screen.getByText(name).previousElementSibling.style.background
+    expect(bar('Home a')).toBe('rgb(59, 130, 246)')
+    expect(bar('Away a')).toBe('rgb(220, 38, 38)')
+    fireEvent.click(screen.getByText('Home a'))
+    expect(screen.getByText('Home a').style.background).toBe('rgb(59, 130, 246)')
+    expect(screen.getByAltText('OpenVolley')).toBeInTheDocument()
+  })
+
   it('shows finished sets during the match and labels the set break', async () => {
     const results = [{ set: 1, home: 25, away: 13 }]
     api.responses = [[row('a', { current_set: 2, sets_won_a: 1, points_a: 0, points_b: 0, last_event_type: 'set_end', set_interval_active: true, matches: { set_results: results } })]]
@@ -352,7 +364,7 @@ describe('LivescoreApp', () => {
     // list: the chip and the break label, the main digits are the points (0 : 0), not the set count
     expect(screen.getByText('25–13')).toBeInTheDocument()
     expect(screen.getByText('Set break')).toBeInTheDocument()
-    expect(screen.getByText('Sets: 1 – 0')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Set 2 \(1 – 0\)/ })).toBeInTheDocument()
 
     fireEvent.click(screen.getByText('Home a'))
     expect(screen.getByText('25–13')).toBeInTheDocument()

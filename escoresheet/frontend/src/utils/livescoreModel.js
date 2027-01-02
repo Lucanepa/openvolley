@@ -377,6 +377,8 @@ export function liveScoreboard(game) {
   return {
     leftName: isALeft ? (game.team_a_name || 'Team A') : (game.team_b_name || 'Team B'),
     rightName: isALeft ? (game.team_b_name || 'Team B') : (game.team_a_name || 'Team A'),
+    leftColor: (isALeft ? game.team_a_color : game.team_b_color) || null,
+    rightColor: (isALeft ? game.team_b_color : game.team_a_color) || null,
     leftScore: isMatchEnded ? leftSets : leftPoints,
     rightScore: isMatchEnded ? rightSets : rightPoints,
     leftSets,
