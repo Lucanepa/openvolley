@@ -1,7 +1,8 @@
 import React from 'react'
-import { buildReloadUrl } from '../hooks/useServiceWorker'
+import { autoApplyAllowed, buildReloadUrl, noteAutoApply } from '../hooks/useServiceWorker'
 import { reportAppError } from '../utils/activity/appError'
 import { reportError } from '../utils/errorReport'
+import { classifyError } from '../utils/errorReport/classify'
 import { reloadWithReason } from '../diagnostics/reload'
 
 /**
@@ -9,6 +10,10 @@ import { reloadWithReason } from '../diagnostics/reload'
  * livescore, upload_roster, scoresheet). A render error shows a recoverable
  * screen instead of a white page. Match data lives in IndexedDB, so "Try again"
  * (re-mount) or "Reload" (same URL, so ?match=&team= stay attached) is safe.
+ *
+ * `reloadStaleFiles` (the managers, which have no service worker): a tab left
+ * open across a release loads the current one on its own when a file of its
+ * build is gone; once, then the screen shows.
  *
  * Deliberately has no i18n/context dependencies: those may be what crashed.
  */
@@ -29,6 +34,11 @@ export default class ErrorBoundary extends React.Component {
     // the error tracker (utils/errorReport): the crash with React's component stack
     reportError(error instanceof Error ? error : String(error?.message || error), { kind: 'react.crash', componentStack: errorInfo?.componentStack, source: `render${this.props.name ? `:${this.props.name}` : ''}` })
     console.error(`[ErrorBoundary${this.props.name ? `:${this.props.name}` : ''}] Render error:`, error, errorInfo?.componentStack)
+    if (this.props.reloadStaleFiles && navigator.onLine !== false && autoApplyAllowed()
+      && classifyError({ message: error?.message, kind: 'react.crash' }).kind === 'chunk.stale') {
+      noteAutoApply()
+      this.handleReload()
+    }
   }
 
   handleRetry() {
