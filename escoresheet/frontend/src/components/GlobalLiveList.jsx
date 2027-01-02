@@ -78,8 +78,8 @@ function CourtRow({ court: c, t }) {
       <span className="h-4 w-1.5 shrink-0 rounded-full" style={{ background: c[side]?.color || '#a8a29e' }} aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate font-medium text-stone-900">{c[side]?.name || c[side]?.short || '–'}</span>
       {c.serving === side && !c.ended && <img src={ballImage} alt={t('globalLive.page.serving')} className="h-4 w-4 shrink-0" />}
-      <span className="w-6 text-center font-mono text-sm text-stone-500">{c.setsWon?.[side] ?? 0}</span>
-      <span className="w-8 text-right font-mono text-lg font-semibold tabular-nums">{c.ended ? '' : (c.points?.[side] ?? 0)}</span>
+      <span className="min-w-7 rounded-md bg-stone-100 px-1.5 py-0.5 text-center text-sm font-semibold tabular-nums text-stone-600">{c.setsWon?.[side] ?? 0}</span>
+      <span className="min-w-9 text-right text-2xl font-bold tabular-nums text-stone-900">{c.ended ? '' : (c.points?.[side] ?? 0)}</span>
     </div>
   )
   return (

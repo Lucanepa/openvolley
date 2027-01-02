@@ -14,14 +14,16 @@ import { applyLiveChange, visibleGames } from './utils/livescoreChanges'
 import { setDiagnosticsInfo } from './utils/diagnosticsInfo'
 import { listedGames, trackWatched, needsFinalRefetch, FINAL_REFETCH_DELAYS_MS, jitterDelay, applyMatchRowChange, shouldAutoConnect, liveSetNumber, countLiveGames, LIVE_FETCH_WINDOW_MS, liveScoreboard, settleLiveChange, mergeRefetchedGames, liveLoadErrorKind } from './utils/livescoreModel'
 import ballFallback from './ball_fallback.png'
-import { AlertTriangle, Radio, RefreshCw, Server } from 'lucide-react'
+import { AlertTriangle, Play, Radio, RefreshCw, Server } from 'lucide-react'
+import { BRAND } from './brand.js'
+import { teamBoxStyle } from './utils/teamColours'
 import { cn } from './ui/cn.js'
 import { BANNER_BASE, BANNER } from './ui/tones.js'
 import { Button, ButtonGroup } from './ui/Button.jsx'
 import { Card } from './ui/Card.jsx'
 import { FormError } from './ui/Field.jsx'
 import { EmptyState } from './ui/EmptyState.jsx'
-import { Row, RowList, DateRail } from './ui/Row.jsx'
+import { Row, RowList } from './ui/Row.jsx'
 import { Chip } from './ui/Chip.jsx'
 import { StatusPill } from './ui/StatusPill.jsx'
 import { ListLoading } from './ui/Skeleton.jsx'
@@ -54,6 +56,33 @@ function relayLivescoreNow() {
 // The bundled, content-hashed ball (brand/ball.svg): an unhashed /ball.png could
 // stay cached (old green ball) after an update
 const ballImage = ballFallback
+
+/** A score that gives a short bump when it changes, never on the first look. */
+function LiveNumber({ value, className, style }) {
+  const first = useRef(value)
+  return <span key={value} className={cn(first.current !== value && 'live-bump', className)} style={style}>{value}</span>
+}
+
+/** The header's name of the list page: the logo, a thin line, play, the title. */
+function LiveTitle({ children }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      {/* on a phone the ball alone: with the name the title was cut short */}
+      <picture className="shrink-0">
+        <source media="(min-width: 640px)" srcSet={BRAND.lockup} />
+        <img src={BRAND.mark} alt="OpenVolley" className="block h-5 w-auto" />
+      </picture>
+      <span aria-hidden="true" className="h-4 w-px shrink-0 bg-stone-300" />
+      <span className="flex min-w-0 items-center gap-1">
+        <Play size={12} aria-hidden="true" className="shrink-0 fill-red-600 text-red-600" />
+        <span className="truncate">{children}</span>
+      </span>
+    </span>
+  )
+}
+
+/** '♀' / '♂' of a match row's gender, else the text as it came. */
+const genderSign = (gender) => (/^m/i.test(gender || '') ? '♂' : /^[fw]/i.test(gender || '') ? '♀' : gender || '')
 
 /**
  * Simplified Livescore App
@@ -358,7 +387,7 @@ export default function LivescoreApp() {
 
   // Fullscreen view for selected game
   if (selectedGameData) {
-    const { leftName, rightName, leftScore, rightScore, leftSets, rightSets, isMatchEnded, servingTeam, setResults, phase } = getLeftRight(selectedGameData)
+    const { leftName, rightName, leftColor, rightColor, leftScore, rightScore, leftSets, rightSets, isMatchEnded, servingTeam, setResults, phase } = getLeftRight(selectedGameData)
     const currentSet = liveSetNumber(selectedGameData)
     const breakLabel = phaseLabel(phase)
     // Finished sets as chips: at FINAL and during the match
@@ -387,7 +416,7 @@ export default function LivescoreApp() {
     ) : null
     const gameN = selectedGameData.game_n || ''
     const league = selectedGameData.league || ''
-    const gender = selectedGameData.gender || ''
+    const gender = genderSign(selectedGameData.gender)
 
     // The public viewer works on any screen (no "screen too small" gate):
     // laptops at 1366x768, 1024x600 tablets and phones in either orientation.
@@ -403,6 +432,10 @@ export default function LivescoreApp() {
     )
     const scoreStyle = { fontSize: 'clamp(56px, min(30vmin, 19vw), 640px)', fontWeight: 700, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }
     const nameStyle = { fontSize: 'clamp(16px, min(6vmin, 5vw), 130px)', fontWeight: 600, color: '#57534e', lineHeight: 1.2, textAlign: 'center', overflowWrap: 'anywhere', marginTop: '1vmin' }
+    // The name on its shirt colour, as on the other scoring screens
+    const nameBand = (name, colour) => (
+      <div style={{ ...nameStyle, alignSelf: 'start', justifySelf: 'center', ...(colour ? { padding: '0.5vmin 2.4vmin', borderRadius: 'clamp(8px, 1.4vmin, 24px)', ...teamBoxStyle(colour, { surface: '#f5f5f4' }) } : null) }}>{name}</div>
+    )
 
     return (
       <div className="ov-kit" style={{
@@ -416,8 +449,8 @@ export default function LivescoreApp() {
 
         {/* Header: visible Back on the left, menu on the right */}
         <DashboardHeader
-          title={gameN ? `Game ${gameN}` : t('livescore.title', 'Live score')}
-          subtitle={[league, gender].filter(Boolean).join(' • ') || null}
+          title={gameN ? t('livescore.game', { number: gameN }) : t('livescore.title', 'Live score')}
+          subtitle={[league, gender].filter(Boolean).join(' · ') || null}
           onBack={() => setSelectedGame(null)}
           backLabel={t('common.back', 'Back')}
           backButton
@@ -448,18 +481,18 @@ export default function LivescoreApp() {
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '2vmin', minWidth: 0 }}>
               {!isMatchEnded && serveBall('left')}
-              <span style={scoreStyle}>{leftScore}</span>
+              <LiveNumber value={leftScore} style={scoreStyle} />
             </div>
             <div aria-hidden="true" style={{ fontSize: 'clamp(36px, min(20vmin, 12vw), 400px)', color: 'var(--muted)', lineHeight: 1 }}>
               :
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '2vmin', minWidth: 0 }}>
-              <span style={scoreStyle}>{rightScore}</span>
+              <LiveNumber value={rightScore} style={scoreStyle} />
               {!isMatchEnded && serveBall('right')}
             </div>
-            <div style={{ ...nameStyle, alignSelf: 'start' }}>{leftName}</div>
+            {nameBand(leftName, leftColor)}
             <div />
-            <div style={{ ...nameStyle, alignSelf: 'start' }}>{rightName}</div>
+            {nameBand(rightName, rightColor)}
           </div>
 
           {/* Set score or the final result */}
@@ -531,6 +564,8 @@ export default function LivescoreApp() {
             )}
           </div>
         </div>
+        {/* The logo, for a hall screen: small, out of the score's way */}
+        <img src={BRAND.lockup} alt="OpenVolley" style={{ alignSelf: 'center', height: 'clamp(16px, 3vmin, 44px)', width: 'auto', marginBottom: 'calc(clamp(8px, 2vmin, 28px) + env(safe-area-inset-bottom, 0px))' }} />
       </div>
     )
   }
@@ -552,7 +587,7 @@ export default function LivescoreApp() {
 
       {/* Header */}
       <DashboardHeader
-        title={t('livescore.title', 'Live scores')}
+        title={<LiveTitle>{t('livescore.title', 'Live scores')}</LiveTitle>}
         subtitle={t('livescore.gamesLive', { count: countLiveGames(shownGames) + globalCourts })}
         onLoadGames={fetchLiveGames}
         loadingMatches={loading}
@@ -589,64 +624,66 @@ export default function LivescoreApp() {
             </ButtonGroup>
           </Card>
         ) : shownGames.length === 0 ? (
-          <Card className="mx-auto max-w-md">
-            <EmptyState icon={Radio}>{t('livescore.noActiveGame', "No match yet. Open the link or scan the code on the scorer's screen to follow a match.")}</EmptyState>
-          </Card>
+          // Nothing to open or scan: every match shows up here once it starts.
+          // Not over a list of Global matches (below)
+          globalCourts === 0 && (
+            <Card className="mx-auto max-w-md">
+              <EmptyState icon={Radio} title={t('livescore.noActiveGame', 'No match live right now')}>{t('livescore.noActiveGameHint', 'The next one appears here by itself.')}</EmptyState>
+            </Card>
+          )
         ) : (
           <Card pad="list" className="mx-auto max-w-3xl">
             <RowList soft>
             {shownGames.map((game) => {
-              const { leftName, rightName, leftScore, rightScore, leftSets, rightSets, isMatchEnded, servingTeam, setResults, phase } = getLeftRight(game)
+              const { leftName, rightName, leftColor, rightColor, leftScore, rightScore, leftSets, rightSets, isMatchEnded, servingTeam, setResults, phase } = getLeftRight(game)
               const breakLabel = phaseLabel(phase)
               const gameN = game.game_n || ''
-              const league = game.league || ''
-              const rawGender = game.gender || ''
-              // Convert gender to symbol
-              const genderSymbol = rawGender.toLowerCase().startsWith('m') ? '♂'
-                : rawGender.toLowerCase().startsWith('f') || rawGender.toLowerCase().startsWith('w') ? '♀'
-                  : rawGender
-              const tone = isMatchEnded ? 'emerald' : 'red'
-              const serveBall = (
-                <img src={ballImage} onError={(e) => e.target.src = ballFallback} alt={t('livescore.serving', 'Serving')} className="inline-block h-5 w-5 shrink-0" />
+              const setLabel = t('livescore.setN', { n: liveSetNumber(game), defaultValue: 'Set {{n}}' })
+              // One team: shirt colour, name, serve, sets won, points (the sets once it ended)
+              const teamLine = (side, name, colour, sets, score, other) => (
+                <div className="contents">
+                  <p className="flex min-w-0 items-center gap-2 text-sm font-semibold leading-snug text-stone-900 sm:text-[15px]">
+                    <span aria-hidden="true" className="h-5 w-1.5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: colour || '#d6d3d1' }} />
+                    <span className="min-w-0 break-words">{name}</span>
+                    {!isMatchEnded && servingTeam === side && (
+                      <img src={ballImage} onError={(e) => e.target.src = ballFallback} alt={t('livescore.serving', 'Serving')} className="inline-block h-5 w-5 shrink-0" />
+                    )}
+                  </p>
+                  {isMatchEnded ? <span /> : <span className="min-w-7 rounded-md bg-stone-100 px-1.5 py-0.5 text-center text-sm font-semibold tabular-nums text-stone-600">{sets}</span>}
+                  <LiveNumber value={score} className={cn('inline-block min-w-9 text-right text-[28px] font-bold leading-tight tabular-nums sm:text-3xl', isMatchEnded && score < other ? 'text-stone-400' : 'text-stone-900')} />
+                </div>
               )
 
               return (
                 <Row
                   key={game.match_id}
-                  tone={tone}
+                  tone={isMatchEnded ? 'emerald' : 'red'}
                   onOpen={() => setSelectedGame(game.match_id)}
                   label={[
                     `${leftName} ${leftScore} – ${rightScore} ${rightName}`,
-                    isMatchEnded ? t('livescore.final', 'Final') : `Set ${liveSetNumber(game)}`,
+                    isMatchEnded ? t('livescore.final', 'Final') : `${setLabel} (${leftSets} – ${rightSets})`,
                     breakLabel || '',
                     setResults.length > 0 ? setResults.map((r) => `${r.left}-${r.right}`).join(' ') : '',
                     gameN ? t('livescore.game', { number: gameN }) : '',
                   ].filter(Boolean).join(', ')}
-                  className="min-h-11"
-                  leading={
-                    <DateRail
-                      tone={tone}
-                      weekday={gameN ? t('benchDashboard.game', 'Game') : undefined}
-                      date={gameN || '–'}
-                      time={genderSymbol || undefined}
-                      league={league || undefined}
-                    />
-                  }
                   title={
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 text-left">
-                      <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold leading-snug break-words text-stone-900 sm:text-[15px]">
-                        <span className="min-w-0">{leftName}</span>
-                        {!isMatchEnded && servingTeam === 'left' && serveBall}
-                      </p>
-                      <span className="text-right text-[28px] font-bold leading-tight tabular-nums text-stone-900 sm:text-3xl">{leftScore}</span>
-                      <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold leading-snug break-words text-stone-900 sm:text-[15px]">
-                        <span className="min-w-0">{rightName}</span>
-                        {!isMatchEnded && servingTeam === 'right' && serveBall}
-                      </p>
-                      <span className="text-right text-[28px] font-bold leading-tight tabular-nums text-stone-900 sm:text-3xl">{rightScore}</span>
-                    </div>
+                    <>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate text-xs tabular-nums text-stone-500">
+                          {[gameN && t('livescore.game', { number: gameN }), game.league, genderSign(game.gender)].filter(Boolean).join(' · ')}
+                        </span>
+                        {isMatchEnded
+                          ? <StatusPill tone="done">{t('livescore.final', 'Final')}</StatusPill>
+                          : breakLabel
+                            ? <StatusPill tone="todo">{breakLabel}</StatusPill>
+                            : <StatusPill tone="brand"><span aria-hidden="true" className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red-600 align-middle" /><span className="tabular-nums">{setLabel}</span></StatusPill>}
+                      </div>
+                      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-0.5 text-left">
+                        {teamLine('left', leftName, leftColor, leftSets, leftScore, rightScore)}
+                        {teamLine('right', rightName, rightColor, rightSets, rightScore, leftScore)}
+                      </div>
+                    </>
                   }
-                  meta={!isMatchEnded ? <span className="tabular-nums">{`Sets: ${leftSets} – ${rightSets}`}</span> : undefined}
                   chips={setResults.length > 0 || game.test
                     ? [
                         // A rehearsal match on the venue relay (the cloud never lists one)
@@ -654,11 +691,6 @@ export default function LivescoreApp() {
                         ...setResults.map((r) => <Chip key={r.set}><span className="tabular-nums">{r.left}–{r.right}</span></Chip>)
                       ]
                     : undefined}
-                  status={isMatchEnded
-                    ? <StatusPill tone="done">{t('livescore.final', 'Final')}</StatusPill>
-                    : breakLabel
-                      ? <StatusPill tone="todo">{breakLabel}</StatusPill>
-                      : <StatusPill tone="brand"><span className="tabular-nums">{`Set ${liveSetNumber(game)}`}</span></StatusPill>}
                 />
               )
             })}
