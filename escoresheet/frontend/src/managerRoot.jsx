@@ -41,7 +41,7 @@ export function renderManager(app) {
 
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
-      <ErrorBoundary name="manager">
+      <ErrorBoundary name="manager" reloadStaleFiles>
         {/* No flip to the other app's console (owner 2026-11-11): OpenBeach's
             is its own site, manager-beach.openvolley.app */}
         <ManagerBrandProvider app={app}>

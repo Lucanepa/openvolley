@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { render, screen, fireEvent } from '@testing-library/react'
 import ErrorBoundary from '../ErrorBoundary'
+import { reloadWithReason } from '../../diagnostics/reload'
+
+vi.mock('../../diagnostics/reload', () => ({ reloadWithReason: vi.fn() }))
 
 let shouldThrow = true
 function Bomb() {
@@ -23,6 +26,27 @@ describe('ErrorBoundary', () => {
     shouldThrow = false
     fireEvent.click(screen.getByText('Try again'))
     expect(screen.getByText('recovered')).toBeInTheDocument()
+  })
+
+  it('reloadStaleFiles: a file of an older build is gone: reloads once, then shows the screen; never for another error, offline or without the prop', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const crash = (message, props) => {
+      const Broken = () => { throw new TypeError(message) }
+      render(<ErrorBoundary name="test" {...props}><Broken /></ErrorBoundary>).unmount()
+    }
+    const gone = 'Failed to fetch dynamically imported module: https://manager.example/assets/SqlPanel-abc.js'
+    sessionStorage.clear()
+    crash(gone, {})
+    crash('boom', { reloadStaleFiles: true })
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    crash(gone, { reloadStaleFiles: true })
+    online.mockRestore()
+    expect(reloadWithReason).not.toHaveBeenCalled()
+
+    crash(gone, { reloadStaleFiles: true })
+    crash(gone, { reloadStaleFiles: true })
+    expect(reloadWithReason).toHaveBeenCalledTimes(1)
+    sessionStorage.clear()
   })
 
   // Every app root must be wrapped, or a render error is a white page.
