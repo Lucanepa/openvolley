@@ -133,7 +133,7 @@ describe('Scoreboard: the phone layout', () => {
     expect(within(view.getByTestId('phone-court-left')).queryByTestId('phone-serve-ball')).toBeNull()
     // the serve pill names the server: B's player in position I
     expect(view.getAllByTestId('phone-server-number')).toHaveLength(1)
-    expect(view.getByTestId('phone-server-number').textContent).toBe('#1')
+    expect(view.getByTestId('phone-server-number').textContent).toBe('1')
     expect(view.getByTestId('phone-serve-pill').getAttribute('aria-label')).toBe('Serve #1')
     // the last actions: the newest point first, the teams as their letters
     // (a team name pushed the rest of the line out, 2026-10-20)
@@ -159,7 +159,7 @@ describe('Scoreboard: the phone layout', () => {
     expect(lastPoint.payload.team).toBe('home')
     await waitFor(() => expect(view.getByTestId('phone-score-left').textContent).toBe('2'))
     // side-out: A rotates, its new server is the player from position II
-    await waitFor(() => expect(view.getByTestId('phone-server-number').textContent).toBe('#2'))
+    await waitFor(() => expect(view.getByTestId('phone-server-number').textContent).toBe('2'))
     await waitFor(() => expect(view.getByRole('button', { name: 'Start rally' })).toBeTruthy())
     await settle()
 

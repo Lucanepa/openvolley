@@ -53,11 +53,11 @@ describe('PhoneScoreboard: the score cards on a narrow phone', () => {
     const left = { ...team('left', 'A'), court: [{ position: 'I', number: '11' }, { position: 'II', number: '7' }] }
     render(<PhoneScoreboard {...props} teams={{ left, right: team('right', 'B') }} />)
     const pill = screen.getByTestId('phone-serve-pill')
-    expect(pill.textContent).toBe('SERVE#11')
+    expect(pill.textContent).toBe('SERVE11')
     expect(pill.getAttribute('aria-label')).toBe('Serve #11')
     expect(screen.getByTestId('phone-server-number').style.flex).toMatch(/^0 0 auto|none/)
     // "#" and two digits wide whatever the number: the pill keeps its width from #1 to #12
-    expect(screen.getByTestId('phone-server-number').style.minWidth).toBe('3.2ch')
+    expect(screen.getByTestId('phone-server-number').style.minWidth).toBe('calc(2ch + 10px)')
   })
 
   it('the sets won fit beside a two-digit score at 360px, in every locale', async () => {

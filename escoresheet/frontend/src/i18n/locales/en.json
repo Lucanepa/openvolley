@@ -1239,7 +1239,7 @@
       "setsWon": "Sets won: {{count}}",
       "serveNumber": "Serve #{{number}}",
       "connectionLost": "No connection, match saved",
-      "timeOut": "Time-out",
+      "timeOut": "TO",
       "courtPlayer": "Player {{number}}, team {{team}}",
       "markCaptain": "captain",
       "markLibero": "libero",

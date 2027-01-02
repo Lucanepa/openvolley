@@ -1238,7 +1238,7 @@
       "setsWon": "Set: {{count}}",
       "serveNumber": "Servizio #{{number}}",
       "connectionLost": "Nessuna connessione, gara salvata",
-      "timeOut": "Tempo di riposo",
+      "timeOut": "TO",
       "courtPlayer": "Giocatore {{number}}, squadra {{team}}",
       "markCaptain": "capitano",
       "markLibero": "libero",

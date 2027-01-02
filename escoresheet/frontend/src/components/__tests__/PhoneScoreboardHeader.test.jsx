@@ -2,7 +2,7 @@
 // and counts the sets in that order, whichever side each team plays on. With
 // the home team on the right it read "VBC Klosterau – VBC Rebberg" for a Rebberg
 // home match (owner, 23.10.2026); the score cards below still follow the court.
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import '../../i18n'
 import PhoneScoreboard from '../scoreboard/PhoneScoreboard.jsx'
@@ -49,6 +49,21 @@ describe('PhoneScoreboard held sideways: the last action and the connection', ()
     expect(screen.queryByTestId('phone-connection-lost')).toBeNull()
     rerender(view(true))
     expect(screen.getByRole('status').textContent).toBe('No connection, match saved')
+  })
+})
+
+describe('PhoneScoreboard: never a scroll', () => {
+  const teams = { left: team('left', 'home', 'VBC Rebberg', 2), right: team('right', 'away', 'VBC Klosterau', 0) }
+  const sizes = (room, content) => {
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function () { return Math.floor(room * (parseFloat(this.style?.height) || 100) / 100) })
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(content)
+  }
+  afterEach(() => vi.restoreAllMocks())
+
+  it.each([[264, 305, 'scale(0.865)'], [356, 356, ''], [100, 305, 'scale(0.6)']])('%i px of room for %i px: scale "%s"', (room, content, scale) => {
+    sizes(room, content)
+    render(<PhoneScoreboard {...base} teams={teams} sideways />)
+    expect(screen.getByTestId('phone-scoreboard').style.transform).toBe(scale)
   })
 })
 

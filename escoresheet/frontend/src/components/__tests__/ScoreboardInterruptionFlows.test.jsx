@@ -256,6 +256,6 @@ describe('Scoreboard: interruption requests on the screen (rows 10, 11, 19)', ()
     expect(Object.values(lastAway).map(String)).not.toContain('7')
     // A served that rally (it won the one before): the point keeps its server, no rotation
     await waitFor(() => expect(within(view.getByTestId('phone-court-left')).getByTestId('phone-serve-ball')).toBeTruthy())
-    expect(view.getByTestId('phone-server-number').textContent).toBe('#1')
+    expect(view.getByTestId('phone-server-number').textContent).toBe('1')
   }, 90000)
 })
