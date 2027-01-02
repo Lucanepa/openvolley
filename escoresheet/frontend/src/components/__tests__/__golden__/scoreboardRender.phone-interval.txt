@@ -102,7 +102,7 @@
         <div>
           <button data-testid="phone-timeout-left" disabled="" type="button">
             <span>
-              "Time-out"
+              "TO"
             <span>
               "0"
           <button data-testid="phone-sub-left" disabled="" type="button">
@@ -113,7 +113,7 @@
         <div>
           <button data-testid="phone-timeout-right" disabled="" type="button">
             <span>
-              "Time-out"
+              "TO"
             <span>
               "0"
           <button data-testid="phone-sub-right" disabled="" type="button">
@@ -127,9 +127,7 @@
         <div aria-hidden="true" class="phone-square">
         <div aria-hidden="true" class="phone-square">
         <div data-testid="phone-centre">
-          <div>
-            <div>
-              "Interval between sets"
+          <div aria-label="Interval between sets" role="group">
             <div data-testid="phone-countdown">
               "2:30"
             <div>

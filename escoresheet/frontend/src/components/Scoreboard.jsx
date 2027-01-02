@@ -15359,6 +15359,7 @@ export default function Scoreboard({ matchId, scorerAttentionTrigger = null, onF
     if (timeoutModal && timeoutModal.started) {
       centre = {
         kind: 'timeout',
+        teamKey: timeoutModal.team,
         teamName: timeoutModal.team === 'home' ? (data?.homeTeam?.name || t('common.homeTeam')) : (data?.awayTeam?.name || t('common.awayTeam')),
         countdown: timeoutModal.countdown,
         countdownText: formatTimeout(timeoutModal.countdown),

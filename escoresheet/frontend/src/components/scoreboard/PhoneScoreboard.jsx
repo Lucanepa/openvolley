@@ -54,7 +54,7 @@ import { ConnectionLostContext } from '../OfflineNotice.jsx'
  *   squares from the set's start, each held holdSeconds (actions.holdPoint,
  *   actions.pointHeldTooShort, actions.pointHoldRef for the keys), and one
  *   "Decision change / Replay" cell)
- * @param {null|{ kind: 'timeout', teamName: string, countdown: number, total: number }
+ * @param {null|{ kind: 'timeout', teamKey: string, teamName: string, countdown: number, total: number }
  *   |{ kind: 'interval', countdown: number, total: number }
  *   |{ kind: 'set5', countdown?: number, total?: number, confirmLabel: string }} props.centre
  *   (each countdown also comes as `countdownText`, formatted as the desktop shows it;
@@ -194,14 +194,40 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
       <ScorePoints team={team.teamKey} points={team.points} />
     </span>
   )
+  // Game captain needed, or kept: under the court; sideways in the team's card
+  const captainButton = (team) => (
+    <button
+      key={team.side}
+      type="button"
+      data-testid={`phone-game-captain-${team.side}`}
+      data-game-captain-chip={team.gameCaptain.state}
+      onClick={() => actions.gameCaptain?.(team.side)}
+      aria-label={team.gameCaptain.state === 'kept' ? `${teamTitle(team)}: ${t('scoreboard.captainOnCourt.keep', 'Keep as game captain')}: #${team.gameCaptain.number}` : `${teamTitle(team)}: ${t('scoreboard.captainOnCourt.designate', 'Game captain')}`}
+      style={{
+        justifySelf: team.side === 'left' ? 'start' : 'end', maxWidth: '100%', minWidth: 0, height: 36, padding: '0 10px',
+        display: 'inline-flex', alignItems: 'center', gap: 5, borderRadius: 8, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden',
+        ...(team.gameCaptain.state === 'kept'
+          ? { background: '#ffffff', color: '#92400e', border: '1px solid #fcd34d' }
+          : { background: '#fef3c7', color: '#92400e', border: '1px solid #f59e0b' })
+      }}
+    >
+      {team.gameCaptain.state === 'kept' && <Pin size={13} aria-hidden="true" style={{ flex: 'none' }} />}
+      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        {team.gameCaptain.state === 'kept'
+          ? t('scoreboard.captainOnCourt.keptChip', { n: team.gameCaptain.number, defaultValue: 'Game captain #{{n}}' })
+          : t('scoreboard.captainOnCourt.designate', 'Game captain')}
+      </span>
+    </button>
+  )
   const scoreCard = (team) => {
     const isServing = serving === team.side
     const p = paint[team.side]
+    const captain = sideways && !!team.gameCaptain
     // Beside a two-digit score a 360px card leaves about 79px: the score is a
-    // touch smaller on a narrow phone, the pill tight, and what still does not
+    // touch smaller on a narrow phone, the serve tight, and what still does not
     // fit is clipped rather than running into the score
     const line = { maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
-    // The server's number on the serve pill: the player in position I of the
+    // The server's number beside the word: the player in position I of the
     // serving team, as the court shows it (a libero never serves there: the
     // screen keeps it out of I while its team serves). The word may be cut
     // short on a narrow card, the number never is.
@@ -211,21 +237,23 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
       <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, flex: sideways ? 1 : undefined, overflow: 'hidden', alignItems: team.side === 'left' ? 'flex-start' : 'flex-end' }}>
         {/* the full name on up to two lines, smaller until it fits the card
             (the short name is retired, 26.11.2026) */}
-        <FitText key={fitKey} max={sideways ? 16 : 12} min={5} multiline title={team.name} style={{ width: '100%', height: sideways ? 40 : 29, lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: team.side === 'left' ? 'flex-start' : 'flex-end', textAlign: team.side === 'left' ? 'left' : 'right', fontWeight: 700, color: p.ink }}>{teamTitle(team)}</FitText>
-        <span
+        <FitText key={fitKey + !!captain} max={sideways ? 16 : 12} min={5} multiline title={team.name} style={{ width: '100%', height: captain ? 20 : sideways ? 40 : 29, lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: team.side === 'left' ? 'flex-start' : 'flex-end', textAlign: team.side === 'left' ? 'left' : 'right', fontWeight: 700, color: p.ink }}>{teamTitle(team)}</FitText>
+        {/* as on the tablet: the word outside, the number in its box, green */}
+        {(isServing || !captain) && <span
           aria-hidden={!isServing}
           data-testid={isServing ? 'phone-serve-pill' : undefined}
           aria-label={isServing && server ? t('scoreboard.phone.serveNumber', { number: server, defaultValue: 'Serve #{{number}}' }) : undefined}
-          style={{ display: 'inline-flex', gap: 3, maxWidth: '100%', minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap', visibility: isServing ? 'visible' : 'hidden', boxSizing: 'border-box', padding: '2px 5px', borderRadius: 999, background: 'var(--ov-text)', color: 'var(--ov-card)', fontSize: 10, fontWeight: 800, letterSpacing: '0.02em', lineHeight: 1.3 }}
+          style={{ display: 'inline-flex', flexDirection: team.side === 'left' ? 'row' : 'row-reverse', alignItems: 'center', gap: 5, minHeight: sideways ? 26 : 18, maxWidth: '100%', minWidth: 0, visibility: isServing ? 'visible' : 'hidden', color: 'var(--ov-success)', fontWeight: 800, lineHeight: 1 }}
         >
-          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('scoreboard.labels.serveLabel')}</span>
-          {/* "#" and two digits wide whatever the number: the pill keeps its width from #1 to #12 */}
-          {server && <span data-testid="phone-server-number" style={{ flex: 'none', fontVariantNumeric: 'tabular-nums', minWidth: '3.2ch', textAlign: 'left' }}>#{server}</span>}
-        </span>
+          <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: sideways ? 11 : 10, letterSpacing: '0.03em' }}>{t('scoreboard.labels.serveLabel')}</span>
+          {/* two digits wide whatever the number: the box keeps its width from 1 to 12 */}
+          {server && <span data-testid="phone-server-number" style={{ flex: 'none', boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: sideways ? 26 : 18, minWidth: 'calc(2ch + 10px)', border: '2px solid var(--ov-success)', borderRadius: sideways ? 7 : 5, background: 'rgb(34 197 94 / 0.12)', fontSize: sideways ? 18 : 12, fontVariantNumeric: 'tabular-nums' }}>{server}</span>}
+        </span>}
         {/* sideways the header's sets do: the height is the court's */}
         {!sideways && <span style={{ ...line, fontSize: 11, fontWeight: 600, color: 'var(--ov-text-muted)' }}>
           {t('scoreboard.phone.setsWon', { count: team.setsWon })}
         </span>}
+        {captain && captainButton(team)}
       </div>
     )
     // sideways the score is beside the centre (scoreTile)
@@ -432,7 +460,8 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
   if (centre?.kind === 'timeout') {
     overlay = (
       <div style={countdownCard}>
-        <div style={cardTitle} title={t('scoreboard.phone.timeoutRunning', { team: centre.teamName })}>{t('scoreboard.phone.timeoutRunning', { team: centre.teamName })}</div>
+        {/* "TO A": the full name is in the team's card */}
+        <div style={cardTitle} title={t('scoreboard.phone.timeoutRunning', { team: centre.teamName })}>{t('scoreboard.phone.timeOut')} {[left, right].find(team => team.teamKey === centre.teamKey)?.label}</div>
         {centre.clock
           ? <CountdownSeconds clock={centre.clock} fallback={centre.countdown}>{(seconds) => countdown({ ...centre, countdown: seconds, countdownText: String(seconds) }, 10, 38)}</CountdownSeconds>
           : countdown(centre, 10, 38)}
@@ -456,8 +485,7 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
     )
   } else if (centre?.kind === 'interval') {
     overlay = (
-      <div style={countdownCard}>
-        <div style={cardTitle}>{t('scoreboard.phone.interval')}</div>
+      <div role="group" aria-label={t('scoreboard.phone.interval')} style={countdownCard}>
         {breakCountdown(centre, 30, 38)}
         <button type="button" style={cardButton} onClick={() => actions.endInterval()}>{t('scoreboard.buttons.endSetInterval')}</button>
       </div>
@@ -561,9 +589,35 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
 
   const signaturesMissing = left.signaturesMissing?.length > 0 || right.signaturesMissing?.length > 0
   const gameCaptains = !!(left.gameCaptain || right.gameCaptain)
+  const captainRow = gameCaptains && !sideways
   const requestBlock = idle && rally.requestBlockText
   // Sideways: the rows that are not always there, between the court and the point buttons
-  const extraRows = [signaturesMissing && 'signatures', gameCaptains && 'captains', requestBlock && 'block'].filter(Boolean)
+  const extraRows = [signaturesMissing && 'signatures', requestBlock && 'block'].filter(Boolean)
+  // Never a scroll (owner 02.01.2027): what is taller than the screen (a
+  // browser's bars, the row of the game captain) is drawn smaller, all of it,
+  // just enough to fit. Measured when a row comes or goes and when the room
+  // changes, not on every render.
+  const rootRef = useRef(null)
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const fit = () => {
+      root.style.zoom = ''
+      let scale = 1
+      // again until it fits: container units do not scale with it in every browser
+      for (let i = 0; i < 8 && scale > PHONE_MIN_SCALE && root.scrollHeight > root.clientHeight; i++) {
+        scale = Math.max(PHONE_MIN_SCALE, Math.floor(scale * root.clientHeight / root.scrollHeight * 1000) / 1000)
+        root.style.zoom = String(scale)
+      }
+    }
+    fit()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(fit)
+    observer.observe(root.parentElement)
+    return () => observer.disconnect()
+  }, [sideways, extraRows.length, gameCaptains, centre?.kind, pointsShown])
+  // Upright, the same rows' heights: the point buttons and the court give way to them
+  const extraPx = (signaturesMissing ? 50 : 0) + (captainRow ? 40 : 0) + (requestBlock ? 24 : 0)
   const rootLayout = sideways
     ? {
         display: 'grid', columnGap: 8, rowGap: 6, padding: '0 10px 8px', boxSizing: 'border-box', maxWidth: 1000,
@@ -575,10 +629,11 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
 
   return (
     <div
+      ref={rootRef}
       className="ov-kit phone-scoreboard"
       data-sideways={sideways || undefined}
       data-testid="phone-scoreboard"
-      style={{ ...rootLayout, flex: '1 1 auto', minHeight: 0, height: '100%', width: '100%', margin: '0 auto', containerType: 'size', '--phone-square-reserve': `${PHONE_SQUARE_RESERVE_PX}px`, '--phone-square-min': `${PHONE_SQUARE_MIN_PX}px`, '--phone-court-min': `${PHONE_COURT_MIN_PX}px`, overflowY: 'auto', overflowX: 'hidden', background: 'var(--ov-page-top)', color: 'var(--ov-text)', fontFamily: 'var(--font-sans)' }}
+      style={{ ...rootLayout, flex: '1 1 auto', minHeight: 0, height: '100%', width: '100%', margin: '0 auto', containerType: 'size', '--phone-square-reserve': `${PHONE_SQUARE_RESERVE_PX + extraPx}px`, '--phone-square-min': `${PHONE_SQUARE_MIN_PX}px`, '--phone-court-min': `${PHONE_COURT_MIN_PX}px`, overflowY: 'auto', overflowX: 'hidden', background: 'var(--ov-page-top)', color: 'var(--ov-text)', fontFamily: 'var(--font-sans)' }}
     >
       {header}
 
@@ -615,31 +670,10 @@ export default function PhoneScoreboard({ setNumber, teams, serving, rally, cent
       {/* The Game captain button, as on the tablet: while a game captain is
           needed, or quiet with the kept player's number while "Keep as game
           captain" is on (where the scorer turns it off) */}
-      {gameCaptains && (
-        <section aria-label={t('scoreboard.captainOnCourt.selectTitle', 'Game captain')} style={{ ...area('captains'), flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, padding: '4px 12px 0' }}>
+      {captainRow && (
+        <section aria-label={t('scoreboard.captainOnCourt.selectTitle', 'Game captain')} style={{ flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, padding: '4px 12px 0' }}>
           {[left, right].map(team => team.gameCaptain ? (
-            <button
-              key={team.side}
-              type="button"
-              data-testid={`phone-game-captain-${team.side}`}
-              data-game-captain-chip={team.gameCaptain.state}
-              onClick={() => actions.gameCaptain?.(team.side)}
-              aria-label={team.gameCaptain.state === 'kept' ? `${teamTitle(team)}: ${t('scoreboard.captainOnCourt.keep', 'Keep as game captain')}: #${team.gameCaptain.number}` : `${teamTitle(team)}: ${t('scoreboard.captainOnCourt.designate', 'Game captain')}`}
-              style={{
-                justifySelf: team.side === 'left' ? 'start' : 'end', maxWidth: '100%', minWidth: 0, height: 36, padding: '0 10px',
-                display: 'inline-flex', alignItems: 'center', gap: 5, borderRadius: 8, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden',
-                ...(team.gameCaptain.state === 'kept'
-                  ? { background: '#ffffff', color: '#92400e', border: '1px solid #fcd34d' }
-                  : { background: '#fef3c7', color: '#92400e', border: '1px solid #f59e0b' })
-              }}
-            >
-              {team.gameCaptain.state === 'kept' && <Pin size={13} aria-hidden="true" style={{ flex: 'none' }} />}
-              <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {team.gameCaptain.state === 'kept'
-                  ? t('scoreboard.captainOnCourt.keptChip', { n: team.gameCaptain.number, defaultValue: 'Game captain #{{n}}' })
-                  : t('scoreboard.captainOnCourt.designate', 'Game captain')}
-              </span>
-            </button>
+            captainButton(team)
           ) : <div key={team.side} aria-hidden="true" />)}
         </section>
       )}
@@ -801,6 +835,9 @@ function Chip({ children, onClick, disabled = false, tone = 'plain', label, test
 }
 
 const chipGrid = { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }
+
+/** Not smaller than this (a keyboard over half the screen): then it scrolls. */
+const PHONE_MIN_SCALE = 0.6
 
 /** The sideways scores' width: two digits. */
 const SCORE_TILE_PX = 92
